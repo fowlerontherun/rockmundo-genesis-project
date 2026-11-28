@@ -7,6 +7,12 @@ export interface CompletedSongMilestone {
   isFirstSong?: boolean;
 }
 
+// The songwriting song list can include drafts from other creation paths.
+// Only a project with a server-persisted song link proves the writing milestone.
+export function isWrittenSong(songId: string, projects: ReadonlyArray<{ song_id?: string | null }>): boolean {
+  return projects.some((project) => project.song_id === songId);
+}
+
 // A successful RPC can also return an idempotent duplicate response. Only a
 // newly created, server-confirmed song should trigger the celebration prompt.
 export function createdSongId(result: unknown): string | null {

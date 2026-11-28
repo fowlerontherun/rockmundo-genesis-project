@@ -114,7 +114,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { PageEmptyState, PageErrorState, PageLoadingState } from "@/components/ui/page-state";
 import { AvatarShareStudio } from "@/features/shareable-moments/CharacterShareStudio";
 import { referralAwareDestination } from "@/features/shareable-moments/referralDestination";
-import { createdSongId, songwritingMilestoneMoment, type CompletedSongMilestone } from "@/features/shareable-moments/songwritingMilestone";
+import { createdSongId, isWrittenSong, songwritingMilestoneMoment, type CompletedSongMilestone } from "@/features/shareable-moments/songwritingMilestone";
 import type { ShareMoment } from "@/features/shareable-moments/types";
 
 interface Song {
@@ -2920,19 +2920,21 @@ const Songwriting = () => {
                   <p className="text-sm text-muted-foreground">
                     {[song.genre, song.status].filter(Boolean).join(" • ")}
                   </p>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="mt-3"
-                    onClick={() => void handleShareSongMilestone({
-                      id: song.id,
-                      title: song.title,
-                      genre: song.genre,
-                      isFirstSong: songs.length === 1,
-                    })}
-                  >
-                    <Share2 className="mr-2 h-4 w-4" /> Share achievement
-                  </Button>
+                  {isWrittenSong(song.id, projectsList) && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-3"
+                      onClick={() => void handleShareSongMilestone({
+                        id: song.id,
+                        title: song.title,
+                        genre: song.genre,
+                        isFirstSong: songs.length === 1,
+                      })}
+                    >
+                      <Share2 className="mr-2 h-4 w-4" /> Share achievement
+                    </Button>
+                  )}
                 </div>
               ))}
             </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createdSongId, songwritingMilestoneMoment } from "./songwritingMilestone";
+import { createdSongId, isWrittenSong, songwritingMilestoneMoment } from "./songwritingMilestone";
 
 describe("songwriting milestone sharing", () => {
   it("celebrates only new, server-confirmed conversions", () => {
@@ -30,5 +30,10 @@ describe("songwriting milestone sharing", () => {
     expect(songwritingMilestoneMoment(
       { id: "song-2", title: "Follow-up" }, "https://rockmundo.example/",
     ).eyebrow).toBe("SONGWRITING MILESTONE");
+  });
+
+  it("does not offer a writing achievement for unrelated draft catalog songs", () => {
+    expect(isWrittenSong("song-1", [{ song_id: "song-1" }, { song_id: null }])).toBe(true);
+    expect(isWrittenSong("draft-from-another-flow", [{ song_id: "song-1" }, { song_id: null }])).toBe(false);
   });
 });
