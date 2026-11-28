@@ -167,10 +167,10 @@ export const CompleteSongDialog = ({
               <div className="flex items-start gap-3">
                 <Sparkles className="mt-0.5 h-5 w-5 text-primary" />
                 <div>
-                  <p className="font-semibold">One final polish session</p>
+                  <p className="font-semibold">Your song is ready to finish</p>
                   <p className="text-sm text-muted-foreground">
-                    You can spend one more 1-hour writing session polishing the
-                    finished song. This attempt has a{" "}
+                    Finish it now at its current quality, or optionally spend
+                    another hour polishing. The extra session has a{" "}
                     <strong className="text-foreground">{chance}% chance</strong>{" "}
                     of improving the song. A failed attempt never lowers its
                     quality.
@@ -179,16 +179,16 @@ export const CompleteSongDialog = ({
               </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                 <Button
-                  variant="outline"
                   disabled={working !== null}
                   onClick={() => void run("keep", onKeepAsIs, true)}
                 >
                   {working === "keep" && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
-                  Keep as-is & finish
+                  Finish song now
                 </Button>
                 <Button
+                  variant="outline"
                   disabled={working !== null}
                   onClick={() => void run("polish", onStartPolish, true)}
                 >
@@ -197,7 +197,7 @@ export const CompleteSongDialog = ({
                   ) : (
                     <Sparkles className="mr-2 h-4 w-4" />
                   )}
-                  Final polish ({chance}%)
+                  Try extra polish ({chance}%)
                 </Button>
               </div>
             </div>

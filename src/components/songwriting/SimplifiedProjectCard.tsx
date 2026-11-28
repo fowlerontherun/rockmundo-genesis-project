@@ -19,6 +19,7 @@ import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { createdSongId, type CompletedSongMilestone } from "@/features/shareable-moments/songwritingMilestone";
 
 interface SimplifiedProjectCardProps {
   project: SongwritingProject;
@@ -28,6 +29,7 @@ interface SimplifiedProjectCardProps {
   onViewHistory: () => void;
   onComplete?: () => void;
   onSchedule?: () => void;
+  onSongCreated?: (song: CompletedSongMilestone) => void;
   isLocked: boolean;
   userBandId?: string;
 }
@@ -40,6 +42,7 @@ export const SimplifiedProjectCard = ({
   onViewHistory,
   onComplete,
   onSchedule,
+  onSongCreated,
   isLocked,
   userBandId,
 }: SimplifiedProjectCardProps) => {
@@ -83,7 +86,7 @@ export const SimplifiedProjectCard = ({
     if (!profileId) throw new Error("Select an active character first.");
     // Generated Supabase RPC types lag this migration; keep the escape hatch local.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any).rpc(
+    const { data, error } = await (supabase as any).rpc(
       "complete_songwriting_project_with_instruments",
       {
         p_profile_id: profileId,
@@ -99,6 +102,8 @@ export const SimplifiedProjectCard = ({
     toast.success("Song created!", {
       description: '"' + project.title + '" is now in your private catalog.',
     });
+    const songId = createdSongId(data);
+    if (songId) onSongCreated?.({ id: songId, title: project.title, genre: project.genres?.[0] });
     await refreshCompletionState();
   };
 
@@ -106,7 +111,7 @@ export const SimplifiedProjectCard = ({
     if (!profileId) throw new Error("Select an active character first.");
     // Generated Supabase RPC types lag this migration; keep the escape hatch local.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any).rpc(
+    const { data, error } = await (supabase as any).rpc(
       "skip_and_complete_songwriting_project_with_instruments",
       { p_profile_id: profileId, p_project_id: project.id,
         p_catalog_status: "private", p_band_id: null },
@@ -116,6 +121,8 @@ export const SimplifiedProjectCard = ({
       throw error;
     }
     toast.success("Song created!", { description: `"${project.title}" is now in your private catalog.` });
+    const songId = createdSongId(data);
+    if (songId) onSongCreated?.({ id: songId, title: project.title, genre: project.genres?.[0] });
     await refreshCompletionState();
   };
   
@@ -225,6 +232,7 @@ export const SimplifiedProjectCard = ({
                       (project.polish_success_chance ?? "?") +
                       "% chance of improving quality."}
               </p>
+              <p className="mt-2 text-xs font-medium">You can finish the song without spending another hour polishing it.</p>
               {project.polish_resolved_at && Number(project.completion_quality_breakdown?.food_bonus_quality ?? 0) > 0 && (
                 <p className="mt-2 text-xs text-primary" role="status">
                   Meal boost: +{Number(project.completion_quality_breakdown.food_bonus_quality)} final quality
@@ -258,6 +266,14 @@ export const SimplifiedProjectCard = ({
             <span className="text-muted-foreground">Status</span>
             <span className={`font-medium ${isExpired ? 'text-primary' : ''}`}>{getStatusText()}</span>
           </div>
+
+          {!isCompleted && (
+            <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              {isLocked
+                ? "Your writing session is running. When it finishes, return here to continue your song."
+                : "Next: start a writing session. Build music and lyrics to 100%, then finish your song. Extra polish is optional."}
+            </p>
+          )}
 
           {!isCompleted && (
             <Button
@@ -297,7 +313,7 @@ export const SimplifiedProjectCard = ({
                 className="flex-1 min-w-[180px]"
               >
                 <CheckCircle2 className="w-3 h-3 mr-1" />
-                Review completion
+                Finish song
               </Button>
             ) : (
               <>

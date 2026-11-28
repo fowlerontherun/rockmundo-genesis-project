@@ -67,7 +67,9 @@ describe("songwriting completion and final polish", () => {
     expect(dialog).toContain("Writing time");
     expect(dialog).toContain("Final polish");
     expect(dialog).not.toContain('.from("songs").insert');
-    expect(card).toContain("Review completion");
+    expect(card).toContain("Finish song");
+    expect(dialog).toContain("Finish song now");
+    expect(dialog).toContain("Try extra polish");
     expect(card).toContain("start_songwriting_polish_session");
     expect(loader).toContain("COMPLETION_PROJECT_COLUMNS");
     expect(loader).toContain("writing_quality_score");

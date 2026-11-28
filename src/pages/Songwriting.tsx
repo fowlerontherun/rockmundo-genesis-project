@@ -106,11 +106,16 @@ import {
   Save,
   Loader2,
   Zap,
+  Share2,
 } from "lucide-react";
 import logger from "@/lib/logger";
 import { loadSongsByOwnership } from "@/lib/songwritingResilientLoader";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { PageEmptyState, PageErrorState, PageLoadingState } from "@/components/ui/page-state";
+import { AvatarShareStudio } from "@/features/shareable-moments/CharacterShareStudio";
+import { referralAwareDestination } from "@/features/shareable-moments/referralDestination";
+import { createdSongId, songwritingMilestoneMoment, type CompletedSongMilestone } from "@/features/shareable-moments/songwritingMilestone";
+import type { ShareMoment } from "@/features/shareable-moments/types";
 
 interface Song {
   id: string;
@@ -657,6 +662,9 @@ const Songwriting = () => {
   }, [rawAttributes]);
 
   const [songs, setSongs] = useState<Song[]>([]);
+  const [songsLoadedForProfile, setSongsLoadedForProfile] = useState<string | null>(null);
+  const [celebrationSong, setCelebrationSong] = useState<CompletedSongMilestone | null>(null);
+  const [shareMoment, setShareMoment] = useState<ShareMoment | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("active");
   const [themeFilter, setThemeFilter] = useState<string>("all");
   const [showActiveOnly, setShowActiveOnly] = useState(false);
@@ -738,6 +746,7 @@ const Songwriting = () => {
   const fetchSongs = useCallback(async () => {
     if (!profileId && !userId) {
       setSongs([]);
+      setSongsLoadedForProfile(null);
       return;
     }
 
@@ -773,6 +782,7 @@ const Songwriting = () => {
         count: resolvedSongs.length,
       });
       setSongs(resolvedSongs);
+      setSongsLoadedForProfile(profileId);
     } catch (error) {
       logger.error("Error fetching songs for songwriting", {
         endpoint: "songs",
@@ -782,8 +792,29 @@ const Songwriting = () => {
       });
       toast.error("Failed to load songs");
       setSongs([]);
+      setSongsLoadedForProfile(null);
     }
   }, [profileId, userId]);
+
+  const handleSongCreated = (song: CompletedSongMilestone) => {
+    // A character's first song is only claimed when the existing catalog was
+    // successfully loaded. Never infer it from a failed or pending query.
+    const isFirstSong = songsLoadedForProfile === profileId && songs.length === 0;
+    setCelebrationSong({ ...song, isFirstSong });
+    void fetchSongs();
+  };
+
+  const handleShareSongMilestone = async (song: CompletedSongMilestone) => {
+    // A private catalog entry is not a public playback URL. Share only the
+    // achievement poster, linking to the public game landing page.
+    setCelebrationSong(null);
+    const destination = await referralAwareDestination(
+      profileId,
+      `${window.location.origin}/`,
+      "songwriting_milestone",
+    );
+    setShareMoment(songwritingMilestoneMoment(song, destination));
+  };
 
   useEffect(() => {
     void fetchSongs();
@@ -1831,11 +1862,15 @@ const Songwriting = () => {
     bandId?: string,
   ) => {
     try {
-      await convertToSong.mutateAsync({
+      const result = await convertToSong.mutateAsync({
         projectId: project.id,
         catalogStatus,
         bandId,
       });
+      const songId = createdSongId(result);
+      if (songId) {
+        handleSongCreated({ id: songId, title: project.title, genre: project.genres?.[0] });
+      }
     } catch (error) {
       logger.error("Failed to convert songwriting project", {
         projectId: project.id,
@@ -2885,9 +2920,23 @@ const Songwriting = () => {
                   <p className="text-sm text-muted-foreground">
                     {[song.genre, song.status].filter(Boolean).join(" • ")}
                   </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-3"
+                    onClick={() => void handleShareSongMilestone({
+                      id: song.id,
+                      title: song.title,
+                      genre: song.genre,
+                      isFirstSong: songs.length === 1,
+                    })}
+                  >
+                    <Share2 className="mr-2 h-4 w-4" /> Share achievement
+                  </Button>
                 </div>
               ))}
             </div>
+            <p className="mt-3 text-xs text-muted-foreground">Sharing creates a milestone poster. Private songs and their audio remain private.</p>
           </CardContent>
         </Card>
       )}
@@ -2931,6 +2980,7 @@ const Songwriting = () => {
                   setIsHistoryOpen(true);
                 }}
                 onComplete={() => refetchProjects()}
+                onSongCreated={handleSongCreated}
                 onSchedule={() => {
                   setScheduleProject(project);
                   setScheduleDialogOpen(true);
@@ -3130,6 +3180,34 @@ const Songwriting = () => {
           }
         }}
       />
+
+      <Dialog open={!!celebrationSong} onOpenChange={(open) => { if (!open) setCelebrationSong(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Trophy className="h-5 w-5 text-primary" />
+              {celebrationSong?.isFirstSong ? "Your first song is finished!" : "Song finished!"}
+            </DialogTitle>
+            <DialogDescription>
+              {celebrationSong?.title} is safely saved in your private song catalog. That's a real step forward in your music career.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg border bg-primary/5 p-4 text-sm">
+            <p className="font-medium">Celebrate your songwriting milestone</p>
+            <p className="mt-1 text-muted-foreground">Share an achievement poster with friends or bandmates. It does not publish your private song or audio.</p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Button disabled={!celebrationSong} onClick={() => { if (celebrationSong) void handleShareSongMilestone(celebrationSong); }}>
+              <Share2 className="mr-2 h-4 w-4" /> Share milestone
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/recording-studio" onClick={() => setCelebrationSong(null)}>Explore recording</Link>
+            </Button>
+            <Button variant="ghost" onClick={() => setCelebrationSong(null)}>Not now</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {shareMoment && <AvatarShareStudio moment={shareMoment} open={true} onOpenChange={(open) => { if (!open) setShareMoment(null); }} />}
 
       <Dialog open={isHistoryOpen} onOpenChange={handleHistoryDialogChange}>
         <DialogContent className="max-w-2xl">
