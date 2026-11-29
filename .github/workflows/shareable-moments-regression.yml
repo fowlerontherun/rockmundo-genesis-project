@@ -22,6 +22,9 @@ on:
       - "src/components/band/BandOverview.tsx"
       - "src/components/band/InviteFriendToBand.tsx"
       - "src/pages/Dashboard.tsx"
+      - "src/pages/Songwriting.tsx"
+      - "src/components/songwriting/CompleteSongDialog.tsx"
+      - "src/components/songwriting/SimplifiedProjectCard.tsx"
       - "src/config/fmNavigation.ts"
       - "src/config/hubNavigation.ts"
       - "src/mobile/shell/FabMenu.tsx"
@@ -44,6 +47,9 @@ on:
       - "src/components/band/BandOverview.tsx"
       - "src/components/band/InviteFriendToBand.tsx"
       - "src/pages/Dashboard.tsx"
+      - "src/pages/Songwriting.tsx"
+      - "src/components/songwriting/CompleteSongDialog.tsx"
+      - "src/components/songwriting/SimplifiedProjectCard.tsx"
       - "src/config/fmNavigation.ts"
       - "src/config/hubNavigation.ts"
       - "src/mobile/shell/FabMenu.tsx"
@@ -54,6 +60,10 @@ jobs:
   share:
     name: Shareable Moments focused regression
     runs-on: ubuntu-latest
+    # The full application typecheck exceeds Node's default 4 GiB heap; use
+    # the same verified limit as the main CI and Phase 5 frontend gates.
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -79,6 +89,9 @@ jobs:
           src/features/shareable-moments/CharacterShareStudio.test.tsx
           src/features/shareable-moments/avatarCapture.test.ts
           src/features/shareable-moments/shareEntrypoints.contract.test.ts
+          src/features/shareable-moments/songwritingMilestone.test.ts
+          src/components/songwriting/SimplifiedProjectCard.milestone.test.tsx
+          src/components/songwriting/SongwritingCompletionPolish.test.tsx
       - name: Typecheck
         run: npm run typecheck
       - name: Production build
