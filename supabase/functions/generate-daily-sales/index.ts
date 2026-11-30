@@ -8,6 +8,11 @@ import {
   startJobRun,
 } from "../_shared/job-logger.ts";
 import { calculateSaleDeductions, distributionRate as resolveDistributionRate } from "../_shared/release-finance.ts";
+import {
+  allocateReleaseDailyDemand,
+  calculateDailyReleaseAudienceBudget,
+  planPhysicalInventoryClaim,
+} from "../_shared/release-sales-demand.ts";
 
 // Helper: get sales tax rate for a city
 async function getCitySalesTaxRate(cityId: string | null, client?: ReturnType<typeof createClient>): Promise<number> {
@@ -405,7 +410,7 @@ serve(async (req) => {
 
     const campaignsByRelease = new Map<string, Array<{ release_id: string; effects: { hypeBoost?: number } | null }>>();
     if (releaseIds.length > 0) {
-      const { data: campaigns, error: campaignsError } = await (supabaseClient.from("promotional_campaigns" as any) as any)
+      const { data: campaigns, error: campaignsError } = await supabaseClient.from("promotional_campaigns")
         .select("release_id, effects, start_date, end_date")
         .in("release_id", releaseIds)
         .eq("status", "active")
@@ -510,117 +515,143 @@ serve(async (req) => {
           ? (releaseSharePct ?? contract.royalty_label_pct) / 100
           : 0;
 
+        const hypeScore = release.hype_score || 0;
+        const hypeMultiplier = 1 + (hypeScore / 500);
+        const releasedDate = release.manufacturing_complete_at || release.created_at;
+        const realDaysSinceRelease = releasedDate ? (Date.now() - new Date(releasedDate).getTime()) / 86_400_000 : 999;
+        const gameDaysSinceRelease = Math.max(0, realDaysSinceRelease * 3);
+        const ageDecay = gameDaysSinceRelease <= 7 ? 1.5
+          : gameDaysSinceRelease <= 14 ? 1.2 : gameDaysSinceRelease <= 30 ? 1.0
+          : gameDaysSinceRelease <= 60 ? 0.7 : gameDaysSinceRelease <= 90 ? 0.5
+          : gameDaysSinceRelease <= 180 ? 0.35 : gameDaysSinceRelease <= 360 ? 0.2 : 0.1;
+        const labelMarketingBonus = contract ? 1 + (contract.marketing_support / 10000) : 1.0;
+        const labelMarketingPower = Math.max(0, Math.min(100, Number(release.label_marketing_power || 0)));
+        const paidLabelMarketingMultiplier = 1 + Math.pow(labelMarketingPower / 100, 1.2) * 2.5;
+        const storedPrReach = Math.max(0, Math.min(100, Number(release.pr_reach_power || 0)));
+        const prUpdatedAt = release.pr_reach_updated_at ? new Date(release.pr_reach_updated_at).getTime() : Date.now();
+        const effectivePrReach = storedPrReach * Math.pow(0.92, Math.max(0, (Date.now() - prUpdatedAt) / 86_400_000));
+        const publicRelationsMultiplier = 1 + (effectivePrReach / 100) * 1.25;
+        const marketingFocus = String(release.label_marketing_focus || "balanced");
+        const saturation = Math.max(0, Math.min(100, Number(release.label_marketing_saturation || 0)));
+        const saturationEfficiency = 1 - (saturation / 100) * 0.35;
+        const focusSalesMultiplier = marketingFocus === "retail" ? 1.25
+          : marketingFocus === "radio" ? 1.08 : marketingFocus === "social" ? 1.10
+          : marketingFocus === "playlist" ? 0.92 : 1.0;
+        const salesSentiment = release.band_id ? (bandSentimentSalesMap.get(release.band_id) ?? 0) : 0;
+        const salesSentMod = 1 + Math.max(-100, Math.min(100, salesSentiment)) * 0.003;
+
+        const territoriesToProcess = hasTerritories
+          ? releaseTerritories
+          : [{ country: null, distance_tier: "domestic", cost_multiplier: 1.0 }];
+        type SalesFormat = NonNullable<SalesRelease["release_formats"]>[number];
+        const demandPlans: Array<{
+          key: string; format: SalesFormat; territory: typeof territoriesToProcess[number];
+          isDigital: boolean; retailPrice: number; rawOrganicDemand: number;
+          requestedUnits: number; weight: number;
+        }> = [];
+
+        // Sample each format's organic demand once, across all territories, then
+        // allocate ONE shared per-release daily audience budget before any stock
+        // claim or sale insert. There is no per-format/per-country fan duplication.
         for (const format of release.release_formats || []) {
           const retailPrice = format.retail_price || 0;
-          if (retailPrice <= 0) continue;
-          
-          const isDigital = format.format_type === "digital" || format.format_type === "streaming";
-
+          if (retailPrice <= 0 || format.format_type === "streaming") continue;
+          const isDigital = format.format_type === "digital";
           let baseSales = 0;
-
           switch (format.format_type) {
-            case "digital":
-              baseSales = digitalMin + Math.floor(Math.random() * (digitalMax - digitalMin + 1));
-              break;
-            case "streaming":
-              continue;
-            case "cd":
-              baseSales = cdMin + Math.floor(Math.random() * (cdMax - cdMin + 1));
-              break;
-            case "vinyl":
-              baseSales = vinylMin + Math.floor(Math.random() * (vinylMax - vinylMin + 1));
-              break;
-            case "cassette":
-              baseSales = cassetteMin + Math.floor(Math.random() * (cassetteMax - cassetteMin + 1));
-              break;
+            case "digital": baseSales = digitalMin + Math.floor(Math.random() * (digitalMax - digitalMin + 1)); break;
+            case "cd": baseSales = cdMin + Math.floor(Math.random() * (cdMax - cdMin + 1)); break;
+            case "vinyl": baseSales = vinylMin + Math.floor(Math.random() * (vinylMax - vinylMin + 1)); break;
+            case "cassette": baseSales = cassetteMin + Math.floor(Math.random() * (cassetteMax - cassetteMin + 1)); break;
+            default: continue;
           }
-
-          const hypeScore = release.hype_score || 0;
-          const hypeMultiplier = 1 + (hypeScore / 500);
-          const releasedDate = release.manufacturing_complete_at || release.created_at;
-          const realDaysSinceRelease = releasedDate ? (Date.now() - new Date(releasedDate).getTime()) / (1000 * 60 * 60 * 24) : 999;
-          const gameDaysSinceRelease = realDaysSinceRelease * 3;
-          const ageDecay = gameDaysSinceRelease <= 7 ? 1.5
-            : gameDaysSinceRelease <= 14 ? 1.2
-            : gameDaysSinceRelease <= 30 ? 1.0
-            : gameDaysSinceRelease <= 60 ? 0.7
-            : gameDaysSinceRelease <= 90 ? 0.5
-            : gameDaysSinceRelease <= 180 ? 0.35
-            : gameDaysSinceRelease <= 360 ? 0.2
-            : 0.1;
-
-          // Contract support is a deal benefit; funded label marketing is today's
-          // paid reach. Popular artists already convert this reach through fame/fans,
-          // while the independent quality multiplier allows exceptional songs to break out.
-          const labelMarketingBonus = contract ? 1 + (contract.marketing_support / 10000) : 1.0;
-          const labelMarketingPower = Math.max(0, Math.min(100, Number(release.label_marketing_power || 0)));
-          const paidLabelMarketingMultiplier = 1 + Math.pow(labelMarketingPower / 100, 1.2) * 2.5;
-
-          // Earned/owned PR is separate from paid label reach and naturally fades.
-          const storedPrReach = Math.max(0, Math.min(100, Number(release.pr_reach_power || 0)));
-          const prUpdatedAt = release.pr_reach_updated_at ? new Date(release.pr_reach_updated_at).getTime() : Date.now();
-          const prAgeDays = Math.max(0, (Date.now() - prUpdatedAt) / 86_400_000);
-          const effectivePrReach = storedPrReach * Math.pow(0.92, prAgeDays);
-          const publicRelationsMultiplier = 1 + (effectivePrReach / 100) * 1.25; // up to 2.25x earned/owned reach
-          const marketingFocus = String(release.label_marketing_focus || "balanced");
-          const saturation = Math.max(0, Math.min(100, Number(release.label_marketing_saturation || 0)));
-          const saturationEfficiency = 1 - (saturation / 100) * 0.35;
-          const focusSalesMultiplier = marketingFocus === "retail" ? 1.25
-            : marketingFocus === "radio" ? 1.08
-            : marketingFocus === "social" ? 1.10
-            : marketingFocus === "playlist" ? 0.92
-            : 1.0;
-
-          const territoriesToProcess = hasTerritories 
-            ? releaseTerritories 
-            : [{ country: null, distance_tier: 'domestic', cost_multiplier: 1.0 }];
-
-          for (const territory of territoriesToProcess) {
+          const formatWeight = format.format_type === "digital" ? 1
+            : format.format_type === "cd" ? 0.60
+            : format.format_type === "vinyl" ? 0.42 : 0.25;
+          for (const [territoryIndex, territory] of territoriesToProcess.entries()) {
+            const countryData = territory.country ? countryFansMap.get(territory.country) : null;
             let territoryRegionalMult = regionalMultiplier;
             if (hasTerritories && territory.country) {
-              const countryData = countryFansMap.get(territory.country);
-              const countryFame = countryData?.fame || 0;
-              const hasPerformed = countryData?.has_performed || false;
-              territoryRegionalMult = calculateRegionalSalesMultiplier(countryFame, hasPerformed, globalFame);
-              territoryRegionalMult *= (1 / Math.sqrt(territory.cost_multiplier || 1));
+              territoryRegionalMult = calculateRegionalSalesMultiplier(
+                countryData?.fame || 0, countryData?.has_performed || false, globalFame,
+              ) / Math.sqrt(Math.max(0.1, Number(territory.cost_multiplier || 1)));
             }
-
-            // === FAN SENTIMENT → DAILY SALES (v1.0.986) ===
-            // Positive fan sentiment drives more purchases; negative sentiment suppresses sales
-            const salesSentiment = release.band_id ? (bandSentimentSalesMap.get(release.band_id) ?? 0) : 0;
-            const salesSentT = (Math.max(-100, Math.min(100, salesSentiment)) + 100) / 200;
-            const salesSentMod = parseFloat((0.7 + salesSentT * 0.6).toFixed(2)); // 0.7x–1.3x
-
-            const calculatedSales = Math.floor(
-              baseSales * fameMultiplier * popularityMultiplier * qualityMultiplier * fansMultiplier * marketMultiplier * territoryRegionalMult * hypeMultiplier * ageDecay * christmasMultiplier * labelMarketingBonus * paidLabelMarketingMultiplier * saturationEfficiency * focusSalesMultiplier * publicRelationsMultiplier * salesSentMod
-              / (hasTerritories ? Math.max(1, releaseTerritories.length * 0.5) : 1)
+            const rawOrganicDemand = Math.max(0, Math.floor(
+              baseSales * fameMultiplier * popularityMultiplier * qualityMultiplier * fansMultiplier
+              * marketMultiplier * territoryRegionalMult * hypeMultiplier * ageDecay
+              * christmasMultiplier * labelMarketingBonus * paidLabelMarketingMultiplier
+              * saturationEfficiency * focusSalesMultiplier * publicRelationsMultiplier * salesSentMod
+              / (hasTerritories ? Math.max(1, releaseTerritories.length * 0.5) : 1),
+            ));
+            const backlogDemand = isDigital ? 0 : Math.min(
+              Math.max(0, Number(format.stockout_demand || 0)),
+              Math.ceil(rawOrganicDemand * 0.75),
             );
+            const localFanShare = totalFans > 0 ? Math.max(0, Number(countryData?.total_fans || 0)) / totalFans : 0;
+            const territoryWeight = hasTerritories
+              ? 0.05 + Math.min(2, territoryRegionalMult) * 0.4 + Math.min(1, localFanShare) * 3.5
+              : 1;
+            demandPlans.push({
+              key: `${format.id}:${territoryIndex}`, format, territory, isDigital, retailPrice,
+              rawOrganicDemand, requestedUnits: rawOrganicDemand + backlogDemand,
+              weight: formatWeight * territoryWeight,
+            });
+          }
+        }
 
-            let actualSales = calculatedSales;
-            let inventoryClaim: { actualSold: number; backlogSold: number; unmetAdded: number } | null = null;
+        const dailyUnitBudget = calculateDailyReleaseAudienceBudget({
+          globalFans: totalFans, quality: quality100, fame: artistFame,
+          hype: hypeScore, paidMarketing: labelMarketingPower,
+          prReach: effectivePrReach, gameDaysSinceRelease,
+          seasonalMultiplier: christmasMultiplier, fanSentiment: salesSentiment,
+        });
+        const allocations = allocateReleaseDailyDemand(dailyUnitBudget, demandPlans.map((plan) => ({
+          key: plan.key, requestedUnits: plan.requestedUnits, weight: plan.weight,
+        })));
+        console.log(`Daily release ${release.id}: audience ${totalFans} fans, capped demand ${dailyUnitBudget} units across ${demandPlans.length} cells`);
 
-            if (!isDigital) {
-              // Organic demand is always evaluated, even while sold out. Unfulfilled
-              // demand becomes momentum. Once stock returns, at most 75% extra demand
-              // per territory can be pulled from that backlog so restocks get a boost
-              // without dumping the entire backlog in one sales tick.
-              const backlogRequest = Math.max(0, Math.ceil(calculatedSales * 0.75));
-              const { data: claimRows, error: claimError } = await supabaseClient.rpc("claim_release_inventory", {
+        for (const plan of demandPlans) {
+          const { format, territory, retailPrice, isDigital, rawOrganicDemand } = plan;
+          const cellBudget = allocations.get(plan.key) ?? 0;
+          if (cellBudget <= 0) continue;
+          let actualSales = Math.min(rawOrganicDemand, cellBudget);
+          let inventoryClaim: { actualSold: number; backlogSold: number; unmetAdded: number } | null = null;
+
+          if (!isDigital) {
+            const claimPlan = planPhysicalInventoryClaim({
+              allocatedUnits: cellBudget, rawOrganicDemand,
+              existingBacklog: Number(format.stockout_demand || 0),
+              paidMarketing: labelMarketingPower,
+            });
+            const { data: claimRows, error: claimError } = await supabaseClient.rpc("claim_release_inventory", {
+              p_format_id: format.id,
+              p_organic_demand: claimPlan.organicInput,
+              p_backlog_request: claimPlan.backlogRequest,
+              p_accumulate_unmet: true,
+            });
+            if (claimError) throw claimError;
+            const claim = (Array.isArray(claimRows) ? claimRows[0] : claimRows) as {
+              actual_sold?: number | null; backlog_sold?: number | null; unmet_demand_added?: number | null;
+            } | null;
+            actualSales = Number(claim?.actual_sold ?? 0);
+            inventoryClaim = {
+              actualSold: actualSales,
+              backlogSold: Number(claim?.backlog_sold ?? 0),
+              unmetAdded: Number(claim?.unmet_demand_added ?? 0),
+            };
+            // Restore before raising if the deployed inventory RPC unexpectedly
+            // changes its multiplier. Never record an over-budget stock sale.
+            if (actualSales > cellBudget || actualSales < 0 || !Number.isFinite(actualSales)) {
+              const { error: restoreError } = await supabaseClient.rpc("restore_release_inventory_claim", {
                 p_format_id: format.id,
-                p_organic_demand: calculatedSales,
-                p_backlog_request: backlogRequest,
-                p_accumulate_unmet: true,
+                p_actual_sold: inventoryClaim.actualSold,
+                p_backlog_sold: inventoryClaim.backlogSold,
+                p_unmet_demand_added: inventoryClaim.unmetAdded,
               });
-              if (claimError) throw claimError;
-
-              const claim = (Array.isArray(claimRows) ? claimRows[0] : claimRows) as { actual_sold?: number | null; backlog_sold?: number | null; unmet_demand_added?: number | null } | null;
-              actualSales = Number(claim?.actual_sold ?? 0);
-              inventoryClaim = {
-                actualSold: actualSales,
-                backlogSold: Number(claim?.backlog_sold ?? 0),
-                unmetAdded: Number(claim?.unmet_demand_added ?? 0),
-              };
+              if (restoreError) throw new Error("CRITICAL_INVENTORY_RECONCILIATION_REQUIRED: budget claim restore failed", { cause: restoreError });
+              throw new Error(`DAILY_RELEASE_AUDIENCE_BUDGET_EXCEEDED: ${release.id}`);
             }
+          }
 
             if (actualSales > 0) {
               const retailPriceDollars = retailPrice / 100;
@@ -638,9 +669,18 @@ serve(async (req) => {
               // A legacy zero default means "not configured"; explicit overrides are 1-50%.
               const effectiveOverride = formatOverride == null || formatOverride === 0 ? null : formatOverride;
               const distributionRate = resolveDistributionRate(effectiveOverride, fallbackPercentage);
+              // The same rate drives both the durable sale ledger and the cash
+              // payout. An absent expiry date does not expire a licensing deal.
+              const ledgerDealType = contract?.deal_type_name || "Standard Deal";
+              const ledgerLicenceExpired = ledgerDealType === "Licensing Deal"
+                && !!contract?.end_date && new Date(contract.end_date) < new Date();
+              const labelShareRate = contract && release.band_id && !ledgerLicenceExpired
+                ? Math.max(0, Math.min(1, ledgerDealType === "Distribution Deal"
+                    ? Math.min(labelCutPct, 0.20) : labelCutPct))
+                : 0;
               const deductions = calculateSaleDeductions({
                 quantity: actualSales, unitPriceMinor: retailPrice, taxRate: salesTaxRate,
-                distributionRate, physical: !isDigital,
+                distributionRate, physical: !isDigital, labelShareRate,
                 manufacturerRevenueSharePercentage: release.revenue_share_enabled
                   ? (release.revenue_share_percentage ?? 0) : 0,
               });
@@ -650,17 +690,8 @@ serve(async (req) => {
               const distributionFeeCents = deductions.distributorMinor;
               const manufacturerShareCents = deductions.manufacturerShareMinor;
               const netRevenueCents = deductions.preLabelNetMinor;
-              // Record the same effective label rate used for cash settlement.
-              // A missing/inactive contract or expired licence is not payable.
-              const ledgerDealType = contract?.deal_type_name || "Standard Deal";
-              const ledgerLicenceExpired = ledgerDealType === "Licensing Deal"
-                && !!contract?.end_date && new Date(contract.end_date) < new Date();
-              const labelShareRate = contract && release.band_id && !ledgerLicenceExpired
-                ? Math.max(0, Math.min(1, ledgerDealType === "Distribution Deal"
-                    ? Math.min(labelCutPct, 0.20) : labelCutPct))
-                : 0;
-              const labelShareCents = Math.round(netRevenueCents * labelShareRate);
-              const bandRevenueCents = netRevenueCents - labelShareCents;
+              const labelShareCents = deductions.labelShareMinor;
+              const bandRevenueCents = deductions.bandNetMinor;
               const salesTaxAmount = salesTaxCents / 100;
               const distributionFee = distributionFeeCents / 100;
               const netRevenue = netRevenueCents / 100;
@@ -784,7 +815,8 @@ serve(async (req) => {
               const dealType = contract?.deal_type_name || "Standard Deal";
               
               // Licensing Deal: if contract end date has passed, no label cut
-              const isLicensingExpired = dealType === "Licensing Deal" && contract && new Date(contract.end_date) < new Date();
+              const isLicensingExpired = dealType === "Licensing Deal"
+                && !!contract?.end_date && new Date(contract.end_date) < new Date();
               
               // All deal types get a cut of sales revenue (it's recording/distribution revenue)
               // Distribution Deal gets a smaller effective cut (only distribution margin)
@@ -795,8 +827,10 @@ serve(async (req) => {
               }
               
               if (contract && effectiveLabelCutPct > 0 && release.band_id && !isLicensingExpired) {
-                const labelShareDollars = netRevenue * effectiveLabelCutPct;
-                const bandShareDollars = netRevenue * (1 - effectiveLabelCutPct);
+                // Settle the exact amounts recorded in the sale row; calculating
+                // a second floating-point split can drift from the cents ledger.
+                const labelShareDollars = labelShareCents / 100;
+                const bandShareDollars = bandRevenueCents / 100;
 
                 // Check if advance still needs recoupment
                 const currentRecouped = contract.recouped_amount;
@@ -860,8 +894,7 @@ serve(async (req) => {
 
               totalSales += actualSales;
             }
-          } // end territory loop
-        }
+        } // end daily audience allocation cells
         for (const [songId, fameAmount] of songFameGains) {
           const { error: fameError } = await supabaseClient.rpc("update_song_fame", {
             p_song_id: songId, p_fame_amount: fameAmount, p_source: "sales",
