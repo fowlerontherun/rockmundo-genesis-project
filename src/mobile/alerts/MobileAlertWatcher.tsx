@@ -34,7 +34,7 @@ function newIds<T extends AlertEvent>(rows: T[] | undefined, previous: Set<strin
   return { ids: previous ? fresh : [], seen: new Set([...(previous ?? []), ...rows.map((row) => row.id)]) };
 }
 
-/** Foreground-only device notifications. Server-delivered Web Push is deliberately not implied. */
+/** Foreground companion alerts; background Web Push is an independent opt-in. */
 export function MobileAlertWatcher() {
   const { userId, profileId } = useActiveProfile();
   const { scope, preferences } = useMobileAlertPreferences();
@@ -147,7 +147,11 @@ export function MobileAlertWatcher() {
     if (localClaims.current.has(key)) return;
     localClaims.current.add(key);
     if (!claimMobileAlert(scope, kind, id)) return;
-    void showCompanionNotification(title, body, path, `rockmundo-${kind}-${id}`);
+    // Match the background worker's tag for canonical DMs, legacy DMs and
+    // courses so an open PWA doesn't leave two simultaneous OS notifications.
+    const pushId = kind === "message" && id.startsWith("notification:") ? id.slice("notification:".length)
+      : kind === "message" && id.startsWith("fallback:") ? `legacy:${id.slice("fallback:".length)}` : id;
+    void showCompanionNotification(title, body, path, `rockmundo-${kind}-${pushId}`);
   }, [scope, active, preferences]);
 
   useEffect(() => {
