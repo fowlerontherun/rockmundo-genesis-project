@@ -9,6 +9,10 @@ const dedicated = (pattern: string, section: MobileDestination): MobileRouteMeta
 const festivalCompanion = (pattern: string): MobileRouteMeta => ({ ...dedicated(pattern, "festivals"), bottomNav: "schedule", component: "MobileFestivals", notes: "Read-only festival guide; purchases and check-in are desktop-only." });
 export const mobileRouteRegistry: MobileRouteMeta[] = [
   dedicated("/mobile", "schedule"), dedicated("/mobile/inbox", "inbox"), dedicated("/mobile/chat", "chat"), dedicated("/mobile/progression", "progression"), dedicated("/mobile/education", "education"), dedicated("/mobile/university/:id", "education"), festivalCompanion("/mobile/festivals"), festivalCompanion("/mobile/festivals/:festivalCompanyIdentifier"),
+  { ...dedicated("/mobile/conversation/:friendProfileId", "chat"), component: "MobileConversation" },
+  { ...dedicated("/mobile/results", "schedule"), component: "MobileResults" },
+  { ...dedicated("/mobile/feedback", "schedule"), component: "MobileFeedback" },
+  { ...dedicated("/mobile/share", "schedule"), component: "MobileShare" },
   { pattern: "/", section: "schedule", bottomNav: "schedule", auth: "public", shell: "none", component: "Landing", showActivityBar: false, showFab: false, fullscreenAllowed: true, fallbackStatus: "public" },
   { pattern: "/auth", section: "schedule", bottomNav: "schedule", auth: "public", shell: "none", component: "Auth", showActivityBar: false, showFab: false, fullscreenAllowed: true, fallbackStatus: "public" },
   { pattern: "/about", section: "schedule", bottomNav: "schedule", auth: "public", shell: "none", component: "About", showActivityBar: false, showFab: false, fullscreenAllowed: true, fallbackStatus: "public" },
@@ -20,6 +24,8 @@ export function resolveCompanionPath(path?: string | null): string {
   const clean = path.split("?")[0].split("#")[0];
   if (clean === "/inbox" || clean === "/mobile/inbox") return "/mobile/inbox";
   if (clean === "/social/chat" || clean === "/chat" || clean === "/mobile/chat") return "/mobile/chat";
+  if (/^\/mobile\/conversation\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(clean)) return clean;
+  if (["/mobile/results", "/mobile/feedback", "/mobile/share"].includes(clean)) return clean;
   if (clean === "/skills" || clean === "/character/skills" || clean === "/progression" || clean === "/mobile/progression") return "/mobile/progression";
   if (clean === "/education" || clean === "/mobile/education" || clean === "/booking/education") return "/mobile/education";
   if (clean === "/world/festivals" || clean === "/mobile/festivals") return "/mobile/festivals";
@@ -29,7 +35,7 @@ export function resolveCompanionPath(path?: string | null): string {
   if (clean === "/schedule" || clean.startsWith("/schedule/") || clean.startsWith("/booking/") || clean === "/mobile") return "/mobile";
   return "/mobile";
 }
-export const mobileRouteAuditSummary = { authenticatedRoutesAudited: 8, unauthenticatedRoutesAudited: 3, dedicatedMobilePatterns: 8, containedFallbackPatterns: 0 };
+export const mobileRouteAuditSummary = { authenticatedRoutesAudited: 12, unauthenticatedRoutesAudited: 3, dedicatedMobilePatterns: 12, containedFallbackPatterns: 0 };
 
 /** Follow a notification's actual in-game route instead of silently routing every
  * unsupported action to the mobile schedule. Only internal absolute paths are valid. */

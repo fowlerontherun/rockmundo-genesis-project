@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Globe, HelpCircle, Loader2, MessageSquare, UserPlus, Users } from "lucide-react";
 import { ChatRoomView } from "@/components/fm/chat/ChatRoomView";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -22,17 +22,20 @@ const rooms = [
 
 export function MobileInstantChat() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { profileId } = useActiveProfile();
   const { friendships, loading } = useFriendships(profileId);
   const { data: primaryBand } = usePrimaryBand();
   const { data: unreadDirectMessages = 0 } = useUnreadDirectMessageCount(profileId);
   const [activeRoom, setActiveRoom] = useState<RoomId>("world");
-  const bandId = (primaryBand as any)?.band_id ?? null;
-  const bandName = (primaryBand as any)?.bands?.name ?? "Band";
+  const band = primaryBand as { band_id?: string | null; bands?: { name?: string | null } | null } | null;
+  const bandId = band?.band_id ?? null;
+  const bandName = band?.bands?.name ?? "Band";
 
+  const requestedRoom = params.get("room");
   useEffect(() => {
-    setActiveRoom("world");
-  }, [profileId]);
+    setActiveRoom(requestedRoom === "friends" ? "friends" : "world");
+  }, [profileId, requestedRoom]);
 
   const accepted = useMemo(
     () => friendships.filter((f) => f.friendship.status === "accepted" && f.otherProfile),
@@ -110,11 +113,11 @@ export function MobileInstantChat() {
                     <button
                       key={f.friendship.id}
                       type="button"
-                      onClick={() => navigate(`/mobile/social/conversation/${other.id}`)}
+                      onClick={() => navigate(`/mobile/conversation/${other.id}`)}
                       className="rm-tap flex min-h-12 w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-fm-fg hover:bg-fm-panel-2"
                     >
                       <Avatar className="h-8 w-8">
-                        <AvatarImage src={(other as any).avatar_url ?? undefined} />
+                        <AvatarImage src={(other as { avatar_url?: string | null }).avatar_url ?? undefined} />
                         <AvatarFallback className="text-[10px]">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
                       <span className="min-w-0 flex-1 truncate text-sm">{name}</span>

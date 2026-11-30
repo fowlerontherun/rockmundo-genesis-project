@@ -20,6 +20,10 @@ const titleFor = (pathname: string, search: string, t: (key: string) => string) 
   }
   if (pathname === "/mobile/inbox") return t("nav.inbox");
   if (pathname === "/mobile/chat") return t("playerControls.gameChat");
+  if (pathname.startsWith("/mobile/conversation/")) return "Direct messages";
+  if (pathname === "/mobile/results") return "Recent results";
+  if (pathname === "/mobile/feedback") return "Feedback";
+  if (pathname === "/mobile/share") return "Share RockMundo";
   if (pathname === "/mobile/progression") return t("playerControls.progression");
   if (pathname === "/mobile/education") return "Education";
   if (pathname === "/mobile/festivals") return "Festivals";
