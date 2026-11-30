@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addDays, format, startOfDay } from "date-fns";
 import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -11,6 +11,7 @@ import { EmptyState } from "../components/EmptyState";
 import { SkeletonCard } from "../components/SkeletonCard";
 import { MobileEntityCard, MobileErrorState, MobileSectionCard, MobileSectionHeader, MobileStatusBadge } from "../components/MobilePrimitives";
 import { useMobileDaySchedule } from "@/mobile/hooks/useMobileDaySchedule";
+import { MobileDailyBriefing } from "../briefing/MobileDailyBriefing";
 import { FESTIVAL_APPEARANCE_HIGHLIGHT, formatFestivalInstant } from "@/features/festivals/appearances/bandFestivalAppearances";
 
 const formatTime = (value: string) => new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -37,13 +38,24 @@ export default function MobileHome() {
   const { userId, profileId } = useActiveProfile();
   const [params, setParams] = useSearchParams();
   const [dayOffset, setDayOffset] = useState(0);
-  const todayStart = startOfDay(new Date());
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
+  const todayStart = startOfDay(now);
   const chosenDate = addDays(todayStart, dayOffset);
-  // Fetch only the chosen day. Querying all seven would multiply the already
-  // comprehensive schedule sources and slow down the companion home screen.
-  const schedule = useMobileDaySchedule(chosenDate, userId, profileId);
+  // The briefing always shows today. When browsing another day, load just that
+  // selected day alongside today, never all seven expensive schedule sources.
+  const todaySchedule = useMobileDaySchedule(todayStart, userId, profileId);
+  const otherDaySchedule = useMobileDaySchedule(chosenDate,
+    dayOffset === 0 ? null : userId, dayOffset === 0 ? null : profileId);
+  const schedule = dayOffset === 0 ? todaySchedule : otherDaySchedule;
   const days = Array.from({ length: 7 }, (_, offset) => addDays(todayStart, offset));
-  const { xpWallet, dailyXpGrant, refetch } = useGameData();
+  const { profile, xpWallet, dailyXpGrant, skillProgress, activities, loading, refetch } = useGameData();
+  // GameData refreshes asynchronously after character switches. Never render
+  // the previous character's outcomes or skill progress in a new briefing.
+  const hasActiveGameData = !!profileId && profile?.id === profileId;
   const mode = params.get("view") === "book" ? "book" : "schedule";
   if (mode === "book") return <MobileBook profileId={profileId} onBack={() => setParams({}, { replace: true })} />;
 
@@ -53,6 +65,11 @@ export default function MobileHome() {
       <Button variant="outline" className="min-h-14 justify-start gap-2" onClick={() => { setDayOffset(0); setParams({}, { replace: true }); }}><CalendarDays className="h-5 w-5" />My Schedule</Button>
       <Button className="min-h-14 justify-start gap-2" onClick={() => setParams({ view: "book" })}><CalendarPlus className="h-5 w-5" />Book Activity</Button>
     </div>
+    <MobileDailyBriefing today={todaySchedule} now={now}
+      skills={hasActiveGameData ? skillProgress : []}
+      activities={hasActiveGameData ? activities : []}
+      gameDataLoading={loading || !hasActiveGameData}
+      onShowToday={() => { setDayOffset(0); setParams({}, { replace: true }); }} />
     {xpWallet ? <DailyStipendCard lastClaimDate={xpWallet.last_stipend_claim_date ?? dailyXpGrant?.created_at} streak={xpWallet.stipend_claim_streak ?? 0} lifetimeSxp={xpWallet.skill_xp_lifetime ?? xpWallet.lifetime_xp ?? 0} onClaimed={async () => { await refetch(); }} /> : null}
     <MobileSectionCard title="Upcoming week" subtitle="Your character's gigs, travel, learning and other activities." action={<Button size="sm" onClick={() => setParams({ view: "book" })}>Book</Button>}>
       <div className="space-y-3">

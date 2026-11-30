@@ -6,17 +6,19 @@ import { describe, expect, it, vi } from "vitest";
 import MobileHome from "./MobileHome";
 
 const schedule = vi.hoisted(() => vi.fn());
+const gameSnapshot = vi.hoisted(() => ({ profileId: "p", activities: [] as Array<Record<string, unknown>> }));
 vi.mock("@/hooks/useActiveProfile", () => ({ useActiveProfile: () => ({ userId: "u", profileId: "p" }) }));
-vi.mock("@/hooks/useGameData", () => ({ useGameData: () => ({ xpWallet: null, dailyXpGrant: null, refetch: vi.fn() }) }));
+vi.mock("@/hooks/useGameData", () => ({ useGameData: () => ({ profile: { id: gameSnapshot.profileId }, xpWallet: null, dailyXpGrant: null, skillProgress: [], activities: gameSnapshot.activities, loading: false, refetch: vi.fn() }) }));
+vi.mock("@/hooks/useUnifiedInbox", () => ({ useUnifiedInbox: () => ({ unreadCount: 0, isLoading: false, error: null, partialError: null }) }));
 vi.mock("@/mobile/hooks/useMobileDaySchedule", () => ({
-  useMobileDaySchedule: (date: Date) => {
-    schedule(date);
+  useMobileDaySchedule: (date: Date, userId: string | null, profileId: string | null) => {
+    schedule(date, userId, profileId);
     return { data: [], warnings: [], isLoading: false, isError: false, coreScheduleAvailable: true, refetch: vi.fn() };
   },
 }));
 
 describe("mobile seven-day companion schedule", () => {
-  it("loads only the chosen date and offers recent results", async () => {
+  it("keeps the daily briefing on today while loading only the selected schedule day", async () => {
     schedule.mockClear();
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
@@ -24,14 +26,44 @@ describe("mobile seven-day companion schedule", () => {
       <Route path="/mobile/results" element={<div>Results screen</div>} />
     </Routes></MemoryRouter>);
     const days = within(screen.getByRole("group", { name: "Choose schedule day" })).getAllByRole("button");
+    expect(screen.getByText("Today at a glance")).toBeInTheDocument();
+    expect(screen.getByText("0 unread updates")).toBeInTheDocument();
+    expect(screen.getByText("Explore your skills")).toBeInTheDocument();
     expect(days).toHaveLength(7);
     expect(days[0]).toHaveAttribute("aria-pressed", "true");
     await user.click(days[1]);
     expect(days[1]).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("No activities are scheduled for this day.")).toBeInTheDocument();
-    const selected = schedule.mock.lastCall?.[0] as Date;
-    expect(differenceInCalendarDays(selected, schedule.mock.calls[0][0])).toBe(1);
+    const activeCalls = schedule.mock.calls.filter((call) => call[1] === "u" && call[2] === "p");
+    expect(activeCalls.some((call) => differenceInCalendarDays(call[0], activeCalls[0][0]) === 1)).toBe(true);
+    expect(activeCalls.every((call) => differenceInCalendarDays(call[0], activeCalls[0][0]) <= 1)).toBe(true);
+    expect(screen.getByText("Today at a glance")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Next up:/ }));
+    expect(days[0]).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByText("Recent results & rewards"));
     expect(screen.getByText("Results screen")).toBeInTheDocument();
+  });
+
+  it("takes a player directly from their briefing to the inbox", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
+      <Route path="/mobile" element={<MobileHome />} />
+      <Route path="/mobile/inbox" element={<div>Inbox screen</div>} />
+    </Routes></MemoryRouter>);
+    await user.click(screen.getByRole("button", { name: /Inbox: 0 unread updates/ }));
+    expect(screen.getByText("Inbox screen")).toBeInTheDocument();
+  });
+
+  it("never exposes a prior character's activity while GameData changes characters", () => {
+    gameSnapshot.profileId = "previous-character";
+    gameSnapshot.activities = [{ id: "old-result", created_at: "2026-11-30T10:00:00Z", message: "Private old-character result" }];
+    try {
+      render(<MemoryRouter><MobileHome /></MemoryRouter>);
+      expect(screen.getByText("Checking results…")).toBeInTheDocument();
+      expect(screen.queryByText("Private old-character result")).not.toBeInTheDocument();
+    } finally {
+      gameSnapshot.profileId = "p";
+      gameSnapshot.activities = [];
+    }
   });
 });
