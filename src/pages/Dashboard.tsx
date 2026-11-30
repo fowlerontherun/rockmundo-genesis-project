@@ -13,7 +13,7 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { formatDistanceToNow, addDays, startOfWeek, format as formatDate } from "date-fns";
-import { User, Trophy, Calendar, ChevronLeft, ChevronRight, CalendarDays, Star, Flame, BarChart3, Activity as ActivityIcon, Sparkles, Bell, Target, UserPlus, Share2, MessageSquareHeart } from "lucide-react";
+import { User, Trophy, Calendar, ChevronLeft, ChevronRight, CalendarDays, Star, Flame, BarChart3, Activity as ActivityIcon, Sparkles, Bell, Target, UserPlus, Share2, MessageSquareHeart, Music2 } from "lucide-react";
 import { StandardPageLayout } from "@/components/ui/StandardPageLayout";
 import { PageEmptyState, PageErrorState, PageLoadingState } from "@/components/ui/page-state";
 
@@ -415,6 +415,20 @@ const Dashboard = () => {
           <DashboardHero profile={profile} userId={user?.id} />
           <ReferralWelcomeCard profileId={profile?.id} />
           <GettingStartedPanel profile={profile} userId={user?.id} />
+          <Card className="border-primary/30 bg-primary/5">
+            <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <Music2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div className="space-y-1">
+                  <p className="font-semibold">Weekly Song Spotlight</p>
+                  <p className="text-sm text-muted-foreground">
+                    Share a finished song, explore other players' creations and cheer your favourites. New theme every Monday.
+                  </p>
+                </div>
+              </div>
+              <Button size="sm" asChild><Link to="/songwriting#weekly-song-spotlight">Join in</Link></Button>
+            </CardContent>
+          </Card>
           {shouldShowSurvey && !surveyDismissed && surveyQuestions.length > 0 && (
             <Card className="border-primary/20">
               <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">

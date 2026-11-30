@@ -116,6 +116,7 @@ import { PageEmptyState, PageErrorState, PageLoadingState } from "@/components/u
 import { AvatarShareStudio } from "@/features/shareable-moments/CharacterShareStudio";
 import { referralAwareDestination } from "@/features/shareable-moments/referralDestination";
 import { createdSongId, isWrittenSong, songwritingMilestoneMoment, type CompletedSongMilestone } from "@/features/shareable-moments/songwritingMilestone";
+import { WeeklySongSpotlight } from "@/features/weekly-song-spotlight/WeeklySongSpotlight";
 import type { ShareMoment } from "@/features/shareable-moments/types";
 
 interface Song {
@@ -2018,6 +2019,14 @@ const Songwriting = () => {
           </div>
         </CardContent>
       </Card>
+
+      <WeeklySongSpotlight
+        key={profileId ?? "loading"}
+        profileId={profileId}
+        userId={userId}
+        projects={projectsList}
+        projectsLoading={isLoadingProjects}
+      />
 
       <PendingCollaborationInvites />
 
