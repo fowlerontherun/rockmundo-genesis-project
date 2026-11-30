@@ -17,6 +17,14 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.820",
+    date: "2026-11-27",
+    changes: [
+      { type: "feature", description: "Festival preparation now offers guest solos between friendly bands booked at the same edition, with named-character invitations, acceptance and withdrawal." },
+      { type: "feature", description: "Verified completed guest solos award 100 XP to the guest and inviter once per character per edition, with optional mutually agreed band Twaater posts; unverified or cancelled shows earn nothing." },
+    ],
+  },
+  {
     version: "1.1.819",
     date: "2026-11-21",
     changes: [

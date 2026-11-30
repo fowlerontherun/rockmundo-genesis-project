@@ -5,6 +5,7 @@ import { FestivalBookingPreparation } from "./FestivalBookingPreparation";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc } }));
+vi.mock("@/hooks/useActiveProfile", () => ({ useActiveProfile: () => ({ profileId: null }) }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe("booking preparation persistence", () => {
   it("saves the selected booking version and reads the saved preparation back", async () => {

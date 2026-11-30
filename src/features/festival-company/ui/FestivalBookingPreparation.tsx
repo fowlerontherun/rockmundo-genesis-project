@@ -5,9 +5,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { FestivalGuestSolo } from "./FestivalGuestSolo";
+import { useActiveProfile } from "@/hooks/useActiveProfile";
 
 const schema = z.object({ bookingId: z.string(), version: z.number(), setMinutes: z.number(), preparation: z.object({ songIds: z.array(z.string()).optional(), backstageChoice: z.string().optional() }), songs: z.array(z.object({ id: z.string(), title: z.string(), durationSeconds: z.number() })) });
 export function FestivalBookingPreparation({ bookingId }: { bookingId: string }) {
+  const { profileId } = useActiveProfile();
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState<string[] | null>(null);
@@ -42,5 +45,6 @@ export function FestivalBookingPreparation({ bookingId }: { bookingId: string })
       {save.isError ? <p role="alert" className="text-sm text-destructive">Preparation could not be saved. Refresh the booking; edits close when the festival starts.</p> : null}
       {save.isSuccess ? <p role="status" className="text-sm">Preparation saved. No payment or bonus has been awarded.</p> : null}
     </div> : null}
+    {open && profileId ? <FestivalGuestSolo key={`${profileId}:${bookingId}`} bookingId={bookingId} characterId={profileId} /> : null}
   </div>;
 }
