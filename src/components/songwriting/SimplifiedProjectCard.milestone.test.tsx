@@ -74,6 +74,8 @@ describe("first-song milestone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Finish song now" }));
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledTimes(1));
     expect(onSongCreated).not.toHaveBeenCalled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("The server hasn't confirmed this song is ready yet");
+    expect(screen.getByText("Your song is ready to finish")).toBeInTheDocument();
   });
 
   it("does not re-celebrate an idempotent conversion", async () => {

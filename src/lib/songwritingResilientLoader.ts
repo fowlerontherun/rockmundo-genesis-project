@@ -141,17 +141,17 @@ export async function loadSongwritingProjectsResilient(client: any, profileId?: 
     }
   }
 
-  const now = new Date().toISOString();
   const merged = projects.map((p: any) => {
-    const isExpired = p.is_locked && p.locked_until && p.locked_until < now;
     return {
       ...defaultProjectEnhancements(p),
       ...p,
       ...(optionalById.get(p.id) || {}),
       ...(completionById.get(p.id) || {}),
       songwriting_sessions: (sessionsByProject.get(p.id) || []).sort((a, b) => new Date(b.session_start).getTime() - new Date(a.session_start).getTime()),
-      is_locked: isExpired ? false : p.is_locked,
-      locked_until: isExpired ? null : p.locked_until,
+      // An elapsed timestamp is not proof that the server has settled the
+      // session. Never unlock a writing or polish project on read.
+      is_locked: p.is_locked,
+      locked_until: p.locked_until,
     };
   });
   return { projects: merged, failures };

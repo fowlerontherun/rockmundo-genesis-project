@@ -20,6 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { createdSongId, type CompletedSongMilestone } from "@/features/shareable-moments/songwritingMilestone";
+import { getSongwritingProjectStage } from "./songwritingProjectStage";
 
 interface SimplifiedProjectCardProps {
   project: SongwritingProject;
@@ -142,8 +143,8 @@ export const SimplifiedProjectCard = ({
   const progressBreakdown = project.songwriting_sessions?.find((session) => session.progress_breakdown)?.progress_breakdown || breakdown;
   
   const getStatusText = () => {
-    if (project.status === "converted" || project.song_id) return "Song finished";
-    if (project.status === "completed") return "Writing complete";
+    if (stage === "finished") return "In your song catalogue";
+    if (stage === "ready") return "Ready to finish song";
     if (!project.locked_until) return "Ready to start";
     const lockedUntil = new Date(project.locked_until);
     const now = new Date();
@@ -153,15 +154,9 @@ export const SimplifiedProjectCard = ({
     return `Completes in ${timeLeft}`;
   };
   
-  const isCompleted =
-    (musicPercent >= 100 && lyricsPercent >= 100) ||
-    project.status === "completed" ||
-    project.status === "converted" ||
-    Boolean(project.song_id);
-  const canReviewCompletion =
-    isCompleted &&
-    project.status !== "converted" &&
-    !project.song_id;
+  const stage = getSongwritingProjectStage(project);
+  const isCompleted = stage !== "writing";
+  const canReviewCompletion = stage === "ready";
   const isExpired = project.locked_until && new Date(project.locked_until) <= new Date();
   
   return (
@@ -178,8 +173,8 @@ export const SimplifiedProjectCard = ({
                 {hasCollaborators && <Badge variant="secondary" className="text-xs"><Users className="h-3 w-3 mr-1" />Co-write</Badge>}
               </div>
             </div>
-            <Badge variant={isLocked ? "default" : isCompleted ? "default" : "secondary"} className="shrink-0">
-              {isCompleted ? <><CheckCircle2 className="w-3 h-3 mr-1" />Complete</> : isLocked ? <><Clock className="w-3 h-3 mr-1" />Writing</> : "Draft"}
+            <Badge variant={stage === "ready" ? "default" : isLocked ? "default" : "secondary"} className="shrink-0">
+              {stage === "ready" ? <><CheckCircle2 className="w-3 h-3 mr-1" />Ready to finish</> : stage === "finished" ? "In catalogue" : isLocked ? <><Clock className="w-3 h-3 mr-1" />Writing</> : "Writing"}
             </Badge>
           </div>
         </CardHeader>
@@ -232,7 +227,12 @@ export const SimplifiedProjectCard = ({
                       (project.polish_success_chance ?? "?") +
                       "% chance of improving quality."}
               </p>
-              <p className="mt-2 text-xs font-medium">You can finish the song without spending another hour polishing it.</p>
+              {(musicPercent < 100 || lyricsPercent < 100) && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  This older project was marked writing-complete even though its progress bars are below 100%. You can still review its finish options.
+                </p>
+              )}
+              <p className="mt-2 text-xs font-medium">Next: select Finish song below. Extra polishing is optional.</p>
               {project.polish_resolved_at && Number(project.completion_quality_breakdown?.food_bonus_quality ?? 0) > 0 && (
                 <p className="mt-2 text-xs text-primary" role="status">
                   Meal boost: +{Number(project.completion_quality_breakdown.food_bonus_quality)} final quality

@@ -111,4 +111,15 @@ describe("songwriting resilient loader", () => {
   it("does not build ownership filters for invalid UUID values", () => {
     expect(isUuid("profile_id.eq.bad")).toBe(false);
   });
+
+  it("does not unlock an expired server-side session just because the clock passed", async () => {
+    const locked = { ...coreProject, is_locked: true, locked_until: "2026-01-01T00:00:00Z" };
+    const client = createClient({
+      songwriting_projects: (s) => s.select.includes("id, profile_id") ? response([locked]) : response([{ id: projectId }]),
+      songwriting_sessions: () => response([]),
+    });
+    const result = await loadSongwritingProjectsResilient(client, profileId, userId);
+    expect(result.projects[0].is_locked).toBe(true);
+    expect(result.projects[0].locked_until).toBe("2026-01-01T00:00:00Z");
+  });
 });
