@@ -10,6 +10,10 @@ describe("mobile route registry", () => {
     expect(getMobileRouteMeta("/mobile/university/uni-123")?.bottomNav).toBe("education");
     expect(getMobileRouteMeta("/mobile/festivals")?.section).toBe("festivals");
     expect(getMobileRouteMeta("/mobile/festivals/summer-fest")?.bottomNav).toBe("schedule");
+    expect(getMobileRouteMeta("/mobile/conversation/1234")?.bottomNav).toBe("chat");
+    for (const path of ["/mobile/results", "/mobile/feedback", "/mobile/share"]) {
+      expect(getMobileRouteMeta(path)?.bottomNav).toBe("schedule");
+    }
     expect(getMobileRouteMeta("/mobile/world")).toBeUndefined();
   });
   it("contains unsupported actions back to schedule", () => {
@@ -21,6 +25,11 @@ describe("mobile route registry", () => {
     expect(resolveCompanionPath("/university/uni-123")).toBe("/mobile/university/uni-123");
     expect(resolveCompanionPath("/world/festivals")).toBe("/mobile/festivals");
     expect(resolveCompanionPath("/world/festivals/summer-fest")).toBe("/mobile/festivals/summer-fest");
+    expect(resolveCompanionPath("/mobile/results")).toBe("/mobile/results");
+    expect(resolveCompanionPath("/mobile/feedback")).toBe("/mobile/feedback");
+    expect(resolveCompanionPath("/mobile/share")).toBe("/mobile/share");
+    expect(resolveCompanionPath("/mobile/conversation/123e4567-e89b-12d3-a456-426614174000")).toBe("/mobile/conversation/123e4567-e89b-12d3-a456-426614174000");
+    expect(resolveCompanionPath("/mobile/conversation/unsafe")).toBe("/mobile");
   });
   it("opens real in-game notification actions instead of schedule", () => {
     expect(resolveNotificationActionPath("/festivals?tab=offers")).toBe("/festivals?tab=offers");
@@ -35,8 +44,8 @@ describe("mobile route registry", () => {
     expect(resolveNotificationActionPath("//evil.example/path")).toBeNull();
   });
   it("reports the reduced scope", () => {
-    expect(mobileRouteAuditSummary.authenticatedRoutesAudited).toBe(8);
-    expect(mobileRouteAuditSummary.dedicatedMobilePatterns).toBe(8);
+    expect(mobileRouteAuditSummary.authenticatedRoutesAudited).toBe(12);
+    expect(mobileRouteAuditSummary.dedicatedMobilePatterns).toBe(12);
     expect(mobileRouteAuditSummary.containedFallbackPatterns).toBe(0);
     expect(getMobileDestination("/unknown")).toBe("schedule");
   });

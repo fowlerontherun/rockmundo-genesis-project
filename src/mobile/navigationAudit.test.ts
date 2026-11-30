@@ -20,6 +20,11 @@ describe("stripped mobile navigation", () => {
     expect(app).toContain('path="inbox" element={<MobileSocial />}');
     expect(app).toContain('path="chat" element={<MobileSocial />}');
     expect(app).toContain('path="progression" element={<MobileProgression />}');
+    expect(app).toContain('path="conversation/:friendProfileId" element={<MobileConversation />}');
+    expect(app).toContain('path="results" element={<MobileResults />}');
+    expect(app).toContain('path="feedback" element={<MobileFeedback />}');
+    expect(app).toContain('path="share" element={<MobileShare />}');
+    expect(fab).not.toContain('to: "/social/share-studio"');
     expect(app).not.toContain('path="world" element={<MobileWorld');
     expect(app).not.toContain('path="me" element={<MobileMe');
   });

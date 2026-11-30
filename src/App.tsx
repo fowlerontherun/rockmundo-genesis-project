@@ -73,6 +73,10 @@ const Layout = lazyWithRetry(() => import("./components/Layout"));
 const MobileLayout = lazyWithRetry(() => import("./mobile/shell/MobileLayout"));
 const MobileHome = lazyWithRetry(() => import("./mobile/pages/MobileHome"));
 const MobileSocial = lazyWithRetry(() => import("./mobile/pages/MobileSocial"));
+const MobileConversation = lazyWithRetry(() => import("./mobile/pages/MobileConversation"));
+const MobileResults = lazyWithRetry(() => import("./mobile/pages/MobileResults"));
+const MobileFeedback = lazyWithRetry(() => import("./mobile/pages/MobileFeedback"));
+const MobileShare = lazyWithRetry(() => import("./mobile/pages/MobileShare"));
 const MobileProgression = lazyWithRetry(() => import("./mobile/pages/MobileProgression"));
 const MobileEducation = lazyWithRetry(() => import("./mobile/pages/MobileEducation"));
 const MobileFestivals = lazyWithRetry(() => import("./mobile/pages/MobileFestivals"));
@@ -552,6 +556,10 @@ function App() {
                     <Route index element={<MobileHome />} />
                     <Route path="inbox" element={<MobileSocial />} />
                     <Route path="chat" element={<MobileSocial />} />
+                    <Route path="conversation/:friendProfileId" element={<MobileConversation />} />
+                    <Route path="results" element={<MobileResults />} />
+                    <Route path="feedback" element={<MobileFeedback />} />
+                    <Route path="share" element={<MobileShare />} />
                     <Route path="progression" element={<MobileProgression />} />
                     <Route path="education" element={<MobileEducation />} />
                     <Route path="festivals" element={<MobileFestivals />} />
