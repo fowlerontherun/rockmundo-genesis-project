@@ -32,7 +32,9 @@ describe("weekly song spotlight", () => {
     expect(sql).toContain("unique (week_start, user_id)");
     expect(sql).toContain("if v_owner_id = v_user_id");
     expect(sql).toContain("on delete cascade");
-    expect(sql).toContain("delete from public.weekly_song_spotlight_entries");
+    expect(sql).toContain("update public.weekly_song_spotlight_entries e");
+    expect(sql).toContain("withdrawn_at is null");
+    expect(sql).toContain("set active = false");
     expect(sql).toContain("revoke all on public.weekly_song_spotlight_entries from public, anon, authenticated");
     expect(sql).toContain("revoke all on public.weekly_song_spotlight_cheers from public, anon, authenticated");
     expect(sql).not.toMatch(/select\s+w\.\*/i);
