@@ -11,7 +11,7 @@ describe("mobile route registry", () => {
     expect(getMobileRouteMeta("/mobile/festivals")?.section).toBe("festivals");
     expect(getMobileRouteMeta("/mobile/festivals/summer-fest")?.bottomNav).toBe("schedule");
     expect(getMobileRouteMeta("/mobile/conversation/1234")?.bottomNav).toBe("chat");
-    for (const path of ["/mobile/results", "/mobile/feedback", "/mobile/share"]) {
+    for (const path of ["/mobile/results", "/mobile/feedback", "/mobile/share", "/mobile/alerts"]) {
       expect(getMobileRouteMeta(path)?.bottomNav).toBe("schedule");
     }
     expect(getMobileRouteMeta("/mobile/world")).toBeUndefined();
@@ -28,6 +28,7 @@ describe("mobile route registry", () => {
     expect(resolveCompanionPath("/mobile/results")).toBe("/mobile/results");
     expect(resolveCompanionPath("/mobile/feedback")).toBe("/mobile/feedback");
     expect(resolveCompanionPath("/mobile/share")).toBe("/mobile/share");
+    expect(resolveCompanionPath("/mobile/alerts")).toBe("/mobile/alerts");
     expect(resolveCompanionPath("/mobile/conversation/123e4567-e89b-12d3-a456-426614174000")).toBe("/mobile/conversation/123e4567-e89b-12d3-a456-426614174000");
     expect(resolveCompanionPath("/mobile/conversation/unsafe")).toBe("/mobile");
   });
@@ -44,8 +45,8 @@ describe("mobile route registry", () => {
     expect(resolveNotificationActionPath("//evil.example/path")).toBeNull();
   });
   it("reports the reduced scope", () => {
-    expect(mobileRouteAuditSummary.authenticatedRoutesAudited).toBe(12);
-    expect(mobileRouteAuditSummary.dedicatedMobilePatterns).toBe(12);
+    expect(mobileRouteAuditSummary.authenticatedRoutesAudited).toBe(13);
+    expect(mobileRouteAuditSummary.dedicatedMobilePatterns).toBe(13);
     expect(mobileRouteAuditSummary.containedFallbackPatterns).toBe(0);
     expect(getMobileDestination("/unknown")).toBe("schedule");
   });

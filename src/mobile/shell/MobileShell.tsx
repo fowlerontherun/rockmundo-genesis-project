@@ -6,6 +6,7 @@ import { BottomNav } from "./BottomNav";
 import { FabMenu } from "./FabMenu";
 import { MobileActivityBar } from "./MobileActivityBar";
 import { detectDesktopFallback, trackMobileEvent } from "../mobileDiagnostics";
+import { MobileAlertWatcher } from "../alerts/MobileAlertWatcher";
 
 export const MobileShell = ({ children }: { children?: ReactNode }) => {
   const location = useLocation();
@@ -71,6 +72,7 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
   return (
     <div className="rm-mobile h-[100dvh] min-h-0 overflow-hidden flex flex-col">
       <TopAppBar />
+      <MobileAlertWatcher />
       <main
         ref={scrollRef}
         className="rm-mobile-scroll min-h-0 flex-1 overflow-x-hidden"

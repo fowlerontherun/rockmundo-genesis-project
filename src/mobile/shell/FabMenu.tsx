@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, X, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart } from "lucide-react";
+import { Plus, X, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -17,11 +17,12 @@ const companionActions = [
   { key: "results", label: "Recent Results", icon: <Award className="h-5 w-5" />, to: "/mobile/results" },
   { key: "feedback", label: "Feedback", icon: <MessageCircleHeart className="h-5 w-5" />, to: "/mobile/feedback" },
   { key: "share", label: "Share", icon: <Share2 className="h-5 w-5" />, to: "/mobile/share" },
+  { key: "alerts", label: "Notifications", icon: <Bell className="h-5 w-5" />, to: "/mobile/alerts" },
 ];
 
 export const FabMenu = () => {
   const { t } = useTranslation();
-  const labels: Record<string, string> = { schedule: t("playerControls.mySchedule"), book: t("playerControls.bookActivity"), inbox: t("nav.inbox"), chat: t("playerControls.gameChat"), progression: t("playerControls.spendPoints"), education: "Education", festivals: "Festivals", results: "Recent Results", feedback: "Feedback", share: t("common.share") };
+  const labels: Record<string, string> = { schedule: t("playerControls.mySchedule"), book: t("playerControls.bookActivity"), inbox: t("nav.inbox"), chat: t("playerControls.gameChat"), progression: t("playerControls.spendPoints"), education: "Education", festivals: "Festivals", results: "Recent Results", feedback: "Feedback", share: t("common.share"), alerts: "Notifications" };
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   return <>

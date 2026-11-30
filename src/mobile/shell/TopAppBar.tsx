@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Inbox as InboxIcon, LogOut, Menu } from "lucide-react";
+import { Bell, Inbox as InboxIcon, LogOut, Menu } from "lucide-react";
 import { CharacterSwitcher } from "@/components/character/CharacterSwitcher";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ const titleFor = (pathname: string, search: string, t: (key: string) => string) 
   if (pathname === "/mobile/results") return "Recent results";
   if (pathname === "/mobile/feedback") return "Feedback";
   if (pathname === "/mobile/share") return "Share RockMundo";
+  if (pathname === "/mobile/alerts") return "Notifications";
   if (pathname === "/mobile/progression") return t("playerControls.progression");
   if (pathname === "/mobile/education") return "Education";
   if (pathname === "/mobile/festivals") return "Festivals";
@@ -73,6 +74,10 @@ export const TopAppBar = () => {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>RockMundo Mobile Companion</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => navigate("/mobile/alerts")} className="min-h-11 cursor-pointer">
+              <Bell className="mr-2 h-4 w-4" />Notifications
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={signingOut} onSelect={() => void handleLogout()} className="min-h-11 cursor-pointer">
               <LogOut className="mr-2 h-4 w-4" />{signingOut ? "Signing out..." : "Sign out"}

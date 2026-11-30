@@ -77,6 +77,7 @@ const MobileConversation = lazyWithRetry(() => import("./mobile/pages/MobileConv
 const MobileResults = lazyWithRetry(() => import("./mobile/pages/MobileResults"));
 const MobileFeedback = lazyWithRetry(() => import("./mobile/pages/MobileFeedback"));
 const MobileShare = lazyWithRetry(() => import("./mobile/pages/MobileShare"));
+const MobileAlerts = lazyWithRetry(() => import("./mobile/pages/MobileAlerts"));
 const MobileProgression = lazyWithRetry(() => import("./mobile/pages/MobileProgression"));
 const MobileEducation = lazyWithRetry(() => import("./mobile/pages/MobileEducation"));
 const MobileFestivals = lazyWithRetry(() => import("./mobile/pages/MobileFestivals"));
@@ -560,6 +561,7 @@ function App() {
                     <Route path="results" element={<MobileResults />} />
                     <Route path="feedback" element={<MobileFeedback />} />
                     <Route path="share" element={<MobileShare />} />
+                    <Route path="alerts" element={<MobileAlerts />} />
                     <Route path="progression" element={<MobileProgression />} />
                     <Route path="education" element={<MobileEducation />} />
                     <Route path="festivals" element={<MobileFestivals />} />
