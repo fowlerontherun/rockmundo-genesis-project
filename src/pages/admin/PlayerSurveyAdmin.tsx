@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import { ClipboardList, BarChart3, Users, MessageSquare } from "lucide-react";
 import { SURVEY_CATEGORY_LABELS } from "@/lib/playerSurvey";
+import { PlayerFeedbackPulseAdmin } from "@/features/player-feedback-pulse/PlayerFeedbackPulseAdmin";
 
 const PIE_COLORS = [
   "hsl(var(--primary))",
@@ -208,6 +209,7 @@ export default function PlayerSurveyAdmin() {
 
           {/* Settings Tab */}
           <TabsContent value="settings" className="space-y-4">
+            <PlayerFeedbackPulseAdmin />
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Survey Control</CardTitle>
