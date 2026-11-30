@@ -701,7 +701,9 @@ serve(async (req) => {
                 quantity_sold: actualSales,
                 unit_price: unitPriceCents,
                 total_amount: totalAmountCents,
-                sale_date: new Date().toISOString().split("T")[0],
+                // Use the same UTC date as the durable release claim, even if
+                // a slow worker crosses midnight during settlement.
+                sale_date: saleDate,
                 platform: isDigital ? "digital_store" : "physical_store",
                 sales_tax_amount: salesTaxCents,
                 sales_tax_rate: salesTaxRate * 100,

@@ -118,6 +118,7 @@ describe("a shared daily release audience budget", () => {
     expect(worker).toContain("p_backlog_request: claimPlan.backlogRequest");
     expect(worker).toContain('"claim_next_daily_release_sale"');
     expect(worker).toContain('"finish_daily_release_sale"');
+    expect(worker).toContain("sale_date: saleDate");
     expect(worker).toContain('"credit_band_sales_with_carry"');
     expect(worker).toContain('"credit_label_revenue_atomic"');
     expect(worker).toContain('"credit_city_treasury"');
