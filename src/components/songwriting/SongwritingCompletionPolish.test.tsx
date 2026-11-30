@@ -43,9 +43,8 @@ describe("songwriting completion and final polish", () => {
   });
 
   it("still offers review for legacy completed projects with partial progress", () => {
-    expect(card).toContain('project.status === "completed"');
-    expect(card).toContain('project.status === "converted"');
-    expect(card).toContain("Boolean(project.song_id)");
+    expect(card).toContain('getSongwritingProjectStage(project)');
+    expect(card).toContain('stage === "ready"');
   });
 
   it("uses the instrument-aware server completion path after both polish decisions", () => {

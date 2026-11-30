@@ -86,6 +86,7 @@ export const CompleteSongDialog = ({
   const [working, setWorking] = useState<"polish" | "keep" | "finish" | null>(
     null,
   );
+  const [actionError, setActionError] = useState<string | null>(null);
   const quality = getDisplayedQuality(project);
   const time = useMemo(() => getTimeSummary(project), [project]);
   const chance = project.polish_success_chance ?? 0;
@@ -102,12 +103,22 @@ export const CompleteSongDialog = ({
     callback: () => Promise<void>,
     closeAfter = false,
   ) => {
+    setActionError(null);
     setWorking(action);
     try {
       await callback();
       if (closeAfter) onOpenChange(false);
-    } catch {
-      // Action callbacks surface their own player-facing error message.
+    } catch (error) {
+      const message = error && typeof error === "object" && "message" in error && typeof error.message === "string"
+        ? error.message
+        : "The request could not be completed. Please try again.";
+      setActionError(
+        message.includes("MULTIPLE_SONGS_FOR_WRITING_PROJECT_CONTACT_SUPPORT")
+          ? "This older writing project is linked to more than one existing song. Please contact support to verify which song belongs here. No new song was created."
+          : message.includes("SONGWRITING_NOT_COMPLETE")
+            ? "The server hasn't confirmed this song is ready yet. Refresh writing sessions, then try again."
+            : message,
+      );
     } finally {
       setWorking(null);
     }
@@ -128,6 +139,13 @@ export const CompleteSongDialog = ({
         </DialogHeader>
 
         <div className="space-y-5">
+          {actionError && (
+            <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+              <p className="font-semibold">This song wasn't finished yet. Your progress is safe.</p>
+              <p className="mt-1 break-words">{actionError}</p>
+              <p className="mt-1 text-muted-foreground">You can retry here. If it keeps happening, share this message with support.</p>
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border bg-primary/5 p-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">

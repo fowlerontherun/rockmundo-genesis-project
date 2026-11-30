@@ -61,6 +61,7 @@ import { SongwritingInstrumentSelector } from "@/components/songwriting/Songwrit
 import { SongSoundDesignFields } from "@/components/songwriting/SongSoundDesignFields";
 import type { SongSoundProfile } from "../../supabase/functions/_shared/songSoundPrompt";
 import { SimplifiedProjectCard } from "@/components/songwriting/SimplifiedProjectCard";
+import { getSongwritingProjectStage, writingDeskProjects } from "@/components/songwriting/songwritingProjectStage";
 import { SongwritingScheduleDialog } from "@/components/songwriting/SongwritingScheduleDialog";
 import { CollaboratorInviteDialog } from "@/components/songwriting/CollaboratorInviteDialog";
 import { PendingCollaborationInvites } from "@/components/songwriting/PendingCollaborationInvites";
@@ -476,38 +477,6 @@ const MOOD_TAGS: NamedOption[] = [
   { id: "playful", label: "Playful" },
 ];
 
-const STATUS_METADATA: Record<
-  string,
-  { label: string; badge: "default" | "secondary" | "outline" | "destructive" }
-> = {
-  idea: { label: "Idea", badge: "secondary" },
-  draft: { label: "Draft", badge: "secondary" },
-  writing: { label: "Writing", badge: "default" },
-  arranging: { label: "Arranging", badge: "outline" },
-  ready_to_finish: { label: "Ready to Finish", badge: "outline" },
-  demo: { label: "Demo", badge: "outline" },
-  complete: { label: "Completed", badge: "default" },
-  completed: { label: "Completed", badge: "default" },
-};
-
-const DEFAULT_STATUS_ORDER = [
-  "idea",
-  "draft",
-  "writing",
-  "arranging",
-  "ready_to_finish",
-  "demo",
-  "completed",
-];
-
-const ACTIVE_STATUSES = new Set(["writing", "arranging"]);
-const RELEASE_READY_STATUSES = new Set([
-  "ready_to_finish",
-  "demo",
-  "completed",
-  "complete",
-]);
-
 const computeCoreAttributes = (project: SongwritingProject) => {
   const creativeAttributes = project.creative_brief?.core_attributes;
   if (creativeAttributes) {
@@ -569,22 +538,6 @@ const computeCoWriterSplits = (project: SongwritingProject) => {
 const formatWordCount = (value: string) => {
   if (!value.trim()) return "0 words";
   return `${value.trim().split(/\s+/).length} words`;
-};
-
-const getStatusMeta = (status: string | null | undefined) => {
-  if (!status) {
-    return { label: "Unknown", badge: "secondary" as const };
-  }
-
-  const normalized = status.toLowerCase();
-  return (
-    STATUS_METADATA[normalized] ?? {
-      label: status
-        .replace(/_/g, "")
-        .replace(/\b\w/g, (char) => char.toUpperCase()),
-      badge: "secondary" as const,
-    }
-  );
 };
 
 const computeLockState = (lockedUntil: string | null | undefined) => {
@@ -667,11 +620,10 @@ const Songwriting = () => {
   const [songsLoadedForProfile, setSongsLoadedForProfile] = useState<string | null>(null);
   const [celebrationSong, setCelebrationSong] = useState<CompletedSongMilestone | null>(null);
   const [shareMoment, setShareMoment] = useState<ShareMoment | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string>("active");
+  const [songView, setSongView] = useState<"desk" | "ready" | "catalog">("desk");
   const [themeFilter, setThemeFilter] = useState<string>("all");
   const [showActiveOnly, setShowActiveOnly] = useState(false);
   const [showLockedOnly, setShowLockedOnly] = useState(false);
-  const [showReadyOnly, setShowReadyOnly] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedProject, setSelectedProject] =
     useState<SongwritingProject | null>(null);
@@ -773,6 +725,9 @@ const Songwriting = () => {
           userId,
           failures,
         });
+        // A failed catalogue query is not evidence that the player has zero
+        // finished songs. Keep the catalogue in a retryable unknown state.
+        throw new Error("Song catalogue query failed");
       }
 
       const resolvedSongs = resolvedRows as unknown as Song[];
@@ -1132,20 +1087,6 @@ const Songwriting = () => {
     });
   }, [projectsList]);
 
-  const statusOptions = useMemo(() => {
-    const knownStatuses = new Set(DEFAULT_STATUS_ORDER);
-    projectsList.forEach((project) => {
-      if (project.status) {
-        knownStatuses.add(project.status.toLowerCase());
-      }
-    });
-
-    return Array.from(knownStatuses).map((status) => ({
-      value: status,
-      label: getStatusMeta(status).label,
-    }));
-  }, [projectsList]);
-
   const globalActivityLock = useMemo(() => {
     if (!activityStatus || activityStatus.status === "idle") {
       return {
@@ -1222,18 +1163,9 @@ const Songwriting = () => {
     const hours = effortOption?.hours ?? DEFAULT_EFFORT_OPTION.hours;
     return total + (project.total_sessions ?? 0) * hours * 60;
   }, 0);
-  const activeProjects = projectsList.filter((project) =>
-    ACTIVE_STATUSES.has((project.status || "").toLowerCase()),
-  ).length;
-  const completedProjects = projectsList.filter(
-    (project) =>
-      RELEASE_READY_STATUSES.has((project.status || "").toLowerCase()) &&
-      (project.music_progress ?? 0) >= PROGRESS_TARGET &&
-      (project.lyrics_progress ?? 0) >= PROGRESS_TARGET,
-  ).length;
-  const readyProjects = projectsList.filter((project) =>
-    RELEASE_READY_STATUSES.has((project.status || "").toLowerCase()),
-  ).length;
+  const deskProjects = useMemo(() => writingDeskProjects(projectsList), [projectsList]);
+  const activeProjects = deskProjects.filter((project) => getSongwritingProjectStage(project) === "writing").length;
+  const completedProjects = deskProjects.filter((project) => getSongwritingProjectStage(project) === "ready").length;
   const averageQualityScore = totalProjects
     ? Math.round(
         projectsList.reduce(
@@ -1246,46 +1178,26 @@ const Songwriting = () => {
     getSongQualityDescriptor(averageQualityScore);
 
   const filteredProjects = useMemo(() => {
-    return projectsList.filter((project) => {
-      const status = (project.status || "").toLowerCase();
-
-      // Filter out completed by default when statusFilter is "active"
-      if (
-        statusFilter === "active" &&
-        (status === "completed" || status === "complete")
-      ) {
-        return false;
-      }
-
-      const matchesStatus =
-        statusFilter === "all" ||
-        statusFilter === "active" ||
-        status === statusFilter ||
-        (statusFilter === "completed" && status === "complete");
-
+    return deskProjects.filter((project) => {
+      if (songView === "ready" && getSongwritingProjectStage(project) !== "ready") return false;
       const matchesTheme =
         themeFilter === "all" || project.theme_id === themeFilter;
       const activeSession = findActiveSession(project.songwriting_sessions);
       const matchesActive = !showActiveOnly || Boolean(activeSession);
       const lockState = computeLockState(project.locked_until ?? null);
       const matchesLocked = !showLockedOnly || lockState.locked;
-      const matchesReady = !showReadyOnly || RELEASE_READY_STATUSES.has(status);
-
       return (
-        matchesStatus &&
         matchesTheme &&
         matchesActive &&
-        matchesLocked &&
-        matchesReady
+        matchesLocked
       );
     });
   }, [
-    projectsList,
-    statusFilter,
+    deskProjects,
+    songView,
     themeFilter,
     showActiveOnly,
     showLockedOnly,
-    showReadyOnly,
   ]);
 
   const formatCurrency = useMemo(
@@ -2770,12 +2682,12 @@ const Songwriting = () => {
           <div className="grid gap-3 md:gap-4 grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border bg-card p-4">
               <div className="flex items-center justify-between text-sm text-muted-foreground">
-                Active Projects
+                Songs in progress
                 <NotebookPen className="h-4 w-4" />
               </div>
               <p className="mt-2 text-2xl font-semibold">{activeProjects}</p>
               <p className="text-xs text-muted-foreground">
-                Songs currently in writing or arranging phases.
+                Songs that still need music or lyrics.
               </p>
             </div>
             <div className="rounded-lg border bg-card p-4">
@@ -2804,18 +2716,40 @@ const Songwriting = () => {
             </div>
             <div className="rounded-lg border bg-card p-4">
               <div className="flex items-center justify-between text-sm text-muted-foreground">
-                Release Ready
+                Ready to finish
                 <Sparkles className="h-4 w-4" />
               </div>
               <p className="mt-2 text-2xl font-semibold">{completedProjects}</p>
               <p className="text-xs text-muted-foreground">
-                Projects that hit 100% on both creative tracks.
+                Writing is done, but the song still needs finishing.
               </p>
             </div>
           </div>
         </CardContent>
       </Card>
 
+      <Tabs value={songView} onValueChange={(value) => {
+        setSongView(value as typeof songView);
+        setThemeFilter("all");
+        setShowActiveOnly(false);
+        setShowLockedOnly(false);
+      }}>
+        <TabsList aria-label="Songwriting sections" className="mb-3">
+          <TabsTrigger value="desk">Writing desk ({deskProjects.length})</TabsTrigger>
+          <TabsTrigger value="ready">Ready to finish ({completedProjects})</TabsTrigger>
+          <TabsTrigger value="catalog">Finished songs ({songs.length})</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value={songView === "catalog" ? "desk" : songView}>
+          {completedProjects > 0 && songView === "desk" && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4" role="status">
+              <div>
+                <p className="font-semibold">{completedProjects} song{completedProjects === 1 ? " is" : "s are"} waiting to be finished</p>
+                <p className="text-sm text-muted-foreground">Writing is complete. Choose Finish song to add each one to your catalogue.</p>
+              </div>
+              <Button variant="outline" onClick={() => setSongView("ready")}>Show ready songs</Button>
+            </div>
+          )}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -2823,27 +2757,11 @@ const Songwriting = () => {
             Refine your view
           </CardTitle>
           <CardDescription>
-            Filter by status, theme, and sprint.
+            Optional filters for the writing desk.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All statuses" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All statuses</SelectItem>
-                  {statusOptions.map((status) => (
-                    <SelectItem key={status.value} value={status.value}>
-                      {status.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-2">
               <Label>Theme</Label>
               <Select value={themeFilter} onValueChange={setThemeFilter}>
@@ -2874,18 +2792,6 @@ const Songwriting = () => {
             </div>
             <div className="flex items-center gap-2 border rounded-md p-3">
               <Checkbox
-                id="filter-ready"
-                checked={showReadyOnly}
-                onCheckedChange={(checked) =>
-                  setShowReadyOnly(Boolean(checked))
-                }
-              />
-              <Label htmlFor="filter-ready" className="text-sm font-medium">
-                Ready for polish or release
-              </Label>
-            </div>
-            <div className="flex items-center gap-2 border rounded-md p-3">
-              <Checkbox
                 id="filter-locked"
                 checked={showLockedOnly}
                 onCheckedChange={(checked) =>
@@ -2912,57 +2818,20 @@ const Songwriting = () => {
 
       {projectsError && songs.length > 0 && (
         <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          Current songwriting projects could not be refreshed, but your completed songs are still available below.
+          Current songwriting projects could not be refreshed. Your saved songs are available in Finished songs.
         </div>
-      )}
-
-      {songs.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Completed songs</CardTitle>
-            <CardDescription>Previously written songs loaded independently from the project desk.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-              {songs.map((song) => (
-                <div key={song.id} className="rounded-md border p-3">
-                  <p className="font-medium">{song.title}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {[song.genre, song.status].filter(Boolean).join(" • ")}
-                  </p>
-                  {isWrittenSong(song.id, projectsList) && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="mt-3"
-                      onClick={() => void handleShareSongMilestone({
-                        id: song.id,
-                        title: song.title,
-                        genre: song.genre,
-                        isFirstSong: songs.length === 1,
-                      })}
-                    >
-                      <Share2 className="mr-2 h-4 w-4" /> Share achievement
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">Sharing creates a milestone poster. Private songs and their audio remain private.</p>
-          </CardContent>
-        </Card>
       )}
 
       {filteredProjects.length === 0 ? (
         <PageEmptyState
-          title={projectsList.length === 0 && songs.length === 0 ? "You haven't written any songs yet." : "No projects match these filters"}
+          title={deskProjects.length === 0 ? "No songs are waiting on your writing desk" : "No projects match these filters"}
           description={
-            projectsList.length === 0 && songs.length === 0
-              ? "Capture a new concept, set creative targets, and let focus sprints carry you to a finished song."
-              : "Clear a filter or switch status views to bring more writing projects back into the setlist."
+            deskProjects.length === 0
+              ? "Start writing a song, or open Finished songs to view your catalogue."
+              : "Clear the optional filters or switch to Writing desk to find other projects."
           }
           action={
-            projectsList.length === 0 && songs.length === 0 ? (
+            deskProjects.length === 0 ? (
               <Button onClick={handleOpenCreate}>
                 <Plus className="h-4 w-4 mr-2" />
                 Start your first project
@@ -2974,9 +2843,7 @@ const Songwriting = () => {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filteredProjects.map((project) => {
             const isLocked =
-              project.is_locked &&
-              project.locked_until &&
-              new Date(project.locked_until) > new Date();
+              project.is_locked;
 
             return (
               <SimplifiedProjectCard
@@ -2991,7 +2858,7 @@ const Songwriting = () => {
                   setHistoryProject(project);
                   setIsHistoryOpen(true);
                 }}
-                onComplete={() => refetchProjects()}
+                onComplete={() => { void refetchProjects(); void fetchSongs(); }}
                 onSongCreated={handleSongCreated}
                 onSchedule={() => {
                   setScheduleProject(project);
@@ -3002,6 +2869,41 @@ const Songwriting = () => {
           })}
         </div>
       )}
+
+        </TabsContent>
+        <TabsContent value="catalog">
+          <Card>
+            <CardHeader>
+              <CardTitle>Finished songs</CardTitle>
+              <CardDescription>These are saved songs in your catalogue. Completing the writing stage alone does not add a song here.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {songsLoadedForProfile !== profileId ? (
+                <p role="status" className="text-sm text-muted-foreground">Your catalogue could not be confirmed. Try refreshing before assuming songs are missing.</p>
+              ) : songs.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No catalogue songs yet. Finish a song from the Ready to finish tab to add it here.</p>
+              ) : (
+                <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                  {songs.map((song) => (
+                    <div key={song.id} className="rounded-md border p-3">
+                      <p className="font-medium">{song.title}</p>
+                      <p className="text-sm text-muted-foreground">{[song.genre, song.status].filter(Boolean).join(" • ")}</p>
+                      {isWrittenSong(song.id, projectsList) && (
+                        <Button size="sm" variant="outline" className="mt-3" onClick={() => void handleShareSongMilestone({
+                          id: song.id, title: song.title, genre: song.genre, isFirstSong: songs.length === 1,
+                        })}>
+                          <Share2 className="mr-2 h-4 w-4" /> Share achievement
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="mt-3 text-xs text-muted-foreground">Sharing creates a milestone poster. Private songs and their audio remain private.</p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       <Dialog
         open={Boolean(completionProject)}
