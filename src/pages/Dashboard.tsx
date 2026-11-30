@@ -31,6 +31,7 @@ import { CharacterIdentityCard } from "@/components/character";
 import { ReputationCard } from "@/components/reputation";
 import { usePlayerSurvey } from "@/hooks/usePlayerSurvey";
 import { PlayerSurveyModal } from "@/components/survey/PlayerSurveyModal";
+import { PlayerFeedbackPulseCard } from "@/features/player-feedback-pulse/PlayerFeedbackPulseCard";
 import { SURVEY_REWARD } from "@/lib/playerSurvey";
 import { CharacterUnreadWidget } from "@/components/dashboard/CharacterUnreadWidget";
 import { TodaysBriefing } from "@/components/dashboard/TodaysBriefing";
@@ -415,6 +416,7 @@ const Dashboard = () => {
           <DashboardHero profile={profile} userId={user?.id} />
           <ReferralWelcomeCard profileId={profile?.id} />
           <GettingStartedPanel profile={profile} userId={user?.id} />
+          <PlayerFeedbackPulseCard userId={user?.id} />
           <Card className="border-primary/30 bg-primary/5">
             <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3">
