@@ -1,4 +1,4 @@
-const CACHE = 'rockmundo-shell-v3';
+const CACHE = 'rockmundo-shell-v4';
 const SHELL = ['/', '/mobile', '/manifest.webmanifest', '/placeholder.svg'];
 
 self.addEventListener('install', (event) => {
@@ -80,5 +80,23 @@ self.addEventListener('notificationclick', (event) => {
     } else {
       await self.clients.openWindow(safeUrl);
     }
+  })());
+});
+
+// Genuine Web Push is delivered here even when no RockMundo page is open.
+// The backend deliberately sends generic text, never private DM content.
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    let payload;
+    try { payload = event.data?.json(); } catch { /* Invalid payload */ }
+    const title = typeof payload?.title === 'string' ? payload.title.slice(0, 100) : 'RockMundo update';
+    const body = typeof payload?.body === 'string' ? payload.body.slice(0, 180) : 'Open your companion for an update.';
+    const path = typeof payload?.url === 'string' &&
+      (payload.url === '/mobile' || payload.url.startsWith('/mobile/')) ? payload.url : '/mobile';
+    const tag = typeof payload?.tag === 'string' ? payload.tag.slice(0, 160) : 'rockmundo-update';
+    if (typeof payload?.expiresAt === 'number' && Date.now() >= payload.expiresAt) return;
+    await self.registration.showNotification(title, {
+      body, tag, icon: '/placeholder.svg', data: { url: path },
+    });
   })());
 });

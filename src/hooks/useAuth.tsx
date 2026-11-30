@@ -1,6 +1,7 @@
 import { useState, useEffect, type ReactNode, type FC } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { clearBrowserPushAfterAuthLoss, releaseBackgroundPushOnSignOut } from "@/mobile/alerts/mobilePush";
 
 import { AuthContext, type AuthContextType } from "./use-auth-context";
 
@@ -11,6 +12,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") void clearBrowserPushAfterAuthLoss();
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
@@ -41,6 +43,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
   }, []);
 
   const signOut = async () => {
+    await releaseBackgroundPushOnSignOut();
     // Use scope: 'local' to ensure local session is cleared even if server call fails
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) {

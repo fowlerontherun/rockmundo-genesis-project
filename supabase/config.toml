@@ -1,5 +1,11 @@
 project_id = "yztogmdixmchsmimtent"
 
+[functions.mobile-push-subscriptions]
+verify_jwt = true
+
+[functions.mobile-push-dispatch]
+verify_jwt = false # Uses a separate scheduler-only bearer secret inside the function.
+
 [functions.complete-jam-session]
 verify_jwt = true
 
