@@ -1,4 +1,4 @@
-const CACHE = 'rockmundo-shell-v2';
+const CACHE = 'rockmundo-shell-v3';
 const SHELL = ['/', '/mobile', '/manifest.webmanifest', '/placeholder.svg'];
 
 self.addEventListener('install', (event) => {
@@ -61,4 +61,24 @@ self.addEventListener('fetch', (event) => {
       return cached || Response.error();
     })
   );
+});
+
+// Only companion routes are opened from an on-device alert. Never navigate to
+// a foreign origin or to a full desktop-only gameplay screen from this handler.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const candidate = event.notification.data?.url;
+  const target = new URL(typeof candidate === 'string' ? candidate : '/mobile', self.location.origin);
+  const companionPath = target.pathname === '/mobile' || target.pathname.startsWith('/mobile/');
+  const safeUrl = target.origin === self.location.origin && companionPath ? target.href : `${self.location.origin}/mobile`;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = windows.find((client) => new URL(client.url).origin === self.location.origin);
+    if (existing) {
+      await existing.focus();
+      await existing.navigate(safeUrl);
+    } else {
+      await self.clients.openWindow(safeUrl);
+    }
+  })());
 });
