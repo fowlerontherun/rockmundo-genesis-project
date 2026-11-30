@@ -3770,6 +3770,76 @@ export type Database = {
           },
         ]
       }
+      band_income_tax_receipts: {
+        Row: {
+          band_id: string
+          base_tax_rate: number
+          city_id: string
+          created_at: string
+          deductible_cost: number
+          earning_id: string
+          gross_amount: number
+          id: string
+          net_amount: number
+          source: string
+          tax_amount: number
+          tax_period: string
+          taxable_amount: number
+        }
+        Insert: {
+          band_id: string
+          base_tax_rate: number
+          city_id: string
+          created_at?: string
+          deductible_cost?: number
+          earning_id: string
+          gross_amount: number
+          id?: string
+          net_amount: number
+          source: string
+          tax_amount: number
+          tax_period: string
+          taxable_amount: number
+        }
+        Update: {
+          band_id?: string
+          base_tax_rate?: number
+          city_id?: string
+          created_at?: string
+          deductible_cost?: number
+          earning_id?: string
+          gross_amount?: number
+          id?: string
+          net_amount?: number
+          source?: string
+          tax_amount?: number
+          tax_period?: string
+          taxable_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "band_income_tax_receipts_band_id_fkey"
+            columns: ["band_id"]
+            isOneToOne: false
+            referencedRelation: "bands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "band_income_tax_receipts_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "band_income_tax_receipts_earning_id_fkey"
+            columns: ["earning_id"]
+            isOneToOne: true
+            referencedRelation: "band_earnings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       band_invitations: {
         Row: {
           band_id: string
@@ -34690,6 +34760,81 @@ export type Database = {
           },
         ]
       }
+      gig_financial_settlements: {
+        Row: {
+          band_id: string
+          band_payout: number
+          city_id: string | null
+          city_income_tax: number
+          gig_id: string
+          gross_profit: number
+          label_cut: number
+          label_id: string | null
+          outcome_id: string
+          settled_at: string
+        }
+        Insert: {
+          band_id: string
+          band_payout: number
+          city_id?: string | null
+          city_income_tax?: number
+          gig_id: string
+          gross_profit: number
+          label_cut?: number
+          label_id?: string | null
+          outcome_id: string
+          settled_at?: string
+        }
+        Update: {
+          band_id?: string
+          band_payout?: number
+          city_id?: string | null
+          city_income_tax?: number
+          gig_id?: string
+          gross_profit?: number
+          label_cut?: number
+          label_id?: string | null
+          outcome_id?: string
+          settled_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gig_financial_settlements_band_id_fkey"
+            columns: ["band_id"]
+            isOneToOne: false
+            referencedRelation: "bands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gig_financial_settlements_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gig_financial_settlements_gig_id_fkey"
+            columns: ["gig_id"]
+            isOneToOne: true
+            referencedRelation: "gigs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gig_financial_settlements_label_id_fkey"
+            columns: ["label_id"]
+            isOneToOne: false
+            referencedRelation: "labels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gig_financial_settlements_outcome_id_fkey"
+            columns: ["outcome_id"]
+            isOneToOne: false
+            referencedRelation: "gig_outcomes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gig_forecast_snapshots: {
         Row: {
           calculation_version: number
@@ -48943,6 +49088,24 @@ export type Database = {
           },
         ]
       }
+      player_engagement_days: {
+        Row: {
+          activity_date: string
+          first_seen_at: string
+          user_id: string
+        }
+        Insert: {
+          activity_date?: string
+          first_seen_at?: string
+          user_id: string
+        }
+        Update: {
+          activity_date?: string
+          first_seen_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       player_equipment: {
         Row: {
           condition: number | null
@@ -49806,6 +49969,70 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      player_income_tax_receipts: {
+        Row: {
+          base_tax_rate: number
+          city_id: string
+          created_at: string
+          gross_minor: number
+          id: string
+          net_minor: number
+          profile_id: string
+          source_key: string
+          source_kind: string
+          tax_minor: number
+          tax_period: string
+        }
+        Insert: {
+          base_tax_rate: number
+          city_id: string
+          created_at?: string
+          gross_minor: number
+          id?: string
+          net_minor: number
+          profile_id: string
+          source_key: string
+          source_kind: string
+          tax_minor: number
+          tax_period: string
+        }
+        Update: {
+          base_tax_rate?: number
+          city_id?: string
+          created_at?: string
+          gross_minor?: number
+          id?: string
+          net_minor?: number
+          profile_id?: string
+          source_key?: string
+          source_kind?: string
+          tax_minor?: number
+          tax_period?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_income_tax_receipts_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_income_tax_receipts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_income_tax_receipts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_cards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       player_instruments: {
         Row: {
@@ -75352,6 +75579,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      admin_get_player_retention_analytics: { Args: never; Returns: Json }
       admin_get_referral_audit: { Args: { p_limit?: number }; Returns: Json }
       admin_get_referral_creative_analytics: { Args: never; Returns: Json }
       admin_get_referral_growth_analytics: { Args: never; Returns: Json }
@@ -76495,6 +76723,10 @@ export type Database = {
         Args: { p_imprisonment_id: string }
         Returns: number
       }
+      calculate_band_income_tax: {
+        Args: { p_city_base_rate: number; p_monthly_taxable: number }
+        Returns: number
+      }
       calculate_character_age: {
         Args: {
           _game_day: number
@@ -76565,6 +76797,10 @@ export type Database = {
         Args: { p_base_price: number; p_condition: number; p_rarity: string }
         Returns: number
       }
+      calculate_gig_city_tax_v2: {
+        Args: { p_base_rate: number; p_profit: number }
+        Returns: number
+      }
       calculate_gig_market_demand: {
         Args: {
           p_band_id: string
@@ -76573,6 +76809,10 @@ export type Database = {
           p_ticket_price?: number
           p_venue_id: string
         }
+        Returns: number
+      }
+      calculate_player_income_tax_minor: {
+        Args: { p_city_base_rate: number; p_monthly_gross_minor: number }
         Returns: number
       }
       calculate_predicted_tickets: {
@@ -82923,6 +83163,7 @@ export type Database = {
         }
         Returns: Json
       }
+      record_player_open: { Args: never; Returns: boolean }
       record_release_cost: {
         Args: {
           p_amount_minor: number
@@ -85003,6 +85244,27 @@ export type Database = {
           p_performance_rating: number
         }
         Returns: Json
+      }
+      settle_gig_finance_v2: {
+        Args: { p_gig_id: string }
+        Returns: {
+          band_id: string
+          band_payout: number
+          city_id: string | null
+          city_income_tax: number
+          gig_id: string
+          gross_profit: number
+          label_cut: number
+          label_id: string | null
+          outcome_id: string
+          settled_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "gig_financial_settlements"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       settle_legacy_festival_participation: {
         Args: {
@@ -87568,6 +87830,21 @@ export type Database = {
       withdraw_nightclub_dj_application: {
         Args: { p_application_id: string }
         Returns: string
+      }
+      withhold_player_income_tax: {
+        Args: {
+          p_gross_minor: number
+          p_profile_id: string
+          p_source_city_id?: string
+          p_source_key: string
+          p_source_kind: string
+        }
+        Returns: {
+          net_minor: number
+          receipt_id: string
+          tax_minor: number
+          withholding_city_id: string
+        }[]
       }
       write_off_festival_settlement_receivable: {
         Args: { p_idempotency_key: string; p_line_id: string }
