@@ -27,10 +27,12 @@ describe("Shareable Moments migrated entrypoint contracts", () => {
     }
   });
 
-  it("keeps Share Studio persistently visible across desktop and mobile navigation", () => {
+  it("keeps desktop Share Studio and lightweight companion sharing accessible", () => {
     const dashboard = read("src/pages/Dashboard.tsx");
     const fmNavigation = read("src/config/fmNavigation.ts");
     const mobileFab = read("src/mobile/shell/FabMenu.tsx");
+    const mobileShare = read("src/mobile/pages/MobileShare.tsx");
+    const app = read("src/App.tsx");
     const hubNavigation = read("src/config/hubNavigation.ts");
     const socialHub = read("src/pages/SocialHub.tsx");
 
@@ -38,7 +40,10 @@ describe("Shareable Moments migrated entrypoint contracts", () => {
     expect(dashboard).toContain(">Share</Button>");
     expect(fmNavigation).toContain('{ label: "Share Studio", path: "/social/share-studio", icon: Share2');
     expect(mobileFab).toContain('key: "share"');
-    expect(mobileFab).toContain('to: "/social/share-studio"');
+    expect(mobileFab).toContain('to: "/mobile/share"');
+    expect(app).toContain('<Route path="share" element={<MobileShare />} />');
+    expect(mobileShare).toContain("nativeShare");
+    expect(mobileShare).toContain("Share RockMundo");
     expect(hubNavigation).toContain('id: "share-studio"');
     expect(socialHub).toContain('to="/social/share-studio"');
     expect(socialHub).toContain('label: "Share Studio", path: "/social/share-studio"');
