@@ -1,43 +1,67 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, X, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell, Guitar, Users, CalendarClock, Disc3 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/hooks/useTranslation";
 import { cn } from "@/lib/utils";
 
-const companionActions = [
-  { key: "schedule", label: "My Schedule", icon: <CalendarDays className="h-5 w-5" />, to: "/mobile?view=day" },
-  { key: "book", label: "Book Activity", icon: <CalendarPlus className="h-5 w-5" />, to: "/mobile?view=book" },
-  { key: "inbox", label: "Inbox", icon: <Inbox className="h-5 w-5" />, to: "/mobile/inbox" },
-  { key: "chat", label: "Game Chat", icon: <MessageSquare className="h-5 w-5" />, to: "/mobile/chat" },
-  { key: "social", label: "Social Check-in", icon: <Users className="h-5 w-5" />, to: "/mobile/social-checkin" },
-  { key: "progression", label: "Spend XP / AP", icon: <Sparkles className="h-5 w-5" />, to: "/mobile/progression" },
-  { key: "education", label: "Education", icon: <GraduationCap className="h-5 w-5" />, to: "/mobile/education" },
-  { key: "festivals", label: "Festivals", icon: <Music2 className="h-5 w-5" />, to: "/mobile/festivals" },
-  { key: "results", label: "Recent Results", icon: <Award className="h-5 w-5" />, to: "/mobile/results" },
-  { key: "band", label: "Band & Gigs", icon: <Guitar className="h-5 w-5" />, to: "/mobile/band" },
-  { key: "gigDay", label: "Gig Day", icon: <CalendarClock className="h-5 w-5" />, to: "/mobile/gig-day" },
-  { key: "musicProgress", label: "Music Progress", icon: <Disc3 className="h-5 w-5" />, to: "/mobile/music-progress" },
-  { key: "feedback", label: "Feedback", icon: <MessageCircleHeart className="h-5 w-5" />, to: "/mobile/feedback" },
-  { key: "share", label: "Share", icon: <Share2 className="h-5 w-5" />, to: "/mobile/share" },
-  { key: "alerts", label: "Notifications", icon: <Bell className="h-5 w-5" />, to: "/mobile/alerts" },
+type ActionGroup = "daily" | "music" | "social" | "more";
+const groups: { key: ActionGroup; titleKey: string }[] = [
+  { key: "daily", titleKey: "playerControls.dailyEssentials" },
+  { key: "music", titleKey: "playerControls.musicCareer" },
+  { key: "social", titleKey: "playerControls.connectShare" },
+  { key: "more", titleKey: "playerControls.moreActions" },
 ];
+
+const companionActions = [
+  { key: "schedule", group: "daily", icon: <CalendarDays className="h-5 w-5" />, to: "/mobile?view=day" },
+  { key: "book", group: "daily", icon: <CalendarPlus className="h-5 w-5" />, to: "/mobile?view=book" },
+  { key: "inbox", group: "daily", icon: <Inbox className="h-5 w-5" />, to: "/mobile/inbox" },
+  { key: "alerts", group: "daily", icon: <Bell className="h-5 w-5" />, to: "/mobile/alerts" },
+  { key: "gigDay", group: "music", icon: <CalendarClock className="h-5 w-5" />, to: "/mobile/gig-day" },
+  { key: "band", group: "music", icon: <Guitar className="h-5 w-5" />, to: "/mobile/band" },
+  { key: "musicProgress", group: "music", icon: <Disc3 className="h-5 w-5" />, to: "/mobile/music-progress" },
+  { key: "festivals", group: "music", icon: <Music2 className="h-5 w-5" />, to: "/mobile/festivals" },
+  { key: "results", group: "music", icon: <Award className="h-5 w-5" />, to: "/mobile/results" },
+  { key: "progression", group: "music", icon: <Sparkles className="h-5 w-5" />, to: "/mobile/progression" },
+  { key: "education", group: "music", icon: <GraduationCap className="h-5 w-5" />, to: "/mobile/education" },
+  { key: "chat", group: "social", icon: <MessageSquare className="h-5 w-5" />, to: "/mobile/chat" },
+  { key: "social", group: "social", icon: <Users className="h-5 w-5" />, to: "/mobile/social-checkin" },
+  { key: "share", group: "social", icon: <Share2 className="h-5 w-5" />, to: "/mobile/share" },
+  { key: "feedback", group: "more", icon: <MessageCircleHeart className="h-5 w-5" />, to: "/mobile/feedback" },
+] as const satisfies ReadonlyArray<{ key: string; group: ActionGroup; icon: ReactNode; to: string }>;
 
 export const FabMenu = () => {
   const { t } = useTranslation();
   const labels: Record<string, string> = { schedule: t("playerControls.mySchedule"), book: t("playerControls.bookActivity"), inbox: t("nav.inbox"), chat: t("playerControls.gameChat"), social: "Social Check-in", progression: t("playerControls.spendPoints"), education: "Education", festivals: "Festivals", results: "Recent Results", band: "Band & Gigs", gigDay: "Gig Day", musicProgress: "Music Progress", feedback: "Feedback", share: t("common.share"), alerts: "Notifications" };
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const navigate = useNavigate();
+  const filtered = companionActions.filter((action) => labels[action.key].toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   return <>
-    <Button variant="ghost" onClick={() => setOpen((value) => !value)} aria-label={t(open ? "playerControls.closeActions" : "playerControls.openActions")} className={cn("fixed z-40 right-4 rounded-full h-14 w-14 flex items-center justify-center shadow-lg","bg-primary text-primary-foreground active:scale-95 transition-transform")} style={{ bottom: "calc(var(--m-nav-h) + var(--m-safe-b) + 12px)" }}>
+    <Button variant="ghost" onClick={() => { setOpen((value) => !value); if (open) setSearch(""); }} aria-label={t(open ? "playerControls.closeActions" : "playerControls.openActions")} className={cn("fixed z-40 right-4 rounded-full h-14 w-14 flex items-center justify-center shadow-lg","bg-primary text-primary-foreground active:scale-95 transition-transform")} style={{ bottom: "calc(var(--m-nav-h) + var(--m-safe-b) + 12px)" }}>
       {open ? <X className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
     </Button>
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={(next) => { setOpen(next); if (!next) setSearch(""); }}>
       <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto rounded-t-2xl p-4 pb-8">
         <SheetHeader className="text-left mb-3"><SheetTitle>{t("playerControls.quickActions")}</SheetTitle></SheetHeader>
-        <div className="grid grid-cols-2 gap-3">
-          {companionActions.map((action) => <Button variant="ghost" key={action.key} onClick={() => { setOpen(false); navigate(action.to); }} className="rm-mcard rm-tap h-auto whitespace-normal flex flex-col items-center justify-center gap-1.5 py-3 active:scale-95"><div className="h-10 w-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">{action.icon}</div><div className="text-[11px] font-medium text-center leading-tight">{labels[action.key]}</div></Button>)}
+        <p className="mb-3 text-xs text-muted-foreground">{t("playerControls.companionHint")}</p>
+        <label htmlFor="mobile-companion-search" className="mb-1 block text-xs font-semibold">{t("playerControls.findAction")}</label>
+        <Input id="mobile-companion-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("playerControls.findActionPlaceholder")} className="mb-4 min-h-11" />
+        <div className="space-y-4">
+          {groups.map((group) => {
+            const actions = filtered.filter((action) => action.group === group.key);
+            if (!actions.length) return null;
+            return <section key={group.key} aria-labelledby={`companion-group-${group.key}`} className="space-y-2">
+              <h3 id={`companion-group-${group.key}`} className="text-sm font-semibold">{t(group.titleKey)}</h3>
+              <div className="grid grid-cols-2 gap-2">
+                {actions.map((action) => <Button variant="ghost" key={action.key} onClick={() => { setOpen(false); setSearch(""); navigate(action.to); }} className="rm-mcard rm-tap h-auto min-h-20 whitespace-normal flex flex-col items-center justify-center gap-1.5 py-3 active:scale-95"><div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">{action.icon}</div><div className="text-xs font-medium text-center leading-tight">{labels[action.key]}</div></Button>)}
+              </div>
+            </section>;
+          })}
+          {!filtered.length && <p role="status" className="rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground">{t("playerControls.noMatchingActions").replace("{query}", search)}</p>}
         </div>
       </SheetContent>
     </Sheet>
