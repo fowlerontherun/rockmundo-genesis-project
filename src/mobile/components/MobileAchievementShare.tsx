@@ -18,8 +18,12 @@ export function MobileAchievementShare({ profileId }: Props) {
     .filter((row) => row.unlocked_at && Number.isFinite(Date.parse(row.unlocked_at)) &&
       row.achievement?.name?.trim() && !row.achievement.is_hidden)
     .sort((a, b) => Date.parse(b.unlocked_at) - Date.parse(a.unlocked_at));
-  const unique = [...new Map(earned.map((row) => [row.achievement_id, row])).values()]
-    .sort((a, b) => Date.parse(b.unlocked_at) - Date.parse(a.unlocked_at)).slice(0, 12);
+  const seen = new Set<string>();
+  const unique = earned.filter((row) => {
+    if (seen.has(row.achievement_id)) return false;
+    seen.add(row.achievement_id);
+    return true;
+  }).slice(0, 12);
   const selected = unique.find((row) => row.achievement_id === selectedId) ?? unique[0];
   const name = selected?.achievement?.name?.trim();
   const message = name ? `I unlocked “${name}” in RockMundo, the music career game!` : "";
@@ -52,7 +56,7 @@ export function MobileAchievementShare({ profileId }: Props) {
   return <MobileSectionCard title="Celebrate an achievement" subtitle="Share a recent earned milestone. Nothing is posted until you choose a destination.">
     {isLoadingPlayer ? <MobileLoadingSkeleton cards={1} /> : isPlayerError ?
       <MobileErrorState message="Achievements could not be loaded." onRetry={() => void refetchPlayerAchievements()} /> :
-      !name ? <p className="text-sm text-muted-foreground">No shareable achievements yet. Earn visible achievements to celebrate them here.</p> : (
+      !selected || !name ? <p className="text-sm text-muted-foreground">No shareable achievements yet. Earn visible achievements to celebrate them here.</p> : (
         <div className="space-y-3">
           <label className="block space-y-1 text-sm font-medium">
             Choose a recent achievement
