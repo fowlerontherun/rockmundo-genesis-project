@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -26,6 +27,7 @@ function SetupForm({ profileId }: { profileId: string }) {
     mutationFn: () => createInitialPlayerSocialProfile(buildInitialMusicalProfile(profileId, draft)),
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKey, saved);
+      toast.success(saved.visibility === "public" ? "Musical profile published" : "Private musical profile saved");
       void queryClient.invalidateQueries({ queryKey: ["player-discovery"] });
       void queryClient.invalidateQueries({ queryKey: ["player-recommendations"] });
     },
