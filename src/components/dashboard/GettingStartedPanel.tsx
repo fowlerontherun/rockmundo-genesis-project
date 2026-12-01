@@ -1,3 +1,4 @@
+import { MusicalProfileSetup } from "@/features/player-discovery/MusicalProfileSetup";
 import { useMemo } from "react";
 import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
 import { useQuery } from "@tanstack/react-query";
@@ -234,6 +235,7 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
             );
           })}
         </ol>
+        <MusicalProfileSetup userId={userId} profileId={profileId} />
       </CardContent>
     </Card>
   );

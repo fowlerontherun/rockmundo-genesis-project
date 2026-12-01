@@ -118,6 +118,15 @@ export async function getOwnPlayerSocialProfile(profileId: string): Promise<Play
   return data as unknown as PlayerSocialProfile | null;
 }
 
+/** First-time setup is insert-only: an existing profile (including a concurrent
+ * save from another tab) must never be overwritten by onboarding. */
+export async function createInitialPlayerSocialProfile(input: PlayerProfileUpdateInput) {
+  const cleaned = validatePlayerProfileUpdate(input);
+  const { data, error } = await supabase.from("player_profiles" as any).insert(cleaned).select("*").single();
+  if (error) throw error;
+  return data as unknown as PlayerSocialProfile;
+}
+
 export async function updatePlayerSocialProfile(input: PlayerProfileUpdateInput) {
   const cleaned = validatePlayerProfileUpdate(input);
   const { profile_id, ...patch } = cleaned;
