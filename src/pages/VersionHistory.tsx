@@ -17,6 +17,14 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.821",
+    date: "2026-12-01",
+    changes: [
+      { type: "fix", description: "The festive on/off control now sits in the top bar next to the other account controls instead of floating in the bottom corner, so it no longer covers the chat panel or the bottom menu." },
+      { type: "improvement", description: "The top-bar control and the snowfall share one saved choice, so switching decorations off in the desktop or mobile shell hides them everywhere at once." },
+    ],
+  },
+  {
     version: "1.1.820",
     date: "2026-11-27",
     changes: [

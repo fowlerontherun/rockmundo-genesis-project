@@ -13,6 +13,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { HowToPlayDialog } from "@/components/HowToPlayDialog";
 import { ActivityStatusIndicator } from "@/components/ActivityStatusIndicator";
 import { PrisonStatusIndicator } from "@/components/prison/PrisonStatusIndicator";
+import { FestiveToggle } from "@/features/seasonal/FestiveToggle";
 import { Button } from "@/components/ui/button";
 import { DollarSign, Flame, Heart, Zap, LogOut, Search, MapPin, MoreHorizontal } from "lucide-react";
 import {
@@ -123,6 +124,7 @@ export const TopStatusBar = () => {
       <VipBadge size="sm" />
       <PrisonStatusIndicator />
       <ActivityStatusIndicator />
+      <FestiveToggle className="h-8 w-8" />
 
       <Button
         variant="ghost"

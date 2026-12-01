@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Bell, Inbox as InboxIcon, LogOut, Menu } from "lucide-react";
 import { CharacterSwitcher } from "@/components/character/CharacterSwitcher";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { FestiveToggle } from "@/features/seasonal/FestiveToggle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
@@ -65,6 +66,7 @@ export const TopAppBar = () => {
           <div className="truncate text-[10px] uppercase leading-none tracking-wider text-muted-foreground">RockMundo · Companion</div>
           <div className="truncate text-[16px] font-bold leading-tight">{titleFor(location.pathname, location.search, t)}</div>
         </div>
+        <FestiveToggle className="h-9 w-9" />
         <LanguageSwitcher />
         <Button variant="ghost" size="icon" onClick={() => navigate("/mobile/inbox")} className="rm-tap relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label={`${t("nav.inbox")}${unreadCount ? `, ${unreadCount} ${t("playerControls.unread")}` : ""}`}>
           <InboxIcon className="h-5 w-5" />
