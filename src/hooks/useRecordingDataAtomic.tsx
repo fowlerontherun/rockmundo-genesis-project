@@ -40,6 +40,7 @@ export interface CreateRecordingSessionInput {
   scheduled_start?: string;
   scheduled_end?: string;
   payment_source?: "band" | "personal";
+  use_starter_pass?: boolean;
   skip_profile_ids?: string[];
   /** Repair-only requests cannot create or charge a new session. */
   repairOnly?: boolean;
@@ -135,6 +136,7 @@ export const useCreateRecordingSession = () => {
           input.orchestra_size ?? "none",
           paymentSource,
           input.session_type ?? "default",
+          ...(input.use_starter_pass ? ["starter-pass"] : []),
         ].join(":");
 
         // Retry the same paid booking even when its own band diary entry now
@@ -234,6 +236,7 @@ export const useCreateRecordingSession = () => {
           scheduledStart: scheduledStart.toISOString(),
           scheduledEnd: scheduledEnd.toISOString(),
           paymentSource,
+          useStarterPass: input.use_starter_pass,
           idempotencyKey,
         });
 
@@ -458,7 +461,7 @@ export const useCreateRecordingSession = () => {
         }
         // The confirmed booking ID always survives follow-up failure. The UI
         // can retry the IDENTICAL idempotency key, never a second paid booking.
-        return { ...session, projectionPending, bookedProfileIds };
+        return { ...session, projectionPending, bookedProfileIds, confirmedTotalCost: booking.totalCost };
       } catch (bookingError) {
         if (bookingError instanceof BandUnavailableError) throw bookingError;
         console.error(
@@ -470,6 +473,8 @@ export const useCreateRecordingSession = () => {
     },
     onSuccess: (session) => {
       queryClient.invalidateQueries({ queryKey: ["recording-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["first-song-starter-rewards"] });
+      queryClient.invalidateQueries({ queryKey: ["getting-started"] });
       queryClient.invalidateQueries({ queryKey: ["recorded-songs-list"] });
       queryClient.invalidateQueries({ queryKey: ["band-payment-source-band"] });
       queryClient.invalidateQueries({ queryKey: ["band-payment-source-profile"] });

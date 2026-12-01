@@ -327,6 +327,7 @@ export async function confirmRecordingSessionAtomic(args: {
   scheduledStart: string;
   scheduledEnd: string;
   paymentSource: "band" | "personal";
+  useStarterPass?: boolean;
   idempotencyKey: string;
 }): Promise<{ data: AtomicRecordingResult | null; error: RpcError }> {
   const { data, error } = await bookingRpc("confirm_recording_session_atomic", {
@@ -341,7 +342,7 @@ export async function confirmRecordingSessionAtomic(args: {
     p_rehearsal_bonus: args.rehearsalBonus,
     p_scheduled_start: args.scheduledStart,
     p_scheduled_end: args.scheduledEnd,
-    p_payment_source: args.paymentSource,
+    p_payment_source: args.useStarterPass ? "starter" : args.paymentSource,
     p_idempotency_key: args.idempotencyKey,
   });
 
