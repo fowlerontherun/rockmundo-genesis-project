@@ -1,3 +1,4 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -38,13 +39,7 @@ import { useAllCompanyTaxRecords } from "@/hooks/useCompanyFinance";
 import { useCompanies, useCompanyFinancialSummary } from "@/hooks/useCompanies";
 import { cn } from "@/lib/utils";
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
+const formatCurrency = formatCompanyMoney;
 
 const festivalHashSelected = () =>
   typeof window !== "undefined" && window.location.hash === "#festivals";
@@ -203,7 +198,7 @@ export const CompanyDashboardContent = () => {
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Across {companies?.length || 0} standard companies
+                  Across {companies?.length || 0} owned companies (including festival companies)
                 </p>
               </CardContent>
             </Card>
@@ -224,7 +219,7 @@ export const CompanyDashboardContent = () => {
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Last 30 days income
+                  Posted income · last 30 UTC dates
                 </p>
               </CardContent>
             </Card>
@@ -245,7 +240,7 @@ export const CompanyDashboardContent = () => {
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Operations + payroll + tax
+                  Operations + payroll (corporate tax separate)
                 </p>
               </CardContent>
             </Card>
@@ -259,7 +254,7 @@ export const CompanyDashboardContent = () => {
             >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Net Profit/Loss
+                  Operating Profit/Loss
                 </CardTitle>
                 <PieChart className="h-4 w-4 text-muted-foreground" />
               </CardHeader>

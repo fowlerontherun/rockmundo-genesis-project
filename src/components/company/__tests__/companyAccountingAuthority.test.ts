@@ -33,7 +33,7 @@ describe("company accounting authority", () => {
     expect(companies).toContain("recentTxns.filter(isCompanyOperatingExpense)");
     expect(finance).toContain("pageSize = 500");
     expect(read("src/components/company/CompanyAnalytics.tsx")).toContain(
-      "row.net = row.demandRevenue - row.expenses - row.taxes - row.wages",
+      "row.net = row.demandRevenue - row.expenses - row.wages",
     );
   });
 

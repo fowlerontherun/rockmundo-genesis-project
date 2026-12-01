@@ -1,3 +1,4 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { Link } from "react-router-dom";
 import { Building2, Briefcase, DollarSign, Megaphone, Search, Users } from "lucide-react";
 import HubLayout from "@/components/hub/HubLayout";
@@ -7,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCompanies, useCompanyFinancialSummary } from "@/hooks/useCompanies";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const formatCurrency = (amount: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
+const formatCurrency = formatCompanyMoney;
 
 export default function BusinessOverview() {
   const { data: companies, isLoading: companiesLoading } = useCompanies();
@@ -35,9 +36,9 @@ export default function BusinessOverview() {
         <div className="space-y-6">
           <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card><CardHeader><CardTitle className="text-sm">Companies managed</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{companies?.length ?? 0}</p><p className="text-sm text-muted-foreground">Active company context remains entity-specific on legacy management routes.</p></CardContent></Card>
-            <Card><CardHeader><CardTitle className="text-sm">Company cash</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{summaryLoading ? "—" : formatCurrency(financialSummary?.total_balance ?? 0)}</p><p className="text-sm text-muted-foreground">Company balances only.</p></CardContent></Card>
-            <Card><CardHeader><CardTitle className="text-sm">30-day revenue</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{summaryLoading ? "—" : formatCurrency(financialSummary?.monthly_income ?? 0)}</p><p className="text-sm text-muted-foreground">Authoritative company income summary.</p></CardContent></Card>
-            <Card><CardHeader><CardTitle className="text-sm">30-day profit/loss</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{summaryLoading ? "—" : formatCurrency(financialSummary?.monthly_net ?? 0)}</p><p className="text-sm text-muted-foreground">Includes existing company expenses.</p></CardContent></Card>
+            <Card><CardHeader><CardTitle className="text-sm">Company cash</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{summaryLoading ? "—" : formatCurrency(financialSummary?.total_balance ?? 0)}</p><p className="text-sm text-muted-foreground">Recorded company balances; not a consolidated bank account.</p></CardContent></Card>
+            <Card><CardHeader><CardTitle className="text-sm">30-day revenue</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{summaryLoading ? "—" : formatCurrency(financialSummary?.monthly_income ?? 0)}</p><p className="text-sm text-muted-foreground">Posted income · last 30 UTC dates.</p></CardContent></Card>
+            <Card><CardHeader><CardTitle className="text-sm">30-day profit/loss</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{summaryLoading ? "—" : formatCurrency(financialSummary?.monthly_net ?? 0)}</p><p className="text-sm text-muted-foreground">Operating profit before separately reported corporate tax.</p></CardContent></Card>
           </section>
           <section className="grid gap-4 md:grid-cols-3">
             <Button asChild variant="outline"><Link to="/business/companies"><Building2 className="mr-2 h-4 w-4" />Open companies</Link></Button>

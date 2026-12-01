@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { loadCompanyTransactionsSince } from "@/hooks/useCompanyFinance";
+import { companyFinanceWindowStart, companyReportingAmounts, formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +22,7 @@ import {
   ComposedChart,
 } from "recharts";
 import { Users, DollarSign, Landmark, Package, Briefcase, TrendingUp, TrendingDown } from "lucide-react";
-import { format, subDays, startOfDay } from "date-fns";
+import { format } from "date-fns";
 
 interface Props {
   companyId: string;
@@ -29,8 +30,7 @@ interface Props {
 
 const WINDOW_DAYS = 30;
 
-const fmtCurrency = (v: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(v || 0);
+const fmtCurrency = formatCompanyMoney;
 const fmtCompact = (v: number) =>
   new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(v || 0);
 
@@ -44,11 +44,11 @@ const tooltipStyle = {
 const axis = { stroke: "hsl(var(--fm-border))", fontSize: 10, tick: { fill: "hsl(var(--fm-fg-muted))" } } as const;
 
 export const CompanyAnalytics = ({ companyId }: Props) => {
-  const since = useMemo(() => startOfDay(subDays(new Date(), WINDOW_DAYS)).toISOString(), []);
-  const sinceDate = useMemo(() => format(startOfDay(subDays(new Date(), WINDOW_DAYS)), "yyyy-MM-dd"), []);
+  const since = companyFinanceWindowStart();
+  const sinceDate = since.slice(0, 10);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["company-analytics", companyId, WINDOW_DAYS],
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["company-analytics", companyId, since],
     queryFn: async () => {
       const [demand, tx, cityTax, employees, inventory, shifts] = await Promise.all([
         (supabase as any)
@@ -79,6 +79,9 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
           .gte("starts_at", since),
       ]);
 
+      for (const result of [demand, cityTax, employees, inventory, shifts]) {
+        if (result.error) throw result.error;
+      }
       return {
         demand: demand.data ?? [],
         tx: tx.data ?? [],
@@ -95,8 +98,8 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
     if (!data) return [] as any[];
     const map = new Map<string, any>();
     // seed all days
-    for (let i = WINDOW_DAYS; i >= 0; i--) {
-      const key = format(subDays(new Date(), i), "yyyy-MM-dd");
+    for (let i = WINDOW_DAYS - 1; i >= 0; i--) {
+      const key = companyFinanceWindowStart(new Date(), i + 1).slice(0, 10);
       map.set(key, {
         date: key,
         customers: 0,
@@ -113,33 +116,29 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
       const row = map.get(key);
       if (!row) continue;
       row.customers += Number(d.customers) || 0;
-      row.demandRevenue += Number(d.revenue) || 0;
+      // Gross storefront sales are shown separately in the tax breakdown.
+      // The operating chart uses posted company income, not demand estimates.
     }
     for (const t of data.tx) {
-      const key = format(new Date(t.created_at), "yyyy-MM-dd");
+      const key = new Date(t.created_at).toISOString().slice(0, 10);
       const row = map.get(key);
       if (!row) continue;
-      const amt = Number(t.amount) || 0;
-      const type = String(t.transaction_type || "").toLowerCase();
-      const cat = String(t.category || "").toLowerCase();
-      if (["funding", "investment", "transfer_in"].includes(type) || ["funding", "loan", "capital", "owner_transfer"].includes(cat)) {
-        row.funding += Math.abs(amt);
-      } else if (type === "tax" || cat === "tax") {
-        row.taxes += Math.abs(amt);
-      } else if (type === "salary" || cat === "wages" || cat === "payroll" || cat === "salary") {
-        row.wages += Math.abs(amt);
-      } else if (type === "expense") {
-        row.expenses += Math.abs(amt);
-      }
+      const amounts = companyReportingAmounts(t);
+      row.demandRevenue += amounts.income;
+      row.funding += amounts.funding;
+      row.expenses += amounts.expense;
+      row.wages += amounts.wages;
+      row.taxes += amounts.tax;
     }
     for (const c of data.cityTax) {
-      const key = format(new Date(c.paid_at), "yyyy-MM-dd");
+      const key = new Date(c.paid_at).toISOString().slice(0, 10);
       const row = map.get(key);
       if (!row) continue;
       row.taxes += Number(c.amount) || 0;
     }
     for (const row of map.values()) {
-      row.net = row.demandRevenue - row.expenses - row.taxes - row.wages;
+      // Trading income is already net of storefront sales tax. Corporate tax is separate.
+      row.net = row.demandRevenue - row.expenses - row.wages;
     }
     return Array.from(map.values());
   }, [data]);
@@ -162,12 +161,12 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
     if (!data) return [] as any[];
     // aggregate shift utilization by day
     const map = new Map<string, { date: string; slots: number; filled: number; wageBill: number }>();
-    for (let i = WINDOW_DAYS; i >= 0; i--) {
-      const key = format(subDays(new Date(), i), "yyyy-MM-dd");
+    for (let i = WINDOW_DAYS - 1; i >= 0; i--) {
+      const key = companyFinanceWindowStart(new Date(), i + 1).slice(0, 10);
       map.set(key, { date: key, slots: 0, filled: 0, wageBill: 0 });
     }
     for (const s of data.shifts as any[]) {
-      const key = format(new Date(s.starts_at), "yyyy-MM-dd");
+      const key = new Date(s.starts_at).toISOString().slice(0, 10);
       const row = map.get(key);
       if (!row) continue;
       row.slots += Number(s.slots_total) || 0;
@@ -223,7 +222,7 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
     const revPrev = sum(prev7, "demandRevenue");
     const taxNow = sum(last7, "taxes");
     const fundNow = sum(last7, "funding");
-    const activeEmployees = (data?.employees ?? []).filter((e: any) => e.status !== "terminated").length;
+    const activeEmployees = (data?.employees ?? []).filter((e: any) => e.status === "active").length;
     const lowStock = (data?.inventory ?? []).filter(
       (i: any) => (i.stock ?? 0) <= (i.restock_level ?? 0)
     ).length;
@@ -256,6 +255,8 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
       </div>
     );
   }
+
+  if (isError) return <Card><CardContent className="p-6 text-destructive">Company analytics could not be loaded. Please retry instead of relying on incomplete totals.</CardContent></Card>;
 
   const Delta = ({ v }: { v: number }) => {
     const up = v >= 0;
@@ -291,7 +292,7 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between text-xs text-fm-fg-muted">
-              Revenue (7d)
+              Operating revenue (7d)
               <DollarSign className="h-3.5 w-3.5" />
             </CardTitle>
           </CardHeader>
@@ -345,7 +346,7 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
         <CardHeader className="pb-2">
           <CardTitle className="text-sm">Daily revenue drivers</CardTitle>
           <CardDescription className="text-xs">
-            Stacked customer revenue and funding vs taxes, wages, and other expenses over the last {WINDOW_DAYS} days.
+            Posted operating revenue, funding, taxes and costs across {WINDOW_DAYS} UTC calendar dates. Profit excludes funding and separately reported taxes; trading revenue is already net of sales tax.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -364,12 +365,12 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
                 labelFormatter={l => format(new Date(l), "PPP")}
               />
               <Legend wrapperStyle={{ fontSize: 10 }} />
-              <Bar dataKey="demandRevenue" name="Customer revenue" stackId="in" fill="hsl(var(--fm-accent))" />
+              <Bar dataKey="demandRevenue" name="Operating revenue" stackId="in" fill="hsl(var(--fm-accent))" />
               <Bar dataKey="funding" name="Funding raised" stackId="in" fill="hsl(var(--fm-good))" />
               <Bar dataKey="taxes" name="Taxes" stackId="out" fill="hsl(var(--fm-bad))" />
               <Bar dataKey="wages" name="Wages" stackId="out" fill="#f59e0b" />
               <Bar dataKey="expenses" name="Other expenses" stackId="out" fill="#a855f7" />
-              <Line type="monotone" dataKey="net" name="Net" stroke="hsl(var(--fm-fg))" strokeWidth={1.5} dot={false} />
+              <Line type="monotone" dataKey="net" name="Operating profit" stroke="hsl(var(--fm-fg))" strokeWidth={1.5} dot={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </CardContent>
@@ -384,7 +385,7 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
           </CardTitle>
           <CardDescription className="text-xs">
             How each day's storefront outcome was priced and taxed — customers × average unit price gives gross,
-            then base corporate tax (from company type) plus city sales tax (mayor law) determine tax and net.
+            the recorded sales tax determines net trading revenue. Corporate income tax is reported separately.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">

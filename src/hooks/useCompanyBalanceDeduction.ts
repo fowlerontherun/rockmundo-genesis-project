@@ -111,4 +111,4 @@ export async function getCompanyIdFromLabel(labelId: string): Promise<string> {
 }
 
 /** Standard query keys to invalidate after any company balance change */
-export const COMPANY_BALANCE_QUERY_KEYS = ["companies", "company-balance", "company-transactions"];
+export const COMPANY_BALANCE_QUERY_KEYS = ["companies", "company", "company-balance", "company-transactions", "company-income-expenses", "company-financial-summary", "company-subsidiaries", "owned-companies-for-transfer", "company-analytics", "empire-dashboard", "company-tax-records", "all-company-tax-records", "company-labels", "label-finance", "label-financials", "my-labels", "label-management", "label-overview-stats", "company-weekly-finance-records"];

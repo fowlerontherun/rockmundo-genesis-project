@@ -1,3 +1,4 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { AlertTriangle, Receipt, TrendingUp } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +9,7 @@ interface CompanyWeeklyFinancePanelProps {
   companyId: string;
 }
 
-const money = (amount: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
+const money = formatCompanyMoney;
 
 export function CompanyWeeklyFinancePanel({ companyId }: CompanyWeeklyFinancePanelProps) {
   const { data: records = [], isLoading } = useQuery({
@@ -40,10 +41,10 @@ export function CompanyWeeklyFinancePanel({ companyId }: CompanyWeeklyFinancePan
             <p className="text-sm text-muted-foreground">No weekly finance run has been recorded yet. The Sunday processor will create the first record.</p>
           ) : (
             <div className="grid gap-3 md:grid-cols-4">
-              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Gross revenue</p><p className="text-xl font-semibold text-emerald-500">{money(Number(latest.gross_revenue))}</p></div>
+              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Net storefront revenue</p><p className="text-xl font-semibold text-emerald-500">{money(Number(latest.gross_revenue))}</p></div>
               <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Total costs</p><p className="text-xl font-semibold text-amber-500">{money(Number(latest.total_costs))}</p></div>
-              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Net profit / loss</p><p className={`text-xl font-semibold ${Number(latest.net_profit) >= 0 ? "text-emerald-500" : "text-destructive"}`}>{money(Number(latest.net_profit))}</p></div>
-              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Balance after</p><p className="text-xl font-semibold">{money(Number(latest.balance_after))}</p></div>
+              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Weekly storefront result</p><p className={`text-xl font-semibold ${Number(latest.net_profit) >= 0 ? "text-emerald-500" : "text-destructive"}`}>{money(Number(latest.net_profit))}</p></div>
+              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Recorded balance at settlement</p><p className="text-xl font-semibold">{money(Number(latest.balance_after))}</p></div>
             </div>
           )}
           {latest?.unpaid_amount > 0 && (
@@ -63,13 +64,13 @@ export function CompanyWeeklyFinancePanel({ companyId }: CompanyWeeklyFinancePan
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Receipt className="h-5 w-5" /> Weekly Finance History</CardTitle>
-          <CardDescription>Revenue, costs, profit/loss, and balance movement are retained for auditability.</CardDescription>
+          <CardDescription>Historical weekly settlements; excludes non-storefront revenue and is not today's balance.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           {records.map((record) => (
             <div key={record.id} className="grid gap-2 rounded-lg border p-3 text-sm md:grid-cols-6">
               <span>{record.week_start} → {record.week_end}</span>
-              <span>Revenue {money(Number(record.gross_revenue))}</span>
+              <span>Net storefront revenue {money(Number(record.gross_revenue))}</span>
               <span>Wages {money(Number(record.staff_wage_costs))}</span>
               <span>Costs {money(Number(record.total_costs))}</span>
               <span className={Number(record.net_profit) >= 0 ? "text-emerald-500" : "text-destructive"}>{money(Number(record.net_profit))}</span>
