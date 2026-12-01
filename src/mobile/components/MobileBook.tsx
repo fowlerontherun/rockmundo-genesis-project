@@ -10,32 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MobileEntityCard, MobileErrorState, MobilePageShell, MobileSectionCard, MobileSectionHeader, MobileStatusBadge } from "./MobilePrimitives";
 
-export function nextWholeHour(now = new Date()) {
-  const value = new Date(now.getTime());
-  value.setMinutes(0, 0, 0);
-  value.setTime(value.getTime() + 60 * 60 * 1000);
-  if (value <= now) value.setTime(now.getTime() + 60 * 60 * 1000);
-  return value;
-}
-
-export function tomorrowMorning(now = new Date()) {
-  const value = new Date(now.getTime());
-  value.setDate(value.getDate() + 1);
-  value.setHours(9, 0, 0, 0);
-  return value;
-}
-
-const lastPracticeKey = (profileId: string) => `rockmundo.mobile.last-practice.${profileId}`;
-
-export function readLastPractice(profileId?: string | null): string {
-  if (!profileId) return "";
-  try { return localStorage.getItem(lastPracticeKey(profileId)) ?? ""; } catch { return ""; }
-}
-
-export function rememberPractice(profileId: string, slug: string) {
-  try { localStorage.setItem(lastPracticeKey(profileId), slug); } catch { /* Storage is optional. */ }
-}
-
+import { nextWholeHour, tomorrowMorning, readLastPractice, rememberPractice } from "./mobilePracticePreferences";
 
 function toLocalInputValue(date: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -50,7 +25,7 @@ export function MobileBook({ profileId, onBack }: { profileId?: string | null; o
   const { profile, skillProgress, loading } = useGameData();
   const profileReady = !!profileId && profile?.id === profileId && !loading;
   const practice = usePracticeSkill();
-  const [when, setWhen] = useState(toLocalInputValue(nextWholeHour()));
+  const [when, setWhen] = useState(() => toLocalInputValue(nextWholeHour()));
   const [durationHours, setDurationHours] = useState("1");
   const [bookingRecovery, setBookingRecovery] = useState(false);
   const [skillSlug, setSkillSlug] = useState(() => readLastPractice(profileId));
@@ -63,7 +38,7 @@ export function MobileBook({ profileId, onBack }: { profileId?: string | null; o
   const restrictions = useSkillPracticeRestrictions(profileId ?? undefined, selectedDate);
 
   const skillOptions = useMemo(() => (profileReady ? (skillProgress ?? []) : [])
-    .map((row: any) => ({ slug: String(row?.skill_slug ?? "").trim(), level: Number(row?.current_level ?? 0) }))
+    .map((row) => ({ slug: String(row?.skill_slug ?? "").trim(), level: Number(row?.current_level ?? 0) }))
     .filter((row) => row.slug && Number.isFinite(row.level) && row.level >= 1)
     .sort((a, b) => b.level - a.level), [profileReady, skillProgress]);
 
@@ -170,10 +145,10 @@ export function MobileBook({ profileId, onBack }: { profileId?: string | null; o
       <MobileSectionCard title="Recovery time" subtitle="Block recovery time in the same schedule used by desktop.">
         <div className="space-y-3">
           <label className="block text-sm font-medium">Start time
-            <Input type="datetime-local" value={when} min={toLocalInputValue(new Date())} onChange={(event) => setWhen(event.target.value)} className="mt-1 min-h-11" />
+            <Input disabled={busy} type="datetime-local" value={when} min={toLocalInputValue(new Date())} onChange={(event) => setWhen(event.target.value)} className="mt-1 min-h-11" />
           </label>
           <label className="block text-sm font-medium">Duration
-            <select value={durationHours} onChange={(event) => setDurationHours(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border bg-background px-3">
+            <select disabled={busy} value={durationHours} onChange={(event) => setDurationHours(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border bg-background px-3">
               <option value="1">1 hour</option>
               <option value="2">2 hours</option>
               <option value="4">4 hours</option>
