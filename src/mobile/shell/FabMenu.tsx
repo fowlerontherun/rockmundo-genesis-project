@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, X, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell, Guitar, Users, CalendarClock } from "lucide-react";
+import { Plus, X, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell, Guitar, Users, CalendarClock, Disc3 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -18,6 +18,7 @@ const companionActions = [
   { key: "results", label: "Recent Results", icon: <Award className="h-5 w-5" />, to: "/mobile/results" },
   { key: "band", label: "Band & Gigs", icon: <Guitar className="h-5 w-5" />, to: "/mobile/band" },
   { key: "gigDay", label: "Gig Day", icon: <CalendarClock className="h-5 w-5" />, to: "/mobile/gig-day" },
+  { key: "musicProgress", label: "Music Progress", icon: <Disc3 className="h-5 w-5" />, to: "/mobile/music-progress" },
   { key: "feedback", label: "Feedback", icon: <MessageCircleHeart className="h-5 w-5" />, to: "/mobile/feedback" },
   { key: "share", label: "Share", icon: <Share2 className="h-5 w-5" />, to: "/mobile/share" },
   { key: "alerts", label: "Notifications", icon: <Bell className="h-5 w-5" />, to: "/mobile/alerts" },
@@ -25,7 +26,7 @@ const companionActions = [
 
 export const FabMenu = () => {
   const { t } = useTranslation();
-  const labels: Record<string, string> = { schedule: t("playerControls.mySchedule"), book: t("playerControls.bookActivity"), inbox: t("nav.inbox"), chat: t("playerControls.gameChat"), social: "Social Check-in", progression: t("playerControls.spendPoints"), education: "Education", festivals: "Festivals", results: "Recent Results", band: "Band & Gigs", gigDay: "Gig Day", feedback: "Feedback", share: t("common.share"), alerts: "Notifications" };
+  const labels: Record<string, string> = { schedule: t("playerControls.mySchedule"), book: t("playerControls.bookActivity"), inbox: t("nav.inbox"), chat: t("playerControls.gameChat"), social: "Social Check-in", progression: t("playerControls.spendPoints"), education: "Education", festivals: "Festivals", results: "Recent Results", band: "Band & Gigs", gigDay: "Gig Day", musicProgress: "Music Progress", feedback: "Feedback", share: t("common.share"), alerts: "Notifications" };
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   return <>

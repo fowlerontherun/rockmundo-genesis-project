@@ -14,6 +14,8 @@ vi.mock("@/integrations/supabase/client", () => ({
     from: () => ({ insert: mocks.insert }),
   },
 }));
+vi.mock("@/hooks/use-auth-context", () => ({ useAuth: () => ({ user: { id: "account" } }) }));
+vi.mock("@/features/player-feedback-pulse/PlayerFeedbackPulseCard", () => ({ PlayerFeedbackPulseCard: () => null }));
 
 describe("mobile quick feedback", () => {
   beforeEach(() => {

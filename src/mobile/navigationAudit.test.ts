@@ -24,10 +24,12 @@ describe("stripped mobile navigation", () => {
     expect(app).toContain('path="results" element={<MobileResults />}');
     expect(app).toContain('path="band" element={<MobileBand />}');
     expect(app).toContain('path="gig-day" element={<MobileGigDay />}');
+    expect(app).toContain('path="music-progress" element={<MobileMusicProgress />}');
     expect(app).toContain('path="social-checkin" element={<MobileSocialCheckin />}');
     expect(fab).toContain('to: "/mobile/social-checkin"');
     expect(fab).toContain('to: "/mobile/band"');
     expect(fab).toContain('to: "/mobile/gig-day"');
+    expect(fab).toContain('to: "/mobile/music-progress"');
     expect(app).toContain('path="feedback" element={<MobileFeedback />}');
     expect(app).toContain('path="share" element={<MobileShare />}');
     expect(app).toContain('path="alerts" element={<MobileAlerts />}');

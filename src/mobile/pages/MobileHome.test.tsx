@@ -65,6 +65,16 @@ describe("mobile seven-day companion schedule", () => {
     expect(screen.getByText("Gig-day screen")).toBeInTheDocument();
   });
 
+  it("opens music progress as a secondary companion view", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
+      <Route path="/mobile" element={<MobileHome />} />
+      <Route path="/mobile/music-progress" element={<div>Music progress screen</div>} />
+    </Routes></MemoryRouter>);
+    await user.click(screen.getByText("Music progress"));
+    expect(screen.getByText("Music progress screen")).toBeInTheDocument();
+  });
+
   it("opens the lightweight social check-in from the schedule", async () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
