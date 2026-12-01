@@ -7,6 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useTranslation } from "@/hooks/useTranslation";
 import { fmChatText } from "@/i18n/fmChat";
+import { WORLD_CHAT_STARTERS, shouldOfferWorldChatStarters } from "@/features/chat-engagement/conversationStarters";
 import { ReportSocialTargetDialog } from "@/features/social-safety/components/ReportSocialTargetDialog";
 import { useChatRoom } from "./useChatRoom";
 
@@ -36,6 +37,8 @@ export function ChatRoomView({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const resolvedEmptyMessage = emptyMessage ?? fmChatText(language, "defaultEmpty");
   const resolvedPlaceholder = placeholder ?? fmChatText(language, "defaultPlaceholder");
+  const lastMessageAt = messages[messages.length - 1]?.created_at ?? null;
+  const showStarterPrompts = !loading && !error && shouldOfferWorldChatStarters(channelKey, lastMessageAt);
 
   useEffect(() => {
     const viewport = scrollRef.current?.querySelector(
@@ -121,6 +124,26 @@ export function ChatRoomView({
           )}
         </div>
       </ScrollArea>
+      {showStarterPrompts && (
+        <div className="space-y-1 border-t border-fm-border p-1.5">
+          <p className="text-[10px] text-fm-fg-muted">Start a conversation — tap to fill a draft:</p>
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="World Chat conversation starters">
+            {WORLD_CHAT_STARTERS.map((prompt) => (
+              <Button
+                key={prompt}
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-auto min-h-11 max-w-[16rem] shrink-0 whitespace-normal text-left text-[11px]"
+                disabled={sending}
+                onClick={() => setDraft(prompt)}
+              >
+                {prompt}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="flex items-center gap-1.5 border-t border-fm-border p-1.5">
         <Input
           value={draft}
