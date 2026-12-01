@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -111,6 +112,8 @@ export const SessionConfigurator = ({
   const [playerLevel, setPlayerLevel] = useState(1);
   const [formError, setFormError] = useState("");
   const createSession = useCreateRecordingSession();
+  const { rewards, redeemDrink } = useFirstSongStarterRewards(profileId);
+  const [useStarterPass, setUseStarterPass] = useState(false);
   const [fallbackBandId, setFallbackBandId] = useState<string | null>(null);
   const [bandLeaderId, setBandLeaderId] = useState<string | null>(null);
   const [conflictState, setConflictState] = useState<{
@@ -240,7 +243,14 @@ export const SessionConfigurator = ({
   const producerQualityBonus = Number((producer as any)?.quality_bonus ?? 0);
   const producerCostPerHour = Number((producer as any)?.cost_per_hour ?? 0);
 
-  const rehearsalBonus = effectiveBandId && rehearsalData ? rehearsalData.penalty : 0;
+  const firstSongRewards = rewards.data?.songId === song.id ? rewards.data : undefined;
+  const starterRehearsed = !effectiveBandId && firstSongRewards?.rehearsalPercent === 100;
+  const starterPassEligible = Boolean(!effectiveBandId && firstSongRewards?.passAvailable &&
+    recordingType === "demo" && (!recordingVersion || recordingVersion === "standard") &&
+    producer.id === "self-produce" && !orchestraSize && !studio.company_id &&
+    !studio.is_company_owned && Number(studio.minimum_booking_hours ?? 4) <= 4);
+  const usingStarterPass = useStarterPass && starterPassEligible;
+  const rehearsalBonus = starterRehearsed ? 10 : effectiveBandId && rehearsalData ? rehearsalData.penalty : 0;
 
   // Recording type multipliers
   const isDemo = recordingType === "demo";
@@ -276,7 +286,7 @@ export const SessionConfigurator = ({
   // Cost: professional = 2.5x studio rate, label-owned = free
   const isLabelOwnedStudio = !!(studio as any)?.isLabelOwned;
   const costMultiplier = isDemo ? 1 : 2.5;
-  const studioCost = isLabelOwnedStudio
+  const studioCost = usingStarterPass || isLabelOwnedStudio
     ? 0
     : studioHourlyRate * durationHours * costMultiplier;
   const producerCost = producerCostPerHour * durationHours;
@@ -290,7 +300,7 @@ export const SessionConfigurator = ({
 
   const payer: "band" | "personal" = effectiveBandId ? paymentSource : "personal";
   const availableBalance = payer === "band" ? bandBalance : personalCash;
-  const canAfford = availableBalance >= totalCost;
+  const canAfford = !(useStarterPass && !starterPassEligible) && (usingStarterPass || availableBalance >= totalCost);
   const balanceShortfall = totalCost - availableBalance;
 
   const validateRecordingForm = () => {
@@ -308,6 +318,7 @@ export const SessionConfigurator = ({
       return "Choose an available future time slot.";
     }
 
+    if (useStarterPass && !starterPassEligible) return "This configuration is not eligible for the starter pass. Change the options or uncheck the pass to pay normally.";
     if (!canAfford) {
       return "You do not have enough funds for this recording session.";
     }
@@ -360,6 +371,7 @@ export const SessionConfigurator = ({
         scheduled_start: start.toISOString(),
         scheduled_end: end.toISOString(),
         payment_source: payer,
+        use_starter_pass: usingStarterPass,
         skip_profile_ids: normalizedSkipProfileIds,
       };
       const session = await createSession.mutateAsync(request);
@@ -377,7 +389,7 @@ export const SessionConfigurator = ({
         durationHours,
         scheduledStart: start.toISOString(),
         scheduledEnd: end.toISOString(),
-        totalCost,
+        totalCost: session.confirmedTotalCost,
         payer,
         payerName: payer === "band" ? bandName : null,
         projectionPending: session.projectionPending,
@@ -650,12 +662,35 @@ export const SessionConfigurator = ({
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          {firstSongRewards?.eligible && !effectiveBandId && (
+            <div className="rounded-md border p-3 space-y-2">
+              <div className="font-semibold">First-song starter rewards</div>
+              {firstSongRewards.drinkAvailable && (
+                <Button type="button" variant="outline" size="sm" disabled={redeemDrink.isPending}
+                  onClick={() => redeemDrink.mutate(song.id)}>Use Backstage Energy Drink on {song.title}</Button>
+              )}
+              {redeemDrink.isError && <p role="alert" className="text-sm text-destructive">{redeemDrink.error.message}</p>}
+              {starterRehearsed && <p className="text-sm">Rehearsal: 100% — ready to record.</p>}
+              {firstSongRewards.passAvailable && <p className="text-xs text-muted-foreground">Free pass: choose a four-hour solo demo, standard version, self-produce, no orchestra, at a local public studio. A confirmed booking spends the pass even if cancelled.</p>}
+              {(starterPassEligible || useStarterPass) && (
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={useStarterPass} onCheckedChange={(checked) => setUseStarterPass(checked === true)} disabled={createSession.isPending} />
+                  Use free Starter Studio Pass
+                </label>
+              )}
+              {useStarterPass && !starterPassEligible && <p role="alert" className="text-sm text-destructive">Change the options or uncheck the pass before booking.</p>}
+              {firstSongRewards.passUsed && <p className="text-xs text-muted-foreground">Starter Studio Pass redeemed.</p>}
+            </div>
+          )}
+          {useStarterPass && !starterPassEligible && (!firstSongRewards?.eligible || effectiveBandId) && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setUseStarterPass(false)}>Remove starter pass selection</Button>
+          )}
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">
               Studio ({durationHours} hrs × ${studioHourlyRate.toLocaleString()}
               {!isDemo ? " × 2.5" : ""})
             </span>
-            {isLabelOwnedStudio ? (
+            {usingStarterPass ? <span className="font-semibold text-green-600">FREE (Starter Pass)</span> : isLabelOwnedStudio ? (
               <div className="flex items-center gap-2">
                 <span className="line-through text-muted-foreground text-xs">
                   $
@@ -768,7 +803,7 @@ export const SessionConfigurator = ({
                         <Wallet className="h-4 w-4" /> Your personal funds
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        Charged to your own cash
+                        {usingStarterPass ? "Covered by your Starter Studio Pass" : "Charged to your own cash"}
                       </div>
                     </div>
                   </div>
@@ -911,7 +946,7 @@ export const SessionConfigurator = ({
         >
           {createSession.isPending
             ? "Booking..."
-            : `Book Recording ($${totalCost.toLocaleString()})`}
+            : usingStarterPass ? "Book Free Recording" : `Book Recording (${totalCost.toLocaleString()})`}
         </Button>
       </div>
     </div>
