@@ -417,10 +417,10 @@ const Dashboard = () => {
         <TabsContent value="profile" className="space-y-4">
           <ActivityScene userId={user?.id} />
           <DashboardHero profile={profile} userId={user?.id} />
+          <GettingStartedPanel profile={profile} userId={user?.id} accountCreatedAt={user?.created_at} />
           <VipTrialPrompt />
           <CareerResumeCard userId={user?.id} profileId={profile?.id} />
           <ReferralWelcomeCard profileId={profile?.id} />
-          <GettingStartedPanel profile={profile} userId={user?.id} />
           <PlayerFeedbackPulseCard userId={user?.id} />
           <Card className="border-primary/30 bg-primary/5">
             <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">

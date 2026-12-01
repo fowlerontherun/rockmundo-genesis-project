@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { MusicOwnershipReminder } from "@/components/legal/MusicOwnershipReminder";
 import { formatDistanceToNowStrict } from "date-fns";
 import { toast } from "sonner";
@@ -576,6 +576,7 @@ const Songwriting = () => {
   const { t } = useTranslation();
   // useAuth removed — profileId from useActiveProfile below
   const { profileId, userId } = useActiveProfile();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { rewards: starterRewards, redeemDrink: redeemStarterDrink } = useFirstSongStarterRewards(profileId);
   const { data: primaryBand } = usePrimaryBand();
   const {
@@ -803,6 +804,20 @@ const Songwriting = () => {
   ]);
 
   const projectsList = useMemo(() => projects ?? [], [projects]);
+  // Intent from the first-record invitation: open the basic form only after the
+  // active character and its project list are known. Never auto-create a project.
+  useEffect(() => {
+    if (searchParams.get("basic") !== "1" || !profileId || isLoadingProjects || projectsError || !projects || songsLoadedForProfile !== profileId) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("basic");
+    setSearchParams(next, { replace: true });
+    if (projects.length > 0 || songs.length > 0) return;
+    setQuickCreateTitle("");
+    setQuickCreateGenre("");
+    setQuickCreateMood("auto");
+    setQuickCreateError(null);
+    setIsQuickCreateOpen(true);
+  }, [searchParams, setSearchParams, profileId, isLoadingProjects, projectsError, projects, songsLoadedForProfile, songs.length]);
   const themesList = useMemo(() => themes ?? [], [themes]);
   const progressionsList = useMemo(
     () => chordProgressions ?? [],

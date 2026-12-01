@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSteps } from "./GettingStartedPanel";
+import { buildSteps, shouldPreviewFirstRecord } from "./GettingStartedPanel";
 
 const profile = { display_name: "New Artist", age: 21 };
 const base = {
@@ -41,5 +41,20 @@ describe("first recording onboarding", () => {
       ...base, projectCount: 1, songCount: 1, recordingCount: 1, releasedCount: 1,
     });
     expect(steps.filter(step => !step.optional).every(step => step.completed)).toBe(true);
+  });
+});
+
+describe("first record invitation", () => {
+  const now = Date.parse("2026-12-01T12:00:00Z");
+  it("invites recent accounts with no song or recording without promising eligibility", () => {
+    expect(shouldPreviewFirstRecord("2026-11-30T12:00:00Z", base, now)).toBe(true);
+    expect(shouldPreviewFirstRecord("2026-11-30T12:00:00Z", { ...base, songCount: 1 }, now)).toBe(false);
+    expect(shouldPreviewFirstRecord("2026-11-30T12:00:00Z", { ...base, recordingCount: 1 }, now)).toBe(false);
+  });
+  it("does not advertise the starter offer to older accounts or unknown/future dates", () => {
+    expect(shouldPreviewFirstRecord("2026-11-24T12:00:00Z", base, now)).toBe(false);
+    expect(shouldPreviewFirstRecord(null, base, now)).toBe(false);
+    expect(shouldPreviewFirstRecord("not-a-date", base, now)).toBe(false);
+    expect(shouldPreviewFirstRecord("2026-12-02T12:00:00Z", base, now)).toBe(false);
   });
 });
