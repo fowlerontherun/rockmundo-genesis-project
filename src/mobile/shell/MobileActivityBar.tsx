@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useMobileVisibleClock } from "../hooks/useMobileForeground";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -31,17 +32,12 @@ export const MobileActivityBar = () => {
   const navigate = useNavigate();
   const { activityStatus, profile, loading } = useGameData();
   const { userId, profileId } = useActiveProfile();
-  const today = useMobileDaySchedule(new Date(), userId, profileId);
-  const [clock, tick] = useState(0);
-
-  useEffect(() => {
-    const id = window.setInterval(() => tick((v) => v + 1), 30000);
-    return () => window.clearInterval(id);
-  }, []);
+  const clock = useMobileVisibleClock(30_000, !!userId && !!profileId);
+  const today = useMobileDaySchedule(clock, userId, profileId);
 
   const active = useMemo(() => {
     if (!userId || !profileId) return null;
-    const now = Date.now();
+    const now = clock.getTime();
 
     const scheduledNow = today.data.find((activity) => {
       if (activity.profile_id !== profileId) return false;
