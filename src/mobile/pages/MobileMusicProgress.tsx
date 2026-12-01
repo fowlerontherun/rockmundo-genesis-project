@@ -1,5 +1,7 @@
 import { ArrowLeft, Disc3, Mic2, Music2, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
+import { MobileStarterJourney } from "../music/MobileStarterJourney";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "../components/EmptyState";
 import { SkeletonCard } from "../components/SkeletonCard";
@@ -35,6 +37,7 @@ export default function MobileMusicProgress() {
   const navigate = useNavigate();
   const { profileId, isProfileLoading, profileError, membership, bandIds, projects,
     personalRecordings, bandRecordings, releases, refresh } = useMobileMusicProgress();
+  const { rewards: starterRewards } = useFirstSongStarterRewards(profileId);
   const writing = (projects.data ?? []).filter(isActiveWriting).slice(0, 5);
   const finished = (projects.data ?? []).filter((project) => !isActiveWriting(project)).slice(0, 3);
   const recordings = combineRecordings(personalRecordings.data ?? [], bandRecordings.data ?? []).slice(0, 6);
@@ -43,12 +46,13 @@ export default function MobileMusicProgress() {
     <div className="flex items-center gap-2">
       <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Back to mobile home" onClick={() => navigate("/mobile")}><ArrowLeft className="h-4 w-4" /></Button>
       <div className="min-w-0 flex-1"><MobileSectionHeader eyebrow="Mobile Companion" title="Music progress" description="Follow songs, studio sessions and band releases. Create and manage music on desktop." /></div>
-      <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Refresh music progress" disabled={!profileId || membership.isFetching || projects.isFetching || personalRecordings.isFetching || bandRecordings.isFetching || releases.isFetching} onClick={() => void refresh()}><RefreshCw className="h-4 w-4" /></Button>
+      <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Refresh music progress" disabled={!profileId || membership.isFetching || projects.isFetching || personalRecordings.isFetching || bandRecordings.isFetching || releases.isFetching || starterRewards.isFetching} onClick={() => { void refresh(); void starterRewards.refetch(); }}><RefreshCw className="h-4 w-4" /></Button>
     </div>
 
     {isProfileLoading ? <SkeletonCard /> : profileError ?
       <MobileErrorState message="Your active character could not be loaded. Try again." /> : !profileId ?
       <MobileSectionCard title="Choose a character"><EmptyState title="No active character" message="Choose a character in the desktop game to see their music progress." /></MobileSectionCard> : <>
+      {starterRewards.isError ? <MobileErrorState title="Starter rewards unavailable" message="Your first-song reward status could not be loaded." onRetry={() => void starterRewards.refetch()} /> : starterRewards.data?.eligible && <MobileStarterJourney rewards={starterRewards.data} profileId={profileId} recordings={personalRecordings.data ?? []} />}
       {!membership.isLoading && !membership.isError && bandIds.length > 0 && <MobileStreamingPerformance key={`${profileId}:${bandIds.join(",")}`} profileId={profileId} bandIds={bandIds} />}
       <MobileSectionCard title="Songwriting" subtitle="Your character's recent projects. Music and lyric percentages are separate, not an overall completion score.">
         {projects.isLoading ? <SkeletonCard /> : projects.isError ?
