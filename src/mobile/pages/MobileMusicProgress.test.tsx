@@ -7,10 +7,11 @@ import MobileMusicProgress from "./MobileMusicProgress";
 const mock = vi.hoisted(() => ({
   profileId: "character-a" as string | null,
   profileLoading: false,
+  starter: { eligible: false } as import("@/hooks/useFirstSongStarterRewards").FirstSongStarterRewards,
   membershipError: false,
   bandIds: ["band-a"] as string[],
   projectsError: false,
-  projects: [{ id: "writing-a", title: "My New Song", status: "writing", updated_at: "2026-12-01T12:00:00Z", music_progress: 50, lyrics_progress: 25, sessions_completed: 2, estimated_sessions: 4, is_locked: false, song_id: null }, { id: "finished-a", title: "Written Song", status: "converted", updated_at: "2026-11-29T12:00:00Z", music_progress: 100, lyrics_progress: 100, sessions_completed: 4, estimated_sessions: 4, is_locked: false, song_id: "song-a" }],
+  projects: [{ id: "writing-a", title: "My New Song", status: "writing", updated_at: "2026-12-01T12:00:00Z", music_progress: 1000, lyrics_progress: 500, sessions_completed: 2, estimated_sessions: 4, is_locked: false, song_id: null }, { id: "finished-a", title: "Written Song", status: "converted", updated_at: "2026-11-29T12:00:00Z", music_progress: 2000, lyrics_progress: 2000, sessions_completed: 4, estimated_sessions: 4, is_locked: false, song_id: "song-a" }],
   personalError: false,
   personalRecordings: [{ id: "session-a", status: "completed", band_id: null, profile_id: "character-a", scheduled_start: "2026-11-30T12:00:00Z", scheduled_end: "2026-11-30T14:00:00Z", completed_at: "2026-11-30T14:00:00Z", songs: { title: "My Recorded Track" } }],
   bandError: false,
@@ -20,6 +21,7 @@ const mock = vi.hoisted(() => ({
 }));
 
 const query = (data: unknown, isError = false) => ({ data, isLoading: false, isError, isFetching: false, refetch: vi.fn() });
+vi.mock("@/hooks/useFirstSongStarterRewards", () => ({ useFirstSongStarterRewards: () => ({ rewards: query(mock.starter) }) }));
 vi.mock("../music/useMobileMusicProgress", () => ({ useMobileMusicProgress: () => ({
   profileId: mock.profileId, isProfileLoading: mock.profileLoading, profileError: null,
   membership: query(mock.bandIds, mock.membershipError), bandIds: mock.bandIds,
@@ -33,7 +35,7 @@ describe("mobile music progress companion", () => {
   beforeEach(() => {
     mock.profileId = "character-a"; mock.profileLoading = false; mock.membershipError = false;
     mock.bandIds = ["band-a"]; mock.projectsError = false; mock.personalError = false;
-    mock.bandError = false; mock.releasesError = false;
+    mock.bandError = false; mock.releasesError = false; mock.starter = { eligible: false };
   });
 
   it("shows character writing, recorded studio outcomes and band release status without management actions", () => {
@@ -46,6 +48,14 @@ describe("mobile music progress companion", () => {
     expect(screen.getByText("First Album")).toBeInTheDocument();
     expect(screen.getByText("Our Band · album")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /write song|book studio|publish release/i })).not.toBeInTheDocument();
+  });
+
+  it("shows the next starter step without offering paid recording or redemption on mobile", () => {
+    mock.starter = { eligible: true, writingComplete: true, songId: "song-a", songTitle: "Written Song", drinkAvailable: true };
+    render(<MemoryRouter><MobileMusicProgress /></MemoryRouter>);
+    expect(screen.getByText("Your first record")).toBeInTheDocument();
+    expect(screen.getByText("Use your Backstage Energy Drink in the desktop game.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /use backstage energy drink|book free recording/i })).not.toBeInTheDocument();
   });
 
   it("does not expose stale music when the active character is missing", () => {
