@@ -47,13 +47,14 @@ export function LabelProfitLoss({ labelId, labelBalance }: LabelProfitLossProps)
       const otherRevenue = 0;
 
       for (const tx of transactions || []) {
-        const amount = Math.abs(tx.amount || 0);
+        const amount = Math.abs(Number(tx.amount) || 0);
         const desc = (tx.description || "").toLowerCase();
 
         if (isLabelIncome(tx.transaction_type)) {
-          if (desc.includes("stream")) streamingRevenue += amount;
-          else if (desc.includes("sale") || desc.includes("sales")) salesRevenue += amount;
-          else royaltyRevenue += amount;
+          const revenue = Number(tx.amount) || 0;
+          if (desc.includes("stream")) streamingRevenue += revenue;
+          else if (desc.includes("sale") || desc.includes("sales")) salesRevenue += revenue;
+          else royaltyRevenue += revenue;
         } else if (tx.transaction_type === "expense") {
           if (desc.includes("manufactur")) manufacturingCosts += amount;
           else if (desc.includes("marketing") || desc.includes("promotion")) marketingCosts += amount;
@@ -130,14 +131,14 @@ export function LabelProfitLoss({ labelId, labelBalance }: LabelProfitLossProps)
           <CardContent className="p-3 text-center">
             <TrendingUp className="h-4 w-4 mx-auto text-emerald-500" />
             <p className="text-lg font-bold text-emerald-600">${plData.totalRevenue.toLocaleString()}</p>
-            <p className="text-[10px] text-muted-foreground">Total Revenue</p>
+            <p className="text-[10px] text-muted-foreground">Lifetime Revenue</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-3 text-center">
             <TrendingDown className="h-4 w-4 mx-auto text-destructive" />
             <p className="text-lg font-bold text-destructive">${plData.totalExpenses.toLocaleString()}</p>
-            <p className="text-[10px] text-muted-foreground">Total Expenses</p>
+            <p className="text-[10px] text-muted-foreground">Lifetime Operating Expenses</p>
           </CardContent>
         </Card>
         <Card>
