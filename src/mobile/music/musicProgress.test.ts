@@ -10,6 +10,7 @@ describe("mobile music snapshot presentation", () => {
   it("labels writing stages without treating a converted project as unfinished", () => {
     expect(isActiveWriting({ status: "draft" })).toBe(true);
     expect(isActiveWriting({ status: "writing" })).toBe(true);
+    expect(isActiveWriting({ status: "arranging" })).toBe(true);
     expect(isActiveWriting({ status: "completed" })).toBe(false);
     expect(isActiveWriting({ status: "converted" })).toBe(false);
     expect(writingStage("completed")).toBe("Writing complete");
@@ -18,8 +19,11 @@ describe("mobile music snapshot presentation", () => {
 
   it("clamps only valid progress values", () => {
     expect(progressPercent(-4)).toBe(0);
-    expect(progressPercent(45.5)).toBe(46);
-    expect(progressPercent(160)).toBe(100);
+    expect(progressPercent(50)).toBe(3);
+    expect(progressPercent(500)).toBe(25);
+    expect(progressPercent(1000)).toBe(50);
+    expect(progressPercent(2000)).toBe(100);
+    expect(progressPercent(2500)).toBe(100);
     expect(progressPercent(null)).toBeNull();
     expect(progressPercent(Number.NaN)).toBeNull();
   });
