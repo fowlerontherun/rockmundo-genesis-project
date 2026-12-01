@@ -106,6 +106,21 @@ describe("mobile schedule loading orchestration", () => {
     expect(mock.university).toHaveBeenCalledTimes(1);
   });
 
+  it("retains valid core bookings when a supplementary source fails", async () => {
+    const booking = {
+      id: "practice-1", profile_id: "character-a", user_id: "account-a",
+      activity_type: "skill_practice", status: "scheduled", title: "Guitar practice",
+      scheduled_start: new Date(2026, 11, 1, 10).toISOString(),
+      scheduled_end: new Date(2026, 11, 1, 11).toISOString(),
+    };
+    mock.start.mockImplementation((table: string) => Promise.resolve(
+      table === "player_scheduled_activities" ? { data: [booking], error: null } : empty));
+    mock.university.mockRejectedValue(new Error("classes unavailable"));
+    expect(await queryFor().queryFn()).toEqual({
+      activities: [booking], warnings: ["university classes"], coreScheduleAvailable: true,
+    });
+  });
+
   it("does not reuse a cache key across accounts or characters", () => {
     const original = queryFor().queryKey;
     expect(queryFor("account-b").queryKey).not.toEqual(original);
