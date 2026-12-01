@@ -44,7 +44,7 @@ export const useAchievements = (profileId?: string) => {
     staleTime: 600_000,
   });
 
-  const { data: playerAchievements = [], isLoading: isLoadingPlayer } = useQuery({
+  const { data: playerAchievements = [], isLoading: isLoadingPlayer, isError: isPlayerError, refetch: refetchPlayerAchievements } = useQuery({
     queryKey: ["player-achievements", profileId],
     staleTime: 0,
     refetchOnMount: "always",
@@ -87,6 +87,9 @@ export const useAchievements = (profileId?: string) => {
   return {
     allAchievements: visibleAchievements,
     playerAchievements,
+    isPlayerError,
+    refetchPlayerAchievements,
+    isLoadingPlayer,
     unlockedAchievements: unlocked,
     lockedAchievements: locked,
     progressByCategory,
