@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { labelTransactionDirection } from "@/lib/labelFinance";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DollarSign, TrendingUp, TrendingDown, Wallet } from "lucide-react";
@@ -22,16 +25,24 @@ export function LabelFinancialOverview({
   
   const recentTransactions = transactions?.slice(0, 10) || [];
   
-  const totalRevenue = transactions
-    ?.filter(t => t.transaction_type === 'revenue')
-    .reduce((sum, t) => sum + t.amount, 0) || 0;
-    
-  const totalExpenses = transactions
-    ?.filter(t => t.transaction_type !== 'revenue' && t.transaction_type !== 'transfer')
-    .reduce((sum, t) => sum + t.amount, 0) || 0;
-  
+  const { data: summary, isError: summaryError } = useQuery({
+    queryKey: ["label-finance-summary", labelId],
+    queryFn: async () => {
+      const { data, error } = await (supabase.rpc as any)("get_label_management_stats", { p_label_id: labelId });
+      if (error) throw error;
+      return {
+        totalRevenue: Number(data?.label_revenue ?? 0),
+        totalMarketing: Number(data?.marketing_spend ?? 0),
+        totalExpenses: Number(data?.total_expenses ?? 0),
+        netPL: Number(data?.net_profit ?? 0),
+      };
+    },
+    enabled: !!labelId,
+  });
+
   return (
     <div className="space-y-4">
+      {summaryError && <p role="alert" className="text-destructive text-sm">Lifetime totals unavailable. Refresh to retry.</p>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="pt-4">
@@ -57,9 +68,9 @@ export function LabelFinancialOverview({
           <CardContent className="pt-4">
             <div className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-green-500" />
-              <span className="text-sm text-muted-foreground">Total Revenue</span>
+              <span className="text-sm text-muted-foreground">Lifetime Revenue</span>
             </div>
-            <p className="text-2xl font-bold mt-1 text-green-500">${totalRevenue.toLocaleString()}</p>
+            <p className="text-2xl font-bold mt-1 text-green-500">{summary ? `${summary.totalRevenue.toLocaleString()}` : "—"}</p>
           </CardContent>
         </Card>
         
@@ -67,9 +78,9 @@ export function LabelFinancialOverview({
           <CardContent className="pt-4">
             <div className="flex items-center gap-2">
               <TrendingDown className="h-4 w-4 text-red-500" />
-              <span className="text-sm text-muted-foreground">Total Expenses</span>
+              <span className="text-sm text-muted-foreground">Lifetime Operating Expenses</span>
             </div>
-            <p className="text-2xl font-bold mt-1 text-red-500">${totalExpenses.toLocaleString()}</p>
+            <p className="text-2xl font-bold mt-1 text-red-500">{summary ? `${summary.totalExpenses.toLocaleString()}` : "—"}</p>
           </CardContent>
         </Card>
       </div>
@@ -90,7 +101,7 @@ export function LabelFinancialOverview({
             <div className="space-y-2">
               {recentTransactions.map((transaction) => {
                 const typeInfo = TRANSACTION_TYPES.find(t => t.value === transaction.transaction_type);
-                const isRevenue = transaction.transaction_type === 'revenue';
+                const direction = labelTransactionDirection(transaction.transaction_type, transaction.amount);
                 
                 return (
                   <div 
@@ -106,8 +117,8 @@ export function LabelFinancialOverview({
                       </span>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className={`font-medium ${isRevenue ? 'text-green-500' : 'text-red-500'}`}>
-                        {isRevenue ? '+' : '-'}${Math.abs(transaction.amount).toLocaleString()}
+                      <span className={`font-medium ${direction === 'in' ? 'text-green-500' : direction === 'out' ? 'text-red-500' : 'text-muted-foreground'}`}>
+                        {direction === 'in' ? '+' : direction === 'out' ? '-' : ''}${Math.abs(transaction.amount).toLocaleString()}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {formatDistanceToNow(new Date(transaction.created_at), { addSuffix: true })}
