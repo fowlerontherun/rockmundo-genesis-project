@@ -26,6 +26,7 @@ import { LocationHeader } from "@/components/location/LocationHeader";
 import { GigLocationWarning } from "@/components/notifications/GigLocationWarning";
 import { DashboardOverviewTabs } from "@/components/dashboard/DashboardOverviewTabs";
 import { VipStatusCard } from "@/components/VipStatusCard";
+import { VipTrialPrompt } from "@/components/dashboard/VipTrialPrompt";
 import { BehaviorSettingsTab } from "@/components/dashboard/BehaviorSettingsTab";
 import { CharacterIdentityCard } from "@/components/character";
 import { ReputationCard } from "@/components/reputation";
@@ -414,6 +415,7 @@ const Dashboard = () => {
         <TabsContent value="profile" className="space-y-4">
           <ActivityScene userId={user?.id} />
           <DashboardHero profile={profile} userId={user?.id} />
+          <VipTrialPrompt />
           <ReferralWelcomeCard profileId={profile?.id} />
           <GettingStartedPanel profile={profile} userId={user?.id} />
           <PlayerFeedbackPulseCard userId={user?.id} />
