@@ -30,6 +30,29 @@ describe("mobile day schedule", () => {
     expect(source).toContain("recordingMap");
   });
 
+  it("starts independent sources before waiting for membership", () => {
+    const membershipWait = source.indexOf("const membershipRows = await membershipPromise");
+    expect(membershipWait).toBeGreaterThan(0);
+    for (const name of ["canonicalPromise", "workPromise", "membershipPromise", "profileRecordingsPromise", "legacyRecordingsPromise", "characterTravelPromise", "universityClassesPromise"]) {
+      expect(source.indexOf("const " + name + " =")).toBeGreaterThan(0);
+      expect(source.indexOf("const " + name + " =")).toBeLessThan(membershipWait);
+    }
+    expect(source.indexOf("const gigsPromise =")).toBeGreaterThan(membershipWait);
+    expect(source.indexOf("const festivalPromise =")).toBeGreaterThan(membershipWait);
+  });
+
+  it("retains existing invalidation prefixes while isolating account and day-window caches", () => {
+    expect(source).toContain('queryKey: ["mobile-day-schedule", profileId, dateKey, userId, dayStartIso, dayEndIso]');
+  });
+
+  it("restricts tour travel on the server as well as during projection", () => {
+    expect(source).toContain('.in("tours.band_id", travelBandIds)');
+    expect(source).toContain("tour_travel_legs_tour_id_fkey!inner");
+    expect(source).toContain("tour_travel_legs_from_city_id_fkey");
+    expect(source).toContain("tour_travel_legs_to_city_id_fkey");
+    expect(source).toContain("travelBandIds.includes(leg.tours?.band_id)");
+  });
+
   it("surfaces partial source failures instead of silently presenting an empty day", () => {
     expect(source).toContain("warnings.push");
     expect(source).toContain("coreScheduleAvailable");
