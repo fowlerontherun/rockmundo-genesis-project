@@ -10,7 +10,7 @@ import {
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-triggered-by',
+    'authorization, x-client-info, apikey, content-type, x-triggered-by, x-cron-secret',
 }
 
 type RehearsalStage = 'unlearned' | 'learning' | 'familiar' | 'well_rehearsed' | 'perfected';
@@ -46,11 +46,28 @@ Deno.serve(async (req) => {
 
   const payload = await safeJson<{ triggeredBy?: string; requestId?: string | null; userId?: string }>(req)
   const triggeredBy = payload?.triggeredBy ?? req.headers.get('x-triggered-by') ?? undefined
-  const userId = payload?.userId
+  let userId = payload?.userId
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const supabase = createClient(supabaseUrl, supabaseKey)
+
+  // The global worker is service/cron-only. A player may request processing
+  // only for their own active characters' bands, never for another account.
+  const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim()
+  const cronSecret = req.headers.get('x-cron-secret')
+  let trusted = Boolean(bearer && supabaseKey && bearer === supabaseKey)
+  if (!trusted && cronSecret && cronSecret.length >= 32) {
+    const { data, error } = await supabase.rpc('verify_internal_cron_secret', { p_secret: cronSecret })
+    trusted = !error && data === true
+  }
+  if (!trusted) {
+    if (!bearer) return new Response(JSON.stringify({ error: 'Authentication required' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const { data: auth, error } = await supabase.auth.getUser(bearer)
+    if (error || !auth.user || auth.user.is_anonymous) return new Response(JSON.stringify({ error: 'Authentication required' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (!userId || userId !== auth.user.id) return new Response(JSON.stringify({ error: 'Own account required' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    userId = auth.user.id
+  }
 
   let runId: string | null = null
   const startedAt = Date.now()
@@ -78,10 +95,15 @@ Deno.serve(async (req) => {
     
     if (userId) {
       // Get user's bands
-      const { data: bandMemberships, error: bandError } = await supabase
-        .from('band_members')
-        .select('band_id')
-        .eq('user_id', userId)
+      const { data: activeProfiles, error: profileError } = await supabase
+        .from('profiles').select('id').eq('user_id', userId)
+        .eq('is_active', true).is('deleted_at', null).is('died_at', null)
+      if (profileError) throw profileError
+      const profileIds = (activeProfiles || []).map(p => p.id)
+      const { data: bandMemberships, error: bandError } = profileIds.length
+        ? await supabase.from('band_members').select('band_id')
+            .eq('user_id', userId).eq('member_status', 'active').in('profile_id', profileIds)
+        : { data: [], error: null }
 
       if (bandError) {
         console.error('[complete-rehearsals] Error fetching bands:', bandError)
@@ -91,6 +113,8 @@ Deno.serve(async (req) => {
       bandIds = bandMemberships?.map(b => b.band_id) || []
       
       if (bandIds.length === 0) {
+        await completeJobRun({ jobName: 'complete-rehearsals', runId, supabaseClient: supabase,
+          durationMs: Date.now() - startedAt, processedCount: 0, errorCount: 0, resultSummary: { completedCount: 0 } })
         return new Response(
           JSON.stringify({ completed: [], message: 'No bands found' }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -164,7 +188,7 @@ Deno.serve(async (req) => {
         const chemistryGain = Math.floor((durationHours * 2 + 1) * rehearsalMoraleMod)
 
         // Update rehearsal record - this will trigger the database trigger
-        const { error: updateError } = await supabase
+        const { data: settled, error: updateError } = await supabase
           .from('band_rehearsals')
           .update({
             status: 'completed',
@@ -174,10 +198,16 @@ Deno.serve(async (req) => {
             familiarity_gained: durationMinutes,
           })
           .eq('id', rehearsal.id)
+          .eq('status', 'in_progress')
+          .lt('scheduled_end', new Date().toISOString())
+          .select('id').maybeSingle()
 
         if (updateError) {
           throw updateError
         }
+        // Another worker may have settled the same rehearsal while we read it.
+        // Never apply post-completion side effects for a lost update.
+        if (!settled) continue
 
         // Get songs to update - either from setlist or selected song
         const songsToUpdate: string[] = []
