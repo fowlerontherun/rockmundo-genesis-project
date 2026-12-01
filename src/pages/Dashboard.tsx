@@ -1,3 +1,4 @@
+import { WeeklyCommunityGoal } from "@/features/weekly-song-spotlight/WeeklyCommunityGoal";
 import { ActivityScene } from "@/components/dashboard/ActivityScene";
 import { fetchUnreadCharacterNotifications } from "@/lib/unreadNotifications";
 import { useMemo, useState } from "react";
@@ -434,6 +435,7 @@ const Dashboard = () => {
               </div>
               <Button size="sm" asChild><Link to="/songwriting#weekly-song-spotlight">Join in</Link></Button>
             </CardContent>
+            <CardContent className="pt-0"><WeeklyCommunityGoal userId={user?.id} /></CardContent>
           </Card>
           {shouldShowSurvey && !surveyDismissed && surveyQuestions.length > 0 && (
             <Card className="border-primary/20">
