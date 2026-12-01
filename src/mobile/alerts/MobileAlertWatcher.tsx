@@ -183,11 +183,13 @@ export function MobileAlertWatcher() {
 
   useEffect(() => {
     if (!activitiesOn || today.isLoading || today.isFetching || today.isError || !today.coreScheduleAvailable) return;
-    const eligible = today.data.filter((activity) => activityNeedsReminder(activity, now));
+    // Wall time may have advanced substantially while the tab was hidden.
+    const currentTime = new Date();
+    const eligible = today.data.filter((activity) => activity.profile_id === profileId && activityNeedsReminder(activity, currentTime));
     for (const activity of eligible.slice(0, 3)) {
       announce("activity", `${activity.activity_type}:${activity.id}:${activity.scheduled_start}`, "Activity starting soon", `${activity.title} starts within 15 minutes.`, "/mobile");
     }
-  }, [activitiesOn, today.data, today.isLoading, today.isFetching, today.isError, today.coreScheduleAvailable, now, announce]);
+  }, [activitiesOn, today.data, today.isLoading, today.isFetching, today.isError, today.coreScheduleAvailable, now, profileId, announce]);
 
   return null;
 }
