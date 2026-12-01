@@ -6,7 +6,9 @@ import type { Company, CreateCompanyInput, CompanyFinancialSummary } from "@/typ
 import { COMPANY_CREATION_COSTS } from "@/types/company";
 import { foundCompany } from "@/lib/api/companyFounding";
 import { closeCompany } from "@/lib/api/companyClosure";
-import { loadCompanyTransactionsSince, isCompanyOperatingIncome, isCompanyOperatingExpense, companyFinanceWindowStart, formatCompanyMoney } from "@/hooks/useCompanyFinance";
+import { loadCompanyTransactionsSince } from "@/hooks/useCompanyFinance";
+import { isCompanyOperatingIncome, isCompanyOperatingExpense, companyFinanceWindowStart, formatCompanyMoney } from "@/lib/companyFinancePresentation";
+import { COMPANY_BALANCE_QUERY_KEYS } from "@/hooks/useCompanyBalanceDeduction";
 
 export const useCompanies = () => {
   const { userId } = useActiveProfile();
@@ -143,7 +145,7 @@ export const useCreateCompany = () => {
       return data as Company;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["companies"] });
+      COMPANY_BALANCE_QUERY_KEYS.forEach(key => void queryClient.invalidateQueries({ queryKey: [key] }));
       queryClient.invalidateQueries({ queryKey: ["user-cash-balance"] });
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["company-financial-summary"] });
@@ -308,8 +310,7 @@ export const useCloseSubsidiary = () => {
       await closeCompany(companyId, transferBalance);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["companies"] });
-      queryClient.invalidateQueries({ queryKey: ["company-subsidiaries"] });
+      COMPANY_BALANCE_QUERY_KEYS.forEach(key => void queryClient.invalidateQueries({ queryKey: [key] }));
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["user-cash-balance"] });
       queryClient.invalidateQueries({ queryKey: ["company-financial-summary"] });
