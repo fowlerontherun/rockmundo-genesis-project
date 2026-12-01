@@ -344,7 +344,7 @@ export const SessionConfigurator = ({
 
   const proceedWithRecording = async (skipProfileIds: string[] = []) => {
     // The shortcut is fail-closed, including after a reward refresh or retry.
-    if (starterOnly && !usingStarterPass) { setFormError("Free pass unavailable. No cash will be charged."); return; }
+    if (starterRequested && !usingStarterPass) { setFormError("Free pass unavailable. No cash will be charged."); return; }
     const normalizedSkipProfileIds = Array.isArray(skipProfileIds)
       ? skipProfileIds
       : [];
