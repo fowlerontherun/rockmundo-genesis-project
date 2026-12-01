@@ -131,6 +131,17 @@ BEGIN
       FROM public.skill_progress sp
       WHERE EXISTS (SELECT 1 FROM public.band_members m WHERE m.band_id=src.band_id AND m.profile_id=sp.profile_id)
     ) THEN RAISE EXCEPTION 'Duplicate settlement altered skill progression'; END IF;
+    -- A completed booking and an invitation are not evidence of attendance.
+    IF NOT EXISTS (SELECT 1 FROM public.band_rehearsal_participants WHERE rehearsal_id=rid AND participation_status='invited')
+      THEN RAISE EXCEPTION 'No invitation rows to test'; END IF;
+    IF public.capture_contributions_for_rehearsal(rid) <> 0
+      OR EXISTS (SELECT 1 FROM public.band_contribution_events WHERE source_entity_type='band_rehearsal' AND source_entity_id=rid)
+      THEN RAISE EXCEPTION 'Invitation counted as attendance'; END IF;
+    UPDATE public.band_rehearsal_participants SET participation_status='confirmed',responded_at=now()
+      WHERE rehearsal_id=rid AND participation_status='invited';
+    IF public.capture_contributions_for_rehearsal(rid) <> 0
+      OR EXISTS (SELECT 1 FROM public.band_contribution_events WHERE source_entity_type='band_rehearsal' AND source_entity_id=rid)
+      THEN RAISE EXCEPTION 'Confirmation counted as attendance'; END IF;
     RAISE EXCEPTION 'rollback successful rehearsal assertions' USING ERRCODE='PZ001';
   EXCEPTION WHEN SQLSTATE 'PZ001' THEN NULL;
   END;
@@ -140,6 +151,7 @@ BEGIN
     OR EXISTS(SELECT 1 FROM public.band_rehearsal_learning_rewards WHERE rehearsal_id=rid)
     OR EXISTS(SELECT 1 FROM public.band_rehearsal_participants WHERE rehearsal_id=rid)
     OR EXISTS(SELECT 1 FROM public.experience_ledger WHERE metadata->>'rehearsal_id'=rid::text)
+    OR EXISTS(SELECT 1 FROM public.band_contribution_events WHERE source_entity_type='band_rehearsal' AND source_entity_id=rid)
     OR EXISTS(SELECT 1 FROM public.notifications WHERE metadata->>'rehearsal_id'=rid::text)
     THEN RAISE EXCEPTION 'Rehearsal fixture escaped rollback'; END IF;
   SELECT coalesce(jsonb_object_agg(p.id::text,coalesce(p.experience,0)),'{}'::jsonb) INTO xp_after
