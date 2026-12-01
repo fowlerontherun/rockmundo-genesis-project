@@ -80,3 +80,8 @@ html.rm-mobile-root body {
   100% { opacity: 0.55; }
 }
 .rm-skeleton { animation: rm-skeleton 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-mobile .rm-skeleton { animation: none; }
+  .rm-mobile .rm-tap { transition: none; }
+}

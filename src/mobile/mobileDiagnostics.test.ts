@@ -25,6 +25,32 @@ describe("mobile diagnostics", () => {
     trackMobileEvent("mobile_route_viewed", { route: "/mobile/me", message: "secret" });
     expect(spy).toHaveBeenCalledOnce();
     expect(spy.mock.calls[0][0].detail.message).toBeUndefined();
+    window.removeEventListener("rm-mobile-analytics", spy);
+  });
+
+  it("normalizes conversation routes before emitting analytics", () => {
+    const spy = vi.fn();
+    window.addEventListener("rm-mobile-analytics", spy);
+    try {
+      trackMobileEvent("mobile_route_viewed", { route: "/mobile/conversation/private-character-id?secret=value#hash" });
+      expect(spy.mock.calls[0][0].detail.route).toBe("/mobile/conversation/:friendProfileId");
+      expect(JSON.stringify(spy.mock.calls[0][0].detail)).not.toContain("private-character-id");
+    } finally {
+      window.removeEventListener("rm-mobile-analytics", spy);
+    }
+  });
+
+  it("inspects actual DOM markers without treating user text as a desktop shell", () => {
+    const element = document.createElement("div");
+    element.textContent = "ModuleTabs desktop-sidebar";
+    document.body.appendChild(element);
+    try {
+      expect(detectDesktopFallback("/mobile")).toBe(false);
+      element.setAttribute("data-desktop-shell", "true");
+      expect(detectDesktopFallback("/mobile")).toBe(true);
+    } finally {
+      element.remove();
+    }
   });
 
   it("detects desktop fallback markers on mobile routes", () => {

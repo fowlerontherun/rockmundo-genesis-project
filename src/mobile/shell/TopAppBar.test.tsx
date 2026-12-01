@@ -22,6 +22,17 @@ vi.mock('@/hooks/useCharacterSlots', () => ({ useCharacterSlots: () => ({
 beforeEach(() => useLanguageStore.getState().setLanguage('en'));
 const LocationView = () => <span data-testid="mobile-path">{useLocation().pathname}</span>;
 describe('mobile top bar', () => {
+  it.each([
+    ["/mobile/band", "Band & Gigs"],
+    ["/mobile/gig-day", "Gig Day"],
+    ["/mobile/music-progress", "Music Progress"],
+    ["/mobile/social-checkin", "Social Check-in"],
+    ["/mobile?view=book&activity=recovery", "Plan recovery"],
+  ])("labels the companion destination %s", (path, title) => {
+    render(<MemoryRouter initialEntries={[path]}><TopAppBar /></MemoryRouter>);
+    expect(screen.getByText(title)).toBeInTheDocument();
+  });
+
   it('provides a visible mobile sign-out action and returns to auth', async () => {
     const user = userEvent.setup();
     mobileAuth.signOut.mockClear();

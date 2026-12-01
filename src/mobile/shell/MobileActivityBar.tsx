@@ -29,7 +29,7 @@ const formatRemaining = (endsAt: string | null | undefined, t: (key: string) => 
 export const MobileActivityBar = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { activityStatus } = useGameData();
+  const { activityStatus, profile, loading } = useGameData();
   const { userId, profileId } = useActiveProfile();
   const today = useMobileDaySchedule(new Date(), userId, profileId);
   const [clock, tick] = useState(0);
@@ -40,9 +40,11 @@ export const MobileActivityBar = () => {
   }, []);
 
   const active = useMemo(() => {
+    if (!userId || !profileId) return null;
     const now = Date.now();
 
     const scheduledNow = today.data.find((activity) => {
+      if (activity.profile_id !== profileId) return false;
       // The noon anchor of an untimed Festival booking is for display only.
       if (activity.activity_type === "festival_performance" && activity.metadata?.date_only) return false;
       const starts = new Date(activity.scheduled_start).getTime();
@@ -63,7 +65,7 @@ export const MobileActivityBar = () => {
       };
     }
 
-    if (!activityStatus) return null;
+    if (!activityStatus || loading || profile?.id !== profileId) return null;
 
     // Busking currently resolves and awards immediately on desktop. Older busking
     // sessions leave a timed legacy status behind, so they must never make mobile
@@ -83,7 +85,7 @@ export const MobileActivityBar = () => {
     if (Number.isFinite(endMs) && endMs <= now) return null;
 
     return activityStatus as any;
-  }, [activityStatus, today.data, clock]);
+  }, [activityStatus, today.data, clock, userId, profileId, profile?.id, loading]);
 
   if (!active) return null;
 
@@ -94,13 +96,13 @@ export const MobileActivityBar = () => {
     <Button variant="ghost"
       type="button"
       onClick={() => navigate(resolveCompanionPath(routeFor(type)))}
-      className="fixed inset-x-3 z-30 flex min-h-12 items-center gap-3 rounded-2xl border border-primary/30 bg-background/95 px-3 py-2 text-left shadow-lg backdrop-blur active:scale-[0.99]"
+      className="fixed left-3 right-[84px] z-30 flex min-h-12 items-center gap-2 rounded-2xl border border-primary/30 bg-background/95 px-3 py-2 text-left shadow-lg backdrop-blur active:scale-[0.99]"
       style={{ bottom: "calc(var(--m-nav-h) + var(--m-safe-b) + 10px)" }}
       aria-label={`${t("playerControls.currentActivity")}: ${title}, ${formatRemaining(active.ends_at, t)}`}
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary"><Clock className="h-4 w-4" /></span>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Clock className="h-4 w-4" /></span>
       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold capitalize">{title}</span><span className="block text-xs text-muted-foreground">{formatRemaining(active.ends_at, t)}</span></span>
-      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+      <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
     </Button>
   );
 };
