@@ -1,3 +1,4 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -62,12 +63,13 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
     queryKey: ["owned-companies-for-transfer", userId, companyId],
     queryFn: async () => {
       if (!userId) return [];
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("companies")
         .select("id, name, balance, company_type")
         .eq("owner_id", userId)
         .eq("status", "active")
         .neq("id", companyId);
+      if (error) throw error;
       return data || [];
     },
     enabled: !!userId && open,
@@ -109,13 +111,7 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
     setWithdrawAmount("");
   };
 
-  const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
+  const formatCurrency = formatCompanyMoney;
 
   const getTransactionIcon = (type: string) => {
     switch (type) {
@@ -171,7 +167,7 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
                 </CardHeader>
                 <CardContent>
                   <p className={cn("text-3xl font-bold", health.color)}>{formatCurrency(balance)}</p>
-                  <p className="text-sm text-muted-foreground mt-1">Weekly costs: {formatCurrency(weeklyCosts)}</p>
+                  <p className="text-sm text-muted-foreground mt-1">Base weekly overhead: {formatCurrency(weeklyCosts)}</p>
                   {daysUntilBankruptcy !== null && daysUntilBankruptcy <= 7 && (
                     <Alert variant="destructive" className="mt-3">
                       <AlertTriangle className="h-4 w-4" />
