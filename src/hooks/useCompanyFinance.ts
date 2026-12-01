@@ -6,16 +6,8 @@ import { useToast } from "@/components/ui/use-toast";
 
 import { COMPANY_BALANCE_QUERY_KEYS } from "./useCompanyBalanceDeduction";
 
-// RockMundo company values are game dollars, not converted real-world money.
-export const formatCompanyMoney = (amount: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
-
-/** Thirty UTC calendar dates, including today, consistently across reports. */
-export function companyFinanceWindowStart(now = new Date(), days = 30): string {
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  start.setUTCDate(start.getUTCDate() - (days - 1));
-  return start.toISOString();
-}
+import { formatCompanyMoney, companyFinanceWindowStart, isCompanyOperatingIncome, isCompanyOperatingExpense } from "@/lib/companyFinancePresentation";
+export { formatCompanyMoney, companyFinanceWindowStart, isCompanyOperatingIncome, isCompanyOperatingExpense } from "@/lib/companyFinancePresentation";
 
 export interface CompanyTransaction {
   id: string;
@@ -43,12 +35,6 @@ export interface CompanyTaxRecord {
   paid_at: string | null;
   created_at: string;
 }
-
-export const isCompanyOperatingIncome = (transaction: CompanyTransaction) =>
-  transaction.transaction_type === "income" && transaction.category !== "tax";
-
-export const isCompanyOperatingExpense = (transaction: CompanyTransaction) =>
-  ["expense", "salary"].includes(transaction.transaction_type) && transaction.category !== "tax";
 
 /** Fetch the full period instead of silently dropping rows at the API page limit. */
 export async function loadCompanyTransactionsSince(companyIds: string[], since: string): Promise<CompanyTransaction[]> {
