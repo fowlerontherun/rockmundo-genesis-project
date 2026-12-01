@@ -43,12 +43,14 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
       return;
     }
 
-    const targetId = decodeURIComponent(location.hash.slice(1));
+    let targetId: string;
+    try { targetId = decodeURIComponent(location.hash.slice(1)); }
+    catch { container.scrollTo({ top: 0, behavior: "auto" }); return; }
     let attempts = 0;
     let timer = 0;
     const findAndScroll = () => {
       const target = document.getElementById(targetId);
-      if (target) {
+      if (target && container.contains(target)) {
         target.scrollIntoView({ block: "start", behavior: "auto" });
         return;
       }
