@@ -15,14 +15,6 @@ const corsHeaders = {
 
 type RehearsalStage = 'unlearned' | 'learning' | 'familiar' | 'well_rehearsed' | 'perfected';
 
-function calculateRehearsalStage(totalMinutes: number): RehearsalStage {
-  if (totalMinutes >= 360) return 'perfected';
-  if (totalMinutes >= 300) return 'well_rehearsed';
-  if (totalMinutes >= 180) return 'familiar';
-  if (totalMinutes >= 60) return 'learning';
-  return 'unlearned';
-}
-
 interface CompletedRehearsal {
   rehearsalId: string;
   bandId: string;
@@ -163,173 +155,19 @@ Deno.serve(async (req) => {
       try {
         console.log(`Processing rehearsal ${rehearsal.id} for band ${rehearsal.band_id}`)
 
-        // Calculate duration in minutes
-        const startTime = new Date(rehearsal.scheduled_start)
-        const endTime = new Date(rehearsal.scheduled_end)
-        const durationMinutes = Math.floor((endTime.getTime() - startTime.getTime()) / (1000 * 60))
-        const durationHours = durationMinutes / 60
-
-        // Character and instrument XP are awarded atomically by the completed-
-        // rehearsal database trigger. Keep the displayed amount in sync with it.
-        
-        // === MORALE → REHEARSAL EFFECTIVENESS (v1.0.985) ===
-        // High morale = more productive rehearsals; low morale = distracted, less effective
-        let rehearsalMoraleMod = 1.0
-        try {
-          const { data: bandM } = await supabase.from('bands').select('morale').eq('id', rehearsal.band_id).single()
-          const moraleVal = (bandM as any)?.morale ?? 50
-          rehearsalMoraleMod = parseFloat((0.7 + (Math.max(0, Math.min(100, moraleVal)) / 100) * 0.6).toFixed(2)) // 0.7x to 1.3x
-          console.log(`Rehearsal morale: ${moraleVal} → effectiveness ${rehearsalMoraleMod}x`)
-        } catch (_e) { /* non-critical */ }
-        
-        const xpEarned = durationMinutes >= 30 && durationMinutes <= 360
-          ? Math.min(90, Math.max(5, Math.round(durationHours * 15)))
-          : 0
-        const chemistryGain = Math.floor((durationHours * 2 + 1) * rehearsalMoraleMod)
-
-        // Update rehearsal record - this will trigger the database trigger
-        const { data: settled, error: updateError } = await supabase
-          .from('band_rehearsals')
-          .update({
-            status: 'completed',
-            completed_at: new Date().toISOString(),
-            xp_earned: xpEarned,
-            chemistry_gain: chemistryGain,
-            familiarity_gained: durationMinutes,
-          })
-          .eq('id', rehearsal.id)
-          .eq('status', 'in_progress')
-          .lt('scheduled_end', new Date().toISOString())
-          .select('id').maybeSingle()
-
-        if (updateError) {
-          throw updateError
-        }
-        // Another worker may have settled the same rehearsal while we read it.
-        // Never apply post-completion side effects for a lost update.
+        // All state and reward changes are owned by the database transaction.
+        const { data: settled, error: settleError } = await supabase.rpc(
+          'finalize_rehearsal_completion', { p_rehearsal_id: rehearsal.id },
+        )
+        if (settleError) throw settleError
         if (!settled) continue
 
-        // Get songs to update - either from setlist or selected song
-        const songsToUpdate: string[] = []
-        
-        if (rehearsal.selected_song_id) {
-          songsToUpdate.push(rehearsal.selected_song_id)
-        }
-        
-        if (rehearsal.setlist_id) {
-          const { data: setlistSongs } = await supabase
-            .from('setlist_songs')
-            .select('song_id')
-            .eq('setlist_id', rehearsal.setlist_id)
-            .not('song_id', 'is', null)
-
-          setlistSongs?.forEach(s => {
-            if (s.song_id && !songsToUpdate.includes(s.song_id)) {
-              songsToUpdate.push(s.song_id)
-            }
-          })
-        }
-
-        const songResults: CompletedRehearsal['songResults'] = []
-        const minutesPerSong = songsToUpdate.length > 0 
-          ? Math.floor(durationMinutes / songsToUpdate.length)
-          : 0
-
-        if (songsToUpdate.length > 0) {
-          // Fetch song titles
-          const { data: songsData } = await supabase
-            .from('songs')
-            .select('id, title')
-            .in('id', songsToUpdate)
-          
-          const songTitleMap = new Map((songsData || []).map(s => [s.id, s.title]))
-
-          // Update familiarity for each song (using service role - bypasses RLS)
-          for (const songId of songsToUpdate) {
-            try {
-              const { data: existingFamiliarity } = await supabase
-                .from('band_song_familiarity')
-                .select('familiarity_minutes')
-                .eq('band_id', rehearsal.band_id)
-                .eq('song_id', songId)
-                .maybeSingle()
-
-              const currentMinutes = existingFamiliarity?.familiarity_minutes || 0
-              const newMinutes = currentMinutes + minutesPerSong
-              const newStage = calculateRehearsalStage(newMinutes)
-
-              console.log(`[complete-rehearsals] Song ${songId}: ${currentMinutes} -> ${newMinutes} (${newStage})`)
-
-              // Upsert using service role (bypasses RLS entirely)
-              const { error: upsertError } = await supabase
-                .from('band_song_familiarity')
-                .upsert({
-                  band_id: rehearsal.band_id,
-                  song_id: songId,
-                  familiarity_minutes: newMinutes,
-                  familiarity_percentage: Math.min(100, Math.floor((newMinutes * 100) / 360)),
-                  rehearsal_stage: newStage,
-                  last_rehearsed_at: new Date().toISOString(),
-                  updated_at: new Date().toISOString(),
-                }, {
-                  onConflict: 'band_id,song_id',
-                })
-
-              if (upsertError) {
-                console.error(`[complete-rehearsals] Error upserting familiarity for song ${songId}:`, upsertError)
-              } else {
-                songResults.push({
-                  songId,
-                  songTitle: songTitleMap.get(songId) || 'Unknown Song',
-                  previousMinutes: currentMinutes,
-                  addedMinutes: minutesPerSong,
-                  newMinutes,
-                  newStage,
-                })
-              }
-            } catch (songError) {
-              console.error(`[complete-rehearsals] Error processing song ${songId}:`, songError)
-            }
-          }
-        }
-
-        // Update band chemistry and morale
-        if (chemistryGain > 0) {
-          const { data: band } = await supabase
-            .from('bands')
-            .select('chemistry_level, morale')
-            .eq('id', rehearsal.band_id)
-            .single()
-          
-          if (band) {
-            const newChemistry = Math.min(100, (band.chemistry_level || 0) + chemistryGain)
-            // v1.0.961: Rehearsals boost morale (+2 per session, more for longer sessions)
-            const curMorale = (band as any).morale ?? 50
-            const moraleBoost = Math.min(4, Math.floor(durationHours) + 1) // +2 for 1hr, +3 for 2hr, +4 for 3hr+
-            const newMorale = Math.min(100, curMorale + moraleBoost)
-            
-            await supabase
-              .from('bands')
-              .update({ chemistry_level: newChemistry, morale: newMorale } as any)
-              .eq('id', rehearsal.band_id)
-            
-            console.log(`Rehearsal morale: ${curMorale} → ${newMorale} (+${moraleBoost}) for band ${rehearsal.band_id}`)
-          }
-        }
-
-        completedRehearsals.push({
-          rehearsalId: rehearsal.id,
-          bandId: rehearsal.band_id,
-          songResults,
-          chemistryGain,
-          xpEarned,
-          durationHours,
-        })
-
+        const result = settled as CompletedRehearsal
+        completedRehearsals.push(result)
         completedCount++
-        totalXpAwarded += xpEarned
-        totalChemistryGain += chemistryGain
-        console.log(`Completed rehearsal ${rehearsal.id}: ${xpEarned} XP, +${chemistryGain} chemistry, ${songResults.length} songs updated`)
+        totalXpAwarded += result.xpEarned
+        totalChemistryGain += result.chemistryGain
+        console.log(`Completed rehearsal ${rehearsal.id}: ${result.xpEarned} XP, +${result.chemistryGain} chemistry`)
       } catch (error) {
         errorCount += 1
         console.error(`Error processing rehearsal ${rehearsal.id}:`, error)

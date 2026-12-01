@@ -36,19 +36,9 @@ const checks=[
     "worker",
     ".eq('member_status', 'active').in('profile_id', profileIds)"
   ],
-  [
-    "worker",
-    ".eq('id', rehearsal.id)\n          .eq('status', 'in_progress')"
-  ],
-  [
-    "worker",
-    ".select('id').maybeSingle()"
-  ],
-  [
-    "worker",
-    "if (!settled) continue"
-  ]
+  ["worker", "'finalize_rehearsal_completion', { p_rehearsal_id: rehearsal.id }"],
+  ["worker", "if (!settled) continue"]
 ];
 for (const [key,needle] of checks) test(key+": "+needle,()=>assert.ok(read(key).includes(needle)));
 test("browser never settles rehearsal data directly",()=>assert.doesNotMatch(read("hook"),/\.from\(|completeRehearsalsFallback|directDatabaseUpdate/));
-test("lost completion race stops before song and chemistry updates",()=>assert.ok(read("worker").indexOf("if (!settled) continue")<read("worker").indexOf("// Get songs to update")));
+test("worker has no separate familiarity or chemistry writes",()=>assert.doesNotMatch(read("worker"),/\.from\('(band_song_familiarity|bands)'\)/));
