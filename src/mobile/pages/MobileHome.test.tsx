@@ -55,6 +55,16 @@ describe("mobile seven-day companion schedule", () => {
     expect(screen.getByText("Band screen")).toBeInTheDocument();
   });
 
+  it("opens the gig-day briefing from the schedule", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
+      <Route path="/mobile" element={<MobileHome />} />
+      <Route path="/mobile/gig-day" element={<div>Gig-day screen</div>} />
+    </Routes></MemoryRouter>);
+    await user.click(screen.getByText("Gig day"));
+    expect(screen.getByText("Gig-day screen")).toBeInTheDocument();
+  });
+
   it("opens the lightweight social check-in from the schedule", async () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={["/mobile"]}><Routes>

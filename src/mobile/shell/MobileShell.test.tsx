@@ -33,6 +33,7 @@ describe("mobile shell navigation", () => {
     const buttons = screen.getAllByRole("button").map((b) => b.textContent);
     expect(buttons.join(" ")).toMatch(/My Schedule.*Book Activity.*Inbox.*Game Chat.*Spend XP and AP.*Education/);
     expect(buttons.join(" ")).toContain("Band & Gigs");
+    expect(buttons.join(" ")).toContain("Gig Day");
     expect(buttons.join(" ")).toContain("Social Check-in");
   });
 

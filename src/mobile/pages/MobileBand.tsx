@@ -1,4 +1,4 @@
-import { ArrowLeft, Award, CalendarDays, Music2, RefreshCw, Ticket } from "lucide-react";
+import { ArrowLeft, Award, CalendarClock, CalendarDays, Music2, RefreshCw, Ticket } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -99,6 +99,7 @@ export default function MobileBand() {
           </div>)}</div>}
       </MobileSectionCard>
     </>}
+    <Button variant="outline" className="min-h-11 w-full" onClick={() => navigate("/mobile/gig-day")}><CalendarClock className="mr-2 h-4 w-4" />Open gig-day briefing</Button>
     <Button variant="outline" className="min-h-11 w-full" onClick={() => navigate("/mobile/festivals")}><CalendarDays className="mr-2 h-4 w-4" />See festival appearances</Button>
     <p className="px-2 text-xs text-muted-foreground">For gig booking, cancellation, ticket pricing and band finances, use the full desktop game.</p>
   </MobilePageShell>;

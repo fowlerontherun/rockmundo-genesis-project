@@ -18,13 +18,15 @@ export interface CompanionGig {
   band_id: string;
   scheduled_date: string;
   status: string | null;
+  setlist_id?: string | null;
+  tour_id?: string | null;
   tickets_sold: number | null;
   predicted_tickets: number | null;
   venues: {
     name: string;
     capacity: number | null;
     location: string | null;
-    cities: { name: string; timezone: string | null } | null;
+    cities: { id?: string; name: string; timezone: string | null } | null;
   } | null;
 }
 
