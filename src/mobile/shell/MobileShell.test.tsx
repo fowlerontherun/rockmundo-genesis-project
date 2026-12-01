@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -65,7 +65,7 @@ describe("mobile shell navigation", () => {
     await user.type(search, "xyz-no-match");
     expect(screen.getByRole("status")).toHaveTextContent("No quick actions match");
     await user.click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.getByRole("button", { name: "Open quick actions" })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open quick actions" })).toHaveFocus());
     await user.click(screen.getByRole("button", { name: "Open quick actions" }));
     expect(screen.getByRole("searchbox", { name: "Find an action" })).toHaveValue("");
     expect(screen.getByRole("button", { name: "Gig Day" })).toBeInTheDocument();
