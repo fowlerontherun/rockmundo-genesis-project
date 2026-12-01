@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Circle, Compass, Music2 } from "lucide-react";
@@ -134,6 +135,8 @@ export function buildSteps(profile: any, snapshot: OnboardingSnapshot): Onboardi
 
 export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProps) {
   const profileId = profile?.id;
+  const { rewards, redeemDrink } = useFirstSongStarterRewards(profileId);
+  const starter = rewards.data;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["getting-started", userId, profileId],
     enabled: !!userId && !!profileId,
@@ -189,6 +192,22 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
         <Button asChild size="sm"><Link to={nextStep.href}>{nextStep.cta}</Link></Button>
       </CardHeader>
       <CardContent className="space-y-4">
+        {starter?.eligible && (
+          <section className="rounded-lg border border-primary/30 bg-card p-3 space-y-2" aria-label="First song starter rewards">
+            <h3 className="text-sm font-semibold">Make your first record</h3>
+            {!starter.writingComplete && <p className="text-xs text-muted-foreground">Finish your beginner songwriting session to unlock your starter rewards.</p>}
+            {starter.writingComplete && !starter.songId && <p className="text-xs text-muted-foreground">Finish saving your first solo song in songwriting to unlock your drink and studio pass.</p>}
+            <div className="text-sm font-medium">Backstage Energy Drink</div>
+            <p className="text-xs text-muted-foreground">One use brings your first solo song to 100% rehearsal.</p>
+            {starter.drinkAvailable && starter.songId && <Button size="sm" variant="outline" disabled={redeemDrink.isPending} onClick={() => redeemDrink.mutate(starter.songId!)}>Use drink on {starter.songTitle}</Button>}
+            {starter.rehearsalPercent === 100 && <p className="text-xs font-medium">Rehearsal: 100% — ready to record.</p>}
+            {redeemDrink.isError && <p role="alert" className="text-xs text-destructive">{redeemDrink.error.message}</p>}
+            <div className="text-sm font-medium">Starter Studio Pass</div>
+            <p className="text-xs text-muted-foreground">One free four-hour solo demo at a local public studio. Self-produce, standard version, no upgrades.</p>
+            {starter.passAvailable && <Button asChild size="sm"><Link to="/recording-studio">Book your free recording</Link></Button>}
+            {starter.passUsed && <p className="text-xs text-muted-foreground">Pass redeemed — check your recording schedule.</p>}
+          </section>
+        )}
         <div aria-label="Getting started progress" aria-valuemin={0} aria-valuemax={requiredSteps.length} aria-valuenow={completedRequired} role="progressbar">
           <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
             <span>{completedRequired} of {requiredSteps.length} required steps complete</span>
