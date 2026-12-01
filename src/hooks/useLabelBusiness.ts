@@ -6,7 +6,7 @@ import { deductCompanyBalance, getCompanyIdFromLabel, COMPANY_BALANCE_QUERY_KEYS
 
 export function useLabelFinancials(labelId: string | undefined) {
   return useQuery({
-    queryKey: ['label-financials', labelId],
+    queryKey: ['label-financials', labelId, 100],
     queryFn: async () => {
       if (!labelId) return [];
       const { data, error } = await supabase
