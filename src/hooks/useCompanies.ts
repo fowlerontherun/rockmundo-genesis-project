@@ -6,7 +6,7 @@ import type { Company, CreateCompanyInput, CompanyFinancialSummary } from "@/typ
 import { COMPANY_CREATION_COSTS } from "@/types/company";
 import { foundCompany } from "@/lib/api/companyFounding";
 import { closeCompany } from "@/lib/api/companyClosure";
-import { loadCompanyTransactionsSince, isCompanyOperatingIncome, isCompanyOperatingExpense } from "@/hooks/useCompanyFinance";
+import { loadCompanyTransactionsSince, isCompanyOperatingIncome, isCompanyOperatingExpense, companyFinanceWindowStart, formatCompanyMoney } from "@/hooks/useCompanyFinance";
 
 export const useCompanies = () => {
   const { userId } = useActiveProfile();
@@ -149,7 +149,7 @@ export const useCreateCompany = () => {
       queryClient.invalidateQueries({ queryKey: ["company-financial-summary"] });
       toast({
         title: "Company Created",
-        description: `${data.name} has been registered with £${Number(data.balance).toLocaleString()} owner-funded starting capital.`,
+        description: `${data.name} has been registered with ${formatCompanyMoney(Number(data.balance))} owner-funded starting capital.`,
       });
     },
     onError: (error: Error) => {
@@ -250,10 +250,7 @@ export const useCompanyFinancialSummary = () => {
       let monthlyExpenses = 0;
 
       if (companyIds.length > 0) {
-        const thirtyDaysAgo = new Date();
-        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-        const recentTxns = await loadCompanyTransactionsSince(companyIds, thirtyDaysAgo.toISOString());
+        const recentTxns = await loadCompanyTransactionsSince(companyIds, companyFinanceWindowStart());
         monthlyIncome = recentTxns.filter(isCompanyOperatingIncome)
           .reduce((sum, t) => sum + Math.abs(Number(t.amount)), 0);
         monthlyExpenses = recentTxns.filter(isCompanyOperatingExpense)
