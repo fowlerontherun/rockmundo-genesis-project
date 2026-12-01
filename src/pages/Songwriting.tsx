@@ -666,6 +666,10 @@ const Songwriting = () => {
   const [quickCreateGenre, setQuickCreateGenre] = useState("");
   const [quickCreateMood, setQuickCreateMood] = useState("auto");
   const [quickCreateError, setQuickCreateError] = useState<string | null>(null);
+  const [quickCreateBusy, setQuickCreateBusy] = useState(false);
+  const quickCreateInFlight = useRef(false);
+  const latestQuickProfile = useRef(profileId);
+  useEffect(() => { latestQuickProfile.current = profileId; }, [profileId]);
 
   // Song completion dialog state
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
@@ -804,6 +808,7 @@ const Songwriting = () => {
   ]);
 
   const projectsList = useMemo(() => projects ?? [], [projects]);
+  const canStartFirstBasicSession = Boolean(profileId && !isLoadingProjects && !projectsError && projects && projects.length === 0 && songsLoadedForProfile === profileId && songs.length === 0);
   // Intent from the first-record invitation: open the basic form only after the
   // active character and its project list are known. Never auto-create a project.
   useEffect(() => {
@@ -1430,6 +1435,9 @@ const Songwriting = () => {
     event: React.FormEvent<HTMLFormElement>,
   ) => {
     event.preventDefault();
+    if (quickCreateInFlight.current || !profileId) return;
+    const startRequested = canStartFirstBasicSession && (event.nativeEvent as SubmitEvent).submitter?.getAttribute("data-start-session") === "true";
+    const submittedProfile = profileId;
     const trimmed = quickCreateTitle.trim();
     if (!trimmed) {
       setQuickCreateError("Give your project a working title.");
@@ -1459,8 +1467,10 @@ const Songwriting = () => {
       core_attributes: null,
     } as const;
 
+    quickCreateInFlight.current = true;
+    setQuickCreateBusy(true);
     try {
-      await createProject.mutateAsync({
+      const created = await createProject.mutateAsync({
         title: trimmed,
         theme_id: null,
         chord_progression_id: null,
@@ -1469,15 +1479,27 @@ const Songwriting = () => {
         genres: [quickCreateGenre],
         instruments: [],
       });
-      toast.success(
-        `Quick project"${trimmed}"created (Solo · ${quickCreateGenre})`,
-      );
+      // Creation has committed. Close the form even if session start fails;
+      // the saved draft is the retry target, never a second project.
       setIsQuickCreateOpen(false);
+      setSongView("desk");
+      if (startRequested && created?.id && latestQuickProfile.current === submittedProfile) {
+        try {
+          await startSession.mutateAsync({ projectId: created.id, effortHours: 1, sessionType: "balanced" });
+        } catch (error) {
+          logger.warn("First writing session could not start after saving draft", { projectId: created.id, error: error instanceof Error ? error.message : String(error) });
+          toast.info("Your song is saved. Check your writing desk before retrying the session.");
+        }
+        await Promise.allSettled([refetchProjects(), refreshActivityStatus()]);
+      }
     } catch (error) {
       logger.error("Failed to quick-create songwriting project", {
         error: error instanceof Error ? error.message : String(error),
       });
       toast.error("Failed to create project");
+    } finally {
+      quickCreateInFlight.current = false;
+      setQuickCreateBusy(false);
     }
   };
 
@@ -2968,7 +2990,7 @@ const Songwriting = () => {
       </Dialog>
 
       {/* Quick Create Dialog */}
-      <Dialog open={isQuickCreateOpen} onOpenChange={setIsQuickCreateOpen}>
+      <Dialog open={isQuickCreateOpen} onOpenChange={open => { if (!quickCreateBusy) setIsQuickCreateOpen(open); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -3029,22 +3051,19 @@ const Songwriting = () => {
             )}
             <div className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">
               <strong className="text-foreground">Defaults applied:</strong>{" "}
-              Solo writing mode · Standard songwriting progression · AI chooses
-              the instruments, vocals, tempo and arrangement. Advanced details can be added later.
+              Solo writing mode · AI chooses the instruments, vocals, tempo and arrangement. Advanced details can be added later.
+              {canStartFirstBasicSession && <p className="mt-2">Start a one-hour balanced session now, or save a draft for later. Eligible new accounts can finish their first song in that session; normal activity and eligibility rules still apply.</p>}
             </div>
-            <div className="flex justify-end gap-2 pt-2 border-t">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsQuickCreateOpen(false)}
-                disabled={createProject.isPending}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={createProject.isPending}>
-                <Zap className="mr-2 h-4 w-4" />
-                {createProject.isPending ? "Creating…" : "Create Project"}
-              </Button>
+            <div className="flex flex-col gap-2 pt-2 border-t">
+              {canStartFirstBasicSession && <Button type="submit" data-start-session="true" disabled={quickCreateBusy || createProject.isPending || startSession.isPending}>
+                <Zap className="mr-2 h-4 w-4" />{quickCreateBusy ? "Saving and starting…" : "Create & start 1-hour session"}
+              </Button>}
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setIsQuickCreateOpen(false)} disabled={quickCreateBusy || createProject.isPending}>Cancel</Button>
+                <Button type="submit" variant={canStartFirstBasicSession ? "outline" : "default"} disabled={quickCreateBusy || createProject.isPending || startSession.isPending}>
+                  {quickCreateBusy ? "Saving…" : canStartFirstBasicSession ? "Save draft only" : "Create Project"}
+                </Button>
+              </div>
             </div>
           </form>
         </DialogContent>
