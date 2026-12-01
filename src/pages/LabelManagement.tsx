@@ -1,3 +1,4 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { LabelSuggestionsPanel } from '@/features/support-bands/LabelSuggestionsPanel';
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -40,7 +41,7 @@ function useLabelByIdOrCompanyId(idOrCompanyId: string | undefined) {
         .select(`
           *,
           cities:headquarters_city_id(name, country),
-          companies!labels_company_id_fkey(owner_id)
+          companies!labels_company_id_fkey(owner_id, balance)
         `)
         .or(`id.eq.${idOrCompanyId},company_id.eq.${idOrCompanyId}`)
         .limit(1)
@@ -211,15 +212,26 @@ export default function LabelManagement() {
           )}
         </div>
 
+        {label.company_id && label.companies && (
+          <Card>
+            <CardContent className="p-3 text-sm space-y-1">
+              <p>Linked company recorded balance: <strong>{formatCompanyMoney(Number(label.companies.balance))}</strong></p>
+              <p className="text-muted-foreground">The label balance and company balance are separate records. Do not add them together or treat them as interchangeable.</p>
+              {Math.round(Number(label.companies.balance) * 100) !== Math.round(Number(label.balance) * 100) && (
+                <p role="status" className="text-amber-500">Balances differ; reconciliation is required.</p>
+              )}
+            </CardContent>
+          </Card>
+        )}
         {/* Overview Stats Bar */}
         <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
           <Card className="bg-card/60">
             <CardContent className="p-2.5 text-center">
               <DollarSign className="h-3.5 w-3.5 mx-auto mb-0.5 text-muted-foreground" />
               <p className={cn("text-sm font-bold tabular-nums", getHealthColor())}>
-                ${Number(label.balance || 0).toLocaleString()}
+                {formatCompanyMoney(Number(label.balance || 0))}
               </p>
-              <p className="text-[10px] text-muted-foreground">Balance</p>
+              <p className="text-[10px] text-muted-foreground">Label balance</p>
             </CardContent>
           </Card>
           <Card className="bg-card/60">
