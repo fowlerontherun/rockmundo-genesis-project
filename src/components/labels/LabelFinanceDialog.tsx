@@ -1,3 +1,4 @@
+import { LABEL_FINANCE_QUERY_KEYS, transferLabelOwnerFunds } from "@/lib/labelFinance";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -84,7 +85,7 @@ export function LabelFinanceDialog({ open, onOpenChange, labelId, labelName }: L
 
   // Fetch transactions
   const { data: transactions = [] } = useQuery<Transaction[]>({
-    queryKey: ["label-transactions", labelId],
+    queryKey: ["label-transactions", labelId, 50],
     enabled: open && !!labelId,
     queryFn: async () => {
       const { data, error } = await supabase
@@ -121,7 +122,7 @@ export function LabelFinanceDialog({ open, onOpenChange, labelId, labelName }: L
 
   const handleDeposit = async () => {
     const amount = Number(depositAmount);
-    if (!amount || amount <= 0) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
       toast({ title: "Invalid amount", variant: "destructive" });
       return;
     }
@@ -132,42 +133,11 @@ export function LabelFinanceDialog({ open, onOpenChange, labelId, labelName }: L
 
     setIsProcessing(true);
     try {
-      // Deduct from personal balance
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({ cash: personalBalance - amount })
-        .eq("id", profileData!.id);
-
-      if (profileError) throw profileError;
-
-      // Add to label balance
-      const newBalance = balance + amount;
-      const { error: labelError } = await supabase
-        .from("labels")
-        .update({ 
-          balance: newBalance,
-          balance_went_negative_at: newBalance >= 0 ? null : labelData?.balance_went_negative_at,
-          is_bankrupt: newBalance >= MINIMUM_BALANCE ? false : labelData?.is_bankrupt
-        })
-        .eq("id", labelId);
-
-      if (labelError) throw labelError;
-
-      // Record transaction
-      await supabase.from("label_transactions").insert({
-        label_id: labelId,
-        transaction_type: "deposit",
-        amount: amount,
-        description: "Owner deposit",
-        initiated_by: profileData!.id,
-      });
+      await transferLabelOwnerFunds(labelId, amount, "deposit");
 
       toast({ title: "Deposit successful", description: `$${amount.toLocaleString()} deposited to label` });
       setDepositAmount("");
-      queryClient.invalidateQueries({ queryKey: ["label-finance", labelId] });
-      queryClient.invalidateQueries({ queryKey: ["user-balance", profileId] });
-      queryClient.invalidateQueries({ queryKey: ["label-transactions", labelId] });
-      queryClient.invalidateQueries({ queryKey: ["my-labels"] });
+      LABEL_FINANCE_QUERY_KEYS.forEach(key => void queryClient.invalidateQueries({ queryKey: [key] }));
     } catch (error) {
       console.error(error);
       toast({ title: "Deposit failed", variant: "destructive" });
@@ -178,7 +148,7 @@ export function LabelFinanceDialog({ open, onOpenChange, labelId, labelName }: L
 
   const handleWithdraw = async () => {
     const amount = Number(withdrawAmount);
-    if (!amount || amount <= 0) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
       toast({ title: "Invalid amount", variant: "destructive" });
       return;
     }
@@ -193,37 +163,11 @@ export function LabelFinanceDialog({ open, onOpenChange, labelId, labelName }: L
 
     setIsProcessing(true);
     try {
-      // Add to personal balance
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({ cash: personalBalance + amount })
-        .eq("id", profileData!.id);
-
-      if (profileError) throw profileError;
-
-      // Deduct from label balance
-      const { error: labelError } = await supabase
-        .from("labels")
-        .update({ balance: balance - amount })
-        .eq("id", labelId);
-
-      if (labelError) throw labelError;
-
-      // Record transaction
-      await supabase.from("label_transactions").insert({
-        label_id: labelId,
-        transaction_type: "withdrawal",
-        amount: -amount,
-        description: "Owner withdrawal",
-        initiated_by: profileData!.id,
-      });
+      await transferLabelOwnerFunds(labelId, amount, "withdrawal");
 
       toast({ title: "Withdrawal successful", description: `$${amount.toLocaleString()} withdrawn to personal account` });
       setWithdrawAmount("");
-      queryClient.invalidateQueries({ queryKey: ["label-finance", labelId] });
-      queryClient.invalidateQueries({ queryKey: ["user-balance", profileId] });
-      queryClient.invalidateQueries({ queryKey: ["label-transactions", labelId] });
-      queryClient.invalidateQueries({ queryKey: ["my-labels"] });
+      LABEL_FINANCE_QUERY_KEYS.forEach(key => void queryClient.invalidateQueries({ queryKey: [key] }));
     } catch (error) {
       console.error(error);
       toast({ title: "Withdrawal failed", variant: "destructive" });

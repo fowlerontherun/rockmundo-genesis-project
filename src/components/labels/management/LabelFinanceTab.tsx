@@ -1,3 +1,5 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
+import { LABEL_FINANCE_QUERY_KEYS, loadLabelFinancialHistory, isLabelIncome, isLabelExpense, labelTransactionDirection, transferLabelOwnerFunds } from "@/lib/labelFinance";
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -69,7 +71,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
 
   // Deposit/withdrawal transactions
   const { data: depositTransactions = [] } = useQuery({
-    queryKey: ["label-transactions", labelId],
+    queryKey: ["label-transactions", labelId, 100],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("label_transactions")
@@ -84,7 +86,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
 
   // Revenue/expense transactions from label_financial_transactions
   const { data: financialTransactions = [] } = useQuery({
-    queryKey: ["label-financials", labelId],
+    queryKey: ["label-financials", labelId, 200],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("label_financial_transactions")
@@ -97,7 +99,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
     },
   });
 
-  const { data: financeSummary } = useQuery({
+  const { data: financeSummary, isError: summaryError, isLoading: summaryLoading } = useQuery({
     queryKey: ["label-finance-summary", labelId],
     queryFn: async () => {
       const { data, error } = await (supabase as any).rpc("get_label_management_stats", {
@@ -135,13 +137,8 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
       const bandMap = new Map((bands || []).map(b => [b.id, b.name]));
 
       // Get revenue per contract
-      const contractIds = contracts.map(c => c.id);
-      const { data: revTx, error: revError } = await supabase
-        .from("label_financial_transactions")
-        .select("related_contract_id, transaction_type, amount")
-        .eq("label_id", labelId)
-        .in("related_contract_id", contractIds);
-      if (revError) throw revError;
+      const contractIds = new Set(contracts.map(c => c.id));
+      const revTx = (await loadLabelFinancialHistory(labelId)).filter(t => t.related_contract_id && contractIds.has(t.related_contract_id));
 
       // Aggregate per contract
       const contractRevMap = new Map<string, { revenue: number; marketing: number; expenses: number }>();
@@ -150,9 +147,9 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
         if (!cid) return;
         if (!contractRevMap.has(cid)) contractRevMap.set(cid, { revenue: 0, marketing: 0, expenses: 0 });
         const entry = contractRevMap.get(cid)!;
-        if (tx.transaction_type === "revenue" || tx.transaction_type === "royalty_payment") entry.revenue += Number(tx.amount || 0);
+        if (isLabelIncome(tx.transaction_type)) entry.revenue += Number(tx.amount || 0);
         else if (tx.transaction_type === "marketing") entry.marketing += Math.abs(Number(tx.amount || 0));
-        else entry.expenses += Math.abs(Number(tx.amount || 0));
+        else if (isLabelExpense(tx.transaction_type)) entry.expenses += Math.abs(Number(tx.amount || 0));
       });
 
       return contracts.map(c => ({
@@ -223,31 +220,18 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
   const health = getHealth();
 
   const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: ["label-finance", labelId] });
-    queryClient.invalidateQueries({ queryKey: ["label-management", labelId] });
-    queryClient.invalidateQueries({ queryKey: ["user-balance", profileId] });
-    queryClient.invalidateQueries({ queryKey: ["label-transactions", labelId] });
-    queryClient.invalidateQueries({ queryKey: ["label-financials", labelId] });
-    queryClient.invalidateQueries({ queryKey: ["label-finance-summary", labelId] });
-    queryClient.invalidateQueries({ queryKey: ["label-overview-stats", labelId] });
-    queryClient.invalidateQueries({ queryKey: ["label-artist-breakdown", labelId] });
-    queryClient.invalidateQueries({ queryKey: ["my-labels"] });
+    LABEL_FINANCE_QUERY_KEYS.forEach(key => void queryClient.invalidateQueries({ queryKey: [key] }));
   };
 
   const handleDeposit = async () => {
     const amount = Number(depositAmount);
-    if (!amount || amount <= 0 || amount > personalBalance) {
+    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > personalBalance) {
       toast.error(amount > personalBalance ? "Insufficient personal funds" : "Invalid amount");
       return;
     }
     setIsProcessing(true);
     try {
-      const { error } = await (supabase as any).rpc("transfer_label_owner_funds", {
-        p_label_id: labelId,
-        p_amount: amount,
-        p_direction: "deposit",
-      });
-      if (error) throw error;
+      await transferLabelOwnerFunds(labelId, amount, "deposit");
       toast.success(`$${amount.toLocaleString()} deposited`);
       setDepositAmount("");
       invalidateAll();
@@ -262,18 +246,13 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
 
   const handleWithdraw = async () => {
     const amount = Number(withdrawAmount);
-    if (!amount || amount <= 0 || amount > maxWithdraw) {
+    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > maxWithdraw) {
       toast.error("Invalid amount or exceeds max withdrawal");
       return;
     }
     setIsProcessing(true);
     try {
-      const { error } = await (supabase as any).rpc("transfer_label_owner_funds", {
-        p_label_id: labelId,
-        p_amount: amount,
-        p_direction: "withdrawal",
-      });
-      if (error) throw error;
+      await transferLabelOwnerFunds(labelId, amount, "withdrawal");
       toast.success(`$${amount.toLocaleString()} withdrawn`);
       setWithdrawAmount("");
       invalidateAll();
@@ -285,19 +264,13 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
   };
 
   const getTxColor = (type: string, amount: number) => {
-    if (type === "revenue") return "text-emerald-500";
-    if (type === "deposit") return "text-emerald-500";
-    if (type === "marketing") return "text-purple-500";
-    if (type === "transfer" && amount > 0) return "text-emerald-500";
-    if (amount > 0) return "text-emerald-500";
-    return "text-destructive";
+    const direction = labelTransactionDirection(type, amount);
+    return direction === "in" ? "text-emerald-500" : direction === "out" ? "text-destructive" : "text-muted-foreground";
   };
 
   const getTxIcon = (type: string, amount: number) => {
-    if (type === "revenue" || type === "deposit" || amount > 0) {
-      return <ArrowUpCircle className="h-4 w-4 text-emerald-500" />;
-    }
-    return <ArrowDownCircle className="h-4 w-4 text-destructive" />;
+    const direction = labelTransactionDirection(type, amount);
+    return direction === "in" ? <ArrowUpCircle className="h-4 w-4 text-emerald-500" /> : direction === "out" ? <ArrowDownCircle className="h-4 w-4 text-destructive" /> : null;
   };
 
   return (
@@ -324,6 +297,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
+          {summaryError && <p role="alert" className="text-destructive text-sm">Lifetime financial totals unavailable. Refresh to retry.</p>}
           {/* Summary cards */}
           <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
             <Card>
@@ -337,8 +311,8 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
             </Card>
             <Card>
               <CardHeader className="pb-2 p-3">
-                <CardDescription className="text-xs flex items-center gap-1"><TrendingUp className="h-3 w-3" /> Total Revenue</CardDescription>
-                <CardTitle className="text-lg md:text-2xl text-emerald-500">${summaryStats.totalRevenue.toLocaleString()}</CardTitle>
+                <CardDescription className="text-xs flex items-center gap-1"><TrendingUp className="h-3 w-3" /> Lifetime Revenue</CardDescription>
+                <CardTitle className="text-lg md:text-2xl text-emerald-500">{summaryLoading || summaryError ? "—" : formatCompanyMoney(summaryStats.totalRevenue)}</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0">
                 <p className="text-xs text-muted-foreground">From signed artists</p>
@@ -347,7 +321,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
             <Card>
               <CardHeader className="pb-2 p-3">
                 <CardDescription className="text-xs flex items-center gap-1"><BarChart3 className="h-3 w-3" /> Marketing Spend</CardDescription>
-                <CardTitle className="text-lg md:text-2xl text-purple-500">${summaryStats.totalMarketing.toLocaleString()}</CardTitle>
+                <CardTitle className="text-lg md:text-2xl text-purple-500">{summaryLoading || summaryError ? "—" : formatCompanyMoney(summaryStats.totalMarketing)}</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0">
                 <p className="text-xs text-muted-foreground">Campaigns & promos</p>
@@ -355,9 +329,9 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
             </Card>
             <Card>
               <CardHeader className="pb-2 p-3">
-                <CardDescription className="text-xs">Net P&L</CardDescription>
+                <CardDescription className="text-xs">Lifetime Operating P&L</CardDescription>
                 <CardTitle className={cn("text-lg md:text-2xl", summaryStats.netPL >= 0 ? "text-emerald-500" : "text-destructive")}>
-                  {summaryStats.netPL >= 0 ? "+" : ""}${summaryStats.netPL.toLocaleString()}
+                  {summaryLoading || summaryError ? "—" : formatCompanyMoney(summaryStats.netPL)}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0">
@@ -394,7 +368,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
                         </div>
                         <div className="text-right shrink-0">
                           <p className={cn("text-sm font-medium", getTxColor(tx.transaction_type, tx.amount))}>
-                            {tx.amount > 0 ? "+" : ""}${Math.abs(tx.amount).toLocaleString()}
+                            {labelTransactionDirection(tx.transaction_type, tx.amount) === "in" ? "+" : labelTransactionDirection(tx.transaction_type, tx.amount) === "out" ? "-" : ""}{formatCompanyMoney(Math.abs(tx.amount))}
                           </p>
                           <p className="text-xs text-muted-foreground">{new Date(tx.created_at).toLocaleDateString()}</p>
                         </div>
