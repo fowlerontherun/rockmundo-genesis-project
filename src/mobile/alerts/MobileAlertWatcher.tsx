@@ -169,12 +169,12 @@ export function MobileAlertWatcher() {
   }, [learningOn, completedCourses.data, completedCourses.isSuccess, announce]);
 
   useEffect(() => {
-    if (!activitiesOn || today.offline || today.isError || today.isLoading || !today.coreScheduleAvailable) return;
+    if (!activitiesOn || today.offline || today.isError || today.isFetching || today.isLoading || !today.coreScheduleAvailable) return;
     const eligible = today.data.filter((activity) => activityNeedsReminder(activity, now));
     for (const activity of eligible.slice(0, 3)) {
       announce("activity", `${activity.activity_type}:${activity.id}:${activity.scheduled_start}`, "Activity starting soon", `${activity.title} starts within 15 minutes.`, "/mobile");
     }
-  }, [activitiesOn, today.data, today.offline, today.isError, today.isLoading, today.coreScheduleAvailable, now, announce]);
+  }, [activitiesOn, today.data, today.offline, today.isError, today.isFetching, today.isLoading, today.coreScheduleAvailable, now, announce]);
 
   return null;
 }
