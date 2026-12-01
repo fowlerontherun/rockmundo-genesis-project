@@ -155,7 +155,7 @@ export function usePracticeSkill({ immediateOnly = false }: { immediateOnly?: bo
     },
     onError: (error: Error) => {
       toast.error(immediateOnly ? 'Practice booking not confirmed' : 'Practice not booked', {
-        description: immediateOnly ? 'Check your schedule before attempting another booking.' : error.message || 'The server could not schedule this practice. Please try again.',
+        description: immediateOnly ? `${error.message || 'No confirmed response.'} Check your schedule before attempting another booking.` : error.message || 'The server could not schedule this practice. Please try again.',
       });
     },
   });
