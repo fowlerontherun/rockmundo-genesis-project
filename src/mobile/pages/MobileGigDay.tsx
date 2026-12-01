@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMobileVisibleClock } from "../hooks/useMobileForeground";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, CalendarClock, Clock3, Guitar, ListMusic, MapPin, Navigation, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,12 +13,8 @@ import { useGigDayDetails } from "../gigDay/useGigDayDetails";
 
 export default function MobileGigDay() {
   const navigate = useNavigate();
-  const [now, setNow] = useState(() => new Date());
+  const now = useMobileVisibleClock(60_000);
   const [preferredGigId, setPreferredGigId] = useState<string | null>(null);
-  useEffect(() => {
-    const interval = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(interval);
-  }, []);
   const { profileId, isProfileLoading, profileError, bands, selectedBand, setPreferredBandId, membership, gigs, refresh } = useMobileBandSnapshot();
   const upcoming = upcomingCompanionGigs(gigs.data ?? [], now).slice(0, 12);
   const gig = upcoming.find((show) => show.id === preferredGigId) ?? upcoming[0] ?? null;
