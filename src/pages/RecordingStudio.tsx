@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RecordingWizard } from "@/components/recording/RecordingWizard";
+import { FirstSongRecordingShortcut } from "@/components/recording/FirstSongRecordingShortcut";
+import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
 import { CompleteRecordingDialog } from "@/components/recording/CompleteRecordingDialog";
 import { RecordedSongsTab } from "@/components/recording/RecordedSongsTab";
 import { useRecordingSessions } from "@/hooks/useRecordingData";
@@ -24,6 +26,8 @@ import { resolveActiveBandMembership } from "@/utils/activeBandMembership";
 export default function RecordingStudio() {
   const { session } = useAuth();
   const { profileId } = useActiveProfile();
+  const { rewards: starterRewards } = useFirstSongStarterRewards(profileId);
+  const isStarterBooking = (recordingSession: any) => recordingSession.session_data?.starter_pass_used === true || starterRewards.data?.bookingId === recordingSession.id;
   const { currentCity } = useGameData();
   const { t } = useTranslation();
   const [progressNow, setProgressNow] = useState(Date.now);
@@ -120,6 +124,7 @@ export default function RecordingStudio() {
     const songTitle = recordingSession.songs?.title || 'this recording session';
 
     if (mode === 'reschedule') {
+      if (isStarterBooking(recordingSession)) return;
       // Never create a second paid booking before the first was cancelled and
       // refunded. Until there is a server-atomic swap RPC, make this explicit.
       if (!window.confirm('Rescheduling first cancels and refunds the original session. You will then choose a replacement; the original slot cannot be restored automatically. Continue?')) return;
@@ -135,7 +140,7 @@ export default function RecordingStudio() {
       }
       return;
     }
-    if (!window.confirm(`Cancel “${songTitle}”? The original session will be cancelled and refunded.`)) return;
+    if (!window.confirm(isStarterBooking(recordingSession) ? `Cancel “${songTitle}”? Your one-use Starter Studio Pass will not be returned.` : `Cancel “${songTitle}”? The original session will be cancelled and refunded.`)) return;
     setBookingActionSessionId(recordingSession.id);
     try {
       await cancelRecording.mutateAsync({ sessionId: recordingSession.id, reason: 'cancelled_by_player' });
@@ -153,7 +158,7 @@ export default function RecordingStudio() {
 
     return (
       <div className="flex flex-wrap justify-end gap-2 pt-2">
-        <Button
+        {!isStarterBooking(recordingSession) && <Button
           size="sm"
           variant="outline"
           disabled={isWorking || !!bookingActionSessionId}
@@ -161,7 +166,7 @@ export default function RecordingStudio() {
         >
           <RotateCcw className="h-4 w-4 mr-1" />
           {isWorking ? 'Updating…' : 'Reschedule'}
-        </Button>
+        </Button>}
         <Button
           size="sm"
           variant="destructive"
@@ -189,6 +194,8 @@ export default function RecordingStudio() {
         </Button>
       }
     >
+
+      {profileId && session?.user?.id && <FirstSongRecordingShortcut key={profileId} profileId={profileId} userId={session.user.id} currentCityId={currentCityId} />}
 
       {!currentCityId && (
         <Card className="bg-yellow-500/10 border-yellow-500/20">
