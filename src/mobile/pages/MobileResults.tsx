@@ -13,9 +13,8 @@ export default function MobileResults() {
   const { profile, activities, loading, refetch } = useGameData();
   const ready = !!profileId && profile?.id === profileId && !loading;
 
-  return <div className="space-y-4">
-    {userId && profileId && <MobileWeeklySummary key={`${userId}:${profileId}`} userId={userId} profileId={profileId} />}
-    <MobileOutcomes
+  return <MobileOutcomes
+    weeklySummary={userId && profileId ? <MobileWeeklySummary key={`${userId}:${profileId}`} userId={userId} profileId={profileId} /> : null}
     userId={userId}
     profileId={profileId}
     activities={ready ? activities ?? [] : []}
@@ -27,6 +26,5 @@ export default function MobileResults() {
       ]);
     }}
     onBack={() => navigate("/mobile")}
-    />
-  </div>;
+  />;
 }
