@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import {
   MessageSquare,
   HelpCircle,
-  Sparkles,
+  Users,
   MapPin,
   Crown,
   Search,
@@ -24,7 +24,7 @@ interface ChatChannelSelectorProps {
   isVip: boolean;
 }
 
-type ChannelType = "general" | "support" | "newbies" | "vip" | string;
+type ChannelType = "world" | "help" | "recruit" | "vip" | string;
 
 interface Channel {
   key: string;
@@ -34,7 +34,7 @@ interface Channel {
 }
 
 export function ChatChannelSelector({ isVip }: ChatChannelSelectorProps) {
-  const [selectedChannel, setSelectedChannel] = useState<string>("general");
+  const [selectedChannel, setSelectedChannel] = useState<string>("world");
   const [cities, setCities] = useState<City[]>([]);
   const [filter, setFilter] = useState("");
 
@@ -54,9 +54,9 @@ export function ChatChannelSelector({ isVip }: ChatChannelSelectorProps) {
   }, []);
 
   const baseChannels: Channel[] = [
-    { key: "general", label: "General", icon: MessageSquare, type: "general" },
-    { key: "support", label: "Support", icon: HelpCircle, type: "support" },
-    { key: "newbies", label: "Newbies", icon: Sparkles, type: "newbies" },
+    { key: "world", label: "World", icon: MessageSquare, type: "world" },
+    { key: "help", label: "Help", icon: HelpCircle, type: "help" },
+    { key: "recruit", label: "Find a band", icon: Users, type: "recruit" },
   ];
 
   if (isVip) {
