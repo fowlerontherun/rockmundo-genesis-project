@@ -10,6 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { WORLD_CHAT_STARTERS, shouldOfferWorldChatStarters } from "@/features/chat-engagement/conversationStarters";
 
 interface SupabaseMessage {
   id: string;
@@ -54,6 +55,8 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   const [isConnected, setIsConnected] = useState(false);
   const [participantCount, setParticipantCount] = useState(0);
   const profileCacheRef = useRef<Record<string, string>>({});
+  const lastMessageAt = messages[messages.length - 1]?.created_at ?? null;
+  const showStarterPrompts = isConnected && shouldOfferWorldChatStarters(channelKey, lastMessageAt);
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
 
   const fetchMessages = useCallback(async () => {
@@ -362,6 +365,25 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
             )}
           </div>
         </ScrollArea>
+        {showStarterPrompts && (
+          <div className="space-y-2 rounded-md border border-border/50 bg-muted/20 p-2">
+            <p className="text-xs text-muted-foreground">Start a conversation — choose a draft to edit before sending:</p>
+            <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="World Chat conversation starters">
+              {WORLD_CHAT_STARTERS.map((prompt) => (
+                <Button
+                  key={prompt}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-auto min-h-11 max-w-[16rem] shrink-0 whitespace-normal text-left"
+                  onClick={() => setMessage(prompt)}
+                >
+                  {prompt}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             value={message}
