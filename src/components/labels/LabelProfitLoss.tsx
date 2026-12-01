@@ -1,3 +1,4 @@
+import { loadLabelFinancialHistory, isLabelIncome, isLabelExpense } from "@/lib/labelFinance";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,32 +15,26 @@ interface LabelProfitLossProps {
 }
 
 export function LabelProfitLoss({ labelId, labelBalance }: LabelProfitLossProps) {
-  const { data: plData, isLoading } = useQuery({
+  const { data: plData, isLoading, isError } = useQuery({
     queryKey: ["label-profit-loss", labelId],
     queryFn: async () => {
-      // Fetch all transactions for this label
-      const { data: transactions, error } = await supabase
-        .from("label_financial_transactions")
-        .select("transaction_type, amount, description, created_at")
-        .eq("label_id", labelId)
-        .order("created_at", { ascending: false })
-        .limit(2000);
-
-      if (error) throw error;
+      const transactions = await loadLabelFinancialHistory(labelId);
 
       // Fetch staff costs
-      const { data: staff } = await supabase
+      const { data: staff, error: staffError } = await supabase
         .from("label_staff")
         .select("salary_monthly, role")
         .eq("label_id", labelId);
 
       // Fetch active contracts
-      const { data: contracts } = await supabase
+      const { data: contracts, error: contractError } = await supabase
         .from("artist_label_contracts")
         .select("id, advance_amount, recouped_amount, royalty_artist_pct, status")
         .eq("label_id", labelId)
         .eq("status", "active");
 
+      if (staffError) throw staffError;
+      if (contractError) throw contractError;
       // Categorize revenue and expenses
       let royaltyRevenue = 0;
       let salesRevenue = 0;
@@ -49,13 +44,13 @@ export function LabelProfitLoss({ labelId, labelBalance }: LabelProfitLossProps)
       let marketingCosts = 0;
       let overheadCosts = 0;
       let otherExpenses = 0;
-      let otherRevenue = 0;
+      const otherRevenue = 0;
 
       for (const tx of transactions || []) {
         const amount = Math.abs(tx.amount || 0);
         const desc = (tx.description || "").toLowerCase();
 
-        if (tx.transaction_type === "revenue" || tx.transaction_type === "royalty_payment") {
+        if (isLabelIncome(tx.transaction_type)) {
           if (desc.includes("stream")) streamingRevenue += amount;
           else if (desc.includes("sale") || desc.includes("sales")) salesRevenue += amount;
           else royaltyRevenue += amount;
@@ -71,10 +66,9 @@ export function LabelProfitLoss({ labelId, labelBalance }: LabelProfitLossProps)
           overheadCosts += amount;
         } else if (tx.transaction_type === "distribution") {
           otherExpenses += amount;
-        } else {
-          if (tx.amount > 0) otherRevenue += amount;
-          else otherExpenses += amount;
-        }
+        } else if (isLabelExpense(tx.transaction_type)) {
+          otherExpenses += amount;
+        } // Non-operating movements must not inflate the P&L.
       }
 
       const monthlySalaries = (staff || []).reduce((sum, s) => sum + (s.salary_monthly || 0), 0);
@@ -108,6 +102,7 @@ export function LabelProfitLoss({ labelId, labelBalance }: LabelProfitLossProps)
     enabled: !!labelId,
   });
 
+  if (isError) return <Card><CardContent className="p-6 text-destructive">Label financial history could not be loaded. Retry before relying on totals.</CardContent></Card>;
   if (isLoading || !plData) {
     return (
       <Card>
