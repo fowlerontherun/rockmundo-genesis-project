@@ -2,26 +2,36 @@
 -- effects are rolled back, and no real ceremony ballot is changed.
 BEGIN;
 DO $checks$
-DECLARE actor uuid; chr uuid; band uuid; foreign_chr uuid; show_id uuid;
+DECLARE actor uuid; chr uuid; band uuid; band_name text; foreign_chr uuid; show_id uuid;
  ids uuid[]:=ARRAY[]::uuid[]; nominee_id uuid; vote public.award_votes%rowtype;
  n integer;
 BEGIN
- SELECT p.user_id,p.id,b.id INTO actor,chr,band
+ SELECT p.user_id,p.id,b.id,b.name INTO actor,chr,band,band_name
  FROM public.profiles p JOIN auth.users a ON a.id=p.user_id
  JOIN public.bands b ON b.leader_id=p.id
- WHERE COALESCE(p.is_active,true) AND p.died_at IS NULL LIMIT 1;
+ WHERE COALESCE(p.is_active,true) AND p.died_at IS NULL
+   AND b.status='active' LIMIT 1;
  IF actor IS NULL THEN RAISE EXCEPTION 'no_band_leader_fixture'; END IF;
  SELECT id INTO foreign_chr FROM public.profiles WHERE user_id<>actor LIMIT 1;
- INSERT INTO public.award_shows(show_name,year,status,ceremony_date)
- VALUES('Rollback-only ballot security check',2026,'nominations_open',now()+interval '1 day')
+
+ -- Use real player-owned band nominations and configured categories. The
+ -- separate nomination-submission authority rejects fabricated player IDs,
+ -- unknown categories and client-preselected shortlists. Honor those rules
+ -- before advancing the *fixture* to the voting phase as the test administrator.
+ PERFORM set_config('request.jwt.claim.sub',actor::text,true);
+ INSERT INTO public.award_shows(show_name,year,status,ceremony_date,categories)
+ VALUES('Rollback-only ballot security check',2026,'nominations_open',now()+interval '1 day',
+   (SELECT jsonb_agg(jsonb_build_object('name','Rollback category '||i))
+      FROM generate_series(1,5) AS i))
  RETURNING id INTO show_id;
  FOR n IN 1..5 LOOP
   INSERT INTO public.award_nominations
-    (award_show_id,category_name,nominee_type,nominee_id,nominee_name,user_id,status)
-  VALUES(show_id,'Rollback category','player',gen_random_uuid()::text,'Fixture',actor,'shortlisted')
+    (award_show_id,category_name,nominee_type,nominee_id,nominee_name,user_id,status,band_id)
+  VALUES(show_id,'Rollback category '||n,'band',band::text,band_name,actor,'pending',band)
   RETURNING id INTO nominee_id;
   ids:=array_append(ids,nominee_id);
  END LOOP;
+ UPDATE public.award_nominations SET status='shortlisted' WHERE award_show_id=show_id;
  UPDATE public.award_shows SET status='voting_open' WHERE id=show_id;
 
  IF has_table_privilege('authenticated','public.award_votes','insert')
@@ -35,7 +45,6 @@ BEGIN
    OR NOT has_function_privilege('authenticated','public.cast_award_vote(uuid,uuid,text,uuid,uuid)','execute')
  THEN RAISE EXCEPTION 'ballot_grants_expose_direct_vote'; END IF;
 
- PERFORM set_config('request.jwt.claim.sub',actor::text,true);
  EXECUTE 'SET LOCAL ROLE authenticated';
  BEGIN
   INSERT INTO public.award_votes(nomination_id,voter_type,voter_id,weight)
