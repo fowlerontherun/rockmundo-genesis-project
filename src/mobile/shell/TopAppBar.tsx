@@ -15,13 +15,17 @@ import { useUnifiedInboxUnreadCount } from "@/hooks/useUnifiedInbox";
 const titleFor = (pathname: string, search: string, t: (key: string) => string) => {
   if (pathname === "/mobile") {
     const view = new URLSearchParams(search).get("view");
-    if (view === "book") return t("playerControls.bookActivity");
+    if (view === "book") return new URLSearchParams(search).get("activity") === "recovery" ? t("playerControls.recoveryTitle") : t("playerControls.bookActivity");
     return t("nav.schedule");
   }
   if (pathname === "/mobile/inbox") return t("nav.inbox");
   if (pathname === "/mobile/chat") return t("playerControls.gameChat");
   if (pathname.startsWith("/mobile/conversation/")) return "Direct messages";
   if (pathname === "/mobile/results") return "Recent results";
+  if (pathname === "/mobile/band") return t("playerControls.bandTitle");
+  if (pathname === "/mobile/gig-day") return t("playerControls.gigDayTitle");
+  if (pathname === "/mobile/music-progress") return t("playerControls.musicProgressTitle");
+  if (pathname === "/mobile/social-checkin") return t("playerControls.socialCheckinTitle");
   if (pathname === "/mobile/feedback") return "Feedback";
   if (pathname === "/mobile/share") return "Share RockMundo";
   if (pathname === "/mobile/alerts") return "Notifications";
