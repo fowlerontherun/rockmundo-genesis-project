@@ -22,6 +22,8 @@ describe("stripped mobile navigation", () => {
     expect(app).toContain('path="progression" element={<MobileProgression />}');
     expect(app).toContain('path="conversation/:friendProfileId" element={<MobileConversation />}');
     expect(app).toContain('path="results" element={<MobileResults />}');
+    expect(app).toContain('path="band" element={<MobileBand />}');
+    expect(fab).toContain('to: "/mobile/band"');
     expect(app).toContain('path="feedback" element={<MobileFeedback />}');
     expect(app).toContain('path="share" element={<MobileShare />}');
     expect(app).toContain('path="alerts" element={<MobileAlerts />}');

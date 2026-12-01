@@ -11,7 +11,7 @@ describe("mobile route registry", () => {
     expect(getMobileRouteMeta("/mobile/festivals")?.section).toBe("festivals");
     expect(getMobileRouteMeta("/mobile/festivals/summer-fest")?.bottomNav).toBe("schedule");
     expect(getMobileRouteMeta("/mobile/conversation/1234")?.bottomNav).toBe("chat");
-    for (const path of ["/mobile/results", "/mobile/feedback", "/mobile/share", "/mobile/alerts"]) {
+    for (const path of ["/mobile/results", "/mobile/band", "/mobile/feedback", "/mobile/share", "/mobile/alerts"]) {
       expect(getMobileRouteMeta(path)?.bottomNav).toBe("schedule");
     }
     expect(getMobileRouteMeta("/mobile/world")).toBeUndefined();
@@ -26,6 +26,8 @@ describe("mobile route registry", () => {
     expect(resolveCompanionPath("/world/festivals")).toBe("/mobile/festivals");
     expect(resolveCompanionPath("/world/festivals/summer-fest")).toBe("/mobile/festivals/summer-fest");
     expect(resolveCompanionPath("/mobile/results")).toBe("/mobile/results");
+    expect(resolveCompanionPath("/mobile/band")).toBe("/mobile/band");
+    expect(resolveCompanionPath("/band/manager")).toBe("/mobile");
     expect(resolveCompanionPath("/mobile/feedback")).toBe("/mobile/feedback");
     expect(resolveCompanionPath("/mobile/share")).toBe("/mobile/share");
     expect(resolveCompanionPath("/mobile/alerts")).toBe("/mobile/alerts");
@@ -35,6 +37,8 @@ describe("mobile route registry", () => {
   it("opens real in-game notification actions instead of schedule", () => {
     expect(resolveNotificationActionPath("/festivals?tab=offers")).toBe("/festivals?tab=offers");
     expect(resolveNotificationActionPath("/band/members?recruitedBand=abc")).toBe("/band/members?recruitedBand=abc");
+    expect(resolveNotificationActionPath("/band/manager?tab=gigs")).toBe("/band/manager?tab=gigs");
+    expect(resolveNotificationActionPath("/mobile/band")).toBe("/mobile/band");
     expect(resolveNotificationActionPath("/gig-booking")).toBe("/gig-booking");
     expect(resolveNotificationActionPath("/twaater")).toBe("/twaater");
     expect(resolveNotificationActionPath("/skills")).toBe("/mobile/progression");
@@ -45,8 +49,8 @@ describe("mobile route registry", () => {
     expect(resolveNotificationActionPath("//evil.example/path")).toBeNull();
   });
   it("reports the reduced scope", () => {
-    expect(mobileRouteAuditSummary.authenticatedRoutesAudited).toBe(13);
-    expect(mobileRouteAuditSummary.dedicatedMobilePatterns).toBe(13);
+    expect(mobileRouteAuditSummary.authenticatedRoutesAudited).toBe(14);
+    expect(mobileRouteAuditSummary.dedicatedMobilePatterns).toBe(14);
     expect(mobileRouteAuditSummary.containedFallbackPatterns).toBe(0);
     expect(getMobileDestination("/unknown")).toBe("schedule");
   });

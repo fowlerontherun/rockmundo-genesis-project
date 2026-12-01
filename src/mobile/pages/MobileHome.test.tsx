@@ -24,6 +24,7 @@ describe("mobile seven-day companion schedule", () => {
     render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
       <Route path="/mobile" element={<MobileHome />} />
       <Route path="/mobile/results" element={<div>Results screen</div>} />
+      <Route path="/mobile/band" element={<div>Band screen</div>} />
     </Routes></MemoryRouter>);
     const days = within(screen.getByRole("group", { name: "Choose schedule day" })).getAllByRole("button");
     expect(screen.getByText("Today at a glance")).toBeInTheDocument();
@@ -42,6 +43,16 @@ describe("mobile seven-day companion schedule", () => {
     expect(days[0]).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByText("Recent results & rewards"));
     expect(screen.getByText("Results screen")).toBeInTheDocument();
+  });
+
+  it("opens the secondary read-only band snapshot from the home schedule", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
+      <Route path="/mobile" element={<MobileHome />} />
+      <Route path="/mobile/band" element={<div>Band screen</div>} />
+    </Routes></MemoryRouter>);
+    await user.click(screen.getByText("Band & gigs"));
+    expect(screen.getByText("Band screen")).toBeInTheDocument();
   });
 
   it("takes a player directly from their briefing to the inbox", async () => {

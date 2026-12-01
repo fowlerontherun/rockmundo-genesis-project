@@ -11,6 +11,7 @@ export const mobileRouteRegistry: MobileRouteMeta[] = [
   dedicated("/mobile", "schedule"), dedicated("/mobile/inbox", "inbox"), dedicated("/mobile/chat", "chat"), dedicated("/mobile/progression", "progression"), dedicated("/mobile/education", "education"), dedicated("/mobile/university/:id", "education"), festivalCompanion("/mobile/festivals"), festivalCompanion("/mobile/festivals/:festivalCompanyIdentifier"),
   { ...dedicated("/mobile/conversation/:friendProfileId", "chat"), component: "MobileConversation" },
   { ...dedicated("/mobile/results", "schedule"), component: "MobileResults" },
+  { ...dedicated("/mobile/band", "schedule"), component: "MobileBand", notes: "Read-only band and gig overview; management stays on desktop." },
   { ...dedicated("/mobile/feedback", "schedule"), component: "MobileFeedback" },
   { ...dedicated("/mobile/share", "schedule"), component: "MobileShare" },
   { ...dedicated("/mobile/alerts", "schedule"), component: "MobileAlerts" },
@@ -26,7 +27,7 @@ export function resolveCompanionPath(path?: string | null): string {
   if (clean === "/inbox" || clean === "/mobile/inbox") return "/mobile/inbox";
   if (clean === "/social/chat" || clean === "/chat" || clean === "/mobile/chat") return "/mobile/chat";
   if (/^\/mobile\/conversation\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(clean)) return clean;
-  if (["/mobile/results", "/mobile/feedback", "/mobile/share", "/mobile/alerts"].includes(clean)) return clean;
+  if (["/mobile/results", "/mobile/band", "/mobile/feedback", "/mobile/share", "/mobile/alerts"].includes(clean)) return clean;
   if (clean === "/skills" || clean === "/character/skills" || clean === "/progression" || clean === "/mobile/progression") return "/mobile/progression";
   if (clean === "/education" || clean === "/mobile/education" || clean === "/booking/education") return "/mobile/education";
   if (clean === "/world/festivals" || clean === "/mobile/festivals") return "/mobile/festivals";
@@ -36,7 +37,7 @@ export function resolveCompanionPath(path?: string | null): string {
   if (clean === "/schedule" || clean.startsWith("/schedule/") || clean.startsWith("/booking/") || clean === "/mobile") return "/mobile";
   return "/mobile";
 }
-export const mobileRouteAuditSummary = { authenticatedRoutesAudited: 13, unauthenticatedRoutesAudited: 3, dedicatedMobilePatterns: 13, containedFallbackPatterns: 0 };
+export const mobileRouteAuditSummary = { authenticatedRoutesAudited: 14, unauthenticatedRoutesAudited: 3, dedicatedMobilePatterns: 14, containedFallbackPatterns: 0 };
 
 /** Follow a notification's actual in-game route instead of silently routing every
  * unsupported action to the mobile schedule. Only internal absolute paths are valid. */
