@@ -15,7 +15,7 @@ import { usePlayerDiscovery, useSavedPlayerSearches } from "@/features/player-di
 import { DEFAULT_SORT_BY_MODE, DISCOVERY_MODES, DISCOVERY_SORTS, normalizeDiscoveryQuery, recordRecentPlayerSearch, trackPlayerDiscoveryEvent, type DiscoveryMode, type DiscoverySort, type PlayerDiscoveryFilters } from "@/features/player-discovery/services/playerDiscovery";
 
 const modeLabels: Record<DiscoveryMode, string> = { all: "All players", musicians: "Musicians", "band-recruitment": "Band recruitment", collaboration: "Collaboration", "session-work": "Session work", employment: "Employment", teaching: "Teaching", social: "Social", nearby: "Nearby", recommended: "Recommended" };
-const sortLabels: Record<DiscoverySort, string> = { "best-match": "Best match", "recently-active": "Recently active", "online-now": "Online now", "highest-fame": "Highest fame", "career-level": "Career level", newest: "Newest players", name: "Name", "closest-city": "Closest city", "relevant-skill": "Most relevant skill", availability: "Availability" };
+const sortLabels: Record<DiscoverySort, string> = { "best-match": "Best match", "recently-active": "Recently active", "online-now": "Recently signed in", "highest-fame": "Highest fame", "career-level": "Career level", newest: "Newest players", name: "Name", "closest-city": "Closest city", "relevant-skill": "Relevant musical interests", availability: "Availability" };
 const filterKeys = ["city", "region", "instrument", "role", "genre", "careerLevel", "bandStatus", "employmentStatus"] as const;
 const availabilityKeys = ["lookingForBand", "lookingForMembers", "sessionAvailable", "collaborationAvailable", "employmentAvailable", "teachingAvailable", "socialAvailable", "onlineNow"] as const;
 
