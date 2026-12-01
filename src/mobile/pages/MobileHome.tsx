@@ -7,6 +7,7 @@ import { useGameData } from "@/hooks/useGameData";
 import { DailyStipendCard } from "@/components/attributes/DailyStipendCard";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { MobileBook } from "../components/MobileBook";
+import { MobileWellnessOverview } from "../components/MobileWellnessOverview";
 import { EmptyState } from "../components/EmptyState";
 import { SkeletonCard } from "../components/SkeletonCard";
 import { MobileEntityCard, MobileErrorState, MobileSectionCard, MobileSectionHeader, MobileStatusBadge } from "../components/MobilePrimitives";
@@ -68,7 +69,8 @@ export default function MobileHome() {
   // the previous character's outcomes or skill progress in a new briefing.
   const hasActiveGameData = !!profileId && profile?.id === profileId;
   const mode = params.get("view") === "book" ? "book" : "schedule";
-  if (mode === "book") return <MobileBook key={profileId ?? "no-character"} profileId={profileId} onBack={() => setParams({}, { replace: true })} />;
+  const recoveryOnly = params.get("activity") === "recovery";
+  if (mode === "book") return <MobileBook key={`${profileId ?? "no-character"}:${recoveryOnly}`} profileId={profileId} recoveryOnly={recoveryOnly} onBack={() => setParams({}, { replace: true })} />;
 
   return <div className="space-y-4">
     <MobileSectionHeader eyebrow="Mobile Companion" title="Schedule" description="Check the next seven days and book activities." />
@@ -81,6 +83,7 @@ export default function MobileHome() {
       activities={hasActiveGameData ? activities : []}
       gameDataLoading={loading || !hasActiveGameData}
       onShowToday={() => { setDayOffset(0); setParams({}, { replace: true }); }} />
+    <MobileWellnessOverview profile={profile} profileId={profileId} loading={loading} onRecovery={() => setParams({ view: "book", activity: "recovery" })} />
     {hasActiveGameData && xpWallet ? <DailyStipendCard lastClaimDate={xpWallet.last_stipend_claim_date ?? dailyXpGrant?.created_at} streak={xpWallet.stipend_claim_streak ?? 0} lifetimeSxp={xpWallet.skill_xp_lifetime ?? xpWallet.lifetime_xp ?? 0} onClaimed={async () => { await refetch(); }} /> : null}
     <MobileSectionCard title="Upcoming week" subtitle="Your character's gigs, travel, learning and other activities." action={<Button size="sm" onClick={() => setParams({ view: "book" })}>Book</Button>}>
       <div className="space-y-3">

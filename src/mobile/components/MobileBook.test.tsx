@@ -36,10 +36,10 @@ vi.mock("@/hooks/useSkillPractice", () => ({
 }));
 vi.mock("@/hooks/useActivityBooking", () => ({ createScheduledActivity: mock.recovery }));
 
-function openBook(profileId = "character-a") {
+function openBook(profileId = "character-a", recoveryOnly = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}><MemoryRouter>
-    <MobileBook profileId={profileId} onBack={vi.fn()} />
+    <MobileBook profileId={profileId} recoveryOnly={recoveryOnly} onBack={vi.fn()} />
   </MemoryRouter></QueryClientProvider>);
 }
 
@@ -99,6 +99,29 @@ describe("mobile practice shortcuts", () => {
     mock.restrictionsFetching = true;
     openBook();
     expect(screen.getByRole("button", { name: "Book practice" })).toBeDisabled();
+  });
+
+  it("opens a focused recovery form without booking automatically", async () => {
+    const user = userEvent.setup();
+    mock.recovery.mockResolvedValue(undefined);
+    openBook("character-a", true);
+    expect(screen.getByRole("heading", { name: "Plan recovery" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Skill" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tomorrow, 9 am" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Duration" }), "2");
+    expect(mock.recovery).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Book recovery time" }));
+    await waitFor(() => expect(mock.recovery).toHaveBeenCalledTimes(1));
+    const booking = mock.recovery.mock.calls[0][0];
+    expect(booking).toMatchObject({ expectedProfileId: "character-a", activityType: "health" });
+    expect(booking.scheduledEnd.getTime() - booking.scheduledStart.getTime()).toBe(2 * 60 * 60 * 1000);
+  });
+
+  it("keeps recovery confirmation disabled during a character change", () => {
+    mock.profileId = "character-b";
+    openBook("character-a", true);
+    expect(screen.getByRole("button", { name: "Book recovery time" })).toBeDisabled();
+    expect(mock.recovery).not.toHaveBeenCalled();
   });
 
   it("uses local calendar time for quick choices, including midnight rollover", () => {
