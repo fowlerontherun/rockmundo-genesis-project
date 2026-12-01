@@ -138,11 +138,14 @@ BEGIN
     sales_tax:=0;
     IF r.headquarters_city_id IS NOT NULL THEN
       SELECT COALESCE(cl.sales_tax_rate,0) INTO sales_tax FROM public.city_laws cl
-       WHERE cl.city_id=r.headquarters_city_id AND cl.effective_from<=now() AND (cl.effective_until IS NULL OR cl.effective_until>now())
+       WHERE cl.city_id=r.headquarters_city_id AND cl.effective_from<=((target_date::timestamp+interval '12 hours') AT TIME ZONE 'UTC')
+         AND (cl.effective_until IS NULL OR cl.effective_until>((target_date::timestamp+interval '12 hours') AT TIME ZONE 'UTC'))
        ORDER BY cl.effective_from DESC LIMIT 1;
       sales_tax:=COALESCE(sales_tax,0);
     END IF;
-    combined_tax:=LEAST(GREATEST(sales_tax,0),0.95);
+    -- City law stores percentage points (0 to 15), while demand reports use fractions.
+    sales_tax:=LEAST(GREATEST(sales_tax,0),15)/100.0;
+    combined_tax:=sales_tax;
     v_tax_amount:=ROUND(rev*combined_tax,2);
     net_rev:=rev-v_tax_amount;
 
