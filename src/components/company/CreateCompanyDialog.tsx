@@ -1,3 +1,4 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -82,14 +83,7 @@ const CompanyTypeIcon = ({ type }: { type: CompanyType }) => {
   }
 };
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: 'GBP',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-};
+const formatCurrency = formatCompanyMoney;
 
 export const CreateCompanyDialog = ({
   trigger,
@@ -249,7 +243,7 @@ export const CreateCompanyDialog = ({
                         const info = COMPANY_TYPE_INFO[type];
                         if (type === "festival") return null;
                         const typeCosts = COMPANY_CREATION_COSTS[type];
-                        const affordable = playerCash >= typeCosts.creationCost;
+                        const affordable = playerCash >= typeCosts.creationCost + typeCosts.startingBalance;
                         return (
                           <div key={type}>
                             <RadioGroupItem
@@ -265,7 +259,7 @@ export const CreateCompanyDialog = ({
                               <CompanyTypeIcon type={type} />
                               <span className="text-sm font-medium text-foreground">{info.label}</span>
                               <span className="text-xs text-muted-foreground">
-                                {formatCurrency(typeCosts.creationCost)}
+                                {formatCurrency(typeCosts.creationCost + typeCosts.startingBalance)}
                               </span>
                             </Label>
                           </div>
@@ -397,7 +391,7 @@ export const CreateCompanyDialog = ({
                 ) : (
                   <>
                     <DollarSign className="h-4 w-4 mr-2" />
-                    Create ({costs ? formatCurrency(costs.creationCost) : ""})
+                    Create ({costs ? formatCurrency(requiredCash) : ""})
                   </>
                 )}
               </Button>
