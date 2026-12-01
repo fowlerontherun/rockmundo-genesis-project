@@ -172,25 +172,37 @@ export default function VipSubscribe() {
                 <Crown className="h-10 w-10 text-amber-500" />
                 <div>
                   <h3 className="font-semibold text-lg text-amber-400">
-                    You're a VIP Member!
+                    {vipStatus.subscriptionType === "trial" ? "Your Free VIP Trial Is Active!" : "You\'re a VIP Member!"}
                   </h3>
                   <p className="text-sm text-muted-foreground">
                     {vipStatus.daysRemaining} days remaining • 
                     Expires {vipStatus.expiresAt && format(vipStatus.expiresAt, 'MMMM d, yyyy')}
                   </p>
+                  {vipStatus.subscriptionType === "trial" && (
+                    <p className="mt-1 text-sm text-muted-foreground">No payment is needed to enjoy the rest of your free trial.</p>
+                  )}
                 </div>
               </div>
-              <Button 
-                onClick={handleManageSubscription}
-                variant="outline"
-                className="border-amber-500/30 hover:bg-amber-500/10"
-                disabled={loadingTier === 'manage'}
-              >
-                {loadingTier === 'manage' ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                ) : null}
-                Manage Subscription
-              </Button>
+              {vipStatus.subscriptionType === "paid" ? (
+                <Button
+                  onClick={handleManageSubscription}
+                  variant="outline"
+                  className="border-amber-500/30 hover:bg-amber-500/10"
+                  disabled={loadingTier === 'manage'}
+                >
+                  {loadingTier === 'manage' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                  Manage Subscription
+                </Button>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => navigate("/recording-studio")} className="gap-2">
+                    <Mic2 className="h-4 w-4" />Try recording
+                  </Button>
+                  <Button onClick={() => navigate("/social")} variant="outline" className="gap-2">
+                    <Users className="h-4 w-4" />Explore the community
+                  </Button>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -287,7 +299,7 @@ export default function VipSubscribe() {
                 ) : (
                   <Zap className="h-4 w-4 mr-2" />
                 )}
-                {vipStatus?.isVip ? 'Switch Plan' : 'Subscribe Now'}
+                {vipStatus?.subscriptionType === 'paid' ? 'Switch Plan' : 'Subscribe Now'}
               </Button>
             </CardContent>
           </Card>
