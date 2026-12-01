@@ -1,3 +1,5 @@
+import { SONGWRITING_PROGRESS_TARGET } from "@/lib/songwritingProgress";
+
 export interface MobileWritingProject {
   id: string;
   title: string;
@@ -33,19 +35,20 @@ export interface MobileBandRelease {
   created_at: string;
 }
 
-const activeWritingStates = new Set(["draft", "writing"]);
+const activeWritingStates = new Set(["draft", "writing", "arranging"]);
 
 export const isActiveWriting = (project: Pick<MobileWritingProject, "status">) =>
   activeWritingStates.has((project.status ?? "").toLowerCase());
 
 export function progressPercent(value: number | null | undefined): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? Math.round(Math.min(100, Math.max(0, value))) : null;
+  return typeof value === "number" && Number.isFinite(value) ? Math.round(Math.min(100, Math.max(0, value / SONGWRITING_PROGRESS_TARGET * 100))) : null;
 }
 
 export function writingStage(status: string | null): string {
   switch (status) {
     case "draft": return "Draft";
     case "writing": return "Writing";
+    case "arranging": return "Arranging";
     case "completed": return "Writing complete";
     case "converted": return "Song created";
     default: return status?.replaceAll("_", " ") || "Status unavailable";
