@@ -51,7 +51,8 @@ export function makeMobileErrorReference(category: MobileErrorCategory, seed = D
 
 export function trackMobileEvent(event: string, payload: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
-  const safePayload = { ...buildSafeMobileDiagnostics(), ...payload };
+  const diagnostics = buildSafeMobileDiagnostics(typeof payload.route === "string" ? payload.route.split(/[?#]/, 1)[0] : undefined);
+  const safePayload = { ...diagnostics, ...payload, route: diagnostics.route, section: diagnostics.section };
   delete (safePayload as Record<string, unknown>).body;
   delete (safePayload as Record<string, unknown>).message;
   delete (safePayload as Record<string, unknown>).token;
@@ -67,11 +68,13 @@ export function buildFeedbackPayload(category: MobileFeedbackCategory, detail = 
   };
 }
 
-export function detectDesktopFallback(pathname = typeof location === "undefined" ? "/" : location.pathname, html = typeof document === "undefined" ? "" : document.body.innerHTML) {
+export function detectDesktopFallback(pathname = typeof location === "undefined" ? "/" : location.pathname, html?: string) {
   const route = getMobileRouteMeta(pathname);
   const mobilePath = pathname.startsWith("/mobile") || route?.shell === "mobile";
   const desktopMarkers = ["DesktopOnlyGate", "desktop-sidebar", "ModuleTabs", "data-desktop-shell"];
-  const found = mobilePath && desktopMarkers.some((marker) => html.includes(marker));
+  const found = mobilePath && (html !== undefined
+    ? desktopMarkers.some((marker) => html.includes(marker))
+    : typeof document !== "undefined" && Boolean(document.querySelector("[data-desktop-shell], .desktop-sidebar, .DesktopOnlyGate, .ModuleTabs, #DesktopOnlyGate, #ModuleTabs")));
   if (found) trackMobileEvent("mobile_desktop_fallback_detected", { category: "desktop_fallback", route: route?.pattern ?? "unmapped" });
   return found;
 }
