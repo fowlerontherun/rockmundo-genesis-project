@@ -94,6 +94,7 @@ export function useMobileDaySchedule(
     queryKey: ["mobile-day-schedule", profileId, dateKey, userId, dayStartIso, dayEndIso],
     enabled: Boolean(userId && profileId),
     staleTime: 30_000,
+    refetchOnReconnect: "always",
     queryFn: async (): Promise<MobileDaySchedulePayload> => {
       if (!userId || !profileId) {
         return { activities: [], warnings: [], coreScheduleAvailable: false };
