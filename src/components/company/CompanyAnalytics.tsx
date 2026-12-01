@@ -105,6 +105,7 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
         customers: 0,
         demandRevenue: 0,
         funding: 0,
+        refunds: 0,
         expenses: 0,
         taxes: 0,
         wages: 0,
@@ -126,6 +127,7 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
       const amounts = companyReportingAmounts(t);
       row.demandRevenue += amounts.income;
       row.funding += amounts.funding;
+      row.refunds += amounts.refund;
       row.expenses += amounts.expense;
       row.wages += amounts.wages;
       row.taxes += amounts.tax;
@@ -346,7 +348,7 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
         <CardHeader className="pb-2">
           <CardTitle className="text-sm">Daily revenue drivers</CardTitle>
           <CardDescription className="text-xs">
-            Posted operating revenue, funding, taxes and costs across {WINDOW_DAYS} UTC calendar dates. Profit excludes funding and separately reported taxes; trading revenue is already net of sales tax.
+            Posted operating revenue, funding, historical tax refunds, taxes and costs across {WINDOW_DAYS} UTC calendar dates. Profit excludes funding, historical tax refunds and separately reported taxes; trading revenue is already net of sales tax.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -367,6 +369,7 @@ export const CompanyAnalytics = ({ companyId }: Props) => {
               <Legend wrapperStyle={{ fontSize: 10 }} />
               <Bar dataKey="demandRevenue" name="Operating revenue" stackId="in" fill="hsl(var(--fm-accent))" />
               <Bar dataKey="funding" name="Funding raised" stackId="in" fill="hsl(var(--fm-good))" />
+              <Bar dataKey="refunds" name="Historical tax refunds" stackId="in" fill="#0e7490" />
               <Bar dataKey="taxes" name="Taxes" stackId="out" fill="hsl(var(--fm-bad))" />
               <Bar dataKey="wages" name="Wages" stackId="out" fill="#f59e0b" />
               <Bar dataKey="expenses" name="Other expenses" stackId="out" fill="#a855f7" />
