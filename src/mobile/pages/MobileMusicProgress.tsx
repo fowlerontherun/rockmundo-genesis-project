@@ -6,6 +6,7 @@ import { SkeletonCard } from "../components/SkeletonCard";
 import { MobileErrorState, MobilePageShell, MobileSectionCard, MobileSectionHeader, MobileStatusBadge } from "../components/MobilePrimitives";
 import { combineRecordings, isActiveWriting, progressPercent, writingStage, type MobileWritingProject } from "../music/musicProgress";
 import { useMobileMusicProgress } from "../music/useMobileMusicProgress";
+import { MobileStreamingPerformance } from "../music/MobileStreamingPerformance";
 
 function dateLabel(value: string | null | undefined): string | null {
   if (!value || !Number.isFinite(Date.parse(value))) return null;
@@ -48,6 +49,7 @@ export default function MobileMusicProgress() {
     {isProfileLoading ? <SkeletonCard /> : profileError ?
       <MobileErrorState message="Your active character could not be loaded. Try again." /> : !profileId ?
       <MobileSectionCard title="Choose a character"><EmptyState title="No active character" message="Choose a character in the desktop game to see their music progress." /></MobileSectionCard> : <>
+      {!membership.isLoading && !membership.isError && bandIds.length > 0 && <MobileStreamingPerformance key={`${profileId}:${bandIds.join(",")}`} profileId={profileId} bandIds={bandIds} />}
       <MobileSectionCard title="Songwriting" subtitle="Your character's recent projects. Music and lyric percentages are separate, not an overall completion score.">
         {projects.isLoading ? <SkeletonCard /> : projects.isError ?
           <MobileErrorState message="Your writing projects could not be loaded." onRetry={() => void projects.refetch()} /> : !(projects.data?.length) ?
