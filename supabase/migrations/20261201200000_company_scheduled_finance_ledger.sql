@@ -19,7 +19,7 @@ GRANT SELECT ON public.company_scheduled_finance_postings TO service_role;
 
 CREATE OR REPLACE FUNCTION public._record_company_scheduled_posting(
   p_company_id uuid, p_source_type text, p_source_id uuid, p_amount_minor bigint
-) RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path TO public, pg_temp AS $function$
+) RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path TO public, pg_temp AS $function$;
 DECLARE
   a public.financial_accounts%ROWTYPE;
   v_tx uuid;
@@ -82,7 +82,7 @@ CREATE OR REPLACE FUNCTION public.resolve_company_demand(target_date date DEFAUL
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 DECLARE
   processed integer:=0;
   r record;
@@ -173,14 +173,14 @@ BEGIN
   END LOOP;
   RETURN processed;
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.process_company_weekly_finances()
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 DECLARE
   r record;
   v_week_start date:=(date_trunc('week', (now() AT TIME ZONE 'utc')-interval '7 days'))::date;
@@ -209,7 +209,7 @@ BEGIN
   END LOOP;
   RETURN v_count;
 END;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.resolve_company_demand(date) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.process_company_weekly_finances() FROM PUBLIC, anon, authenticated;
