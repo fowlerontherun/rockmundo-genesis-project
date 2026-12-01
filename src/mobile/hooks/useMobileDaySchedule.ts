@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useMobileOnline, isMobileOnline } from "./useMobileOnline";
 import { addDays, startOfDay } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import type { ScheduledActivity } from "@/hooks/useScheduledActivities";
@@ -82,6 +83,7 @@ export function useMobileDaySchedule(
   userId?: string | null,
   profileId?: string | null,
 ) {
+  const online = useMobileOnline();
   const dayStart = startOfDay(date);
   const dayEnd = addDays(dayStart, 1);
   const dayStartIso = dayStart.toISOString();
@@ -92,6 +94,7 @@ export function useMobileDaySchedule(
     queryKey: ["mobile-day-schedule", profileId, dateKey, userId, dayStartIso, dayEndIso],
     enabled: Boolean(userId && profileId),
     staleTime: 30_000,
+    refetchOnReconnect: "always",
     queryFn: async (): Promise<MobileDaySchedulePayload> => {
       if (!userId || !profileId) {
         return { activities: [], warnings: [], coreScheduleAvailable: false };
@@ -374,6 +377,9 @@ export function useMobileDaySchedule(
         return true;
       });
 
+      // Do not replace a previously successful snapshot with empty fallback
+      // rows if connectivity was lost during the parallel requests.
+      if (!isMobileOnline()) throw new Error("Connection lost while loading schedule.");
       return {
         activities: unique.sort((a, b) => new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime()),
         warnings: Array.from(new Set(warnings)).sort(),
@@ -386,6 +392,8 @@ export function useMobileDaySchedule(
     ...query,
     data: query.data?.activities ?? [],
     warnings: query.data?.warnings ?? [],
-    coreScheduleAvailable: query.data?.coreScheduleAvailable ?? true,
+    coreScheduleAvailable: query.data?.coreScheduleAvailable ?? false,
+    offline: !online || query.fetchStatus === "paused",
+    hasSnapshot: query.data !== undefined,
   };
 }

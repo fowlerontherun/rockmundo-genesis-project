@@ -35,8 +35,11 @@ function ScheduleWarnings({ schedule }: { schedule: MobileDayQuery }) {
 }
 
 function ScheduleList({ schedule, isToday }: { schedule: MobileDayQuery; isToday: boolean }) {
+  const uncertain = schedule.offline || schedule.isError || schedule.warnings.length > 0 || (schedule.isFetching && schedule.hasSnapshot);
+  if (schedule.offline && !schedule.hasSnapshot) return <EmptyState title="Schedule unavailable offline" message="Reconnect to load this day. Do not assume it is free." />;
   if (schedule.isLoading) return <SkeletonCard />;
-  if (schedule.isError) return <MobileErrorState message="Your schedule could not be loaded." onRetry={() => schedule.refetch()} />;
+  if (schedule.isError && !schedule.hasSnapshot) return <MobileErrorState message="Your schedule could not be loaded." onRetry={() => schedule.refetch()} />;
+  if (!schedule.data.length && uncertain) return <EmptyState title="Schedule not verified" message="No saved activities for this day. Reconnect and refresh before assuming it is free." />;
   if (!schedule.data.length) return schedule.coreScheduleAvailable ? <EmptyState title="Open day" message={isToday ? "You have no scheduled activities for today." : "No activities are scheduled for this day."} /> : <EmptyState title="Schedule unavailable" message="Retry before assuming the day is free." />;
   return <div className="space-y-2">{schedule.data.map((activity) => {
     const festival = activity.activity_type === "festival_performance";
@@ -98,6 +101,7 @@ export default function MobileHome() {
           </button>)}
         </div>
         <p className="text-sm font-semibold">{dayOffset === 0 ? "Today" : format(chosenDate, "EEEE, d MMMM")}</p>
+        {(schedule.offline || schedule.isError || schedule.isFetching) && schedule.hasSnapshot && <p role="status" className="rounded-xl border border-amber-500/30 p-3 text-xs text-muted-foreground">Showing last loaded schedule{schedule.dataUpdatedAt ? ` (${new Date(schedule.dataUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})` : ""}. It may be outdated.</p>}
         <ScheduleWarnings schedule={schedule} />
         <ScheduleList schedule={schedule} isToday={dayOffset === 0} />
       </div>

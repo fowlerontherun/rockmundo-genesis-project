@@ -96,11 +96,17 @@ export function useSkillPracticeRestrictions(profileId?: string, scheduledDate =
   });
 }
 
-export function usePracticeSkill() {
+export function usePracticeSkill({ immediateOnly = false }: { immediateOnly?: boolean } = {}) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // Mobile confirmations must not pause and replay after reconnection.
+    networkMode: immediateOnly ? "always" : undefined,
+    retry: immediateOnly ? false : undefined,
     mutationFn: async ({ skillSlug, scheduledStart, expectedProfileId }: PracticeSkillData) => {
+      if (immediateOnly && typeof navigator !== "undefined" && navigator.onLine === false) {
+        throw new Error("Reconnect before booking practice.");
+      }
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('You need to be signed in to book practice.');
 
@@ -116,6 +122,9 @@ export function usePracticeSkill() {
       }
 
       const scheduledEnd = addHours(scheduledStart, SKILL_PRACTICE_CONFIG.durationOptionsHours[0]);
+      if (immediateOnly && typeof navigator !== "undefined" && navigator.onLine === false) {
+        throw new Error("Reconnect before booking practice.");
+      }
       const { data, error } = await (supabase as any).rpc('schedule_skill_practice', {
         p_profile_id: profile.id,
         p_skill_slug: skillSlug,
@@ -145,8 +154,8 @@ export function usePracticeSkill() {
       });
     },
     onError: (error: Error) => {
-      toast.error('Practice not booked', {
-        description: error.message || 'The server could not schedule this practice. Please try again.',
+      toast.error(immediateOnly ? 'Practice booking not confirmed' : 'Practice not booked', {
+        description: immediateOnly ? `${error.message || 'No confirmed response.'} Check your schedule before attempting another booking.` : error.message || 'The server could not schedule this practice. Please try again.',
       });
     },
   });

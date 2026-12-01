@@ -1,5 +1,6 @@
 import { useEffect, useRef, ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import "../theme/tokens.css";
 import { TopAppBar } from "./TopAppBar";
 import { MobileRadioStrip } from "./MobileRadioStrip";
@@ -8,9 +9,14 @@ import { FabMenu } from "./FabMenu";
 import { MobileActivityBar } from "./MobileActivityBar";
 import { detectDesktopFallback, trackMobileEvent } from "../mobileDiagnostics";
 import { MobileAlertWatcher } from "../alerts/MobileAlertWatcher";
+import { useMobileOnline } from "../hooks/useMobileOnline";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export const MobileShell = ({ children }: { children?: ReactNode }) => {
   const location = useLocation();
+  const online = useMobileOnline();
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const scrollRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -62,20 +68,35 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
   }, [location.pathname, location.search, location.hash]);
 
   useEffect(() => {
+    // Global Query reconnect listeners are deliberately disabled by pageLifecycle.
+    // Refresh only the companion schedule, and defer it if the page is hidden.
+    let refreshPending = false;
+    const refresh = () => {
+      if (!refreshPending || navigator.onLine === false || document.visibilityState === "hidden") return;
+      refreshPending = false;
+      void queryClient.invalidateQueries({ queryKey: ["mobile-day-schedule"], refetchType: "active" });
+    };
     const offline = () => trackMobileEvent("mobile_connection_lost", { category: "connection" });
-    const online = () => trackMobileEvent("mobile_connection_restored", { category: "connection" });
+    const online = () => {
+      trackMobileEvent("mobile_connection_restored", { category: "connection" });
+      refreshPending = true;
+      refresh();
+    };
     window.addEventListener("offline", offline);
     window.addEventListener("online", online);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       window.removeEventListener("offline", offline);
       window.removeEventListener("online", online);
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [queryClient]);
 
   return (
     <div className="rm-mobile h-[100dvh] min-h-0 overflow-hidden flex flex-col">
       <TopAppBar />
       <MobileRadioStrip />
+      {!online && <div role="status" className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">{t("playerControls.offlineNotice")}</div>}
       <MobileAlertWatcher />
       <main
         ref={scrollRef}
