@@ -381,6 +381,8 @@ export const useSongwritingData = (profileId?: string | null, userId?: string | 
       queryClient.invalidateQueries({ queryKey: ['songwriting-projects', profileId, userId] });
       queryClient.invalidateQueries({ queryKey: ['scheduled-activities'] });
       queryClient.invalidateQueries({ queryKey: ['activity-status'] });
+      queryClient.invalidateQueries({ queryKey: ['first-song-starter-rewards', profileId] });
+      queryClient.invalidateQueries({ queryKey: ['getting-started'] });
       toast({ title: "Session Started", description: "Songwriting session in progress" });
     },
     onError: (error: Error) => {
@@ -533,6 +535,9 @@ export const useSongwritingData = (profileId?: string | null, userId?: string | 
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['songwriting-projects', profileId, userId] });
+      queryClient.invalidateQueries({ queryKey: ['first-song-starter-rewards', profileId] });
+      queryClient.invalidateQueries({ queryKey: ['getting-started'] });
+      queryClient.invalidateQueries({ queryKey: ['recordable-songs'] });
       toast({ title: "Song Created!", description: "Added to your catalog" });
     },
     onError: (error) => {
