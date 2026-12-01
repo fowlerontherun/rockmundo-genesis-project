@@ -21,6 +21,7 @@ interface OnboardingSnapshot {
   recordingCount: number;
   activityCount: number;
   bandCount: number;
+  releasedCount?: number;
 }
 
 interface OnboardingStep {
@@ -41,6 +42,7 @@ export function buildSteps(profile: any, snapshot: OnboardingSnapshot): Onboardi
   const hasBookedActivity = snapshot.activityCount > 0;
   const hasBand = snapshot.bandCount > 0;
   const hasRecording = snapshot.recordingCount > 0;
+  const hasRelease = (snapshot.releasedCount ?? 0) > 0;
 
   const steps: OnboardingStep[] = [
     {
@@ -90,17 +92,40 @@ export function buildSteps(profile: any, snapshot: OnboardingSnapshot): Onboardi
     });
   }
 
+  // A written song is not yet a recording. Keep the studio step visible until
+  // a recorded/released song is present in the character’s own catalog.
+  if (hasSong || hasRecording) {
+    steps.splice(steps.findIndex((step) => step.id === "activity"), 0, {
+      id: "record-song",
+      title: "Record your first song",
+      description: hasRecording
+        ? "Your first recording is ready. You can now prepare a release."
+        : "Choose your finished song and book a recording session at a studio.",
+      href: "/recording-studio",
+      cta: hasRecording ? "View recordings" : "Open recording studio",
+      completed: hasRecording,
+    });
+  }
+
+  if (hasRecording) {
+    steps.push({
+      id: "release",
+      title: "Prepare your first release",
+      description: "You have recorded music. Move it toward a release when you are ready.",
+      href: "/release-manager",
+      cta: "Open releases",
+      completed: hasRelease,
+    });
+  }
   if (hasBand || hasStartedSong) {
     steps.push({
-      id: hasRecording ? "release" : "band",
-      title: hasRecording ? "Prepare your first release" : "Join or create a band",
-      description: hasRecording
-        ? "You have recorded music. Move it toward a release when you are ready."
-        : "A band is optional early on, but it unlocks rehearsals, gigs, and collaboration.",
-      href: hasRecording ? "/release-manager" : "/band",
-      cta: hasRecording ? "Open releases" : "Open band page",
-      completed: hasRecording ? false : hasBand,
-      optional: !hasRecording,
+      id: "band",
+      title: "Join or create a band",
+      description: "A band is optional early on, but it unlocks rehearsals, gigs, and collaboration.",
+      href: "/band",
+      cta: "Open band page",
+      completed: hasBand,
+      optional: true,
     });
   }
 
@@ -114,15 +139,16 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
     enabled: !!userId && !!profileId,
     staleTime: 30_000,
     queryFn: async (): Promise<OnboardingSnapshot> => {
-      const [skillsResult, projectsResult, songsResult, recordingsResult, activitiesResult, bandsResult] = await Promise.all([
+      const [skillsResult, projectsResult, songsResult, recordingsResult, activitiesResult, bandsResult, releasesResult] = await Promise.all([
         (supabase as any).from("player_skills").select("id", { count: "exact", head: true }).eq("user_id", userId),
         (supabase as any).from("songwriting_projects").select("id", { count: "exact", head: true }).eq("profile_id", profileId),
         (supabase as any).from("songs").select("id", { count: "exact", head: true }).eq("profile_id", profileId).or("archived.is.null,archived.eq.false"),
         (supabase as any).from("songs").select("id", { count: "exact", head: true }).eq("profile_id", profileId).in("status", ["recorded", "released"]).or("archived.is.null,archived.eq.false"),
         (supabase as any).from("player_scheduled_activities").select("id", { count: "exact", head: true }).eq("profile_id", profileId),
         (supabase as any).from("band_members").select("band_id", { count: "exact", head: true }).eq("profile_id", profileId).eq("member_status", "active"),
+        (supabase as any).from("songs").select("id", { count: "exact", head: true }).eq("profile_id", profileId).eq("status", "released").or("archived.is.null,archived.eq.false"),
       ]);
-      const failed = [skillsResult, projectsResult, songsResult, recordingsResult, activitiesResult, bandsResult].find((result: any) => result.error);
+      const failed = [skillsResult, projectsResult, songsResult, recordingsResult, activitiesResult, bandsResult, releasesResult].find((result: any) => result.error);
       if (failed?.error) throw failed.error;
       return {
         skillRows: skillsResult.count ?? 0,
@@ -131,6 +157,7 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
         recordingCount: recordingsResult.count ?? 0,
         activityCount: activitiesResult.count ?? 0,
         bandCount: bandsResult.count ?? 0,
+        releasedCount: releasesResult.count ?? 0,
       };
     },
   });
@@ -142,12 +169,12 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
   const hasStartedSong = (data?.projectCount ?? 0) > 0 || (data?.songCount ?? 0) > 0;
   const isComplete = completedRequired === requiredSteps.length && hasStartedSong && ((data?.activityCount ?? 0) > 0 || isEstablished);
 
-  if (!profileId || isComplete || (isEstablished && (data?.songCount ?? 0) > 0)) return null;
+  if (!profileId || isComplete || (isEstablished && (data?.recordingCount ?? 0) > 0)) return null;
   if (isLoading) return <PageLoadingState title="Loading first steps" description="Checking your character, skills, songs, band, and schedule progress..." />;
   if (error) return <PageErrorState title="First steps could not be loaded" description="You can still start with skills, songwriting, or the schedule from the dashboard links." onRetry={() => void refetch()} />;
 
   const progress = Math.round((completedRequired / Math.max(1, requiredSteps.length)) * 100);
-  const nextStep = steps.find((step) => !step.completed) ?? steps[0];
+  const nextStep = steps.find((step) => !step.completed && !step.optional) ?? steps[0];
 
   return (
     <Card className="border-primary/30 bg-primary/5">
@@ -157,7 +184,7 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
             <Compass className="h-4 w-4 text-primary" />
             Getting Started
           </CardTitle>
-          <CardDescription>Follow these first steps to get from character setup to your first meaningful music action.</CardDescription>
+          <CardDescription>Follow these first steps from character setup to writing, recording and releasing your first song.</CardDescription>
         </div>
         <Button asChild size="sm"><Link to={nextStep.href}>{nextStep.cta}</Link></Button>
       </CardHeader>
@@ -171,7 +198,7 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
         </div>
         <ol className="space-y-2">
           {steps.map((step, index) => {
-            const Icon = step.completed ? CheckCircle2 : (step.id === "song" || step.id === "finish-song") ? Music2 : Circle;
+            const Icon = step.completed ? CheckCircle2 : (step.id === "song" || step.id === "finish-song" || step.id === "record-song") ? Music2 : Circle;
             return (
               <li key={step.id} className={cn("rounded-lg border bg-card/70 p-3", step.completed && "opacity-75")}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
