@@ -3,7 +3,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "./use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { logGameActivity } from "./useGameActivityLog";
-import { calculateRehearsalStage } from "@/utils/rehearsalStageCalculation";
 import type { SongRehearsalResult } from "@/components/rehearsal/RehearsalCompletionReport";
 
 export interface RehearsalCompletionData {
@@ -19,7 +18,7 @@ const RETRY_DELAY_MS = 1000;
 /**
  * Hook to automatically complete rehearsals that have passed their scheduled end time.
  * Uses edge function with service role for guaranteed familiarity updates.
- * Falls back to direct database writes if edge function fails.
+ * Server failure leaves the rehearsal pending for a later retry.
  */
 export const useAutoRehearsalCompletion = (userId: string | null) => {
   const { toast } = useToast();
@@ -29,52 +28,6 @@ export const useAutoRehearsalCompletion = (userId: string | null) => {
 
   const clearPendingReport = useCallback(() => {
     setPendingReport(null);
-  }, []);
-
-  // Direct database fallback for when edge function fails
-  const directDatabaseUpdate = useCallback(async (
-    bandId: string,
-    songId: string,
-    addedMinutes: number
-  ) => {
-    try {
-      console.log(`[AutoRehearsal] Fallback: Direct update for ${songId}`);
-      
-      const { data: existing } = await supabase
-        .from('band_song_familiarity')
-        .select('familiarity_minutes')
-        .eq('band_id', bandId)
-        .eq('song_id', songId)
-        .maybeSingle();
-
-      const currentMinutes = existing?.familiarity_minutes || 0;
-      const newMinutes = currentMinutes + addedMinutes;
-      const stage = calculateRehearsalStage(newMinutes);
-
-      const { error } = await supabase
-        .from('band_song_familiarity')
-        .upsert({
-          band_id: bandId,
-          song_id: songId,
-          familiarity_minutes: newMinutes,
-          rehearsal_stage: stage,
-          last_rehearsed_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }, {
-          onConflict: 'band_id,song_id',
-        });
-
-      if (error) {
-        console.error(`[AutoRehearsal] Fallback failed:`, error);
-        return false;
-      }
-      
-      console.log(`[AutoRehearsal] Fallback succeeded for ${songId}`);
-      return true;
-    } catch (err) {
-      console.error(`[AutoRehearsal] Fallback error:`, err);
-      return false;
-    }
   }, []);
 
   const completeRehearsalsViaEdgeFunction = useCallback(async (retryCount = 0): Promise<boolean> => {
@@ -162,191 +115,18 @@ export const useAutoRehearsalCompletion = (userId: string | null) => {
     }
   }, [userId, toast]);
 
-  const completeRehearsalsFallback = useCallback(async () => {
-    if (!userId) return;
-
-    try {
-      console.log(`[AutoRehearsal] Using client-side fallback`);
-
-      // Get user's bands
-      // Get active profile for this user
-      const { data: activeProfile } = await supabase
-        .from("profiles")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("is_active", true)
-        .is("died_at", null)
-        .maybeSingle();
-
-      if (!activeProfile) return;
-
-      const { data: bandIds } = await supabase
-        .from("band_members")
-        .select("band_id")
-        .eq("profile_id", activeProfile.id)
-        .eq("member_status", "active");
-
-      if (!bandIds || bandIds.length === 0) return;
-
-      const now = new Date().toISOString();
-      const bandIdList = bandIds.map(b => b.band_id);
-
-      // Transition scheduled -> in_progress
-      await supabase
-        .from('band_rehearsals')
-        .update({ status: 'in_progress' })
-        .in('band_id', bandIdList)
-        .eq('status', 'scheduled')
-        .lt('scheduled_start', now);
-
-      // Fetch overdue rehearsals
-      const { data: overdueRehearsals, error } = await supabase
-        .from('band_rehearsals')
-        .select('*')
-        .in('band_id', bandIdList)
-        .eq('status', 'in_progress')
-        .lt('scheduled_end', now);
-
-      if (error || !overdueRehearsals || overdueRehearsals.length === 0) return;
-
-      console.log(`[AutoRehearsal] Fallback: ${overdueRehearsals.length} rehearsals`);
-
-      let allSongResults: SongRehearsalResult[] = [];
-      let totalChemistryGain = 0;
-      let totalXpGained = 0;
-      let totalDurationHours = 0;
-
-      for (const rehearsal of overdueRehearsals) {
-        const startTime = new Date(rehearsal.scheduled_start);
-        const endTime = new Date(rehearsal.scheduled_end);
-        const durationMinutes = (endTime.getTime() - startTime.getTime()) / (1000 * 60);
-        const durationHours = durationMinutes / 60;
-
-        const baseXpPerHour = 10 + Math.floor(Math.random() * 10);
-        const xpEarned = Math.floor(baseXpPerHour * durationHours);
-        const chemistryGain = Math.floor(durationHours * 2) + 1;
-
-        totalChemistryGain += chemistryGain;
-        totalXpGained += xpEarned;
-        totalDurationHours += durationHours;
-
-        // Update rehearsal status
-        await supabase
-          .from('band_rehearsals')
-          .update({
-            status: 'completed',
-            completed_at: now,
-            xp_earned: xpEarned,
-            chemistry_gain: chemistryGain,
-            familiarity_gained: Math.floor(durationMinutes),
-          })
-          .eq('id', rehearsal.id);
-
-        // Get songs
-        const songsToUpdate: string[] = [];
-        if (rehearsal.selected_song_id) songsToUpdate.push(rehearsal.selected_song_id);
-        
-        if ((rehearsal as any).setlist_id) {
-          const { data: setlistSongs } = await supabase
-            .from('setlist_songs')
-            .select('song_id')
-            .eq('setlist_id', (rehearsal as any).setlist_id)
-            .not('song_id', 'is', null);
-          
-          setlistSongs?.forEach(ss => {
-            if (ss.song_id && !songsToUpdate.includes(ss.song_id)) {
-              songsToUpdate.push(ss.song_id);
-            }
-          });
-        }
-
-        if (songsToUpdate.length > 0) {
-          const minutesPerSong = Math.floor(durationMinutes / songsToUpdate.length);
-          
-          const { data: songsData } = await supabase
-            .from('songs')
-            .select('id, title')
-            .in('id', songsToUpdate);
-          
-          const songTitleMap = new Map((songsData || []).map(s => [s.id, s.title]));
-
-          for (const songId of songsToUpdate) {
-            const { data: existing } = await supabase
-              .from('band_song_familiarity')
-              .select('familiarity_minutes')
-              .eq('band_id', rehearsal.band_id)
-              .eq('song_id', songId)
-              .maybeSingle();
-
-            const currentMinutes = existing?.familiarity_minutes || 0;
-            const newMinutes = currentMinutes + minutesPerSong;
-
-            allSongResults.push({
-              songId,
-              songTitle: songTitleMap.get(songId) || 'Unknown Song',
-              previousMinutes: currentMinutes,
-              addedMinutes: minutesPerSong,
-              newMinutes,
-            });
-
-            // Direct update (DB trigger should also fire)
-            await directDatabaseUpdate(rehearsal.band_id, songId, minutesPerSong);
-          }
-        }
-
-        // Update chemistry
-        if (chemistryGain > 0) {
-          const { data: band } = await supabase
-            .from('bands')
-            .select('chemistry_level')
-            .eq('id', rehearsal.band_id)
-            .single();
-          
-          if (band) {
-            await supabase
-              .from('bands')
-              .update({ chemistry_level: Math.min(100, (band.chemistry_level || 0) + chemistryGain) })
-              .eq('id', rehearsal.band_id);
-          }
-        }
-
-        logGameActivity({
-          userId,
-          bandId: rehearsal.band_id,
-          activityType: 'rehearsal_completed',
-          activityCategory: 'rehearsal',
-          description: `Rehearsal completed (${durationHours.toFixed(1)} hours)`,
-          amount: xpEarned,
-          metadata: { rehearsalId: rehearsal.id }
-        });
-      }
-
-      if (allSongResults.length > 0) {
-        setPendingReport({
-          results: allSongResults,
-          chemistryGain: totalChemistryGain,
-          xpGained: totalXpGained,
-          durationHours: totalDurationHours,
-        });
-      }
-
-    } catch (err) {
-      console.error('[AutoRehearsal] Fallback error:', err);
-    }
-  }, [userId, directDatabaseUpdate]);
-
   const completeRehearsals = useCallback(async () => {
     if (!userId || processingRef.current) return;
     
     processingRef.current = true;
     
     try {
-      // Try edge function first
+      // Only the server may settle rehearsals.
       const success = await completeRehearsalsViaEdgeFunction();
       
       if (!success) {
-        console.log('[AutoRehearsal] Edge function failed, using fallback');
-        await completeRehearsalsFallback();
+        console.warn('[AutoRehearsal] Server completion unavailable; leaving rehearsals for retry');
+        return;
       }
 
       // Invalidate queries
@@ -360,7 +140,7 @@ export const useAutoRehearsalCompletion = (userId: string | null) => {
     } finally {
       processingRef.current = false;
     }
-  }, [userId, completeRehearsalsViaEdgeFunction, completeRehearsalsFallback, queryClient]);
+  }, [userId, completeRehearsalsViaEdgeFunction, queryClient]);
 
   useEffect(() => {
     if (!userId) return;
