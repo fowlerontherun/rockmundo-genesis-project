@@ -66,7 +66,7 @@ self.addEventListener('fetch', (event) => {
 
   // Online navigations always use the network, including updated builds.
   // Do not intercept static assets, API requests, auth callbacks or desktop.
-  event.respondWith(fetch(request).catch(() => offlinePage()));
+  event.respondWith(fetch(request, { cache: "no-cache" }).catch(() => offlinePage()));
 });
 
 // Only companion routes are opened from an on-device alert. Never navigate to
