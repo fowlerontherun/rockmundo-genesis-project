@@ -73,6 +73,7 @@ const Layout = lazyWithRetry(() => import("./components/Layout"));
 const MobileLayout = lazyWithRetry(() => import("./mobile/shell/MobileLayout"));
 const MobileHome = lazyWithRetry(() => import("./mobile/pages/MobileHome"));
 const MobileSocial = lazyWithRetry(() => import("./mobile/pages/MobileSocial"));
+const MobileSocialCheckin = lazyWithRetry(() => import("./mobile/pages/MobileSocialCheckin"));
 const MobileConversation = lazyWithRetry(() => import("./mobile/pages/MobileConversation"));
 const MobileResults = lazyWithRetry(() => import("./mobile/pages/MobileResults"));
 const MobileBand = lazyWithRetry(() => import("./mobile/pages/MobileBand"));
@@ -558,6 +559,7 @@ function App() {
                     <Route index element={<MobileHome />} />
                     <Route path="inbox" element={<MobileSocial />} />
                     <Route path="chat" element={<MobileSocial />} />
+                    <Route path="social-checkin" element={<MobileSocialCheckin />} />
                     <Route path="conversation/:friendProfileId" element={<MobileConversation />} />
                     <Route path="results" element={<MobileResults />} />
                     <Route path="band" element={<MobileBand />} />

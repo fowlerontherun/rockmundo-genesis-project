@@ -55,6 +55,16 @@ describe("mobile seven-day companion schedule", () => {
     expect(screen.getByText("Band screen")).toBeInTheDocument();
   });
 
+  it("opens the lightweight social check-in from the schedule", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
+      <Route path="/mobile" element={<MobileHome />} />
+      <Route path="/mobile/social-checkin" element={<div>Social check-in screen</div>} />
+    </Routes></MemoryRouter>);
+    await user.click(screen.getByText("Social check-in"));
+    expect(screen.getByText("Social check-in screen")).toBeInTheDocument();
+  });
+
   it("takes a player directly from their briefing to the inbox", async () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
