@@ -66,7 +66,7 @@ export function buildSteps(profile: any, snapshot: OnboardingSnapshot): Onboardi
     {
       id: "song",
       title: "Start your first song",
-      description: "Create your first songwriting project. You can build it up over multiple sessions.",
+      description: "Create a song using Basic Song, then start a writing session. Eligible new accounts can finish their first song in one session.",
       href: "/songwriting",
       cta: "Create a song",
       completed: hasStartedSong,
@@ -87,7 +87,7 @@ export function buildSteps(profile: any, snapshot: OnboardingSnapshot): Onboardi
     steps.splice(3, 0, {
       id: "finish-song",
       title: "Finish your first song",
-      description: "Your project is underway. Keep writing until you have a song you can record and share.",
+      description: "Finish the session and save your song to your private catalog. Eligible beginners then unlock their rehearsal drink and free studio pass.",
       href: "/songwriting",
       cta: hasSong ? "View your song" : "Continue writing",
       completed: hasSong,
@@ -102,7 +102,7 @@ export function buildSteps(profile: any, snapshot: OnboardingSnapshot): Onboardi
       title: "Record your first song",
       description: hasRecording
         ? "Your first recording is ready. You can now prepare a release."
-        : "Choose your finished song and book a recording session at a studio.",
+        : "Use your starter rewards if available, or choose your finished song and book a recording session.",
       href: "/recording-studio",
       cta: hasRecording ? "View recordings" : "Open recording studio",
       completed: hasRecording,
@@ -204,7 +204,7 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
             {starter.rehearsalPercent === 100 && <p className="text-xs font-medium">Rehearsal: 100% — ready to record.</p>}
             {redeemDrink.isError && <p role="alert" className="text-xs text-destructive">{redeemDrink.error.message}</p>}
             <div className="text-sm font-medium">Starter Studio Pass</div>
-            <p className="text-xs text-muted-foreground">One free four-hour solo demo at a local public studio. Self-produce, standard version, no upgrades.</p>
+            <p className="text-xs text-muted-foreground">One free four-hour solo demo. Choose a local studio and time; the free-recording shortcut sets the rest up for you.</p>
             {starter.passAvailable && <Button asChild size="sm"><Link to="/recording-studio">Book your free recording</Link></Button>}
             {starter.passUsed && <p className="text-xs text-muted-foreground">Pass redeemed — check your recording schedule.</p>}
           </section>
