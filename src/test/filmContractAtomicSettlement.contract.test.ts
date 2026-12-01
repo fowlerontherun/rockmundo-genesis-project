@@ -13,6 +13,18 @@ const harness = readFileSync(
   "supabase/tests/film_contract_atomic_settlement_4227.sql",
   "utf8",
 );
+const authorityMigration = readFileSync(
+  "supabase/migrations/20261201070720_lock_film_contract_pay_and_schedules.sql",
+  "utf8",
+);
+const festivalReplay = readFileSync(
+  "supabase/migrations/20291218255000_festival_mode_schedule_lock.sql",
+  "utf8",
+);
+const authorityHarness = readFileSync(
+  "supabase/tests/film_contract_authority_4227.sql",
+  "utf8",
+);
 
 describe("film contract atomic completion authority (#4227)", () => {
   it("locks schedule and contract before granting rewards", () => {
@@ -66,5 +78,20 @@ describe("film contract atomic completion authority (#4227)", () => {
     expect(harness).toContain("film_profile_reward_incorrect");
     expect(harness).toContain("film_receipt_or_schedule_commit_incomplete");
     expect(harness).toContain("film_forged_contract_allowed");
+    expect(harness).toContain("film_injected_outer_transaction_failure");
+    expect(harness).toContain("film_failure_injection_left_partial_rewards");
+  });
+
+  it("prevents players from changing film payout terms or forging a due schedule", () => {
+    expect(authorityMigration).toContain("REVOKE UPDATE ON public.player_film_contracts FROM PUBLIC, anon, authenticated");
+    expect(authorityMigration).toContain('DROP POLICY IF EXISTS "Users can update own film_contracts"');
+    expect(authorityMigration).toContain("REVOKE TRUNCATE ON public.player_film_contracts, public.player_scheduled_activities");
+    for (const policy of ["create", "update", "delete"]) {
+      expect(authorityMigration).toContain(`"Users can ${policy} their own scheduled activities"`);
+    }
+    expect(authorityMigration.match(/activity_type NOT IN \('festival_attendance', 'film_production'\)/g)).toHaveLength(4);
+    expect(festivalReplay.match(/activity_type NOT IN \('festival_attendance', 'film_production'\)/g)).toHaveLength(4);
+    expect(authorityHarness).toContain("film_untrusted_table_writes_allowed");
+    expect(authorityHarness).toContain("film_schedule_update_transition_not_guarded");
   });
 });

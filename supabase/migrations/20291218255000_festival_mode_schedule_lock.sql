@@ -27,8 +27,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS festival_player_attendance_schedule_activity_u
   ON public.festival_player_attendance(schedule_activity_id)
   WHERE schedule_activity_id IS NOT NULL;
 
--- A player may continue managing ordinary schedule rows, but Festival attendance
--- reservations are server-owned and cannot be forged, edited or deleted directly.
+-- A player may continue managing ordinary schedule rows, but Festival
+-- attendance and film production are server-owned. Keep the #4227 film
+-- exclusion when a fresh database replays this later Festival migration.
 DROP POLICY IF EXISTS "Users can create their own scheduled activities"
   ON public.player_scheduled_activities;
 CREATE POLICY "Users can create their own scheduled activities"
@@ -37,7 +38,7 @@ CREATE POLICY "Users can create their own scheduled activities"
   TO public
   WITH CHECK (
     auth.uid() = user_id
-    AND activity_type <> 'festival_attendance'
+    AND activity_type NOT IN ('festival_attendance', 'film_production')
   );
 
 DROP POLICY IF EXISTS "Users can update their own scheduled activities"
@@ -48,11 +49,11 @@ CREATE POLICY "Users can update their own scheduled activities"
   TO public
   USING (
     auth.uid() = user_id
-    AND activity_type <> 'festival_attendance'
+    AND activity_type NOT IN ('festival_attendance', 'film_production')
   )
   WITH CHECK (
     auth.uid() = user_id
-    AND activity_type <> 'festival_attendance'
+    AND activity_type NOT IN ('festival_attendance', 'film_production')
   );
 
 DROP POLICY IF EXISTS "Users can delete their own scheduled activities"
@@ -63,7 +64,7 @@ CREATE POLICY "Users can delete their own scheduled activities"
   TO public
   USING (
     auth.uid() = user_id
-    AND activity_type <> 'festival_attendance'
+    AND activity_type NOT IN ('festival_attendance', 'film_production')
   );
 
 CREATE OR REPLACE FUNCTION public._festival_attendee_has_schedule_conflict(

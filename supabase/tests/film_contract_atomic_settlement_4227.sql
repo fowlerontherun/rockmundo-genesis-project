@@ -28,6 +28,24 @@ BEGIN
    jsonb_build_object('contract_id',v_id))
  RETURNING id INTO v_a;
 
+ -- Simulate failure in the caller *after* all settlement writes but before
+ -- committing. Postgres must roll the receipt, wages, fame and both status
+ -- transitions back together; the next call must then settle exactly once.
+ BEGIN
+  v_out:=public.settle_film_contract_atomic(v_a,v_id);
+  IF v_out->>'settled' <> 'true' THEN
+    RAISE EXCEPTION 'film_failure_injection_could_not_settle'; END IF;
+  RAISE EXCEPTION 'film_injected_outer_transaction_failure';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM <> 'film_injected_outer_transaction_failure' THEN RAISE; END IF;
+ END;
+ IF EXISTS (SELECT 1 FROM public.film_contract_settlements WHERE contract_id=v_id)
+  OR (SELECT status FROM public.player_film_contracts WHERE id=v_id)<>'accepted'
+  OR (SELECT status FROM public.player_scheduled_activities WHERE id=v_a)<>'in_progress'
+  OR (SELECT cash FROM public.profiles WHERE id=v_p.id)<>v_p.cash
+  OR (SELECT fame FROM public.profiles WHERE id=v_p.id)<>v_p.fame
+ THEN RAISE EXCEPTION 'film_failure_injection_left_partial_rewards'; END IF;
+
  v_out:=public.settle_film_contract_atomic(v_a,v_id);
  v_second:=public.settle_film_contract_atomic(v_a,v_id);
  IF v_out->>'settled' <> 'true' OR v_second->>'reason'<>'already_settled'
