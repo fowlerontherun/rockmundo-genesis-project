@@ -2,6 +2,7 @@ import { useEffect, useRef, ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import "../theme/tokens.css";
 import { TopAppBar } from "./TopAppBar";
+import { MobileRadioStrip } from "./MobileRadioStrip";
 import { BottomNav } from "./BottomNav";
 import { FabMenu } from "./FabMenu";
 import { MobileActivityBar } from "./MobileActivityBar";
@@ -72,6 +73,7 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
   return (
     <div className="rm-mobile h-[100dvh] min-h-0 overflow-hidden flex flex-col">
       <TopAppBar />
+      <MobileRadioStrip />
       <MobileAlertWatcher />
       <main
         ref={scrollRef}
