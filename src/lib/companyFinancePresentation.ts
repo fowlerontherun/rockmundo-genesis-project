@@ -26,6 +26,7 @@ export function companyReportingAmounts(transaction: ReportTransaction) {
   const expense = isCompanyOperatingExpense(transaction) ? amount : 0;
   const wages = expense && (transaction.transaction_type === "salary" || ["wages", "payroll", "salary"].includes(transaction.category ?? "")) ? expense : 0;
   const tax = transaction.transaction_type === "tax" || transaction.category === "tax" ? amount : 0;
-  const funding = ["investment", "funding", "transfer_in"].includes(transaction.transaction_type) ? amount : 0;
-  return { income, expense: expense - wages, wages, tax, funding };
+  const refund = transaction.transaction_type === "transfer_in" && transaction.category === "tax_refund" ? amount : 0;
+  const funding = ["investment", "funding", "transfer_in"].includes(transaction.transaction_type) && transaction.category !== "tax_refund" ? amount : 0;
+  return { income, expense: expense - wages, wages, tax, funding, refund };
 }
