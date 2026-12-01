@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth-context";
+import { PlayerFeedbackPulseCard } from "@/features/player-feedback-pulse/PlayerFeedbackPulseCard";
 import { MobilePageShell, MobileSectionCard, MobileSectionHeader } from "../components/MobilePrimitives";
 
 const feedbackKinds = [
@@ -23,6 +25,7 @@ const screens = [
 
 export default function MobileFeedback() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [kind, setKind] = useState<(typeof feedbackKinds)[number]["value"]>("idea");
   const [screen, setScreen] = useState<(typeof screens)[number]["value"]>("other");
   const [comment, setComment] = useState("");
@@ -68,7 +71,8 @@ export default function MobileFeedback() {
       </Button>
       <MobileSectionHeader eyebrow="Mobile Companion" title="Your feedback" description="A quick way to tell us what's working or what to improve." />
     </div>
-    <MobileSectionCard title="Help shape RockMundo" subtitle="Your comments go to the existing bug-report and feedback queue.">
+    <PlayerFeedbackPulseCard userId={user?.id} />
+    <MobileSectionCard title="Tell us more" subtitle="Describe a specific idea, confusing screen, or issue. Your comments go to the existing feedback queue.">
       {submitted ? <div role="status" className="space-y-3 rounded-xl bg-primary/5 p-4">
         <div className="flex items-center gap-2 font-medium"><MessageCircleHeart className="h-5 w-5" />Thanks for your feedback!</div>
         <Button variant="outline" className="min-h-11 w-full" onClick={() => setSubmitted(false)}>Send more feedback</Button>
