@@ -11,6 +11,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -482,7 +483,10 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
 
     const handleTimeUpdate = () =>
       setCurrentTime(globalAudio?.currentTime || 0);
-    const handleDurationChange = () => setDuration(globalAudio?.duration || 0);
+    const handleDurationChange = () => {
+      const value = globalAudio?.duration ?? 0;
+      setDuration(Number.isFinite(value) && value > 0 ? value : 0);
+    };
     const handleWaiting = () => setIsLoading(true);
     const handleCanPlay = () => setIsLoading(false);
 
@@ -490,19 +494,27 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
     globalAudio.addEventListener("durationchange", handleDurationChange);
     globalAudio.addEventListener("waiting", handleWaiting);
     globalAudio.addEventListener("canplay", handleCanPlay);
+    globalAudio.addEventListener("pause", handleCanPlay);
+    globalAudio.addEventListener("error", handleCanPlay);
+    handleTimeUpdate();
+    handleDurationChange();
 
     return () => {
       globalAudio?.removeEventListener("timeupdate", handleTimeUpdate);
       globalAudio?.removeEventListener("durationchange", handleDurationChange);
       globalAudio?.removeEventListener("waiting", handleWaiting);
       globalAudio?.removeEventListener("canplay", handleCanPlay);
+      globalAudio?.removeEventListener("pause", handleCanPlay);
+      globalAudio?.removeEventListener("error", handleCanPlay);
     };
   }, []);
 
   const handleSeek = (value: number[]) => {
-    if (globalAudio) {
-      globalAudio.currentTime = value[0];
-      setCurrentTime(value[0]);
+    if (globalAudio && Number.isFinite(globalAudio.duration) && globalAudio.duration > 0) {
+      const position = Math.max(0, Math.min(value[0], globalAudio.duration));
+      if (!Number.isFinite(position)) return;
+      globalAudio.currentTime = position;
+      setCurrentTime(position);
     }
   };
 
@@ -521,7 +533,7 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="w-[92vw] max-h-[85dvh] overflow-y-auto rounded-xl sm:w-full sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Radio
@@ -535,6 +547,7 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
               {state.playlist.filter(item => item.type === "song").length} songs
             </Badge>
           </DialogTitle>
+          <DialogDescription>Listen to the RockMundo radio catalogue. Close the player to continue using the game while listening.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -622,8 +635,10 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
               {/* Progress Bar */}
               <div className="space-y-2">
                 <Slider
-                  value={[currentTime]}
+                  aria-label="Playback position"
+                  value={[Math.min(Math.max(0, currentTime), duration || 0)]}
                   max={duration || 100}
+                  disabled={!duration}
                   step={1}
                   onValueChange={handleSeek}
                   className="w-full"
@@ -641,6 +656,8 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
                   variant="ghost"
                   onClick={radio.reshufflePlaylist}
                   title="Shuffle playlist"
+                  aria-label="Shuffle playlist"
+                  className="h-11 w-11"
                 >
                   <Shuffle className="h-5 w-5" />
                 </Button>
@@ -650,9 +667,10 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
                   variant="default"
                   className="h-12 w-12"
                   onClick={radio.togglePlay}
-                  disabled={isLoading || !state.currentItem}
+                  aria-label={state.isPlaying ? "Pause radio" : "Play radio"}
+                  disabled={(isLoading && !state.isPlaying) || !state.currentItem}
                 >
-                  {isLoading ? (
+                  {isLoading && !state.isPlaying ? (
                     <Loader2 className="h-6 w-6 animate-spin" />
                   ) : state.isPlaying ? (
                     <Pause className="h-6 w-6" />
@@ -666,6 +684,8 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
                   variant="ghost"
                   onClick={radio.playNext}
                   title="Next song"
+                  aria-label="Next song"
+                  className="h-11 w-11"
                 >
                   <SkipForward className="h-5 w-5" />
                 </Button>
@@ -676,7 +696,8 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="h-8 w-8"
+                  className="h-11 w-11"
+                  aria-label={state.isMuted ? "Unmute radio" : "Mute radio"}
                   onClick={() => radio.setMuted(!state.isMuted)}
                 >
                   {state.isMuted || state.volume === 0 ? (
@@ -686,6 +707,7 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
                   )}
                 </Button>
                 <Slider
+                  aria-label="Radio volume"
                   value={[state.isMuted ? 0 : state.volume]}
                   max={1}
                   step={0.1}
