@@ -207,7 +207,7 @@ const InviteFriendsCard = ({ profileId }: { profileId?: string }) => {
             Invite musicians you know. Qualified recruits earn rewards and unlock permanent promoter titles.
           </p>
         </div>
-        <Button asChild size="sm"><Link to="/social/referrals">Invite friends</Link></Button>
+        <div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/social/players/discover?mode=musicians">Find musicians</Link></Button><Button asChild size="sm"><Link to="/social/referrals">Invite friends</Link></Button></div>
       </CardHeader>
       <CardContent>
         <div className="flex flex-wrap items-center gap-2 text-sm">
