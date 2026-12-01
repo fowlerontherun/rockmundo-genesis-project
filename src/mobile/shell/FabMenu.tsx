@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, X, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell, Guitar } from "lucide-react";
+import { Plus, X, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell, Guitar, Users } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -11,6 +11,7 @@ const companionActions = [
   { key: "book", label: "Book Activity", icon: <CalendarPlus className="h-5 w-5" />, to: "/mobile?view=book" },
   { key: "inbox", label: "Inbox", icon: <Inbox className="h-5 w-5" />, to: "/mobile/inbox" },
   { key: "chat", label: "Game Chat", icon: <MessageSquare className="h-5 w-5" />, to: "/mobile/chat" },
+  { key: "social", label: "Social Check-in", icon: <Users className="h-5 w-5" />, to: "/mobile/social-checkin" },
   { key: "progression", label: "Spend XP / AP", icon: <Sparkles className="h-5 w-5" />, to: "/mobile/progression" },
   { key: "education", label: "Education", icon: <GraduationCap className="h-5 w-5" />, to: "/mobile/education" },
   { key: "festivals", label: "Festivals", icon: <Music2 className="h-5 w-5" />, to: "/mobile/festivals" },
@@ -23,7 +24,7 @@ const companionActions = [
 
 export const FabMenu = () => {
   const { t } = useTranslation();
-  const labels: Record<string, string> = { schedule: t("playerControls.mySchedule"), book: t("playerControls.bookActivity"), inbox: t("nav.inbox"), chat: t("playerControls.gameChat"), progression: t("playerControls.spendPoints"), education: "Education", festivals: "Festivals", results: "Recent Results", band: "Band & Gigs", feedback: "Feedback", share: t("common.share"), alerts: "Notifications" };
+  const labels: Record<string, string> = { schedule: t("playerControls.mySchedule"), book: t("playerControls.bookActivity"), inbox: t("nav.inbox"), chat: t("playerControls.gameChat"), social: "Social Check-in", progression: t("playerControls.spendPoints"), education: "Education", festivals: "Festivals", results: "Recent Results", band: "Band & Gigs", feedback: "Feedback", share: t("common.share"), alerts: "Notifications" };
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   return <>
