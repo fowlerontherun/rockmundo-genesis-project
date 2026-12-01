@@ -27,6 +27,7 @@ import { GigLocationWarning } from "@/components/notifications/GigLocationWarnin
 import { DashboardOverviewTabs } from "@/components/dashboard/DashboardOverviewTabs";
 import { VipStatusCard } from "@/components/VipStatusCard";
 import { VipTrialPrompt } from "@/components/dashboard/VipTrialPrompt";
+import { CareerResumeCard } from "@/features/career-resume/CareerResumeCard";
 import { BehaviorSettingsTab } from "@/components/dashboard/BehaviorSettingsTab";
 import { CharacterIdentityCard } from "@/components/character";
 import { ReputationCard } from "@/components/reputation";
@@ -416,6 +417,7 @@ const Dashboard = () => {
           <ActivityScene userId={user?.id} />
           <DashboardHero profile={profile} userId={user?.id} />
           <VipTrialPrompt />
+          <CareerResumeCard userId={user?.id} profileId={profile?.id} />
           <ReferralWelcomeCard profileId={profile?.id} />
           <GettingStartedPanel profile={profile} userId={user?.id} />
           <PlayerFeedbackPulseCard userId={user?.id} />
