@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -58,7 +58,7 @@ describe("mobile practice shortcuts", () => {
   it("remembers the last successful skill separately for each character", async () => {
     const user = userEvent.setup();
     rememberPractice("character-a", "bass");
-    rememberPractice("character-b", "guitar");
+    rememberPractice("character-b", "drums");
     openBook();
     expect(screen.getByRole("combobox", { name: "Skill" })).toHaveValue("bass");
     await user.selectOptions(screen.getByRole("combobox", { name: "Skill" }), "guitar");
@@ -73,9 +73,9 @@ describe("mobile practice shortcuts", () => {
       skillSlug: "guitar", expectedProfileId: "character-a", scheduledStart: expect.any(Date),
     }), expect.any(Object));
     expect(readLastPractice("character-a")).toBe("bass");
-    await mock.mutate.mock.calls[0][1].onSuccess();
+    await act(async () => { await mock.mutate.mock.calls[0][1].onSuccess(); });
     await waitFor(() => expect(readLastPractice("character-a")).toBe("guitar"));
-    expect(readLastPractice("character-b")).toBe("guitar");
+    expect(readLastPractice("character-b")).toBe("drums");
   });
 
   it("does not restore a skill that is no longer unlocked", () => {
