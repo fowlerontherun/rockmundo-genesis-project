@@ -8,8 +8,10 @@ const mock = vi.hoisted(() => ({
   travel: vi.fn(),
   university: vi.fn(),
   festivals: vi.fn(),
+  online: true,
 }));
 
+vi.mock("./useMobileOnline", () => ({ useMobileOnline: () => mock.online, isMobileOnline: () => mock.online }));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: (options: unknown) => { mock.query(options); return {}; },
 }));
@@ -61,6 +63,7 @@ function queryFor(userId = "account-a", profileId = "character-a") {
 
 describe("mobile schedule loading orchestration", () => {
   beforeEach(() => {
+    mock.online = true;
     mock.query.mockClear();
     mock.start.mockReset().mockResolvedValue(empty);
     mock.travel.mockReset().mockResolvedValue([]);
@@ -119,6 +122,15 @@ describe("mobile schedule loading orchestration", () => {
     expect(await queryFor().queryFn()).toEqual({
       activities: [booking], warnings: ["university classes"], coreScheduleAvailable: true,
     });
+  });
+
+  it("does not replace a cached snapshot with fallback rows after losing connection", async () => {
+    const core = deferred<Result>();
+    mock.start.mockImplementation((table: string) => table === "player_scheduled_activities" ? core.promise : Promise.resolve(empty));
+    const pending = queryFor().queryFn();
+    mock.online = false;
+    core.resolve({ data: null, error: new Error("offline") });
+    await expect(pending).rejects.toThrow("Connection lost while loading schedule.");
   });
 
   it("does not reuse a cache key across accounts or characters", () => {
