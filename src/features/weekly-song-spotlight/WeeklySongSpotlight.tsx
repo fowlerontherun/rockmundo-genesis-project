@@ -1,3 +1,5 @@
+import { WeeklyCommunityGoal } from "./WeeklyCommunityGoal";
+import { communityGoalKey } from "./communityGoal";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -53,7 +55,10 @@ export function WeeklySongSpotlight({ profileId, userId, projectsLoading = false
     },
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: feedKey });
+  const refresh = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: feedKey }),
+    queryClient.invalidateQueries({ queryKey: communityGoalKey(userId) }),
+  ]);
   const join = useMutation({
     mutationFn: async (selectedId: string) => {
       const { error } = await (supabase.rpc as any)("join_weekly_song_spotlight", {
@@ -125,6 +130,7 @@ export function WeeklySongSpotlight({ profileId, userId, projectsLoading = false
         )}
         {feed.data && (
           <>
+            <WeeklyCommunityGoal userId={userId} />
             <div className="rounded-md border border-primary/20 bg-background/70 p-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">This week's inspiration</p>
               <p className="mt-1 font-semibold">{spotlightPrompt(feed.data.week_start)}</p>
