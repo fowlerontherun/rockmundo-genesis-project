@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { loadCompanyTransactionsSince } from "@/hooks/useCompanyFinance";
+import { companyFinanceWindowStart, isCompanyOperatingIncome, isCompanyOperatingExpense, formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -32,11 +33,11 @@ const TYPE_ICONS: Record<string, React.ReactNode> = {
 };
 
 export function EmpireDashboard({ companyId, companyBalance }: EmpireDashboardProps) {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["empire-dashboard", companyId],
     queryFn: async () => {
       // Fetch recent transactions for this company
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const thirtyDaysAgo = companyFinanceWindowStart();
       
       const transactions = await loadCompanyTransactionsSince([companyId], thirtyDaysAgo);
 
@@ -61,9 +62,9 @@ export function EmpireDashboard({ companyId, companyBalance }: EmpireDashboardPr
         const key = `${type}:${name}`;
         const existing = subsidiaryData.get(key) || { type, name, revenue: 0, expenses: 0, net: 0 };
         
-        if (tx.transaction_type === "income" && tx.category !== "tax") {
+        if (isCompanyOperatingIncome(tx)) {
           existing.revenue += Math.abs(Number(tx.amount));
-        } else if (["expense", "salary"].includes(tx.transaction_type) && tx.category !== "tax") {
+        } else if (isCompanyOperatingExpense(tx)) {
           existing.expenses += Math.abs(Number(tx.amount));
         } else {
           // Capital contributions, intercompany transfers, taxes and dividends are not operating P&L.
@@ -80,11 +81,12 @@ export function EmpireDashboard({ companyId, companyBalance }: EmpireDashboardPr
       const totalNet = totalRevenue - totalExpenses;
 
       // Fetch label-specific revenue
-      const { data: labels } = await supabase
+      const { data: labels, error: labelsError } = await supabase
         .from("labels")
         .select("id, name, balance")
         .eq("company_id", companyId);
 
+      if (labelsError) throw labelsError;
       let labelTotalBalance = 0;
       for (const label of labels || []) {
         labelTotalBalance += label.balance || 0;
@@ -103,6 +105,7 @@ export function EmpireDashboard({ companyId, companyBalance }: EmpireDashboardPr
     enabled: !!companyId,
   });
 
+  if (isError) return <Card><CardContent className="p-6 text-destructive">Company finance report unavailable. Please retry.</CardContent></Card>;
   if (isLoading || !data) {
     return (
       <Card>
@@ -120,21 +123,21 @@ export function EmpireDashboard({ companyId, companyBalance }: EmpireDashboardPr
         <Card>
           <CardContent className="p-3 text-center">
             <Building2 className="h-4 w-4 mx-auto text-muted-foreground" />
-            <p className="text-lg font-bold">${companyBalance.toLocaleString()}</p>
+            <p className="text-lg font-bold">{formatCompanyMoney(companyBalance)}</p>
             <p className="text-[10px] text-muted-foreground">Company Balance</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-3 text-center">
             <TrendingUp className="h-4 w-4 mx-auto text-emerald-500" />
-            <p className="text-lg font-bold text-emerald-600">${Math.round(data.totalRevenue).toLocaleString()}</p>
+            <p className="text-lg font-bold text-emerald-600">{formatCompanyMoney(data.totalRevenue)}</p>
             <p className="text-[10px] text-muted-foreground">30-Day Revenue</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-3 text-center">
             <TrendingDown className="h-4 w-4 mx-auto text-destructive" />
-            <p className="text-lg font-bold text-destructive">${Math.round(data.totalExpenses).toLocaleString()}</p>
+            <p className="text-lg font-bold text-destructive">{formatCompanyMoney(data.totalExpenses)}</p>
             <p className="text-[10px] text-muted-foreground">30-Day Expenses</p>
           </CardContent>
         </Card>
@@ -142,9 +145,9 @@ export function EmpireDashboard({ companyId, companyBalance }: EmpireDashboardPr
           <CardContent className="p-3 text-center">
             <DollarSign className="h-4 w-4 mx-auto" />
             <p className={`text-lg font-bold ${data.totalNet >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>
-              {data.totalNet >= 0 ? '+' : ''}${Math.round(data.totalNet).toLocaleString()}
+              {formatCompanyMoney(data.totalNet)}
             </p>
-            <p className="text-[10px] text-muted-foreground">30-Day Net P&L</p>
+            <p className="text-[10px] text-muted-foreground">30-Day Operating P&L</p>
           </CardContent>
         </Card>
       </div>
@@ -163,14 +166,14 @@ export function EmpireDashboard({ companyId, companyBalance }: EmpireDashboardPr
                 <div key={label.id} className="flex items-center justify-between py-1.5 border-b last:border-0">
                   <span className="text-sm font-medium">{label.name}</span>
                   <span className={`text-sm font-medium ${(label.balance || 0) >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>
-                    ${(label.balance || 0).toLocaleString()}
+                    {formatCompanyMoney(label.balance || 0)}
                   </span>
                 </div>
               ))}
               <div className="flex items-center justify-between pt-2 font-semibold text-sm border-t">
-                <span>Total Label Assets</span>
+                <span>Linked Label Balances (separate)</span>
                 <span className={data.labelTotalBalance >= 0 ? 'text-emerald-600' : 'text-destructive'}>
-                  ${data.labelTotalBalance.toLocaleString()}
+                  {formatCompanyMoney(data.labelTotalBalance)}
                 </span>
               </div>
             </div>
@@ -181,7 +184,7 @@ export function EmpireDashboard({ companyId, companyBalance }: EmpireDashboardPr
       {/* Subsidiary Performance Breakdown */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Subsidiary Performance (30 Days)</CardTitle>
+          <CardTitle className="text-sm">This Company: Transaction Breakdown (30 Days)</CardTitle>
         </CardHeader>
         <CardContent>
           {data.subsidiaries.length === 0 ? (
@@ -195,10 +198,10 @@ export function EmpireDashboard({ companyId, companyBalance }: EmpireDashboardPr
                     <span className="text-sm">{sub.name}</span>
                   </div>
                   <div className="flex items-center gap-3 text-xs">
-                    <span className="text-emerald-600">+${Math.round(sub.revenue).toLocaleString()}</span>
-                    <span className="text-destructive">-${Math.round(sub.expenses).toLocaleString()}</span>
+                    <span className="text-emerald-600">+{formatCompanyMoney(sub.revenue)}</span>
+                    <span className="text-destructive">-{formatCompanyMoney(sub.expenses)}</span>
                     <Badge variant={sub.net >= 0 ? "default" : "destructive"} className="text-[10px]">
-                      {sub.net >= 0 ? '+' : ''}${Math.round(sub.net).toLocaleString()}
+                      {formatCompanyMoney(sub.net)}
                     </Badge>
                   </div>
                 </div>
