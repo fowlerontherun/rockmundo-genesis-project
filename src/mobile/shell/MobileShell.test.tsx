@@ -26,16 +26,39 @@ describe("mobile shell navigation", () => {
     expect(screen.queryByText("ModuleTabs")).not.toBeInTheDocument();
   });
 
-  it("shows scheduling, inbox, chat, education and progression quick actions", async () => {
+  it("groups all quick actions for daily, music, social and other companion tasks", async () => {
+    useLanguageStore.getState().setLanguage("en");
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={["/mobile/social"]}><FabMenu /></MemoryRouter>);
     await user.click(screen.getByRole("button", { name: /open quick actions/i }));
-    const buttons = screen.getAllByRole("button").map((b) => b.textContent);
-    expect(buttons.join(" ")).toMatch(/My Schedule.*Book Activity.*Inbox.*Game Chat.*Spend XP and AP.*Education/);
-    expect(buttons.join(" ")).toContain("Band & Gigs");
-    expect(buttons.join(" ")).toContain("Gig Day");
-    expect(buttons.join(" ")).toContain("Music Progress");
-    expect(buttons.join(" ")).toContain("Social Check-in");
+    for (const heading of ["Daily essentials", "Music & career", "Connect & share", "More"]) {
+      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    }
+    for (const action of [
+      "My Schedule", "Book Activity", "Inbox", "Notifications",
+      "Gig Day", "Band & Gigs", "Music Progress", "Festivals", "Recent Results", "Spend XP and AP", "Education",
+      "Game Chat", "Social Check-in", "Share", "Feedback",
+    ]) {
+      expect(screen.getByRole("button", { name: action })).toBeInTheDocument();
+    }
+  });
+
+  it("filters companion actions and clears the search when closed", async () => {
+    useLanguageStore.getState().setLanguage("en");
+    const user = userEvent.setup();
+    render(<MemoryRouter><FabMenu /></MemoryRouter>);
+    await user.click(screen.getByRole("button", { name: "Open quick actions" }));
+    const search = screen.getByRole("searchbox", { name: "Find an action" });
+    await user.type(search, "gig day");
+    expect(screen.getByRole("button", { name: "Gig Day" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Band & Gigs" })).not.toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, "xyz-no-match");
+    expect(screen.getByRole("status")).toHaveTextContent("No quick actions match");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "Open quick actions" }));
+    expect(screen.getByRole("searchbox", { name: "Find an action" })).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Gig Day" })).toBeInTheDocument();
   });
 
   it("shows current activity bar only for active timed activities", () => {

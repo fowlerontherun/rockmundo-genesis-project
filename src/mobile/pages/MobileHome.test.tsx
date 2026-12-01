@@ -75,6 +75,18 @@ describe("mobile seven-day companion schedule", () => {
     expect(screen.getByText("Music progress screen")).toBeInTheDocument();
   });
 
+  it("keeps music and social companion shortcuts compact and offers sharing", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
+      <Route path="/mobile" element={<MobileHome />} />
+      <Route path="/mobile/share" element={<div>Share screen</div>} />
+    </Routes></MemoryRouter>);
+    expect(within(screen.getByRole("group", { name: "Music companion shortcuts" })).getAllByRole("button")).toHaveLength(4);
+    expect(within(screen.getByRole("group", { name: "Social companion shortcuts" })).getAllByRole("button")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Share" }));
+    expect(screen.getByText("Share screen")).toBeInTheDocument();
+  });
+
   it("opens the lightweight social check-in from the schedule", async () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={["/mobile"]}><Routes>

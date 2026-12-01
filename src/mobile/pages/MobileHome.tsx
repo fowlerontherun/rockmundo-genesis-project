@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { addDays, format, startOfDay } from "date-fns";
-import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock, Disc3 } from "lucide-react";
+import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock, Disc3, Share2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useGameData } from "@/hooks/useGameData";
@@ -16,6 +16,17 @@ import { FESTIVAL_APPEARANCE_HIGHLIGHT, formatFestivalInstant } from "@/features
 
 const formatTime = (value: string) => new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 type MobileDayQuery = ReturnType<typeof useMobileDaySchedule>;
+
+function CompanionShortcut({ title, description, icon, onClick }: {
+  title: string; description: string; icon: ReactNode; onClick: () => void;
+}) {
+  return <button type="button" onClick={onClick} aria-label={title}
+    className="flex min-h-24 flex-col items-start gap-1.5 rounded-xl border bg-muted/20 p-3 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</span>
+    <span className="text-sm font-semibold leading-tight">{title}</span>
+    <span className="text-xs leading-snug text-muted-foreground">{description}</span>
+  </button>;
+}
 
 function ScheduleWarnings({ schedule }: { schedule: MobileDayQuery }) {
   if (!schedule.warnings.length) return null;
@@ -88,10 +99,19 @@ export default function MobileHome() {
         <ScheduleList schedule={schedule} isToday={dayOffset === 0} />
       </div>
     </MobileSectionCard>
-    <MobileEntityCard title="Recent results & rewards" subtitle="Completed activities, earnings and progress" icon={<Award className="h-5 w-5" />} onPress={() => navigate("/mobile/results")} />
-    <MobileEntityCard title="Band & gigs" subtitle="Upcoming shows, ticket-sales forecasts and band progress" icon={<Guitar className="h-5 w-5" />} onPress={() => navigate("/mobile/band")} />
-    <MobileEntityCard title="Gig day" subtitle="Countdown, assigned setlist, tour arrival and calendar reminders" icon={<CalendarClock className="h-5 w-5" />} onPress={() => navigate("/mobile/gig-day")} />
-    <MobileEntityCard title="Music progress" subtitle="Songs in writing, studio sessions and band release milestones" icon={<Disc3 className="h-5 w-5" />} onPress={() => navigate("/mobile/music-progress")} />
-    <MobileEntityCard title="Social check-in" subtitle="Friends, requests, invitations and quick conversations" icon={<Users className="h-5 w-5" />} onPress={() => navigate("/mobile/social-checkin")} />
+    <MobileSectionCard title="Music & career" subtitle="Quick check-ins for shows, songs and milestones. Manage your career on desktop.">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Music companion shortcuts">
+        <CompanionShortcut title="Gig day" description="Next show countdown and setlist" icon={<CalendarClock className="h-5 w-5" />} onClick={() => navigate("/mobile/gig-day")} />
+        <CompanionShortcut title="Music progress" description="Writing, recordings and releases" icon={<Disc3 className="h-5 w-5" />} onClick={() => navigate("/mobile/music-progress")} />
+        <CompanionShortcut title="Band & gigs" description="Upcoming shows and band progress" icon={<Guitar className="h-5 w-5" />} onClick={() => navigate("/mobile/band")} />
+        <CompanionShortcut title="Recent results & rewards" description="Activity outcomes and progress" icon={<Award className="h-5 w-5" />} onClick={() => navigate("/mobile/results")} />
+      </div>
+    </MobileSectionCard>
+    <MobileSectionCard title="Connect & share" subtitle="Stay in touch and celebrate milestones on the go.">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Social companion shortcuts">
+        <CompanionShortcut title="Social check-in" description="Friends, requests and conversations" icon={<Users className="h-5 w-5" />} onClick={() => navigate("/mobile/social-checkin")} />
+        <CompanionShortcut title="Share" description="Share your RockMundo progress" icon={<Share2 className="h-5 w-5" />} onClick={() => navigate("/mobile/share")} />
+      </div>
+    </MobileSectionCard>
   </div>;
 }
