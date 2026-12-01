@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 interface GettingStartedPanelProps {
   profile: any;
   userId?: string | null;
+  accountCreatedAt?: string | null;
 }
 
 interface OnboardingSnapshot {
@@ -134,7 +135,13 @@ export function buildSteps(profile: any, snapshot: OnboardingSnapshot): Onboardi
   return steps;
 }
 
-export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProps) {
+// This is an invitation, not a grant or an authoritative eligibility check.
+export function shouldPreviewFirstRecord(accountCreatedAt: string | null | undefined, snapshot: Pick<OnboardingSnapshot, 'songCount' | 'recordingCount'>, now = Date.now()): boolean {
+  const created = Date.parse(accountCreatedAt ?? '');
+  return Number.isFinite(created) && now >= created && now - created < 7 * 24 * 60 * 60 * 1000 && snapshot.songCount === 0 && snapshot.recordingCount === 0;
+}
+
+export function GettingStartedPanel({ profile, userId, accountCreatedAt }: GettingStartedPanelProps) {
   const profileId = profile?.id;
   const { rewards, redeemDrink } = useFirstSongStarterRewards(profileId);
   const starter = rewards.data;
@@ -178,7 +185,11 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
   if (error) return <PageErrorState title="First steps could not be loaded" description="You can still start with skills, songwriting, or the schedule from the dashboard links." onRetry={() => void refetch()} />;
 
   const progress = Math.round((completedRequired / Math.max(1, requiredSteps.length)) * 100);
-  const nextStep = steps.find((step) => !step.completed && !step.optional) ?? steps[0];
+  const previewStarter = !!data && !rewards.isError && starter?.eligible === false && shouldPreviewFirstRecord(accountCreatedAt, data);
+  const starterPending = previewStarter || (starter?.eligible && !starter.writingComplete);
+  const nextStep = steps.find((step) => step.id === 'profile' && !step.completed)
+    ?? (starterPending ? steps.find(step => ['song', 'finish-song'].includes(step.id) && !step.completed) : undefined)
+    ?? steps.find((step) => !step.completed && !step.optional) ?? steps[0];
 
   return (
     <Card className="border-primary/30 bg-primary/5">
@@ -190,9 +201,17 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
           </CardTitle>
           <CardDescription>Follow these first steps from character setup to writing, recording and releasing your first song.</CardDescription>
         </div>
-        <Button asChild size="sm"><Link to={nextStep.href}>{nextStep.cta}</Link></Button>
+        <Button asChild size="sm"><Link to={previewStarter && nextStep.id === 'song' && data?.projectCount === 0 ? '/songwriting?basic=1' : nextStep.href}>{nextStep.cta}</Link></Button>
       </CardHeader>
       <CardContent className="space-y-4">
+        {previewStarter && (
+          <section className="rounded-lg border border-primary/30 bg-card p-3 space-y-3" aria-label="First record invitation">
+            <h3 className="text-base font-semibold">Make your first record</h3>
+            <p className="text-sm">Eligible new accounts can write a first song in one session, rehearse it instantly with the Backstage Energy Drink, and book a free four-hour solo demo.</p>
+            <p className="text-xs text-muted-foreground">The game confirms eligibility when you start your first writing session. No premium purchase or paid AI audio is needed.</p>
+            <Button asChild size="sm"><Link to={data.projectCount === 0 ? '/songwriting?basic=1' : '/songwriting'}>{data.projectCount === 0 ? 'Write your first song' : 'Continue your song'}</Link></Button>
+          </section>
+        )}
         {starter?.eligible && (
           <section className="rounded-lg border border-primary/30 bg-card p-3 space-y-2" aria-label="First song starter rewards">
             <h3 className="text-sm font-semibold">Make your first record</h3>
