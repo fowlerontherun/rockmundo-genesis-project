@@ -427,15 +427,15 @@ const Dashboard = () => {
               <div className="flex items-start gap-3">
                 <Music2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                 <div className="space-y-1">
-                  <p className="font-semibold">Weekly Song Spotlight</p>
+                  <p className="font-semibold">Weekly Community Challenges</p>
                   <p className="text-sm text-muted-foreground">
-                    Share a finished song, explore other players' creations and cheer your favourites. New theme every Monday.
+                    Join the weekly shared objective. Song Spotlight remains available every week.
                   </p>
                 </div>
               </div>
-              <Button size="sm" asChild><Link to="/songwriting#weekly-song-spotlight">Join in</Link></Button>
+              <Button size="sm" asChild><Link to="/songwriting#weekly-song-spotlight">Song Spotlight</Link></Button>
             </CardContent>
-            <CardContent className="pt-0"><WeeklyCommunityGoal userId={user?.id} /></CardContent>
+            <CardContent className="pt-0"><WeeklyCommunityGoal userId={user?.id} showFeatured /></CardContent>
           </Card>
           {shouldShowSurvey && !surveyDismissed && surveyQuestions.length > 0 && (
             <Card className="border-primary/20">
