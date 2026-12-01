@@ -77,6 +77,19 @@ export function buildSteps(profile: any, snapshot: OnboardingSnapshot): Onboardi
     },
   ];
 
+  // Starting a project is worth celebrating, but it is not the same as having
+  // a playable song. Unlock a second, actionable milestone once writing begins.
+  if (hasStartedSong) {
+    steps.splice(3, 0, {
+      id: "finish-song",
+      title: "Finish your first song",
+      description: "Your project is underway. Keep writing until you have a song you can record and share.",
+      href: "/songwriting",
+      cta: hasSong ? "View your song" : "Continue writing",
+      completed: hasSong,
+    });
+  }
+
   if (hasBand || hasStartedSong) {
     steps.push({
       id: hasRecording ? "release" : "band",
@@ -129,7 +142,7 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
   const hasStartedSong = (data?.projectCount ?? 0) > 0 || (data?.songCount ?? 0) > 0;
   const isComplete = completedRequired === requiredSteps.length && hasStartedSong && ((data?.activityCount ?? 0) > 0 || isEstablished);
 
-  if (!profileId || isComplete || (isEstablished && hasStartedSong)) return null;
+  if (!profileId || isComplete || (isEstablished && (data?.songCount ?? 0) > 0)) return null;
   if (isLoading) return <PageLoadingState title="Loading first steps" description="Checking your character, skills, songs, band, and schedule progress..." />;
   if (error) return <PageErrorState title="First steps could not be loaded" description="You can still start with skills, songwriting, or the schedule from the dashboard links." onRetry={() => void refetch()} />;
 
@@ -158,7 +171,7 @@ export function GettingStartedPanel({ profile, userId }: GettingStartedPanelProp
         </div>
         <ol className="space-y-2">
           {steps.map((step, index) => {
-            const Icon = step.completed ? CheckCircle2 : step.id === "song" ? Music2 : Circle;
+            const Icon = step.completed ? CheckCircle2 : (step.id === "song" || step.id === "finish-song") ? Music2 : Circle;
             return (
               <li key={step.id} className={cn("rounded-lg border bg-card/70 p-3", step.completed && "opacity-75")}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
