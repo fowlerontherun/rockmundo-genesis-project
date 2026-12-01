@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Award, ChevronLeft, Clock3, DollarSign, RefreshCw } from "lucide-react";
 import { useMobileDaySchedule } from "@/mobile/hooks/useMobileDaySchedule";
 import { Button } from "@/components/ui/button";
@@ -7,13 +8,14 @@ import { MobileEntityCard, MobileErrorState, MobileLoadingSkeleton, MobilePageSh
 const formatTime = (value?: string | null) => value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 const formatDateTime = (value?: string | null) => value ? new Date(value).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : undefined;
 
-export function MobileOutcomes({ userId, profileId, activities, loading, onRefresh, onBack }: {
+export function MobileOutcomes({ userId, profileId, activities, loading, onRefresh, onBack, weeklySummary }: {
   userId?: string | null;
   profileId?: string | null;
   activities: any[];
   loading?: boolean;
   onRefresh: () => void | Promise<void>;
   onBack: () => void;
+  weeklySummary?: ReactNode;
 }) {
   const today = useMobileDaySchedule(new Date(), userId, profileId);
   const completedToday = today.data
@@ -35,6 +37,8 @@ export function MobileOutcomes({ userId, profileId, activities, loading, onRefre
           <RefreshCw className="h-4 w-4" />
         </button>
       </div>
+
+      {weeklySummary}
 
       <MobileSectionCard title="Completed today" subtitle="Authoritative completed items from your active character's schedule.">
         {today.isLoading ? <MobileLoadingSkeleton cards={2} /> : today.isError ? <MobileErrorState message="Completed activities could not be loaded." onRetry={() => today.refetch()} /> : completedToday.length === 0 ? <EmptyState title="No completed activities today" message="Practice, travel, recovery and other completed bookings will appear here." /> : (
