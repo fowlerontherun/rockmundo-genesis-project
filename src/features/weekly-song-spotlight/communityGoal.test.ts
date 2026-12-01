@@ -35,3 +35,21 @@ describe("weekly community goal", () => {
     expect(communityGoalKey("one")).not.toEqual(communityGoalKey("two"));
   });
 });
+
+describe("featured worldwide community goal", () => {
+  it("preserves compatibility with older server responses and normal Spotlight weeks", () => {
+    expect(isCommunityGoal(goal)).toBe(true);
+    expect(isCommunityGoal({ ...goal, featured: { kind: "spotlight" } })).toBe(true);
+  });
+  it("accepts active and paused live music progress", () => {
+    expect(isCommunityGoal({ ...goal, featured: { kind: "live_music", status: "active", bands: 2, target: 3 } })).toBe(true);
+    expect(isCommunityGoal({ ...goal, featured: { kind: "live_music", status: "paused", bands: null, target: 3 } })).toBe(true);
+  });
+  it("rejects unsupported types, invalid counts and misleading paused progress", () => {
+    expect(isCommunityGoal({ ...goal, featured: { kind: "studio" } })).toBe(false);
+    expect(isCommunityGoal({ ...goal, featured: { kind: "live_music", status: "active", bands: -1, target: 3 } })).toBe(false);
+    expect(isCommunityGoal({ ...goal, featured: { kind: "live_music", status: "active", bands: 1, target: 0 } })).toBe(false);
+    expect(isCommunityGoal({ ...goal, featured: { kind: "live_music", status: "paused", bands: 0, target: 3 } })).toBe(false);
+    expect(isCommunityGoal({ ...goal, featured: { kind: "live_music", status: "active", bands: null, target: 3 } })).toBe(false);
+  });
+});
