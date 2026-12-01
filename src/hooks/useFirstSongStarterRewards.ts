@@ -22,6 +22,8 @@ export function useFirstSongStarterRewards(profileId?: string | null) {
     enabled: Boolean(profileId),
     retry: false,
     staleTime: 0,
+    // A reserved session can complete on the server while the player stays on this page.
+    refetchInterval: (query) => query.state.data?.eligible && !query.state.data.writingComplete ? 30_000 : false,
     queryFn: async (): Promise<FirstSongStarterRewards> => {
       const { data, error } = await (supabase as any).rpc("get_first_song_starter_rewards", {
         p_profile_id: profileId,

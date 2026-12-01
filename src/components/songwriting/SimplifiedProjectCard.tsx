@@ -59,6 +59,9 @@ export const SimplifiedProjectCard = ({
     await queryClient.invalidateQueries({ queryKey: ["songwriting-projects"] });
     await queryClient.invalidateQueries({ queryKey: ["scheduled-activities"] });
     await queryClient.invalidateQueries({ queryKey: ["activity-status"] });
+    await queryClient.invalidateQueries({ queryKey: ["first-song-starter-rewards", profileId] });
+    await queryClient.invalidateQueries({ queryKey: ["getting-started"] });
+    await queryClient.invalidateQueries({ queryKey: ["recordable-songs"] });
     onComplete?.();
   };
 

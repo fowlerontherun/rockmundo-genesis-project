@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 // useAuth removed — profileId from useActiveProfile
 import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
 import { usePrimaryBand } from "@/hooks/usePrimaryBand";
 import { useGameData } from "@/hooks/useGameData";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -575,6 +576,7 @@ const Songwriting = () => {
   const { t } = useTranslation();
   // useAuth removed — profileId from useActiveProfile below
   const { profileId, userId } = useActiveProfile();
+  const { rewards: starterRewards, redeemDrink: redeemStarterDrink } = useFirstSongStarterRewards(profileId);
   const { data: primaryBand } = usePrimaryBand();
   const {
     profile,
@@ -758,6 +760,7 @@ const Songwriting = () => {
     // successfully loaded. Never infer it from a failed or pending query.
     const isFirstSong = songsLoadedForProfile === profileId && songs.length === 0;
     setCelebrationSong({ ...song, isFirstSong });
+    void starterRewards.refetch();
     void fetchSongs();
   };
 
@@ -3106,6 +3109,20 @@ const Songwriting = () => {
               {celebrationSong?.title} is safely saved in your private song catalog. That's a real step forward in your music career.
             </DialogDescription>
           </DialogHeader>
+          {celebrationSong && starterRewards.data?.songId === celebrationSong.id && (starterRewards.data.drinkAvailable || starterRewards.data.passAvailable) && (
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-2 text-sm">
+              <p className="font-semibold">Your first-song starter rewards are ready!</p>
+              {starterRewards.data.drinkAvailable && <>
+                <p>Use your Backstage Energy Drink to instantly rehearse this song to 100%.</p>
+                <Button className="w-full" disabled={redeemStarterDrink.isPending} onClick={() => redeemStarterDrink.mutate(celebrationSong.id)}>{redeemStarterDrink.isPending ? "Using drink…" : "Use Backstage Energy Drink"}</Button>
+              </>}
+              {redeemStarterDrink.isError && <p role="alert" className="text-destructive">{redeemStarterDrink.error.message}</p>}
+              {starterRewards.data.passAvailable && <>
+                <p>100% rehearsed. Your Starter Studio Pass covers a four-hour solo recording.</p>
+                <Button asChild className="w-full"><Link to="/recording-studio" onClick={() => setCelebrationSong(null)}>Book your free recording</Link></Button>
+              </>}
+            </div>
+          )}
           <div className="rounded-lg border bg-primary/5 p-4 text-sm">
             <p className="font-medium">Celebrate your songwriting milestone</p>
             <p className="mt-1 text-muted-foreground">Share an achievement poster with friends or bandmates. It does not publish your private song or audio.</p>
