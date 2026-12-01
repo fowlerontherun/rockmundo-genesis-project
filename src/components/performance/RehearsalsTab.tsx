@@ -10,7 +10,6 @@ import type { Database } from '@/lib/supabase-types';
 import { RehearsalBookingDialog } from './RehearsalBookingDialog';
 import { format } from 'date-fns';
 import { useRehearsalBooking } from '@/hooks/useRehearsalBooking';
-import { calculateRehearsalStage } from '@/utils/rehearsalStageCalculation';
 import { BandAvailabilityConflictDialog } from '@/components/band/BandAvailabilityConflictDialog';
 import { isBandUnavailableError, type ConflictInfo } from '@/utils/bandActivityScheduling';
 
@@ -29,6 +28,7 @@ export function RehearsalsTab() {
   const { toast } = useToast();
   const { bookRehearsal, isBooking } = useRehearsalBooking();
   const [loading, setLoading] = useState(true);
+  const [completingId, setCompletingId] = useState<string | null>(null);
   const [userBand, setUserBand] = useState<Band | null>(null);
   const [rehearsals, setRehearsals] = useState<BandRehearsal[]>([]);
   const [showBookingDialog, setShowBookingDialog] = useState(false);
@@ -248,80 +248,28 @@ export function RehearsalsTab() {
   };
 
   const handleCompleteRehearsal = async (rehearsal: BandRehearsal) => {
-    if (!userBand) return;
-
+    if (!userBand || !activeProfile?.user_id || completingId) return;
+    setCompletingId(rehearsal.id);
     try {
-      const { error: updateError } = await supabase
-        .from('band_rehearsals')
-        .update({
-          status: 'completed',
-          completed_at: new Date().toISOString(),
-        })
-        .eq('id', rehearsal.id);
-
-      if (updateError) throw updateError;
-
-      const { error: chemistryError } = await supabase
-        .from('bands')
-        .update({
-          chemistry_level: Math.min(100, (userBand.chemistry_level || 0) + (rehearsal.chemistry_gain || 0)),
-        })
-        .eq('id', userBand.id);
-
-      if (chemistryError) throw chemistryError;
-
-      // Update song familiarity if a song was selected
-      if (rehearsal.selected_song_id) {
-        const familiarityGained = rehearsal.familiarity_gained || 0;
-        
-        const { data: existing } = await supabase
-          .from('band_song_familiarity')
-          .select('*')
-          .eq('band_id', userBand.id)
-          .eq('song_id', rehearsal.selected_song_id)
-          .maybeSingle();
-
-        const newMinutes = (existing?.familiarity_minutes || 0) + familiarityGained;
-        
-        // Use shared utility to calculate database-compliant stage
-        // Thresholds: 60m=learning, 180m=familiar, 300m=well_rehearsed, 360m=perfected
-        const rehearsalStage = calculateRehearsalStage(newMinutes);
-        
-        if (existing) {
-          await supabase
-            .from('band_song_familiarity')
-            .update({
-              familiarity_minutes: newMinutes,
-              rehearsal_stage: rehearsalStage,
-              last_rehearsed_at: new Date().toISOString(),
-            })
-            .eq('id', existing.id);
-        } else {
-          await supabase
-            .from('band_song_familiarity')
-            .insert({
-              band_id: userBand.id,
-              song_id: rehearsal.selected_song_id,
-              familiarity_minutes: newMinutes,
-              rehearsal_stage: rehearsalStage,
-              last_rehearsed_at: new Date().toISOString(),
-            });
-        }
-      }
-
-      toast({
-        title: 'Rehearsal Complete!',
-        description: `Gained ${rehearsal.chemistry_gain} chemistry, ${rehearsal.xp_earned} XP`,
+      const { data, error } = await supabase.functions.invoke('complete-rehearsals', {
+        body: { userId: activeProfile.user_id },
       });
-
-      loadData();
+      if (error) throw error;
+      if (!data?.success && !Array.isArray(data?.completed)) throw new Error('Server completion unavailable');
+      const result = data?.completed?.find((item: any) => item.rehearsalId === rehearsal.id);
+      toast(result ? {
+        title: 'Rehearsal Complete!',
+        description: `Gained ${result.chemistryGain} chemistry, ${result.xpEarned} XP`,
+      } : {
+        title: 'Rehearsal status refreshed',
+        description: 'If still pending, the server will retry automatically.',
+      });
+      await loadData();
     } catch (error) {
       console.error('Error completing rehearsal:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to complete rehearsal',
-        variant: 'destructive',
-      });
+      toast({ title: 'Could not complete rehearsal', description: 'The server will retry automatically.', variant: 'destructive' });
+    } finally {
+      setCompletingId(null);
     }
   };
 
@@ -477,8 +425,8 @@ export function RehearsalsTab() {
                   </div>
 
                   {canComplete ? (
-                    <Button onClick={() => handleCompleteRehearsal(rehearsal)} className="w-full">
-                      Complete Rehearsal
+                    <Button disabled={completingId !== null} onClick={() => handleCompleteRehearsal(rehearsal)} className="w-full">
+                      {completingId === rehearsal.id ? "Completing…" : "Complete Rehearsal"}
                     </Button>
                   ) : (
                     <p className="text-sm text-muted-foreground text-center">
