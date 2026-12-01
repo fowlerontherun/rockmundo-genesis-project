@@ -1,3 +1,4 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Building2, Disc, Shield, Factory, Building, Music, Users, DollarSign, MapPin, AlertTriangle, Truck, Wallet, Mic2, Tent } from "lucide-react";
@@ -86,14 +87,7 @@ export const CompanyCard = ({ company, showActions = true, onClick }: CompanyCar
   const [financeDialogOpen, setFinanceDialogOpen] = useState(false);
   const typeInfo = COMPANY_TYPE_INFO[company.company_type];
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
+  const formatCurrency = formatCompanyMoney;
 
   return (
     <Card 
