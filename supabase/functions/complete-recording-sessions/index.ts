@@ -347,6 +347,18 @@ Deno.serve(async (req) => {
             }))
           : soloProfiles
 
+        // Solo starter rehearsal is a server-owned receipt, not a client
+        // booking estimate or mutable session_data flag. Other sessions retain
+        // the existing baseline until general rehearsal integration is revised.
+        let rehearsalReadiness = 40
+        if (!session.band_id) {
+          const { data: readiness, error: readinessError } = await supabase.rpc(
+            'get_recording_starter_rehearsal_percent', { p_session_id: session.id },
+          )
+          if (readinessError) throw new Error(`starter_rehearsal_lookup_failed: ${readinessError.message}`)
+          rehearsalReadiness = readiness === 100 ? 100 : 40
+        }
+
         const performerInputs = await Promise.all(participants.map(async (member) => {
           const performerProfileId = member.profile_id
           const { data: profile } = performerProfileId
@@ -364,8 +376,8 @@ Deno.serve(async (req) => {
             attended: true,
             skills,
             attributes: attrs,
-            songFamiliarity: 40,
-            rehearsalReadiness: 40,
+            songFamiliarity: rehearsalReadiness,
+            rehearsalReadiness,
             health: profile?.health ?? 85,
             energy: profile?.energy ?? 85,
             focus: profile?.motivation ?? 75,
