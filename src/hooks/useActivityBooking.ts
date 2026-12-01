@@ -71,6 +71,7 @@ export async function assertWellnessAllows(
 
 export interface BookingParams {
   userId?: string;
+  expectedProfileId?: string;
   bandId?: string;
   activityType: ActivityType;
   scheduledStart: Date;
@@ -148,6 +149,10 @@ export async function createScheduledActivity(params: BookingParams): Promise<st
   const profileId = profileData?.id;
   if (!profileId) {
     throw new Error('Player profile not found. Please complete onboarding first.');
+  }
+
+  if (params.expectedProfileId && profileId !== params.expectedProfileId) {
+    throw new Error('The active character changed. Reopen the booking form and try again.');
   }
 
   // Wellness gate: hard-block when the active character isn't fit for this activity.

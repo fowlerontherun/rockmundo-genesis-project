@@ -9,6 +9,7 @@ interface PracticeSkillData {
   skillSlug: string;
   skillName: string;
   scheduledStart: Date;
+  expectedProfileId?: string;
 }
 
 export interface PracticeRestrictions {
@@ -99,7 +100,7 @@ export function usePracticeSkill() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ skillSlug, scheduledStart }: PracticeSkillData) => {
+    mutationFn: async ({ skillSlug, scheduledStart, expectedProfileId }: PracticeSkillData) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('You need to be signed in to book practice.');
 
@@ -110,6 +111,9 @@ export function usePracticeSkill() {
         throw new Error('The active character could not be verified. Refresh and try again.');
       }
       if (!profile) throw new Error('No active character was found. Switch or create a character first.');
+      if (expectedProfileId && profile.id !== expectedProfileId) {
+        throw new Error('The active character changed. Reopen the booking form and try again.');
+      }
 
       const scheduledEnd = addHours(scheduledStart, SKILL_PRACTICE_CONFIG.durationOptionsHours[0]);
       const { data, error } = await (supabase as any).rpc('schedule_skill_practice', {

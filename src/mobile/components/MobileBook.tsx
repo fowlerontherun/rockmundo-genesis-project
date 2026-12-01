@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, ChevronLeft, HeartPulse, Zap } from "lucide-react";
@@ -10,12 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MobileEntityCard, MobileErrorState, MobilePageShell, MobileSectionCard, MobileSectionHeader, MobileStatusBadge } from "./MobilePrimitives";
 
-function nextWholeHour() {
-  const value = new Date();
-  value.setMinutes(0, 0, 0);
-  value.setHours(value.getHours() + 1);
-  return value;
-}
+import { nextWholeHour, tomorrowMorning, readLastPractice, rememberPractice } from "./mobilePracticePreferences";
 
 function toLocalInputValue(date: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -27,12 +22,14 @@ const humanise = (value: string) => value.replace(/[_-]+/g, " ").replace(/\b\w/g
 export function MobileBook({ profileId, onBack }: { profileId?: string | null; onBack: () => void }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { skillProgress } = useGameData();
+  const { profile, skillProgress, loading } = useGameData();
+  const profileReady = !!profileId && profile?.id === profileId && !loading;
   const practice = usePracticeSkill();
-  const [when, setWhen] = useState(toLocalInputValue(nextWholeHour()));
+  const [when, setWhen] = useState(() => toLocalInputValue(nextWholeHour()));
   const [durationHours, setDurationHours] = useState("1");
   const [bookingRecovery, setBookingRecovery] = useState(false);
-  const [skillSlug, setSkillSlug] = useState("");
+  const [skillSlug, setSkillSlug] = useState(() => readLastPractice(profileId));
+  const [savedSkill, setSavedSkill] = useState(() => readLastPractice(profileId));
 
   const selectedDate = useMemo(() => {
     const parsed = new Date(when);
@@ -40,15 +37,17 @@ export function MobileBook({ profileId, onBack }: { profileId?: string | null; o
   }, [when]);
   const restrictions = useSkillPracticeRestrictions(profileId ?? undefined, selectedDate);
 
-  const skillOptions = useMemo(() => (skillProgress ?? [])
-    .map((row: any) => ({ slug: String(row?.skill_slug ?? "").trim(), level: Number(row?.current_level ?? 0) }))
+  const skillOptions = useMemo(() => (profileReady ? (skillProgress ?? []) : [])
+    .map((row) => ({ slug: String(row?.skill_slug ?? "").trim(), level: Number(row?.current_level ?? 0) }))
     .filter((row) => row.slug && Number.isFinite(row.level) && row.level >= 1)
-    .sort((a, b) => b.level - a.level)
-    .slice(0, 30), [skillProgress]);
+    .sort((a, b) => b.level - a.level), [profileReady, skillProgress]);
 
-  useEffect(() => {
-    if (!skillSlug && skillOptions[0]?.slug) setSkillSlug(skillOptions[0].slug);
-  }, [skillOptions, skillSlug]);
+  const selectedSkill = skillOptions.find((skill) => skill.slug === skillSlug) ?? skillOptions[0];
+  const lastSkillAvailable = skillOptions.some((skill) => skill.slug === savedSkill);
+  const futureTime = Number.isFinite(Date.parse(when)) && Date.parse(when) > Date.now();
+  const busy = practice.isPending || bookingRecovery;
+  const canBookPractice = profileReady && !!selectedSkill && futureTime && !busy &&
+    restrictions.data?.canPractice === true && !restrictions.isError && !restrictions.isFetching;
 
   const recoveryWindow = useMemo(() => {
     const start = new Date(when);
@@ -65,15 +64,19 @@ export function MobileBook({ profileId, onBack }: { profileId?: string | null; o
   ]);
 
   const bookPractice = () => {
-    if (!skillSlug || !when || restrictions.data?.canPractice === false || practice.isPending) return;
+    if (!profileId || !canBookPractice || !selectedSkill) return;
     const scheduledStart = new Date(when);
-    if (Number.isNaN(scheduledStart.getTime())) return;
+    if (!Number.isFinite(scheduledStart.getTime()) || scheduledStart.getTime() <= Date.now()) {
+      toast.error("Choose a future start time.");
+      return;
+    }
     practice.mutate(
-      { skillSlug, skillName: humanise(skillSlug), scheduledStart },
+      { skillSlug: selectedSkill.slug, skillName: humanise(selectedSkill.slug), scheduledStart, expectedProfileId: profileId },
       {
         onSuccess: async () => {
+          rememberPractice(profileId, selectedSkill.slug);
+          setSavedSkill(selectedSkill.slug);
           await refreshSchedules();
-          toast.success("Practice booked");
           navigate("/mobile");
         },
       },
@@ -81,10 +84,15 @@ export function MobileBook({ profileId, onBack }: { profileId?: string | null; o
   };
 
   const bookRecovery = async () => {
-    if (!profileId || !recoveryWindow || bookingRecovery) return;
+    if (!profileId || !profileReady || !recoveryWindow || busy) return;
+    if (recoveryWindow.start.getTime() <= Date.now()) {
+      toast.error("Choose a future start time.");
+      return;
+    }
     setBookingRecovery(true);
     try {
       await createScheduledActivity({
+        expectedProfileId: profileId,
         activityType: "health",
         scheduledStart: recoveryWindow.start,
         scheduledEnd: recoveryWindow.end,
@@ -111,18 +119,24 @@ export function MobileBook({ profileId, onBack }: { profileId?: string | null; o
         <MobileSectionHeader eyebrow="Companion" title="Book activity" description="Schedule supported daily activities from mobile." />
       </div>
 
-      <MobileSectionCard title="Practice" subtitle="Book a one-hour practice session using a skill already unlocked by this character." action={<MobileStatusBadge tone={restrictions.data?.canPractice === false ? "warning" : "success"}>{restrictions.data?.sessionsRemaining ?? "—"} left</MobileStatusBadge>}>
-        {restrictions.isLoading ? <p className="text-sm text-muted-foreground">Checking availability…</p> : restrictions.isError ? <MobileErrorState message="Practice availability could not be checked." onRetry={() => restrictions.refetch()} /> : skillOptions.length === 0 ? <p className="text-sm text-muted-foreground">No unlocked skills are currently available for practice.</p> : <div className="space-y-3">
+      <MobileSectionCard title="Practice" subtitle="Book a one-hour practice session using a skill already unlocked by this character." action={<MobileStatusBadge tone={restrictions.data?.canPractice === false ? "warning" : restrictions.data?.canPractice === true && profileReady && !restrictions.isError && !restrictions.isFetching ? "success" : "neutral"}>{profileReady && !restrictions.isError && !restrictions.isFetching ? restrictions.data?.sessionsRemaining ?? "—" : "—"} left</MobileStatusBadge>}>
+        {!profileReady ? <p className="text-sm text-muted-foreground">{profileId ? "Loading active character…" : "Choose an active character to book practice."}</p> : restrictions.isLoading ? <p className="text-sm text-muted-foreground">Checking availability…</p> : restrictions.isError ? <MobileErrorState message="Practice availability could not be checked." onRetry={() => restrictions.refetch()} /> : skillOptions.length === 0 ? <p className="text-sm text-muted-foreground">No unlocked skills are currently available for practice.</p> : <div className="space-y-3">
           {restrictions.data?.canPractice === false && <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">{restrictions.data.reason}</p>}
+          {lastSkillAvailable && <Button type="button" variant="outline" className="min-h-11 w-full whitespace-normal" disabled={busy} onClick={() => setSkillSlug(savedSkill)}>Use last practice: {humanise(savedSkill)}</Button>}
           <label className="block text-sm font-medium">Skill
-            <select value={skillSlug} onChange={(event) => setSkillSlug(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border bg-background px-3">
+            <select disabled={busy} value={selectedSkill?.slug ?? ""} onChange={(event) => setSkillSlug(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border bg-background px-3">
               {skillOptions.map((skill) => <option key={skill.slug} value={skill.slug}>{humanise(skill.slug)} · level {skill.level}</option>)}
             </select>
           </label>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Quick practice times">
+            <Button type="button" variant="outline" className="min-h-11 whitespace-normal" disabled={busy} onClick={() => setWhen(toLocalInputValue(nextWholeHour()))}>Next hour</Button>
+            <Button type="button" variant="outline" className="min-h-11 whitespace-normal" disabled={busy} onClick={() => setWhen(toLocalInputValue(tomorrowMorning()))}>Tomorrow, 9 am</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Times are in your device’s local timezone. Choose a time, then confirm your booking.</p>
           <label className="block text-sm font-medium">Start time
-            <Input type="datetime-local" value={when} min={toLocalInputValue(new Date())} onChange={(event) => setWhen(event.target.value)} className="mt-1 min-h-11" />
+            <Input disabled={busy} type="datetime-local" value={when} min={toLocalInputValue(new Date())} onChange={(event) => setWhen(event.target.value)} className="mt-1 min-h-11" />
           </label>
-          <Button className="min-h-11 w-full" disabled={!skillSlug || restrictions.data?.canPractice === false || practice.isPending} onClick={bookPractice}>
+          <Button className="min-h-11 w-full" disabled={!canBookPractice} onClick={bookPractice}>
             <Zap className="mr-2 h-4 w-4" />{practice.isPending ? "Booking…" : "Book practice"}
           </Button>
         </div>}
@@ -131,16 +145,16 @@ export function MobileBook({ profileId, onBack }: { profileId?: string | null; o
       <MobileSectionCard title="Recovery time" subtitle="Block recovery time in the same schedule used by desktop.">
         <div className="space-y-3">
           <label className="block text-sm font-medium">Start time
-            <Input type="datetime-local" value={when} min={toLocalInputValue(new Date())} onChange={(event) => setWhen(event.target.value)} className="mt-1 min-h-11" />
+            <Input disabled={busy} type="datetime-local" value={when} min={toLocalInputValue(new Date())} onChange={(event) => setWhen(event.target.value)} className="mt-1 min-h-11" />
           </label>
           <label className="block text-sm font-medium">Duration
-            <select value={durationHours} onChange={(event) => setDurationHours(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border bg-background px-3">
+            <select disabled={busy} value={durationHours} onChange={(event) => setDurationHours(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border bg-background px-3">
               <option value="1">1 hour</option>
               <option value="2">2 hours</option>
               <option value="4">4 hours</option>
             </select>
           </label>
-          <Button variant="outline" className="min-h-11 w-full" disabled={!profileId || !recoveryWindow || bookingRecovery} onClick={bookRecovery}>
+          <Button variant="outline" className="min-h-11 w-full" disabled={!profileReady || !recoveryWindow || !futureTime || busy} onClick={bookRecovery}>
             <HeartPulse className="mr-2 h-4 w-4" />{bookingRecovery ? "Booking…" : "Book recovery time"}
           </Button>
         </div>
