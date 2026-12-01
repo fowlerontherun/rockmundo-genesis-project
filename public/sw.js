@@ -45,7 +45,7 @@ self.addEventListener('activate', (event) => {
     try {
       const keys = await caches.keys();
       // Only remove caches owned by the old RockMundo shell worker.
-      await Promise.all(keys.filter((key) => /^rockmundo-shell-v\\d+$/.test(key)).map((key) => caches.delete(key)));
+      await Promise.all(keys.filter((key) => /^rockmundo-shell-v\d+$/.test(key)).map((key) => caches.delete(key)));
     } catch {
       // Cache Storage may be unavailable. The embedded fallback still works.
     }
