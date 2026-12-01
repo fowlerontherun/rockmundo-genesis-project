@@ -87,7 +87,7 @@ const checks = [
   [
     "dashboard integration",
     "dashboard",
-    "<WeeklyCommunityGoal userId={user?.id} />"
+    "<WeeklyCommunityGoal userId={user?.id} showFeatured />"
   ],
   [
     "songwriting integration",
