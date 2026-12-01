@@ -1,3 +1,4 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { useParams, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { 
@@ -85,14 +86,7 @@ const CompanyDetailContent = () => {
     onError: (e: Error) => toast.error(e.message || "Failed to link label"),
   });
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
+  const formatCurrency = formatCompanyMoney;
 
   if (isLoading) {
     return (
@@ -169,7 +163,7 @@ const CompanyDetailContent = () => {
               {formatCurrency(company.balance)}
             </div>
             <p className="text-xs text-muted-foreground">
-              Weekly costs: {formatCurrency(company.weekly_operating_costs)}
+              Base weekly overhead: {formatCurrency(company.weekly_operating_costs)}
             </p>
           </CardContent>
         </Card>
@@ -487,19 +481,19 @@ const CompanyDetailContent = () => {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="p-4 rounded-lg bg-muted">
-                  <p className="text-sm text-muted-foreground">Current Balance</p>
+                  <p className="text-sm text-muted-foreground">Recorded Company Balance</p>
                   <p className={`text-2xl font-bold ${company.balance < 0 ? 'text-destructive' : 'text-emerald-500'}`}>
                     {formatCurrency(company.balance)}
                   </p>
                 </div>
                 <div className="p-4 rounded-lg bg-muted">
-                  <p className="text-sm text-muted-foreground">Weekly Costs</p>
+                  <p className="text-sm text-muted-foreground">Base Weekly Overhead</p>
                   <p className="text-2xl font-bold text-amber-500">
                     -{formatCurrency(company.weekly_operating_costs)}
                   </p>
                 </div>
                 <div className="p-4 rounded-lg bg-muted">
-                  <p className="text-sm text-muted-foreground">Recent Transactions</p>
+                  <p className="text-sm text-muted-foreground">Recent Transactions (up to 50)</p>
                   <p className="text-2xl font-bold">{transactions.length}</p>
                 </div>
               </div>
