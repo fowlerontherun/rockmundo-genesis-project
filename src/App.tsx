@@ -78,6 +78,7 @@ const MobileConversation = lazyWithRetry(() => import("./mobile/pages/MobileConv
 const MobileResults = lazyWithRetry(() => import("./mobile/pages/MobileResults"));
 const MobileBand = lazyWithRetry(() => import("./mobile/pages/MobileBand"));
 const MobileGigDay = lazyWithRetry(() => import("./mobile/pages/MobileGigDay"));
+const MobileMusicProgress = lazyWithRetry(() => import("./mobile/pages/MobileMusicProgress"));
 const MobileFeedback = lazyWithRetry(() => import("./mobile/pages/MobileFeedback"));
 const MobileShare = lazyWithRetry(() => import("./mobile/pages/MobileShare"));
 const MobileAlerts = lazyWithRetry(() => import("./mobile/pages/MobileAlerts"));
@@ -565,6 +566,7 @@ function App() {
                     <Route path="results" element={<MobileResults />} />
                     <Route path="band" element={<MobileBand />} />
                     <Route path="gig-day" element={<MobileGigDay />} />
+                    <Route path="music-progress" element={<MobileMusicProgress />} />
                     <Route path="feedback" element={<MobileFeedback />} />
                     <Route path="share" element={<MobileShare />} />
                     <Route path="alerts" element={<MobileAlerts />} />

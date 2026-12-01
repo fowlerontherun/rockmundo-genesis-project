@@ -12,7 +12,7 @@ describe("mobile route registry", () => {
     expect(getMobileRouteMeta("/mobile/festivals")?.section).toBe("festivals");
     expect(getMobileRouteMeta("/mobile/festivals/summer-fest")?.bottomNav).toBe("schedule");
     expect(getMobileRouteMeta("/mobile/conversation/1234")?.bottomNav).toBe("chat");
-    for (const path of ["/mobile/results", "/mobile/band", "/mobile/gig-day", "/mobile/feedback", "/mobile/share", "/mobile/alerts"]) {
+    for (const path of ["/mobile/results", "/mobile/band", "/mobile/gig-day", "/mobile/music-progress", "/mobile/feedback", "/mobile/share", "/mobile/alerts"]) {
       expect(getMobileRouteMeta(path)?.bottomNav).toBe("schedule");
     }
     expect(getMobileRouteMeta("/mobile/world")).toBeUndefined();
@@ -29,6 +29,7 @@ describe("mobile route registry", () => {
     expect(resolveCompanionPath("/mobile/results")).toBe("/mobile/results");
     expect(resolveCompanionPath("/mobile/band")).toBe("/mobile/band");
     expect(resolveCompanionPath("/mobile/gig-day")).toBe("/mobile/gig-day");
+    expect(resolveCompanionPath("/mobile/music-progress")).toBe("/mobile/music-progress");
     expect(resolveCompanionPath("/mobile/social-checkin")).toBe("/mobile/social-checkin");
     expect(resolveCompanionPath("/band/manager")).toBe("/mobile");
     expect(resolveCompanionPath("/mobile/feedback")).toBe("/mobile/feedback");
@@ -43,6 +44,7 @@ describe("mobile route registry", () => {
     expect(resolveNotificationActionPath("/band/manager?tab=gigs")).toBe("/band/manager?tab=gigs");
     expect(resolveNotificationActionPath("/mobile/band")).toBe("/mobile/band");
     expect(resolveNotificationActionPath("/mobile/gig-day")).toBe("/mobile/gig-day");
+    expect(resolveNotificationActionPath("/mobile/music-progress")).toBe("/mobile/music-progress");
     expect(resolveNotificationActionPath("/mobile/social-checkin")).toBe("/mobile/social-checkin");
     expect(resolveNotificationActionPath("/gig-booking")).toBe("/gig-booking");
     expect(resolveNotificationActionPath("/twaater")).toBe("/twaater");
@@ -54,8 +56,8 @@ describe("mobile route registry", () => {
     expect(resolveNotificationActionPath("//evil.example/path")).toBeNull();
   });
   it("reports the reduced scope", () => {
-    expect(mobileRouteAuditSummary.authenticatedRoutesAudited).toBe(16);
-    expect(mobileRouteAuditSummary.dedicatedMobilePatterns).toBe(16);
+    expect(mobileRouteAuditSummary.authenticatedRoutesAudited).toBe(17);
+    expect(mobileRouteAuditSummary.dedicatedMobilePatterns).toBe(17);
     expect(mobileRouteAuditSummary.containedFallbackPatterns).toBe(0);
     expect(getMobileDestination("/unknown")).toBe("schedule");
   });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { addDays, format, startOfDay } from "date-fns";
-import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock } from "lucide-react";
+import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock, Disc3 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useGameData } from "@/hooks/useGameData";
@@ -91,6 +91,7 @@ export default function MobileHome() {
     <MobileEntityCard title="Recent results & rewards" subtitle="Completed activities, earnings and progress" icon={<Award className="h-5 w-5" />} onPress={() => navigate("/mobile/results")} />
     <MobileEntityCard title="Band & gigs" subtitle="Upcoming shows, ticket-sales forecasts and band progress" icon={<Guitar className="h-5 w-5" />} onPress={() => navigate("/mobile/band")} />
     <MobileEntityCard title="Gig day" subtitle="Countdown, assigned setlist, tour arrival and calendar reminders" icon={<CalendarClock className="h-5 w-5" />} onPress={() => navigate("/mobile/gig-day")} />
+    <MobileEntityCard title="Music progress" subtitle="Songs in writing, studio sessions and band release milestones" icon={<Disc3 className="h-5 w-5" />} onPress={() => navigate("/mobile/music-progress")} />
     <MobileEntityCard title="Social check-in" subtitle="Friends, requests, invitations and quick conversations" icon={<Users className="h-5 w-5" />} onPress={() => navigate("/mobile/social-checkin")} />
   </div>;
 }
