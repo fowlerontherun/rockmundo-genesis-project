@@ -1,3 +1,4 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { LABEL_FINANCE_QUERY_KEYS, loadLabelFinancialHistory, isLabelIncome, isLabelExpense, labelTransactionDirection, transferLabelOwnerFunds } from "@/lib/labelFinance";
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -311,7 +312,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
             <Card>
               <CardHeader className="pb-2 p-3">
                 <CardDescription className="text-xs flex items-center gap-1"><TrendingUp className="h-3 w-3" /> Lifetime Revenue</CardDescription>
-                <CardTitle className="text-lg md:text-2xl text-emerald-500">{summaryLoading || summaryError ? "—" : `${summaryStats.totalRevenue.toLocaleString()}`}</CardTitle>
+                <CardTitle className="text-lg md:text-2xl text-emerald-500">{summaryLoading || summaryError ? "—" : formatCompanyMoney(summaryStats.totalRevenue)}</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0">
                 <p className="text-xs text-muted-foreground">From signed artists</p>
@@ -320,7 +321,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
             <Card>
               <CardHeader className="pb-2 p-3">
                 <CardDescription className="text-xs flex items-center gap-1"><BarChart3 className="h-3 w-3" /> Marketing Spend</CardDescription>
-                <CardTitle className="text-lg md:text-2xl text-purple-500">{summaryLoading || summaryError ? "—" : `${summaryStats.totalMarketing.toLocaleString()}`}</CardTitle>
+                <CardTitle className="text-lg md:text-2xl text-purple-500">{summaryLoading || summaryError ? "—" : formatCompanyMoney(summaryStats.totalMarketing)}</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0">
                 <p className="text-xs text-muted-foreground">Campaigns & promos</p>
@@ -330,7 +331,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
               <CardHeader className="pb-2 p-3">
                 <CardDescription className="text-xs">Lifetime Operating P&L</CardDescription>
                 <CardTitle className={cn("text-lg md:text-2xl", summaryStats.netPL >= 0 ? "text-emerald-500" : "text-destructive")}>
-                  {summaryLoading || summaryError ? "—" : `${summaryStats.netPL >= 0 ? "+" : "-"}${Math.abs(summaryStats.netPL).toLocaleString()}`}
+                  {summaryLoading || summaryError ? "—" : formatCompanyMoney(summaryStats.netPL)}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0">
@@ -367,7 +368,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
                         </div>
                         <div className="text-right shrink-0">
                           <p className={cn("text-sm font-medium", getTxColor(tx.transaction_type, tx.amount))}>
-                            {tx.amount > 0 ? "+" : ""}${Math.abs(tx.amount).toLocaleString()}
+                            {labelTransactionDirection(tx.transaction_type, tx.amount) === "in" ? "+" : labelTransactionDirection(tx.transaction_type, tx.amount) === "out" ? "-" : ""}{formatCompanyMoney(Math.abs(tx.amount))}
                           </p>
                           <p className="text-xs text-muted-foreground">{new Date(tx.created_at).toLocaleDateString()}</p>
                         </div>
