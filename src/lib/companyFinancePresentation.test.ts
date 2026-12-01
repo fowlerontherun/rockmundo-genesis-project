@@ -9,6 +9,12 @@ describe("shared company financial presentation", () => {
   it("shows game dollars to the cent", () => {
     expect(formatCompanyMoney(11004552.82)).toBe("$11,004,552.82");
   });
+  it("keeps historical tax refunds separate from operating profit, tax charges and owner funding", () => {
+    const refund = { transaction_type: "transfer_in", category: "tax_refund", amount: 72662.40 };
+    expect(companyReportingAmounts(refund)).toEqual({ income: 0, expense: 0, wages: 0, tax: 0, funding: 0, refund: 72662.40 });
+    expect(isCompanyOperatingIncome(refund)).toBe(false);
+    expect(isCompanyOperatingExpense(refund)).toBe(false);
+  });
   it("keeps net trading income, operating expenses and wages consistent across analytics and summaries", () => {
     const tx = [
       { transaction_type: "income", category: "revenue", amount: 1000 },
