@@ -4,7 +4,7 @@
 CREATE OR REPLACE FUNCTION public.search_player_discovery(
  query jsonb, viewer_profile_id uuid DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
-SET search_path='' AS $
+SET search_path='' AS $$
 DECLARE
  v_viewer uuid;
  v_viewer_city uuid;
