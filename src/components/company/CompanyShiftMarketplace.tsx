@@ -1,3 +1,5 @@
+import { getCompanyShiftAction } from "@/lib/companyShiftLifecycle";
+import { COMPANY_BALANCE_QUERY_KEYS } from "@/hooks/useCompanyBalanceDeduction";
 import { CompanyIdentity } from '@/components/game-art/CompanyIdentity';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +23,8 @@ interface OpenShift {
   slots_total: number;
   slots_filled: number;
   starts_at: string | null;
+  expires_at: string | null;
+  status: string;
   companies?: { name: string; company_type: string } | null;
 }
 
@@ -30,6 +34,7 @@ export function CompanyShiftMarketplace() {
 
   const { data: shifts = [], isLoading, isError: shiftsError, refetch: retryShifts } = useQuery({
     queryKey: ["open-company-shifts"],
+    refetchInterval: 30000,
     queryFn: async (): Promise<OpenShift[]> => {
       const shifts: OpenShift[] = [];
       for (let offset = 0; ; offset += 500) {
@@ -54,7 +59,7 @@ export function CompanyShiftMarketplace() {
       if (!profileId) return [];
       const { data, error } = await (supabase as any)
         .from("company_shift_claims")
-        .select("id, shift_id, status")
+        .select("id, shift_id, status, claimed_at, completed_at")
         .eq("profile_id", profileId);
       if (error) throw error;
       return data ?? [];
@@ -99,13 +104,20 @@ export function CompanyShiftMarketplace() {
 
   const complete = useMutation({
     mutationFn: async (claimId: string) => {
-      const { error } = await (supabase as any).rpc("complete_company_shift", { p_claim_id: claimId });
+      const { data, error } = await (supabase as any).rpc("complete_company_shift", { p_claim_id: claimId });
       if (error) throw error;
+      if (!data) throw new Error("Shift settlement was not confirmed");
+      return data as { status?: string; paid?: number };
     },
-    onSuccess: () => {
-      toast.success("Shift completed and paid");
+    onSuccess: (result) => {
+      if (result.status === "unpaid") toast.warning("Shift recorded as unpaid. Retry once the company has funds.");
+      else if (result.status === "completed" || Number(result.paid) > 0) toast.success("Shift completed and paid");
+      else toast.error("Shift settlement was not confirmed");
       invalidate();
-      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      COMPANY_BALANCE_QUERY_KEYS.forEach(key => void queryClient.invalidateQueries({ queryKey: [key] }));
+      for (const key of ["profile", "user-balance", "my-shift-claims", "company-shift-claims", "my-company-claimed-shifts", "company-shifts", "open-company-shifts"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
     },
     onError: (e: any) => toast.error(e.message ?? "Could not complete shift"),
   });
@@ -117,7 +129,7 @@ export function CompanyShiftMarketplace() {
           <Clock className="h-4 w-4" /> Player-run company shifts
         </CardTitle>
         <CardDescription>
-          Casual paid shifts published by player businesses. No contract needed — claim, work, get paid.
+          Claim before the scheduled start and complete after the shift ends. Expired or late claims are kept for support review.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -133,6 +145,7 @@ export function CompanyShiftMarketplace() {
           visibleShifts.map((s) => {
             const myClaim = (myClaims as any[]).find((c) => c.shift_id === s.id);
             const pay = Number(s.wage_per_hour) * s.duration_hours;
+            const action = getCompanyShiftAction(s, myClaim);
             return (
               <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/10 p-3">
                 <div className="min-w-0 flex-1 basis-48 space-y-2">
@@ -151,16 +164,18 @@ export function CompanyShiftMarketplace() {
                   <Badge variant="outline" className="text-[10px]">
                     {s.slots_filled}/{s.slots_total}
                   </Badge>
-                  {myClaim?.status === "claimed" ? (
+                  {action === "complete" || action === "retry" ? (
                     <Button size="sm" onClick={() => complete.mutate(myClaim.id)} disabled={complete.isPending}>
-                      Complete
+                      {action === "retry" ? "Retry payment" : "Complete"}
                     </Button>
-                  ) : myClaim ? (
-                    <Badge className="text-[10px]">{myClaim.status}</Badge>
-                  ) : (
+                  ) : action === "claim" ? (
                     <Button size="sm" variant="outline" onClick={() => claim.mutate(s.id)} disabled={claim.isPending}>
                       Claim
                     </Button>
+                  ) : (
+                    <Badge variant="outline" className="text-[10px]">
+                      {action === "waiting" ? "Await shift end" : action === "review" ? "Needs review" : action === "paid" ? "Paid" : "Closed"}
+                    </Badge>
                   )}
                 </div>
               </div>
