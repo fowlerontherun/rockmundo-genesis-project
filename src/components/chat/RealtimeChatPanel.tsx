@@ -40,7 +40,7 @@ interface RealtimeChatPanelProps {
 }
 
 export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
-  channelKey = 'general',
+  channelKey = 'world',
   className = '',
   title = 'Chat',
   onConnectionStatusChange,
