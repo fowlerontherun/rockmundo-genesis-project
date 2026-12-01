@@ -305,7 +305,7 @@ WITH criteria(slug,criterion_type,target_key,comparison,target_value,scope,seque
 ('repeatable-gig-consistency','audience_response','strong_completed_gig','gte','1'::jsonb,'gig',null,null,'{}'::jsonb)
 )
 INSERT INTO public.achievement_criteria(achievement_id,criterion_type,target_key,comparison,target_value,scope,sequence_group,sequence_order,metadata)
-SELECT a.id,c.criterion_type,c.target_key,c.comparison::public.achievement_comparison,c.target_value,c.scope::public.achievement_scope,c.sequence_group,c.sequence_order,c.metadata
+SELECT a.id,c.criterion_type,c.target_key,c.comparison::public.achievement_comparison,c.target_value,c.scope::public.achievement_scope,c.sequence_group,c.sequence_order::integer,c.metadata
 FROM criteria c JOIN public.achievements a ON a.slug=c.slug
 ON CONFLICT DO NOTHING;
 
