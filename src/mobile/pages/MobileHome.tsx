@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { addDays, format, startOfDay } from "date-fns";
-import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award } from "lucide-react";
+import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useGameData } from "@/hooks/useGameData";
@@ -89,5 +89,6 @@ export default function MobileHome() {
       </div>
     </MobileSectionCard>
     <MobileEntityCard title="Recent results & rewards" subtitle="Completed activities, earnings and progress" icon={<Award className="h-5 w-5" />} onPress={() => navigate("/mobile/results")} />
+    <MobileEntityCard title="Band & gigs" subtitle="Upcoming shows, ticket-sales forecasts and band progress" icon={<Guitar className="h-5 w-5" />} onPress={() => navigate("/mobile/band")} />
   </div>;
 }

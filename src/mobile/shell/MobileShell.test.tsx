@@ -8,7 +8,7 @@ import { MobileActivityBar } from "./MobileActivityBar";
 import { useLanguageStore } from "@/hooks/useTranslation";
 
 const mockGameData = vi.hoisted(() => ({
-  activityStatus: null as any,
+  activityStatus: null as null | { activity_type: string; status: string; ends_at: string; metadata: { title: string } },
   profile: { display_name: "Test Player", username: "tester" },
 }));
 
@@ -32,6 +32,7 @@ describe("mobile shell navigation", () => {
     await user.click(screen.getByRole("button", { name: /open quick actions/i }));
     const buttons = screen.getAllByRole("button").map((b) => b.textContent);
     expect(buttons.join(" ")).toMatch(/My Schedule.*Book Activity.*Inbox.*Game Chat.*Spend XP and AP.*Education/);
+    expect(buttons.join(" ")).toContain("Band & Gigs");
   });
 
   it("shows current activity bar only for active timed activities", () => {
