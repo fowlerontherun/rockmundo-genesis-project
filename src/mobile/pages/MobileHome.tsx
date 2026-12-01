@@ -68,7 +68,7 @@ export default function MobileHome() {
   // the previous character's outcomes or skill progress in a new briefing.
   const hasActiveGameData = !!profileId && profile?.id === profileId;
   const mode = params.get("view") === "book" ? "book" : "schedule";
-  if (mode === "book") return <MobileBook profileId={profileId} onBack={() => setParams({}, { replace: true })} />;
+  if (mode === "book") return <MobileBook key={profileId ?? "no-character"} profileId={profileId} onBack={() => setParams({}, { replace: true })} />;
 
   return <div className="space-y-4">
     <MobileSectionHeader eyebrow="Mobile Companion" title="Schedule" description="Check the next seven days and book activities." />
@@ -81,7 +81,7 @@ export default function MobileHome() {
       activities={hasActiveGameData ? activities : []}
       gameDataLoading={loading || !hasActiveGameData}
       onShowToday={() => { setDayOffset(0); setParams({}, { replace: true }); }} />
-    {xpWallet ? <DailyStipendCard lastClaimDate={xpWallet.last_stipend_claim_date ?? dailyXpGrant?.created_at} streak={xpWallet.stipend_claim_streak ?? 0} lifetimeSxp={xpWallet.skill_xp_lifetime ?? xpWallet.lifetime_xp ?? 0} onClaimed={async () => { await refetch(); }} /> : null}
+    {hasActiveGameData && xpWallet ? <DailyStipendCard lastClaimDate={xpWallet.last_stipend_claim_date ?? dailyXpGrant?.created_at} streak={xpWallet.stipend_claim_streak ?? 0} lifetimeSxp={xpWallet.skill_xp_lifetime ?? xpWallet.lifetime_xp ?? 0} onClaimed={async () => { await refetch(); }} /> : null}
     <MobileSectionCard title="Upcoming week" subtitle="Your character's gigs, travel, learning and other activities." action={<Button size="sm" onClick={() => setParams({ view: "book" })}>Book</Button>}>
       <div className="space-y-3">
         <div className="grid grid-cols-7 gap-1" role="group" aria-label="Choose schedule day">
