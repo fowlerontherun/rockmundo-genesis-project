@@ -89,7 +89,7 @@ export function useMobileDaySchedule(
   const dateKey = mobileLocalDateKey(date);
 
   const query = useQuery({
-    queryKey: ["mobile-day-schedule", profileId, dateKey],
+    queryKey: ["mobile-day-schedule", profileId, dateKey, userId, dayStartIso, dayEndIso],
     enabled: Boolean(userId && profileId),
     staleTime: 30_000,
     queryFn: async (): Promise<MobileDaySchedulePayload> => {
@@ -118,7 +118,7 @@ export function useMobileDaySchedule(
         }
       };
 
-      const canonical = await safe<any[]>(
+      const canonicalPromise = safe<any[]>(
         "core schedule",
         (supabase as any)
           .from("player_scheduled_activities")
@@ -131,7 +131,7 @@ export function useMobileDaySchedule(
         [],
       );
 
-      const workRows = await safe<any[]>(
+      const workPromise = safe<any[]>(
         "work",
         (supabase as any)
           .from("profile_activity_statuses")
@@ -143,7 +143,7 @@ export function useMobileDaySchedule(
         [],
       );
 
-      const membershipRows = await safe<any[]>(
+      const membershipPromise = safe<any[]>(
         "band membership",
         (supabase as any)
           .from("band_members")
@@ -152,6 +152,39 @@ export function useMobileDaySchedule(
           .eq("member_status", "active"),
         [],
       );
+      const profileRecordingsPromise = safe<any[]>("recordings", (supabase as any)
+        .from("recording_sessions")
+        .select("id,user_id,profile_id,band_id,scheduled_start,scheduled_end,status,city_studios(name),songs:songs!recording_sessions_song_id_fkey(title)")
+        .eq("profile_id", profileId)
+        .lt("scheduled_start", dayEndIso)
+        .gt("scheduled_end", dayStartIso)
+        .in("status", ["scheduled", "in_progress", "completed"]), []);
+
+      const legacyRecordingsPromise = safe<any[]>("recordings", (supabase as any)
+        .from("recording_sessions")
+        .select("id,user_id,profile_id,band_id,scheduled_start,scheduled_end,status,city_studios(name),songs:songs!recording_sessions_song_id_fkey(title)")
+        .eq("user_id", userId)
+        .is("profile_id", null)
+        .lt("scheduled_start", dayEndIso)
+        .gt("scheduled_end", dayStartIso)
+        .in("status", ["scheduled", "in_progress", "completed"]), []);
+
+      // Start independent sources before waiting for band membership. Awaiting
+      // the safe wrappers starts the lazy PostgREST builders immediately.
+      const supplementary = async <T,>(source: MobileScheduleSource, load: () => Promise<T>, fallback: T): Promise<T> => {
+        try { return await load(); }
+        catch (error) {
+          console.warn(`[RockMundo mobile day] ${source} unavailable`, error);
+          warnings.push(source);
+          return fallback;
+        }
+      };
+      const characterTravelPromise = supplementary<CharacterTravelRow[]>("travel history",
+        () => fetchCharacterTravelForDay(profileId, dayStart, dayEnd), []);
+      const universityClassesPromise = supplementary<{ enrollments: UniversityClassRow[]; campusTimeZones: Record<string, string> }>(
+        "university classes", () => fetchEnrolledUniversityClasses(profileId), { enrollments: [], campusTimeZones: {} });
+
+      const membershipRows = await membershipPromise;
       const bandIds = Array.from(new Set(membershipRows.map((row) => row.band_id).filter(Boolean))) as string[];
       const travelBandIds = Array.from(new Set(membershipRows
         .filter((row) => row.travels_with_band !== false).map((row) => row.band_id).filter(Boolean))) as string[];
@@ -180,7 +213,8 @@ export function useMobileDaySchedule(
       const tourTravelPromise = travelBandIds.length
         ? (supabase as any)
             .from("tour_travel_legs")
-            .select("*, from_city:from_city_id(name), to_city:to_city_id(name), tours!inner(band_id, name, status)")
+            .select("*, from_city:cities!tour_travel_legs_from_city_id_fkey(name), to_city:cities!tour_travel_legs_to_city_id_fkey(name), tours!tour_travel_legs_tour_id_fkey!inner(band_id, name, status)")
+            .in("tours.band_id", travelBandIds)
             .lt("departure_date", dayEndIso)
             .gt("arrival_date", dayStartIso)
             .neq("status", "cancelled")
@@ -196,23 +230,6 @@ export function useMobileDaySchedule(
             .lt("manufacturing_complete_at", dayEndIso)
         : Promise.resolve({ data: [], error: null });
 
-      const profileRecordingsPromise = (supabase as any)
-        .from("recording_sessions")
-        .select("id,user_id,profile_id,band_id,scheduled_start,scheduled_end,status,city_studios(name),songs:songs!recording_sessions_song_id_fkey(title)")
-        .eq("profile_id", profileId)
-        .lt("scheduled_start", dayEndIso)
-        .gt("scheduled_end", dayStartIso)
-        .in("status", ["scheduled", "in_progress", "completed"]);
-
-      const legacyRecordingsPromise = (supabase as any)
-        .from("recording_sessions")
-        .select("id,user_id,profile_id,band_id,scheduled_start,scheduled_end,status,city_studios(name),songs:songs!recording_sessions_song_id_fkey(title)")
-        .eq("user_id", userId)
-        .is("profile_id", null)
-        .lt("scheduled_start", dayEndIso)
-        .gt("scheduled_end", dayStartIso)
-        .in("status", ["scheduled", "in_progress", "completed"]);
-
       const bandRecordingsPromise = bandIds.length
         ? (supabase as any)
             .from("recording_sessions")
@@ -223,31 +240,27 @@ export function useMobileDaySchedule(
             .in("status", ["scheduled", "in_progress", "completed"])
         : Promise.resolve({ data: [], error: null });
 
-      const [gigs, rehearsals, tourTravelRows, releaseRows, profileRecordings, legacyRecordings, bandRecordings] = await Promise.all([
+      const festivalPromise = bandIds.length
+        ? supplementary<ScheduledActivity[]>("festivals", async () => (await fetchMyBandFestivalAppearances())
+          .filter((appearance) => bandIds.includes(appearance.bandId) && appearanceOnLocalDay(appearance, date))
+          .map((appearance) => festivalAppearanceAsActivity(appearance, userId, profileId)), [])
+        : Promise.resolve([]);
+
+      const [gigs, rehearsals, tourTravelRows, releaseRows, profileRecordings, legacyRecordings, bandRecordings,
+        canonical, workRows, festivalActivities, characterTravel, universityClasses] = await Promise.all([
         safe<any[]>("gigs", gigsPromise, []),
         safe<any[]>("rehearsals", rehearsalsPromise, []),
         safe<any[]>("tour travel", tourTravelPromise, []),
         safe<any[]>("releases", releasesPromise, []),
-        safe<any[]>("recordings", profileRecordingsPromise, []),
-        safe<any[]>("recordings", legacyRecordingsPromise, []),
+        profileRecordingsPromise,
+        legacyRecordingsPromise,
         safe<any[]>("recordings", bandRecordingsPromise, []),
+        canonicalPromise, workPromise, festivalPromise, characterTravelPromise, universityClassesPromise,
       ]);
 
       const recordingMap = new Map<string, any>();
       for (const row of [...profileRecordings, ...legacyRecordings, ...bandRecordings]) {
         if (row?.id) recordingMap.set(row.id, row);
-      }
-
-      let festivalActivities: ScheduledActivity[] = [];
-      if (bandIds.length) {
-        try {
-          festivalActivities = (await fetchMyBandFestivalAppearances())
-            .filter((appearance) => bandIds.includes(appearance.bandId) && appearanceOnLocalDay(appearance, date))
-            .map((appearance) => festivalAppearanceAsActivity(appearance, userId, profileId));
-        } catch (error) {
-          console.warn("[RockMundo mobile day] festivals unavailable", error);
-          warnings.push("festivals");
-        }
       }
 
       const externalActivities: ScheduledActivity[] = [
@@ -339,24 +352,6 @@ export function useMobileDaySchedule(
         }),
       ];
 
-      // Use the same supplementary sources as desktop, with independent
-      // warnings so one unavailable source never hides existing bookings.
-      let characterTravel: CharacterTravelRow[] = [];
-      let universityClasses: { enrollments: UniversityClassRow[]; campusTimeZones: Record<string, string> } =
-        { enrollments: [], campusTimeZones: {} };
-      try {
-        characterTravel = await fetchCharacterTravelForDay(profileId, dayStart, dayEnd);
-      } catch (error) {
-        console.warn("[RockMundo mobile day] travel history unavailable", error);
-        warnings.push("travel history");
-      }
-      try {
-        universityClasses = await fetchEnrolledUniversityClasses(profileId);
-      } catch (error) {
-        console.warn("[RockMundo mobile day] university classes unavailable", error);
-        warnings.push("university classes");
-      }
-
       const travelIncluded = mergeCharacterTravel(
         [...(canonical as ScheduledActivity[]), ...externalActivities],
         characterTravel, userId, profileId,
@@ -381,7 +376,7 @@ export function useMobileDaySchedule(
 
       return {
         activities: unique.sort((a, b) => new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime()),
-        warnings: Array.from(new Set(warnings)),
+        warnings: Array.from(new Set(warnings)).sort(),
         coreScheduleAvailable: !warnings.includes("core schedule"),
       };
     },
