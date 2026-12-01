@@ -1,3 +1,4 @@
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { useState } from "react";
 import { AlertTriangle, Trash2, DollarSign } from "lucide-react";
 import {
@@ -33,14 +34,7 @@ export const CloseSubsidiaryDialog = ({
   const { profile } = useGameData();
   const closeSubsidiary = useCloseSubsidiary();
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
+  const formatCurrency = formatCompanyMoney;
 
   const handleClose = () => {
     if (!confirmChecked) return;
