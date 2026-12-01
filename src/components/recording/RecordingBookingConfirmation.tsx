@@ -25,6 +25,7 @@ export interface RecordingBookingSummary {
   payer: "band" | "personal";
   payerName?: string | null;
   projectionPending?: boolean;
+  starterPassUsed?: boolean;
 }
 
 interface RecordingBookingConfirmationProps {
@@ -110,7 +111,7 @@ export const RecordingBookingConfirmation = ({
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2">
               <Wallet className="h-4 w-4 text-primary" />
-              Paid by {summary.payer === "band" ? summary.payerName || "your band" : "you"}
+              {summary.starterPassUsed ? "Starter Studio Pass" : `Paid by ${summary.payer === "band" ? summary.payerName || "your band" : "you"}`}
             </span>
             <span className="font-semibold">${summary.totalCost.toLocaleString()}</span>
           </div>
@@ -128,9 +129,7 @@ export const RecordingBookingConfirmation = ({
         )}
 
         <p className="text-xs text-muted-foreground">
-          Cancelling before the session starts frees the studio slot, clears the diary blocks and
-          refunds the full cost. Rescheduling cancels this booking and takes you back to pick a new
-          date and time slot.
+          {summary.starterPassUsed ? "Your free pass has been used. Cancelling frees the slot but does not restore the pass. Rescheduling is not available for this one-use booking." : "Cancelling before the session starts frees the studio slot, clears the diary blocks and refunds the full cost. Rescheduling cancels this booking and takes you back to pick a new date and time slot."}
         </p>
 
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
@@ -142,9 +141,9 @@ export const RecordingBookingConfirmation = ({
             >
               {isCancelling ? "Cancelling…" : "Cancel session"}
             </Button>
-            <Button variant="outline" onClick={onReschedule} disabled={isCancelling || isRepairing}>
+            {!summary.starterPassUsed && <Button variant="outline" onClick={onReschedule} disabled={isCancelling || isRepairing}>
               Reschedule
-            </Button>
+            </Button>}
           </div>
           <Button onClick={onClose} disabled={isCancelling || isRepairing}>
             Done
