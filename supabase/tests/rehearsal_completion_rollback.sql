@@ -5,7 +5,7 @@ DECLARE
   pay public.booking_payments;
   rid uuid := gen_random_uuid();
   k text := 'rollback-rehearsal-'||rid::text;
-  result jsonb;
+  v_result jsonb;
   before_minutes integer;
   after_minutes integer;
   before_chem integer;
@@ -54,26 +54,26 @@ BEGIN
       AND (participation_status='confirmed' OR attended_at IS NOT NULL)) THEN
       RAISE EXCEPTION 'Unexpected attendance fixture';
     END IF;
-    result:=public.finalize_rehearsal_completion(rid);
-    IF result IS NULL THEN RAISE EXCEPTION 'Valid rehearsal finalization failed'; END IF;
+    v_result:=public.finalize_rehearsal_completion(rid);
+    IF v_result IS NULL THEN RAISE EXCEPTION 'Valid rehearsal finalization failed'; END IF;
     SELECT familiarity_minutes INTO after_minutes FROM public.band_song_familiarity
       WHERE band_id=src.band_id AND song_id=src.selected_song_id;
     IF after_minutes-before_minutes IS DISTINCT FROM 120 THEN
       RAISE EXCEPTION 'Familiarity delta mismatch: expected 120, got %',after_minutes-before_minutes;
     END IF;
-    IF (result->'songResults'->0->>'addedMinutes')::int IS DISTINCT FROM 120 THEN
+    IF (v_result->'songResults'->0->>'addedMinutes')::int IS DISTINCT FROM 120 THEN
       RAISE EXCEPTION 'Actual familiarity report mismatch';
     END IF;
     expected_chem:=greatest(0,least(100,before_chem+floor(5*round(0.7+greatest(0,least(100,before_morale))*0.006,2))::int)-before_chem);
     IF (SELECT chemistry_level FROM public.bands WHERE id=src.band_id) IS DISTINCT FROM before_chem+expected_chem
       OR (SELECT morale FROM public.bands WHERE id=src.band_id) IS DISTINCT FROM least(100,before_morale+3)
-      OR (result->>'chemistryGain')::int IS DISTINCT FROM expected_chem THEN
+      OR (v_result->>'chemistryGain')::int IS DISTINCT FROM expected_chem THEN
       RAISE EXCEPTION 'Chemistry or morale settlement mismatch';
     END IF;
     SELECT count(*) INTO rewards FROM public.band_rehearsal_learning_rewards WHERE rehearsal_id=rid AND xp_awarded=30;
-    IF rewards<1 OR (result->>'xpRecipientCount')::int IS DISTINCT FROM rewards
-      OR (result->>'xpEarned')::int IS DISTINCT FROM 30 THEN
-      RAISE EXCEPTION 'Learning XP evidence mismatch: %',result;
+    IF rewards<1 OR (v_result->>'xpRecipientCount')::int IS DISTINCT FROM rewards
+      OR (v_result->>'xpEarned')::int IS DISTINCT FROM 30 THEN
+      RAISE EXCEPTION 'Learning XP evidence mismatch: %',v_result;
     END IF;
     IF EXISTS(SELECT 1 FROM public.band_rehearsal_learning_rewards rw JOIN public.profiles p ON p.id=rw.profile_id
       WHERE rw.rehearsal_id=rid AND (coalesce(p.experience,0)-(xp_before->>p.id::text)::int) IS DISTINCT FROM rw.xp_awarded)
@@ -84,7 +84,7 @@ BEGIN
       RAISE EXCEPTION 'Duplicate settlement altered rewards';
     END IF;
     IF NOT EXISTS(SELECT 1 FROM private.rehearsal_completion_receipts q JOIN public.band_rehearsals r ON r.id=q.rehearsal_id
-      WHERE q.rehearsal_id=rid AND q.funding_verified AND q.result=result AND r.status='completed') THEN
+      WHERE q.rehearsal_id=rid AND q.funding_verified AND q.result=v_result AND r.status='completed') THEN
       RAISE EXCEPTION 'Rehearsal receipt or status mismatch';
     END IF;
     RAISE EXCEPTION 'rollback successful rehearsal assertions' USING ERRCODE='PZ001';
