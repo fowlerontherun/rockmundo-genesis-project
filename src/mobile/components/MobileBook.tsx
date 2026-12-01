@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, ChevronLeft, HeartPulse, Zap } from "lucide-react";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MobileEntityCard, MobileErrorState, MobilePageShell, MobileSectionCard, MobileSectionHeader, MobileStatusBadge } from "./MobilePrimitives";
 
+import { useMobileOnline, isMobileOnline } from "../hooks/useMobileOnline";
 import { nextWholeHour, tomorrowMorning, readLastPractice, rememberPractice } from "./mobilePracticePreferences";
 
 function toLocalInputValue(date: Date) {
@@ -24,7 +25,10 @@ export function MobileBook({ profileId, onBack, recoveryOnly = false }: { profil
   const queryClient = useQueryClient();
   const { profile, skillProgress, loading } = useGameData();
   const profileReady = !!profileId && profile?.id === profileId && !loading;
-  const practice = usePracticeSkill();
+  const online = useMobileOnline();
+  const practice = usePracticeSkill({ immediateOnly: true });
+  const submitLock = useRef(false);
+  const [bookingUnconfirmed, setBookingUnconfirmed] = useState(false);
   const [when, setWhen] = useState(() => toLocalInputValue(nextWholeHour()));
   const [durationHours, setDurationHours] = useState("1");
   const [bookingRecovery, setBookingRecovery] = useState(false);
@@ -46,7 +50,7 @@ export function MobileBook({ profileId, onBack, recoveryOnly = false }: { profil
   const lastSkillAvailable = skillOptions.some((skill) => skill.slug === savedSkill);
   const futureTime = Number.isFinite(Date.parse(when)) && Date.parse(when) > Date.now();
   const busy = practice.isPending || bookingRecovery;
-  const canBookPractice = profileReady && !!selectedSkill && futureTime && !busy &&
+  const canBookPractice = online && !bookingUnconfirmed && profileReady && !!selectedSkill && futureTime && !busy &&
     restrictions.data?.canPractice === true && !restrictions.isError && !restrictions.isFetching;
 
   const recoveryWindow = useMemo(() => {
@@ -64,31 +68,35 @@ export function MobileBook({ profileId, onBack, recoveryOnly = false }: { profil
   ]);
 
   const bookPractice = () => {
-    if (!profileId || !canBookPractice || !selectedSkill) return;
+    if (!isMobileOnline() || submitLock.current || !profileId || !canBookPractice || !selectedSkill) return;
     const scheduledStart = new Date(when);
     if (!Number.isFinite(scheduledStart.getTime()) || scheduledStart.getTime() <= Date.now()) {
       toast.error("Choose a future start time.");
       return;
     }
+    submitLock.current = true;
     practice.mutate(
       { skillSlug: selectedSkill.slug, skillName: humanise(selectedSkill.slug), scheduledStart, expectedProfileId: profileId },
       {
         onSuccess: async () => {
           rememberPractice(profileId, selectedSkill.slug);
           setSavedSkill(selectedSkill.slug);
-          await refreshSchedules();
+          void refreshSchedules().catch(() => undefined);
           navigate("/mobile");
         },
+        onError: () => { setBookingUnconfirmed(true); void refreshSchedules().catch(() => undefined); },
+        onSettled: () => { submitLock.current = false; },
       },
     );
   };
 
   const bookRecovery = async () => {
-    if (!profileId || !profileReady || !recoveryWindow || busy) return;
+    if (!isMobileOnline() || bookingUnconfirmed || submitLock.current || !profileId || !profileReady || !recoveryWindow || busy) return;
     if (recoveryWindow.start.getTime() <= Date.now()) {
       toast.error("Choose a future start time.");
       return;
     }
+    submitLock.current = true;
     setBookingRecovery(true);
     try {
       await createScheduledActivity({
@@ -100,12 +108,15 @@ export function MobileBook({ profileId, onBack, recoveryOnly = false }: { profil
         description: "Scheduled personal recovery time",
         metadata: { mobile_booking: true, source: "mobile_companion" },
       });
-      await refreshSchedules();
+      void refreshSchedules().catch(() => undefined);
       toast.success("Recovery time booked");
       navigate("/mobile");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Recovery time could not be booked");
+      setBookingUnconfirmed(true);
+      void refreshSchedules().catch(() => undefined);
+      toast.error(error instanceof Error ? error.message : "Recovery booking not confirmed");
     } finally {
+      submitLock.current = false;
       setBookingRecovery(false);
     }
   };
@@ -119,6 +130,8 @@ export function MobileBook({ profileId, onBack, recoveryOnly = false }: { profil
         <MobileSectionHeader eyebrow="Companion" title={recoveryOnly ? "Plan recovery" : "Book activity"} description={recoveryOnly ? "Choose a time and duration, then confirm your booking." : "Schedule supported daily activities from mobile."} />
       </div>
 
+      {!online && <p role="status" className="rounded-xl border border-amber-500/30 p-3 text-sm">You are offline. Reconnect to confirm a booking. No booking is queued.</p>}
+      {bookingUnconfirmed && <div role="alert" className="space-y-2 rounded-xl border border-amber-500/30 p-3 text-sm"><p>The booking was not confirmed. Check the selected day in your schedule before trying again.</p><Button variant="outline" className="min-h-11 w-full" onClick={onBack}>Review schedule</Button></div>}
       {!recoveryOnly && <MobileSectionCard title="Practice" subtitle="Book a one-hour practice session using a skill already unlocked by this character." action={<MobileStatusBadge tone={restrictions.data?.canPractice === false ? "warning" : restrictions.data?.canPractice === true && profileReady && !restrictions.isError && !restrictions.isFetching ? "success" : "neutral"}>{profileReady && !restrictions.isError && !restrictions.isFetching ? restrictions.data?.sessionsRemaining ?? "—" : "—"} left</MobileStatusBadge>}>
         {!profileReady ? <p className="text-sm text-muted-foreground">{profileId ? "Loading active character…" : "Choose an active character to book practice."}</p> : restrictions.isLoading ? <p className="text-sm text-muted-foreground">Checking availability…</p> : restrictions.isError ? <MobileErrorState message="Practice availability could not be checked." onRetry={() => restrictions.refetch()} /> : skillOptions.length === 0 ? <p className="text-sm text-muted-foreground">No unlocked skills are currently available for practice.</p> : <div className="space-y-3">
           {restrictions.data?.canPractice === false && <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">{restrictions.data.reason}</p>}
@@ -159,7 +172,7 @@ export function MobileBook({ profileId, onBack, recoveryOnly = false }: { profil
               <option value="4">4 hours</option>
             </select>
           </label>
-          <Button variant="outline" className="min-h-11 w-full" disabled={!profileReady || !recoveryWindow || !futureTime || busy} onClick={bookRecovery}>
+          <Button variant="outline" className="min-h-11 w-full" disabled={!online || bookingUnconfirmed || !profileReady || !recoveryWindow || !futureTime || busy} onClick={bookRecovery}>
             <HeartPulse className="mr-2 h-4 w-4" />{bookingRecovery ? "Booking…" : "Book recovery time"}
           </Button>
         </div>
