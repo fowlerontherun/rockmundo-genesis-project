@@ -82,5 +82,8 @@ describe("authoritative music-award ballots (#4237)", () => {
     expect(harness).toContain("fourth_vote_accepted");
     expect(harness).toContain("award_nomination_totals_not_synchronized");
     expect(harness).toContain("closed_ballot_accepted");
+    expect(harness).toContain("b.status='active'");
+    expect(harness).toContain("'Rollback category '||n,'band',band::text,band_name,actor,'pending',band");
+    expect(harness).toContain("UPDATE public.award_nominations SET status='shortlisted'");
   });
 });
