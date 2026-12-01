@@ -4,8 +4,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useToast } from "@/components/ui/use-toast";
 
-const formatGBP = (amount: number) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(amount);
+import { COMPANY_BALANCE_QUERY_KEYS } from "./useCompanyBalanceDeduction";
+
+// RockMundo company values are game dollars, not converted real-world money.
+export const formatCompanyMoney = (amount: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+
+/** Thirty UTC calendar dates, including today, consistently across reports. */
+export function companyFinanceWindowStart(now = new Date(), days = 30): string {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  start.setUTCDate(start.getUTCDate() - (days - 1));
+  return start.toISOString();
+}
 
 export interface CompanyTransaction {
   id: string;
@@ -108,9 +118,7 @@ export const useCompanyIncomeExpenses = (companyId: string | undefined) =>
         };
       }
 
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      const txns = await loadCompanyTransactionsSince([companyId], thirtyDaysAgo.toISOString());
+      const txns = await loadCompanyTransactionsSince([companyId], companyFinanceWindowStart());
       const monthlyIncome = txns
         .filter(isCompanyOperatingIncome)
         .reduce((sum, transaction) => sum + Math.abs(Number(transaction.amount)), 0);
@@ -177,12 +185,9 @@ export const useUserCashBalance = () => {
   });
 };
 
-const invalidateCompany = (queryClient: ReturnType<typeof useQueryClient>, companyId: string) => {
-  queryClient.invalidateQueries({ queryKey: ["company-balance", companyId] });
-  queryClient.invalidateQueries({ queryKey: ["company-transactions", companyId] });
-  queryClient.invalidateQueries({ queryKey: ["company-income-expenses", companyId] });
-  queryClient.invalidateQueries({ queryKey: ["company", companyId] });
-  queryClient.invalidateQueries({ queryKey: ["company-financial-summary"] });
+const invalidateCompany = (queryClient: ReturnType<typeof useQueryClient>) => {
+  // Group summaries and transfer lists can contain either side of a movement.
+  COMPANY_BALANCE_QUERY_KEYS.forEach(key => void queryClient.invalidateQueries({ queryKey: [key] }));
 };
 
 export const useDepositToCompany = () => {
@@ -192,10 +197,10 @@ export const useDepositToCompany = () => {
     mutationFn: async ({ companyId, amount }: { companyId: string; amount: number; profileId: string }) =>
       transferCompanyFunds({ transferKind: "deposit", companyId, amount }),
     onSuccess: (_, variables) => {
-      invalidateCompany(queryClient, variables.companyId);
+      invalidateCompany(queryClient);
       queryClient.invalidateQueries({ queryKey: ["user-cash-balance"] });
       queryClient.invalidateQueries({ queryKey: ["profile"] });
-      toast({ title: "Deposit Successful", description: `${formatGBP(variables.amount)} deposited to company.` });
+      toast({ title: "Deposit Successful", description: `${formatCompanyMoney(variables.amount)} deposited to company.` });
     },
     onError: (error: Error) =>
       toast({ title: "Deposit Failed", description: error.message, variant: "destructive" }),
@@ -209,10 +214,10 @@ export const useWithdrawFromCompany = () => {
     mutationFn: async ({ companyId, amount }: { companyId: string; amount: number; profileId: string }) =>
       transferCompanyFunds({ transferKind: "withdrawal", companyId, amount }),
     onSuccess: (_, variables) => {
-      invalidateCompany(queryClient, variables.companyId);
+      invalidateCompany(queryClient);
       queryClient.invalidateQueries({ queryKey: ["user-cash-balance"] });
       queryClient.invalidateQueries({ queryKey: ["profile"] });
-      toast({ title: "Withdrawal Successful", description: `${formatGBP(variables.amount)} withdrawn from company.` });
+      toast({ title: "Withdrawal Successful", description: `${formatCompanyMoney(variables.amount)} withdrawn from company.` });
     },
     onError: (error: Error) =>
       toast({ title: "Withdrawal Failed", description: error.message, variant: "destructive" }),
@@ -237,12 +242,10 @@ export const useTransferBetweenCompanies = () => {
         amount,
       }),
     onSuccess: (_, variables) => {
-      invalidateCompany(queryClient, variables.fromCompanyId);
-      invalidateCompany(queryClient, variables.toCompanyId);
-      queryClient.invalidateQueries({ queryKey: ["companies"] });
+      invalidateCompany(queryClient);
       toast({
         title: "Transfer Successful",
-        description: `${formatGBP(variables.amount)} transferred from ${variables.fromName} to ${variables.toName}.`,
+        description: `${formatCompanyMoney(variables.amount)} transferred from ${variables.fromName} to ${variables.toName}.`,
       });
     },
     onError: (error: Error) =>
@@ -263,7 +266,7 @@ export const usePayCompanyTax = () => {
       return data;
     },
     onSuccess: (_, variables) => {
-      invalidateCompany(queryClient, variables.companyId);
+      invalidateCompany(queryClient);
       queryClient.invalidateQueries({ queryKey: ["company-tax-records", variables.companyId] });
       queryClient.invalidateQueries({ queryKey: ["all-company-tax-records"] });
       toast({ title: "Tax Paid", description: "Tax payment processed successfully." });
