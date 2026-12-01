@@ -75,13 +75,13 @@ export function PlayerFeedbackPulseCard({ userId }: { userId?: string | null }) 
             </p>
           </div>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="group" aria-label="What would improve RockMundo?">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="group" aria-label="What would improve RockMundo?">
           {PLAYER_PULSE_CHOICES.map(({ value, label }) => (
             <Button
               key={value}
               size="sm"
               variant="outline"
-              className="h-auto min-h-9 whitespace-normal text-left"
+              className="h-auto min-h-11 whitespace-normal text-left"
               disabled={submit.isPending}
               onClick={() => submit.mutate(value)}
             >
