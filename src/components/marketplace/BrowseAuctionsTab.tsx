@@ -112,7 +112,7 @@ export const BrowseAuctionsTab = ({ userId }: BrowseAuctionsTabProps) => {
                   {isAuction && listing.current_bidder_user_id && (
                     <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                       <Users className="h-3 w-3" />
-                      Bidder active
+                      {listing.has_funded_bid ? "Funded bid" : "Provisional bid"}
                     </div>
                   )}
                 </div>
@@ -189,9 +189,9 @@ export const BrowseAuctionsTab = ({ userId }: BrowseAuctionsTabProps) => {
             </div>
 
             <div className="rounded-lg bg-warning/10 border border-warning/20 p-3 text-sm">
-              <p className="font-medium text-warning">⚠ Provisional auction bid</p>
+              <p className="font-medium text-warning">Auction bid funds</p>
               <p className="text-xs text-muted-foreground mt-1">
-                Bids do not reserve cash. Winning-bid purchases remain unavailable until secure escrow is introduced. You can still use an auction buyout to purchase immediately. Bids in the last 5 minutes extend the auction.
+                Funded bids reserve your cash until the seller accepts, you are outbid, the listing is cancelled or the auction expires. Bids in the last 5 minutes extend the auction.
               </p>
             </div>
           </div>
