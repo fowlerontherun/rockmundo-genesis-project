@@ -14,6 +14,7 @@ import { TransactionsList } from "@/components/finance/TransactionsList";
 import { SponsorshipTypesPanel } from "@/components/finance/SponsorshipTypesPanel";
 import { CityTreasuryCard } from "@/components/finance/CityTreasuryCard";
 import { FinancialHistoryLedger } from "@/components/finance/FinancialHistoryLedger";
+import { IncomeTaxStatements } from "@/components/finance/IncomeTaxStatements";
 import { PlayerFinanceHub } from "@/components/finance/PlayerFinanceHub";
 import { CharityDonationsTab } from "@/components/finance/CharityDonationsTab";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
@@ -106,10 +107,12 @@ const Finances = () => {
 
         <TabsContent value="personal" className="space-y-6">
           <PlayerFinanceHub summary={summary} transactions={transactions} />
+          <IncomeTaxStatements />
         </TabsContent>
 
         <TabsContent value="bands" className="space-y-6">
           <BandFinanceDetail bands={bands} />
+          {bands.map((band) => <section key={band.id} className="space-y-2"><h3 className="font-semibold">{band.name}</h3><IncomeTaxStatements bandId={band.id} /></section>)}
         </TabsContent>
 
         <TabsContent value="investments" className="space-y-6">
