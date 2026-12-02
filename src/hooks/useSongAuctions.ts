@@ -13,6 +13,7 @@ export interface MarketplaceListing {
   asking_price: number;
   buyout_price: number | null;
   current_bid: number | null;
+  has_funded_bid?: boolean;
   current_bidder_user_id: string | null;
   minimum_bid: number | null;
   royalty_percentage: number;
@@ -258,14 +259,16 @@ export const useSongAuctions = (userId?: string) => {
       });
 
       if (error) throw error;
-      const result = data as { success?: boolean; error?: string } | null;
+      const result = data as { success?: boolean; error?: string; escrowed?: boolean } | null;
       if (result?.success !== true) throw new Error(result?.error ?? "Song bid was not accepted");
       return result;
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["song-market-browse"] });
       queryClient.invalidateQueries({ queryKey: ["song-market-my-listings"] });
-      toast({ title: "Bid Recorded", description: "No cash has been reserved. The winning-bid sale cannot complete until escrow is available." });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["active-profile"] });
+      toast({ title: result.escrowed ? "Bid Funded" : "Provisional Bid", description: result.escrowed ? "Your bid is reserved. You will be refunded if outbid, cancelled or expired." : "No cash has been reserved; this bid cannot be accepted." });
     },
     onError: (error: Error) => {
       toast({ title: "Bid Failed", description: error.message, variant: "destructive" });
@@ -291,6 +294,37 @@ export const useSongAuctions = (userId?: string) => {
     },
     onError: (error: Error) => {
       toast({ title: "Purchase Failed", description: error.message, variant: "destructive" });
+    },
+  });
+
+  // The seller confirms the displayed price; only a matching funded bid can settle.
+  const acceptBid = useMutation({
+    mutationFn: async ({ listingId, expectedBid }: { listingId: string; expectedBid: number }) => {
+      if (!userId || !profileId) throw new Error("Choose an active character before accepting a bid");
+      const rpc = supabase.rpc as unknown as (
+        name: "accept_funded_song_auction_bid",
+        args: { p_listing_id: string; p_actor_profile_id: string; p_expected_bid: number }
+      ) => Promise<{ data: unknown; error: { message: string } | null }>;
+      const { data, error } = await rpc("accept_funded_song_auction_bid", {
+        p_listing_id: listingId, p_actor_profile_id: profileId, p_expected_bid: expectedBid,
+      });
+      if (error) throw new Error(error.message);
+      const result = data as { success?: boolean; seller_payout?: number } | null;
+      if (result?.success !== true) throw new Error("Auction sale could not be verified");
+      return result;
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["song-market-browse"] });
+      queryClient.invalidateQueries({ queryKey: ["song-market-my-listings"] });
+      queryClient.invalidateQueries({ queryKey: ["song-market-sellable"] });
+      queryClient.invalidateQueries({ queryKey: ["song-market-purchases"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["active-profile"] });
+      toast({ title: "Auction Sold", description: `Seller payout: ${result.seller_payout?.toLocaleString() ?? "0"}.` });
+    },
+    onError: (error: Error) => {
+      queryClient.invalidateQueries({ queryKey: ["song-market-my-listings"] });
+      toast({ title: "Bid acceptance failed", description: error.message, variant: "destructive" });
     },
   });
 
@@ -322,6 +356,7 @@ export const useSongAuctions = (userId?: string) => {
     createListing,
     placeBid,
     completeSale,
+    acceptBid,
     cancelListing,
   };
 };

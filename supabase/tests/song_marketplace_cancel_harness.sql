@@ -97,10 +97,10 @@ BEGIN
   INSERT INTO public.marketplace_bids (listing_id, bidder_user_id, bid_amount, bid_status)
   VALUES (v_bid, v_other, 200, 'active');
   v_result := public.cancel_song_marketplace_listing(v_bid);
-  IF (v_result->>'success')::boolean IS DISTINCT FROM false
+  IF (v_result->>'success')::boolean IS DISTINCT FROM true
      OR (SELECT count(*) FROM public.marketplace_bids
-         WHERE listing_id = v_bid AND bid_status='active') <> 1 THEN
-    RAISE EXCEPTION 'Active bid was discarded';
+         WHERE listing_id = v_bid AND bid_status='lost') <> 1 THEN
+    RAISE EXCEPTION 'Provisional bid was not cancelled';
   END IF;
 
   INSERT INTO public.marketplace_transactions
