@@ -143,7 +143,7 @@ BEGIN
       (j,5000000,15000000,2000,3,'draft'),(j,15000000,NULL,3000,4,'draft');
     END IF;
   END LOOP;
-END $seed$;
+END; $seed$;
 
 -- Band home city is explicit; current player travel location is NOT tax residence.
 -- Draft registrations cannot initiate collection and never overwrite existing registrations.
