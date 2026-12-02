@@ -1,66 +1,72 @@
-const CACHE = 'rockmundo-shell-v4';
-const SHELL = ['/', '/mobile', '/manifest.webmanifest', '/placeholder.svg'];
+// The companion needs an authenticated server session. Do not cache game HTML,
+// private data, scripts or media as a substitute for an offline game.
+const OFFLINE_PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>RockMundo — connection unavailable</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#09090b;color:#f4f4f5}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.25rem;box-sizing:border-box}
+main{max-width:24rem;width:100%;box-sizing:border-box;border:1px solid #3f3f46;border-radius:1rem;padding:1.5rem;background:#18181b}
+h1{font-size:1.5rem;margin:.5rem 0 1rem}p{line-height:1.5;color:#d4d4d8}
+.brand{font-weight:700;color:#c4b5fd;letter-spacing:.08em}
+a{display:block;text-align:center;padding:.85rem;background:#7c3aed;color:white;border-radius:.6rem;font-weight:600;text-decoration:none;margin-top:1.5rem}
+a:focus-visible{outline:3px solid white;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<p class="brand">ROCKMUNDO</p>
+<h1>Connection unavailable</h1>
+<p>The mobile companion needs an internet connection to load your character and current game information.</p>
+<p>No game actions have been queued by this page. Reconnect, then open the companion to check your schedule and messages.</p>
+<a href="/mobile">Try RockMundo again</a>
+</main>
+</body>
+</html>`;
+
+function offlinePage() {
+  return new Response(OFFLINE_PAGE, {
+    status: 503,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
-      .then(() => self.skipWaiting())
-  );
+  // No network-dependent precache: the fallback is part of this worker.
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))
-      )
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    try {
+      const keys = await caches.keys();
+      // Only remove caches owned by the old RockMundo shell worker.
+      await Promise.all(keys.filter((key) => /^rockmundo-shell-v\d+$/.test(key)).map((key) => caches.delete(key)));
+    } catch {
+      // Cache Storage may be unavailable. The embedded fallback still works.
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET') return;
-
+  if (request.method !== 'GET' || request.mode !== 'navigate') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname !== '/mobile' && !url.pathname.startsWith('/mobile/')) return;
 
-  // Only navigations may fall back to the cached app shell. Returning HTML for
-  // failed JS/CSS/image requests makes browsers report chunk/module load errors,
-  // which can trigger the app's chunk recovery path and force a full-page reload.
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(async () => {
-        const cachedRequest = await caches.match(request);
-        if (cachedRequest) return cachedRequest;
-
-        const shell = url.pathname.startsWith('/mobile') ? '/mobile' : '/';
-        const cachedShell = await caches.match(shell);
-        if (cachedShell) return cachedShell;
-
-        return Response.error();
-      })
-    );
-    return;
-  }
-
-  // Static assets must either return their exact cached response or fail as an
-  // asset request. Never substitute the HTML shell for a script/module request.
-  event.respondWith(
-    fetch(request).catch(async () => {
-      const cached = await caches.match(request);
-      return cached || Response.error();
-    })
-  );
+  // Online navigations always use the network, including updated builds.
+  // Do not intercept static assets, API requests, auth callbacks or desktop.
+  event.respondWith(fetch(request, { cache: "no-cache" }).catch(() => offlinePage()));
 });
 
 // Only companion routes are opened from an on-device alert. Never navigate to
@@ -68,7 +74,9 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const candidate = event.notification.data?.url;
-  const target = new URL(typeof candidate === 'string' ? candidate : '/mobile', self.location.origin);
+  let target;
+  try { target = new URL(typeof candidate === 'string' ? candidate : '/mobile', self.location.origin); }
+  catch { target = new URL('/mobile', self.location.origin); }
   const companionPath = target.pathname === '/mobile' || target.pathname.startsWith('/mobile/');
   const safeUrl = target.origin === self.location.origin && companionPath ? target.href : `${self.location.origin}/mobile`;
   event.waitUntil((async () => {
