@@ -31,7 +31,7 @@ BEGIN
  tax_jurisdiction=CASE WHEN public.tax_period_summaries.tax_jurisdiction=EXCLUDED.tax_jurisdiction THEN EXCLUDED.tax_jurisdiction ELSE 'multiple cities' END,
  last_calculated_at=now(),updated_at=now();
  RETURN NEW;
-END $fn$;
+END; $fn$;
 REVOKE ALL ON FUNCTION public.record_work_shift_income_tax_receipt() FROM PUBLIC,anon,authenticated;
 DROP TRIGGER IF EXISTS record_work_shift_income_tax_receipt ON public.work_shift_settlements;
 CREATE TRIGGER record_work_shift_income_tax_receipt AFTER INSERT ON public.work_shift_settlements
