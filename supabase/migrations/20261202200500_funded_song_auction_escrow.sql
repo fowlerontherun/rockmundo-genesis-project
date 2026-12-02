@@ -68,7 +68,7 @@ AS $function$
 declare
   v_listing public.marketplace_listings%rowtype;
   v_account uuid := auth.uid();
-  v_minimum integer;
+  v_minimum bigint;
   v_cash bigint;
   v_song_owner uuid;
   v_hold public.song_auction_escrow%rowtype;
@@ -83,6 +83,9 @@ begin
     or v_listing.listing_type <> 'auction'
     or v_listing.expires_at is null or v_listing.expires_at<=clock_timestamp()
     or v_listing.seller_user_id=v_account
+  then raise exception 'song_bid_listing_unavailable'; end if;
+  if exists (select 1 from public.marketplace_transactions
+      where listing_id=p_listing_id and transaction_status='completed')
   then raise exception 'song_bid_listing_unavailable'; end if;
   select user_id into v_song_owner from public.songs
    where id=v_listing.song_id and is_purchased=false
@@ -110,7 +113,7 @@ begin
   if v_listing.current_bid is null then
     v_minimum:=greatest(coalesce(v_listing.minimum_bid,v_listing.asking_price),1);
   else
-    v_minimum:=v_listing.current_bid + greatest(100,ceil(v_listing.current_bid*0.05)::integer);
+    v_minimum:=v_listing.current_bid::bigint + greatest(100,ceil(v_listing.current_bid*0.05)::bigint);
   end if;
   if p_bid_amount is null or p_bid_amount < v_minimum or p_bid_amount<=0 then
     raise exception 'song_bid_below_minimum';
@@ -119,6 +122,7 @@ begin
   perform 1 from public.profiles
    where id in (p_bidder_profile_id,v_hold.bidder_profile_id)
    order by id for update;
+  if v_listing.expires_at<=clock_timestamp() then raise exception 'song_bid_listing_unavailable'; end if;
   perform public.release_song_auction_escrow(p_listing_id);
   select cash into v_cash from public.profiles
    where id=p_bidder_profile_id and user_id=v_account
@@ -251,8 +255,9 @@ begin
   select id into v_seller_profile_id from public.profiles
    where user_id=v_listing.seller_user_id and is_active is true
      and died_at is null and deleted_at is null
-   order by case when id=coalesce(v_listing.profile_id,v_song.profile_id)
-            then 0 else 1 end, updated_at desc nulls last, id limit 1;
+     and (coalesce(v_listing.profile_id,v_song.profile_id) is null
+          or id=coalesce(v_listing.profile_id,v_song.profile_id))
+   order by id limit 1;
   if v_seller_profile_id is null then raise exception 'song_sale_seller_profile_missing'; end if;
 
   -- Same listing -> song -> ordered wallets lock order as bidding.
@@ -262,6 +267,8 @@ begin
   if not exists (select 1 from public.profiles where id=p_actor_profile_id
       and user_id=v_account and is_active is true and died_at is null and deleted_at is null)
   then raise exception 'song_sale_actor_not_owned' using errcode='42501'; end if;
+  if v_listing.expires_at is not null and v_listing.expires_at<=clock_timestamp()
+  then raise exception 'song_sale_listing_expired'; end if;
   if p_action='buy' then
     perform public.release_song_auction_escrow(p_listing_id);
   end if;
@@ -363,7 +370,7 @@ BEGIN
   IF v_listing.listing_status <> 'active' THEN
     RETURN json_build_object('success',false,'error','Listing is no longer active');
   END IF;
-  IF v_listing.expires_at IS NOT NULL AND v_listing.expires_at<=now() THEN
+  IF v_listing.expires_at IS NOT NULL AND v_listing.expires_at<=clock_timestamp() THEN
     RETURN json_build_object('success',false,'error','Listing has expired');
   END IF;
   IF v_listing.seller_user_id=v_actor THEN
@@ -375,8 +382,7 @@ BEGIN
   ELSIF v_listing.listing_type='auction'
         AND v_listing.buyout_price IS NOT NULL THEN
     -- A voluntary buyout is a purchase by the authenticated buyer.
-    -- Do NOT charge a high bidder on seller request: place_song_bid currently
-    -- trusts browser-provided bidder ID and does not hold the bid funds (#4230).
+    -- Seller acceptance is a separate funded-bid RPC, never a buyout.
     v_price:=v_listing.buyout_price;
   ELSE
     RETURN json_build_object('success',false,'error',
@@ -407,7 +413,7 @@ BEGIN
     RETURN json_build_object('success',false,'error','Seller character mismatch');
   END IF;
   IF v_seller_profile_id IS NULL THEN
-    SELECT count(*),min(id) INTO v_count,v_seller_profile_id
+    SELECT count(*),(array_agg(id ORDER BY id))[1] INTO v_count,v_seller_profile_id
     FROM public.profiles WHERE user_id=v_listing.seller_user_id
       AND deleted_at IS NULL;
     IF v_count<>1 THEN
@@ -442,6 +448,9 @@ BEGIN
     RETURN json_build_object('success',false,'error','Seller no longer exists');
   END IF;
 
+  IF v_listing.expires_at IS NOT NULL AND v_listing.expires_at<=clock_timestamp() THEN
+    RETURN json_build_object('success',false,'error','Listing has expired');
+  END IF;
   -- All validation precedes releasing the hold. Later failures raise and roll back.
   PERFORM public.release_song_auction_escrow(p_listing_id);
   v_fee:=round(v_price*0.10);
@@ -550,7 +559,7 @@ REVOKE ALL ON FUNCTION public.place_song_bid(uuid,uuid,numeric) FROM PUBLIC,anon
 REVOKE ALL ON FUNCTION public.place_song_bid_authorized(uuid,uuid,integer) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.place_song_bid_authorized(uuid,uuid,integer) TO authenticated,service_role;
 REVOKE ALL ON FUNCTION public.settle_song_marketplace_sale_atomic(uuid,uuid,text) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.settle_song_marketplace_sale_atomic(uuid,uuid,text) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.settle_song_marketplace_sale_atomic(uuid,uuid,text) TO service_role;
 REVOKE ALL ON FUNCTION public.complete_song_sale(uuid,uuid,numeric) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.complete_song_sale(uuid,uuid,numeric) TO authenticated,service_role;
 REVOKE ALL ON FUNCTION public.cancel_song_marketplace_listing(uuid) FROM PUBLIC,anon;
