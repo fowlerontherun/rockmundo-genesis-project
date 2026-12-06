@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION public.submit_band_application(band_id uuid, requested_role text, message text DEFAULT NULL::text)
+CREATE OR REPLACE FUNCTION public.submit_band_application(band_id uuid, requested_role text DEFAULT 'Guitar', message text DEFAULT NULL::text)
  RETURNS band_applications
  LANGUAGE plpgsql
  SECURITY DEFINER
