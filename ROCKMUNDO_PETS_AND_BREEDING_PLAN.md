@@ -1,0 +1,27 @@
+# RockMundo: Animal Kingdom
+
+Status: Phase 1 in progress. Do not mark a phase complete until its acceptance criteria are verified and merged.
+
+## Product rules
+- Optional companions, not mandatory chores. Character-level ownership; account authentication and active character authorization on every write.
+- Launch dogs, cats, rabbits, guinea pigs and hamsters; expand later. Target 50 breeds, 30+ compatible crosses and 300+ original reusable visual assets.
+- Proposed clock: 30 real days per animal year, reconcile with canonical game calendar before enabling aging. Species/breed-specific maturity, lifespan and gestation. Natural death memorials; inactivity alone must not kill a pet.
+- Benefits are modest, bounded, non-stacking across unlimited pets. Free users get basic automation and welfare; VIP concierge can arrange travel care, not exclusive welfare.
+- Welfare-first breeding: health checks, maturity, consent, capacity, recovery windows, ancestry and incompatible genetic combinations; no rarity reward for harmful traits.
+- No paid generation or paid random animal rewards without explicit approval. Use owned/generated licensed art, consistent silhouettes and life-stage variants; deterministic appearance keys, cached assets and accessible fallbacks.
+- Reuse character skill XP, housing, schedule, travel, company finance, notifications, achievements and mobile shell; do not create competing ledgers or schedulers.
+
+## Ordered implementation and acceptance gates
+1. Core: catalog, ownership schema, secure transactional adoption/naming, profile UI and entry point. Catalog foundation is initial substep; add RLS/authorization, housing or safe starter capacity, idempotency, concurrency and cross-character tests before enabling.
+2. Artwork: original breed portraits, life stages, coat variants, asset manifest, fallback, accessibility and provenance. No live per-birth generation.
+3. Care and aging: server-authoritative elapsed-time processing, health/happiness/food/bond, auto-care, natural lifespan/memorial; retries, outage and offline safety.
+4. Integration: bounded happiness/recovery/creativity/fitness benefits, housing suitability, touring care, calendar and VIP/non-VIP reminders; no duplicated rewards or travel blockers.
+5. Skills: Basic Animal Care, Animal Nutrition, Animal Behaviour, Dog Training, Feline Care, Small Animal Care, Animal Grooming, Animal First Aid, Animal Breeding, Animal Genetics, Veterinary Science, Animal Handling, Equine Care, Horse Riding, Exotic Animal Care, Aquarium Management. Seed canonical skills and prerequisites; courses/books/videos/mentors/practice and exactly-once XP. Defer unavailable species specializations.
+6. Breeding: compatible same-species pairings, genetic inheritance, litter uniqueness, family tree, consent, capacity, gestation/cooldowns, health safeguards, deterministic rarity; test concurrency and blocked relations.
+7. Economy: food, toys, vet services, boarding, shelter, market and player businesses; canonical atomic balances and ledger, market fees and anti-abuse, no uncontrolled profit.
+8. Social: opt-in share cards, competitions, achievements, city events, consent and moderation. No public private owner details.
+9. Mobile: companion-only quick care, feed-all, status, notifications, training and safe actions; parity and responsive tests.
+10. Expansion: birds, reptiles, fish, horses and ferrets; appropriate housing, specialist skills, assets and species-specific welfare.
+
+## Delivery
+One phase at a time, possibly multiple PRs per phase. Keep the feature gated until prerequisites work. Audit existing code and database before migrations; use versioned reversible/additive changes and CI/security checks. No direct production changes without explicit authorization. Do not merge with failing relevant checks, do not bypass branch protection, and do not close issues or mark complete before verification. Record PR links, test results, blockers and next action here. Stop after phase 10.
