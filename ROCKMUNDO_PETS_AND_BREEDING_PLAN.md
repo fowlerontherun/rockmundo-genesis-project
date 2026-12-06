@@ -38,3 +38,6 @@ One phase at a time, possibly multiple PRs per phase. Keep the feature gated unt
 
 - #4917 merged; isolated gate passed again (47661994758), full schema gate failed (47661994714) before pet SQL at existing migration 20260713130000_band_relationship_progression.sql: missing occurred_at on legacy relationship_events. Shared blocker #4918; live FK confirms character relationship ownership. No live modifications.
 - Phase 1F: add candidate for explicit, trusted housing approvals and transactional revalidation of current primary property or active rental; no automatic permission from tier, no client grants. New isolated fixture and adoption tests pending CI. Full-schema validation of this additional candidate and housing-loss welfare routing remain mandatory before promotion. Adoption stays disabled.
+
+- #4919 merged: isolated adoption and housing gate passed (47663408822); full-schema gate failed on same relationship conflict (47663408723).
+- Phase 1G: historical replay repair separates band progression events into band_relationship_events and preserves existing character relationship_events; verifies distinct foreign keys, contracts and restricted writes. #4918 remains open until replay and separate live-upgrade path are verified. No live migration applied.
