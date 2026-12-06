@@ -113,6 +113,12 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION public.review_company_application(uuid,text) TO authenticated;
 
+-- July 11 defined this RPC with a composite employee return; this migration
+-- changes it to void (the deployed signature). PostgreSQL requires explicit
+-- replacement for a return-type change. Never use CASCADE: dependencies must
+-- be reviewed rather than silently dropped.
+DROP FUNCTION IF EXISTS public.dismiss_company_employee(uuid,text);
+
 CREATE OR REPLACE FUNCTION public.dismiss_company_employee(
   p_employee_id uuid,
   p_reason text DEFAULT NULL
