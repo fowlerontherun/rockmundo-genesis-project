@@ -2,7 +2,7 @@ name: Animal Kingdom full schema gate
 on:
   pull_request:
     paths:
-      - 'supabase/proposals/animal_kingdom_phase1b.sql'
+      - 'supabase/proposals/animal_kingdom*.sql'
       - 'supabase/tests/animal_kingdom*.sql'
       - 'supabase/migrations/**'
       - 'scripts/test-animal-kingdom-full-schema.sh'
