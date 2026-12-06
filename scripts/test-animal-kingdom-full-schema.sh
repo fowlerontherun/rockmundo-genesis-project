@@ -21,11 +21,14 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1b.sql
 # Pin the harness to our fresh fixture accounts, never arbitrary seeded accounts.
 "${psql_cmd[@]}" -c "select set_config('animal_kingdom.test_user_one','a1100000-0000-4000-8000-000000000001',false), set_config('animal_kingdom.test_user_two','a1100000-0000-4000-8000-000000000002',false)" -f supabase/tests/animal_kingdom_phase1b_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1f_housing.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_housing_harness.sql
 "${psql_cmd[@]}" <<'SQL'
 do $$
 begin
   if exists(select 1 from public.player_pets) or exists(select 1 from public.pet_breeds where adoption_enabled)
-    or exists(select 1 from animal_kingdom.adoption_capacity) then
+    or exists(select 1 from animal_kingdom.adoption_capacity)
+    or exists(select 1 from animal_kingdom.housing_approvals) then
     raise exception 'fixture_left_adoption_enabled';
   end if;
 end $$;
