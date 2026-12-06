@@ -12,6 +12,7 @@ export FESTIVAL_TEST_DATABASE_CONFIRMED=true
 db='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 festival_assert_safe_test_database "$db"
 trap 'supabase stop --no-backup || true' EXIT
+node --test scripts/supabase/animal-kingdom-band-permission-replay.test.mjs
 supabase start
 supabase db reset --local
 supabase migration list --local
