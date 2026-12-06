@@ -29,3 +29,10 @@ test("July band application replay preserves existing argument defaults", () => 
   const sql = readFileSync(new URL("../../supabase/migrations/20260714143911_d0c6418d-6071-4612-9b82-3c39a9d8ca17.sql", import.meta.url), "utf8");
   assert.match(sql, /submit_band_application\(\s*band_id uuid,\s*requested_role text DEFAULT 'Guitar',\s*message text DEFAULT NULL\s*\)/);
 });
+
+ test("later recruitment definitions retain the original role default", () => {
+  for (const file of ["20260714145113_d673b0e9-2ba0-4461-a94b-46965a02d8fd.sql","20260716060903_f504f297-edda-4063-9a44-7dc070a26fed.sql","20260903204623_harden_band_membership_flows.sql"]) {
+    const sql = readFileSync(new URL("../../supabase/migrations/" + file, import.meta.url), "utf8");
+    assert.match(sql, /submit_band_application\(\s*band_id uuid,\s*requested_role text DEFAULT 'Guitar',\s*message text DEFAULT NULL/);
+  }
+});
