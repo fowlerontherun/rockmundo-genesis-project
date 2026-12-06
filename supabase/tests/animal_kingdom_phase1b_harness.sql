@@ -9,8 +9,10 @@ declare
   adopted public.player_pets;
   retried public.player_pets;
 begin
-  select * into p1 from public.profiles where is_active and died_at is null and deleted_at is null and user_id is not null limit 1;
-  select * into p2 from public.profiles where is_active and died_at is null and deleted_at is null and user_id <> p1.user_id limit 1;
+  select * into p1 from public.profiles where is_active and died_at is null and deleted_at is null and user_id is not null
+    and (nullif(current_setting('animal_kingdom.test_user_one',true),'') is null or user_id=nullif(current_setting('animal_kingdom.test_user_one',true),'')::uuid) limit 1;
+  select * into p2 from public.profiles where is_active and died_at is null and deleted_at is null and user_id <> p1.user_id
+    and (nullif(current_setting('animal_kingdom.test_user_two',true),'') is null or user_id=nullif(current_setting('animal_kingdom.test_user_two',true),'')::uuid) limit 1;
   if p1.id is null or p2.id is null then raise exception 'fixture_requires_two_accounts'; end if;
   if (select count(*) from public.pet_breeds) <> 50 then raise exception 'catalog_count'; end if;
   if exists(select 1 from public.pet_breeds where adoption_enabled) then raise exception 'unsafe_default'; end if;

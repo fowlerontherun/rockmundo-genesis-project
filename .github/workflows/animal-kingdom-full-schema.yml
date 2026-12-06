@@ -1,0 +1,25 @@
+name: Animal Kingdom full schema gate
+on:
+  pull_request:
+    paths:
+      - 'supabase/proposals/animal_kingdom_phase1b.sql'
+      - 'supabase/tests/animal_kingdom*.sql'
+      - 'supabase/migrations/**'
+      - 'scripts/test-animal-kingdom-full-schema.sh'
+      - '.github/workflows/animal-kingdom-full-schema.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.31.8
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Validate pet candidate against full local Supabase schema
+        run: bash scripts/test-animal-kingdom-full-schema.sh
