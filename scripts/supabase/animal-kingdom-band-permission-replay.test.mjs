@@ -16,3 +16,11 @@ test("historical membership RPC retains named arguments and a valid dollar-quote
   assert.match(rest, /bm\.band_id = target_band_id AND bm\.user_id = actor_user_id/);
   assert.match(rest, /COALESCE\(bm\.member_status, 'active'\) = 'active'/);
 });
+
+test("historical dismissal RPC explicitly replaces the incompatible composite return", () => {
+  const sql = readFileSync(new URL("../../supabase/migrations/20260714113531_40594214-1e87-4a6b-8027-f8092a773c51.sql", import.meta.url), "utf8");
+  const drop = /DROP FUNCTION IF EXISTS public\.dismiss_company_employee\(uuid,text\);/.exec(sql);
+  const create = /CREATE OR REPLACE FUNCTION public\.dismiss_company_employee\(\s*p_employee_id uuid,\s*p_reason text DEFAULT NULL\s*\) RETURNS void/.exec(sql);
+  assert.ok(drop && create && drop.index < create.index, "drop exact signature before creating void RPC");
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.dismiss_company_employee\(uuid,text\) TO authenticated;/);
+});
