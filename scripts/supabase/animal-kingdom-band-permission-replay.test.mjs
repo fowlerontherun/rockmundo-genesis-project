@@ -24,3 +24,8 @@ test("historical dismissal RPC explicitly replaces the incompatible composite re
   assert.ok(drop && create && drop.index < create.index, "drop exact signature before creating void RPC");
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.dismiss_company_employee\(uuid,text\) TO authenticated;/);
 });
+
+test("July band application replay preserves existing argument defaults", () => {
+  const sql = readFileSync(new URL("../../supabase/migrations/20260714143911_d0c6418d-6071-4612-9b82-3c39a9d8ca17.sql", import.meta.url), "utf8");
+  assert.match(sql, /submit_band_application\(\s*band_id uuid,\s*requested_role text DEFAULT 'Guitar',\s*message text DEFAULT NULL\s*\)/);
+});
