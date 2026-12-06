@@ -32,3 +32,6 @@ One phase at a time, possibly multiple PRs per phase. Keep the feature gated unt
 - #4915 merged: isolated PostgreSQL 15 workflow passed (run 47660889425); ownership, retry, privilege and capacity race checks verified against minimal fixtures. Wider finance/festival/live gig checks failed and full Supabase-schema verification remains outstanding.
 - Phase 1D: read-only admin preview in Housing; five species, searchable catalogue and preliminary current-country accommodation discovery. No adoption capacity assigned, no pet writes, no availability or welfare promises. UI tests authored; CI pending.
 - Next gate: full-schema isolated database validation and migration packaging, then server-side housing suitability/capacity, care safety prerequisites and gated adoption/profile UI. Keep the actual adoption feature disabled.
+
+- #4916 merged: admin catalogue and housing discovery preview. UI CI not yet confirmed.
+- Phase 1E: add full local Supabase migration-history gate on disposable hosted CI with explicit signup fixtures and existing rollback adoption harness. Keep production disabled. Gate pending; do not promote candidate to migration until reset and harness succeed.
