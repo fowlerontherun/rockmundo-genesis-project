@@ -16,6 +16,7 @@ supabase start
 supabase db reset --local
 supabase migration list --local
 psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_relationship_replay_contract.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_fixture.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1b.sql
 # Pin the harness to our fresh fixture accounts, never arbitrary seeded accounts.
