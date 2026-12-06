@@ -2,14 +2,14 @@ name: Animal Kingdom database candidate
 on:
   pull_request:
     paths:
-      - 'supabase/proposals/animal_kingdom_phase1b.sql'
+      - 'supabase/proposals/animal_kingdom*.sql'
       - 'supabase/tests/animal_kingdom*.sql'
       - 'scripts/test-animal-kingdom-db.sh'
       - '.github/workflows/animal-kingdom-db.yml'
   push:
     branches: [main]
     paths:
-      - 'supabase/proposals/animal_kingdom_phase1b.sql'
+      - 'supabase/proposals/animal_kingdom*.sql'
       - 'supabase/tests/animal_kingdom*.sql'
       - 'scripts/test-animal-kingdom-db.sh'
       - '.github/workflows/animal-kingdom-db.yml'
