@@ -1,0 +1,42 @@
+name: Animal Kingdom database candidate
+on:
+  pull_request:
+    paths:
+      - 'supabase/proposals/animal_kingdom_phase1b.sql'
+      - 'supabase/tests/animal_kingdom*.sql'
+      - 'scripts/test-animal-kingdom-db.sh'
+      - '.github/workflows/animal-kingdom-db.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/proposals/animal_kingdom_phase1b.sql'
+      - 'supabase/tests/animal_kingdom*.sql'
+      - 'scripts/test-animal-kingdom-db.sh'
+      - '.github/workflows/animal-kingdom-db.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: animal_kingdom_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: animal_kingdom_ci_only
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d animal_kingdom_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Verify candidate in isolated database
+        run: bash scripts/test-animal-kingdom-db.sh
