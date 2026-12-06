@@ -25,3 +25,10 @@ Status: Phase 1 in progress. Do not mark a phase complete until its acceptance c
 
 ## Delivery
 One phase at a time, possibly multiple PRs per phase. Keep the feature gated until prerequisites work. Audit existing code and database before migrations; use versioned reversible/additive changes and CI/security checks. No direct production changes without explicit authorization. Do not merge with failing relevant checks, do not bypass branch protection, and do not close issues or mark complete before verification. Record PR links, test results, blockers and next action here. Stop after phase 10.
+
+## Phase 1 implementation record
+- #4913 merged: catalogue and roadmap.
+- #4914 merged: undeployed ownership/adoption SQL candidate and harness.
+- #4915 merged: isolated PostgreSQL 15 workflow passed (run 47660889425); ownership, retry, privilege and capacity race checks verified against minimal fixtures. Wider finance/festival/live gig checks failed and full Supabase-schema verification remains outstanding.
+- Phase 1D: read-only admin preview in Housing; five species, searchable catalogue and preliminary current-country accommodation discovery. No adoption capacity assigned, no pet writes, no availability or welfare promises. UI tests authored; CI pending.
+- Next gate: full-schema isolated database validation and migration packaging, then server-side housing suitability/capacity, care safety prerequisites and gated adoption/profile UI. Keep the actual adoption feature disabled.
