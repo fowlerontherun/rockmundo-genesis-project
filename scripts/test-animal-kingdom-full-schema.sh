@@ -24,6 +24,8 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" -c "select set_config('animal_kingdom.test_user_one','a1100000-0000-4000-8000-000000000001',false), set_config('animal_kingdom.test_user_two','a1100000-0000-4000-8000-000000000002',false)" -f supabase/tests/animal_kingdom_phase1b_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1f_housing.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_housing_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1k_naming.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_naming_harness.sql
 "${psql_cmd[@]}" <<'SQL'
 do $$
 begin
