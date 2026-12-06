@@ -49,4 +49,8 @@ else
   echo 'Expected exactly one successful adoption'; exit 1
 fi
 test "$("${psql_cmd[@]}" -Atc "select count(*) from public.player_pets")" = 1
-echo 'Animal Kingdom isolated database checks passed'
+# Test the next candidate against the already verified ownership implementation.
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_housing_fixture.sql
+"${psql_cmd[@]}" -f supabase/proposals/animal_kingdom_phase1f_housing.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_housing_harness.sql
+echo 'Animal Kingdom isolated database and housing checks passed'
