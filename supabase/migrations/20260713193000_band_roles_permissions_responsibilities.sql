@@ -200,9 +200,10 @@ CREATE OR REPLACE FUNCTION public.is_band_owner(p_band_id uuid, p_user_id uuid D
   SELECT EXISTS (SELECT 1 FROM public.bands b WHERE b.id = p_band_id AND b.leader_id = p_user_id);
 $$;
 
-CREATE OR REPLACE FUNCTION public.is_active_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT EXISTS (SELECT 1 FROM public.band_members bm WHERE bm.band_id = p_band_id AND bm.user_id = p_user_id AND COALESCE(bm.member_status, 'active') = 'active');
-$$;
+-- Preserve existing named RPC parameters during historical replay.
+CREATE OR REPLACE FUNCTION public.is_active_band_member(target_band_id uuid, actor_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
+  SELECT EXISTS (SELECT 1 FROM public.band_members bm WHERE bm.band_id = target_band_id AND bm.user_id = actor_user_id AND COALESCE(bm.member_status, 'active') = 'active');
+$;
 
 CREATE OR REPLACE FUNCTION public.member_has_band_permission(p_band_id uuid, p_user_id uuid, p_permission_key text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WITH member_row AS (

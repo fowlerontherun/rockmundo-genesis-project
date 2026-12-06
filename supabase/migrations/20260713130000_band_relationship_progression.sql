@@ -1,3 +1,4 @@
+-- Replay repair: preserve February character relationship_events; band progression has its own ledger.
 -- Band chemistry, trust and relationship progression foundation
 CREATE TABLE IF NOT EXISTS public.player_relationships (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -20,7 +21,7 @@ CREATE TABLE IF NOT EXISTS public.player_relationships (
   CONSTRAINT player_relationships_unique_pair UNIQUE (player_low_id, player_high_id)
 );
 
-CREATE TABLE IF NOT EXISTS public.relationship_events (
+CREATE TABLE IF NOT EXISTS public.band_relationship_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   relationship_id uuid NOT NULL REFERENCES public.player_relationships(id) ON DELETE CASCADE,
   event_type text NOT NULL,
@@ -32,7 +33,7 @@ CREATE TABLE IF NOT EXISTS public.relationship_events (
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
   occurred_at timestamptz NOT NULL DEFAULT now(),
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT relationship_events_unique_source UNIQUE (relationship_id, idempotency_key)
+  CONSTRAINT band_relationship_events_unique_source UNIQUE (relationship_id, idempotency_key)
 );
 
 CREATE TABLE IF NOT EXISTS public.band_chemistry_snapshots (
@@ -51,8 +52,8 @@ CREATE TABLE IF NOT EXISTS public.band_chemistry_snapshots (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS band_chemistry_snapshots_latest_idx ON public.band_chemistry_snapshots (band_id, calculated_at DESC);
 CREATE INDEX IF NOT EXISTS player_relationships_low_high_idx ON public.player_relationships(player_low_id, player_high_id);
-CREATE INDEX IF NOT EXISTS relationship_events_relationship_recent_idx ON public.relationship_events(relationship_id, occurred_at DESC);
-CREATE INDEX IF NOT EXISTS relationship_events_source_idx ON public.relationship_events(source_type, source_id);
+CREATE INDEX IF NOT EXISTS band_relationship_events_recent_idx ON public.band_relationship_events(relationship_id, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS band_relationship_events_source_idx ON public.band_relationship_events(source_type, source_id);
 CREATE INDEX IF NOT EXISTS band_chemistry_snapshots_band_recent_idx ON public.band_chemistry_snapshots(band_id, calculated_at DESC);
 
 CREATE TABLE IF NOT EXISTS public.relationship_balance_config (
@@ -91,7 +92,7 @@ BEGIN
   INSERT INTO public.player_relationships(player_low_id, player_high_id, last_interaction_at) VALUES (low_id, high_id, p_occurred_at)
   ON CONFLICT (player_low_id, player_high_id) DO UPDATE SET last_interaction_at = GREATEST(coalesce(player_relationships.last_interaction_at, p_occurred_at), p_occurred_at), updated_at = now()
   RETURNING id INTO rel_id;
-  INSERT INTO public.relationship_events(relationship_id,event_type,event_category,source_type,source_id,idempotency_key,impact,metadata,occurred_at)
+  INSERT INTO public.band_relationship_events(relationship_id,event_type,event_category,source_type,source_id,idempotency_key,impact,metadata,occurred_at)
   VALUES (rel_id,p_event_type,p_event_category,p_source_type,p_source_id,key,p_impact,p_metadata,p_occurred_at)
   ON CONFLICT (relationship_id, idempotency_key) DO NOTHING RETURNING id INTO inserted_id;
   IF inserted_id IS NULL THEN RETURN rel_id; END IF;
@@ -133,15 +134,21 @@ BEGIN
 END; $$;
 
 ALTER TABLE public.player_relationships ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.relationship_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.band_relationship_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.band_relationship_events FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.band_relationship_events TO authenticated;
 ALTER TABLE public.band_chemistry_snapshots ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.relationship_balance_config ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Players can view involved relationships" ON public.player_relationships FOR SELECT USING (player_low_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid()) OR player_high_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid()) OR EXISTS (SELECT 1 FROM public.band_members bm1 JOIN public.band_members bm2 ON bm1.band_id = bm2.band_id WHERE bm1.user_id IN (player_low_id, player_high_id) AND bm2.user_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid())));
-CREATE POLICY "Players can view permitted relationship events" ON public.relationship_events FOR SELECT USING (EXISTS (SELECT 1 FROM public.player_relationships r WHERE r.id = relationship_id AND (r.player_low_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid()) OR r.player_high_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid()))));
+CREATE POLICY "Players can view permitted relationship events" ON public.band_relationship_events FOR SELECT USING (EXISTS (SELECT 1 FROM public.player_relationships r WHERE r.id = relationship_id AND (r.player_low_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid()) OR r.player_high_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid()))));
 CREATE POLICY "Band members can view chemistry snapshots" ON public.band_chemistry_snapshots FOR SELECT USING (band_id IN (SELECT band_id FROM public.band_members WHERE user_id = auth.uid() OR user_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid())));
 CREATE POLICY "Relationship balance config readable by authenticated users" ON public.relationship_balance_config FOR SELECT USING (auth.role() = 'authenticated');
 
 COMMENT ON TABLE public.player_relationships IS 'Canonical pairwise player relationship dimensions. Existing bands.chemistry_level/cohesion_score are preserved as derived band snapshots, not duplicated as the source of truth.';
-COMMENT ON TABLE public.relationship_events IS 'Server-generated idempotent relationship progression ledger. Source uniqueness prevents replayed activities from farming gains.';
+COMMENT ON TABLE public.band_relationship_events IS 'Server-generated idempotent relationship progression ledger. Source uniqueness prevents replayed activities from farming gains.';
 COMMENT ON TABLE public.band_chemistry_snapshots IS 'Derived band-wide cohesion snapshots with weak-link-aware formula and descriptive trend.';
+
+-- Only trusted runtime callers may submit arbitrary progression impacts.
+REVOKE ALL ON FUNCTION public.record_relationship_event(uuid,uuid,text,text,text,uuid,jsonb,jsonb,timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_relationship_event(uuid,uuid,text,text,text,uuid,jsonb,jsonb,timestamptz) TO service_role;

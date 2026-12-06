@@ -150,6 +150,11 @@ CREATE OR REPLACE FUNCTION public.verify_band_performance_contribution(uuid,json
 CREATE OR REPLACE FUNCTION public.verify_song_performance_progression_event(uuid,jsonb) RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE SET search_path='' AS $$SELECT public._festival_canonical_record_exists('song_performance_progression_events',$1,$2)$$;
 
 -- Append-only domain ledgers and least-privilege RPCs.
+DO $ BEGIN
+  IF to_regclass('public.band_relationship_events') IS NOT NULL THEN
+    REVOKE UPDATE, DELETE ON public.band_relationship_events FROM PUBLIC, anon, authenticated;
+  END IF;
+END $;
 REVOKE UPDATE,DELETE ON public.band_contribution_events,public.relationship_events,public.song_performance_progression_events FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public._apply_live_performance_progression(uuid,uuid,uuid,text,text,text,jsonb,text,text),
  public._festival_record_authority_result(uuid,text,text,text,jsonb),public._festival_effect_authority_context(uuid,uuid,uuid,text,text,text,jsonb,text),
