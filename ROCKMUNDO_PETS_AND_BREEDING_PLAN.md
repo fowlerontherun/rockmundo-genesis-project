@@ -41,3 +41,5 @@ One phase at a time, possibly multiple PRs per phase. Keep the feature gated unt
 
 - #4919 merged: isolated adoption and housing gate passed (47663408822); full-schema gate failed on same relationship conflict (47663408723).
 - Phase 1G: historical replay repair separates band progression events into band_relationship_events and preserves existing character relationship_events; verifies distinct foreign keys, contracts and restricted writes. #4918 remains open until replay and separate live-upgrade path are verified. No live migration applied.
+
+- Full-schema run 47664239231 passed the July relationship migration, then failed at 20260713193000_band_roles_permissions_responsibilities.sql (42P13, renamed is_active_band_member input). Preserve original target_band_id/actor_user_id names in that historical definition, with unchanged predicate. Retest pending; isolated pet gate 47664239297 passed. Other CI gates failed; do not merge yet.
