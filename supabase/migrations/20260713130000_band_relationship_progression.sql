@@ -148,3 +148,7 @@ CREATE POLICY "Relationship balance config readable by authenticated users" ON p
 COMMENT ON TABLE public.player_relationships IS 'Canonical pairwise player relationship dimensions. Existing bands.chemistry_level/cohesion_score are preserved as derived band snapshots, not duplicated as the source of truth.';
 COMMENT ON TABLE public.band_relationship_events IS 'Server-generated idempotent relationship progression ledger. Source uniqueness prevents replayed activities from farming gains.';
 COMMENT ON TABLE public.band_chemistry_snapshots IS 'Derived band-wide cohesion snapshots with weak-link-aware formula and descriptive trend.';
+
+-- Only trusted runtime callers may submit arbitrary progression impacts.
+REVOKE ALL ON FUNCTION public.record_relationship_event(uuid,uuid,text,text,text,uuid,jsonb,jsonb,timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_relationship_event(uuid,uuid,text,text,text,uuid,jsonb,jsonb,timestamptz) TO service_role;
