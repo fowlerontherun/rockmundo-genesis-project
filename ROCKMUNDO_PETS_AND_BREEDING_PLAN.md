@@ -59,3 +59,5 @@ One phase at a time, possibly multiple PRs per phase. Keep the feature gated unt
 
 ### Phase 1 replay repair (2026-12-09)
 - CI run 48385549925 failed at 20260717120000 with SQLSTATE 42P01: canonical festival_editions did not yet exist. Recruitment migrations replayed successfully. Defer the original admin creation and forward hardening SQL until the canonical edition and stage infrastructure is present in 20260718060607; preserve migration IDs and original SQL. Existing request-ledger installations skip deferred replay. Regression coverage compares deferred bodies with originals. Full reset, security and pet harness verification remain pending; adoption stays disabled. No production DB changes.
+
+- 2026-12-09: #4927 merged; full-schema CI 48386977114 passed the early guarded festival migrations, but stopped at 20260717170000_finance_phase4_city_economies.sql with 42P17 on the city licence index's enum-to-text cast. Proposed correction uses native enum equality and PostgreSQL 15+ NULLS NOT DISTINCT, preserving the existing company-type wildcard expression. Deferred festival installation and full pet verification still pending. No production writes.
