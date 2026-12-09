@@ -22,4 +22,15 @@ jobs:
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Validate pet candidate against full local Supabase schema
-        run: bash scripts/test-animal-kingdom-full-schema.sh
+        shell: bash
+        run: |
+          set -o pipefail
+          bash scripts/test-animal-kingdom-full-schema.sh 2>&1 | tee "$RUNNER_TEMP/animal-kingdom-full-schema.log"
+      - name: Preserve disposable schema replay diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: animal-kingdom-full-schema-log
+          path: ${{ runner.temp }}/animal-kingdom-full-schema.log
+          if-no-files-found: warn
+          retention-days: 3
