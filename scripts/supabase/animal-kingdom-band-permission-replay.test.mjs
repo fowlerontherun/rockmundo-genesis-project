@@ -36,3 +36,17 @@ test("July band application replay preserves existing argument defaults", () => 
     assert.match(sql, /submit_band_application\(\s*band_id uuid,\s*requested_role text DEFAULT 'Guitar',\s*message text DEFAULT NULL/);
   }
 });
+
+test("festival creation and hardening defer until canonical edition and stage dependencies exist", () => {
+  const read = file => readFileSync(new URL("../../supabase/migrations/" + file, import.meta.url), "utf8");
+  const original = read("20260717120000_admin_festival_creation_phase1.sql");
+  const hardening = read("20260717153001_harden_festival_creation_phase1_forward.sql");
+  const later = read("20260718060607_4fccefa8-b186-4a6d-a823-4b53f508adf4.sql");
+  const body = (sql, tag) => sql.split("    RETURN;\n  END IF;\n")[1].split("\nEND;\n$" + tag + "$;")[0];
+  assert.match(original, /to_regclass\('public.festival_editions'\) IS NULL/);
+  assert.match(hardening, /to_regclass\('public.admin_festival_creation_requests'\) IS NULL/);
+  assert.ok(later.indexOf("ADD COLUMN IF NOT EXISTS edition_id") < later.indexOf("-- BEGIN DEFERRED ORIGINAL"));
+  assert.match(later, /IF to_regclass\('public.admin_festival_creation_requests'\) IS NOT NULL THEN\s+RETURN;/);
+  assert.equal(later.split("-- BEGIN DEFERRED ORIGINAL\n")[1].split("\n-- END DEFERRED ORIGINAL")[0], body(original, "phase1_replay_guard"));
+  assert.equal(later.split("-- BEGIN DEFERRED HARDENING\n")[1].split("\n-- END DEFERRED HARDENING")[0], body(hardening, "phase1_hardening_guard"));
+});
