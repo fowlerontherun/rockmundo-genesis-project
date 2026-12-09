@@ -1,3 +1,10 @@
+-- Replay ordering repair: canonical dependencies are installed later in the history.
+-- Deferred SQL is preserved verbatim at the end of 20260718060607.
+DO $phase1_hardening_guard$
+BEGIN
+  IF to_regclass('public.admin_festival_creation_requests') IS NULL THEN
+    RETURN;
+  END IF;
 -- Forward-only hardening for Phase 1 admin festival creation.
 -- This migration intentionally does not modify the previously merged
 -- 20260717120000_admin_festival_creation_phase1.sql history file.
@@ -187,3 +194,5 @@ BEGIN
   RETURN jsonb_build_object('editionId',p_edition_id,'currentState',v_status,'transitions',(SELECT jsonb_agg(jsonb_build_object('targetState',t,'available',public.validate_festival_edition_transition(v_status,t) AND t<>v_status,'blockers',CASE WHEN public.validate_festival_edition_transition(v_status,t) AND t<>v_status THEN '[]'::jsonb ELSE jsonb_build_array('Transition is not valid from current state') END,'warnings',CASE WHEN t IN ('live','postponed','cancelled','abandoned') THEN jsonb_build_array('This transition changes public operations and may notify players.') ELSE '[]'::jsonb END,'adminOverrideAllowed',t IN ('postponed','cancelled','abandoned'),'reasonRequired',t IN ('postponed','cancelled','abandoned'),'confirmationRequired',t IN ('live','postponed','cancelled','abandoned'),'severity',CASE WHEN t IN ('cancelled','abandoned') THEN 'destructive' WHEN t IN ('live','postponed') THEN 'warning' ELSE 'standard' END,'explanation',CASE WHEN t='applications_open' THEN 'Open band applications for this edition.' WHEN t='booking' THEN 'Close applications and begin booking decisions.' WHEN t='announced' THEN 'Publish confirmed festival details.' WHEN t='on_sale' THEN 'Open ticket sales for the announced edition.' WHEN t='setup' THEN 'Move operations into final event setup.' WHEN t='live' THEN 'Start live operation for the festival edition.' WHEN t='settling' THEN 'Close live operation and prepare settlement.' WHEN t='completed' THEN 'Mark settlement and outcomes complete.' WHEN t='postponed' THEN 'Postpone this edition and preserve its data.' WHEN t='cancelled' THEN 'Cancel this edition.' WHEN t='abandoned' THEN 'Abandon an unrecoverable edition.' ELSE 'Move the edition to ' || replace(t::text,'_',' ') || '.' END)) FROM unnest(v_targets) t));
 END $$;
 GRANT EXECUTE ON FUNCTION public.admin_festival_edition_lifecycle_options(uuid) TO authenticated, service_role;
+END;
+$phase1_hardening_guard$;
