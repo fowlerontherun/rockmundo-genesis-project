@@ -50,3 +50,8 @@ test("festival creation and hardening defer until canonical edition and stage de
   assert.equal(later.split("-- BEGIN DEFERRED ORIGINAL\n")[1].split("\n-- END DEFERRED ORIGINAL")[0], body(original, "phase1_replay_guard"));
   assert.equal(later.split("-- BEGIN DEFERRED HARDENING\n")[1].split("\n-- END DEFERRED HARDENING")[0], body(hardening, "phase1_hardening_guard"));
 });
+
+test("city licence uniqueness uses native enum equality and treats null tiers as equal", () => {
+  const sql = readFileSync(new URL("../../supabase/migrations/20260717170000_finance_phase4_city_economies.sql", import.meta.url), "utf8");
+  assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS city_licence_schedules_unique_idx ON public\.city_licence_schedules\(city_id, licence_type, COALESCE\(company_type,'\*'\), operating_tier, effective_from\) NULLS NOT DISTINCT;/);
+});
