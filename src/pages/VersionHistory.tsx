@@ -17,6 +17,15 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.822",
+    date: "2026-12-11",
+    changes: [
+      { type: "fix", description: "The nightly music chart update had stopped starting in mid-October, so charts were frozen and newer releases never appeared. It has been repaired and resumes with the next nightly run." },
+      { type: "fix", description: "Weeks on chart are now counted properly (7 chart days = 1 week) for every chart and country, and past chart history has been corrected instead of always showing 1 week." },
+      { type: "fix", description: "Country charts now show only that country's own entries instead of mixing in worldwide figures, and long chart periods no longer silently drop songs." },
+    ],
+  },
+  {
     version: "1.1.821",
     date: "2026-12-01",
     changes: [

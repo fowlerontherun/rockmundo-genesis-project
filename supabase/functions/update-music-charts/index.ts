@@ -1137,7 +1137,7 @@ serve(async (req) => {
     console.log(`Generated ${radioEntries.length} radio airplay entries`);
 
     // Radio plays are not all singles: include only songs linked to a single release.
-    const singleSongIds = new Set<string>();
+    const radioSingleSongIds = new Set<string>();
     const eligibleRadioIds = [...new Set(radioEntries.map(entry => entry.song_id).filter(Boolean))];
     for (let offset = 0; offset < eligibleRadioIds.length; offset += 100) {
       const { data: scopedSongs, error: scopeError } = await supabaseClient
@@ -1146,9 +1146,9 @@ serve(async (req) => {
         .in("song_id", eligibleRadioIds.slice(offset, offset + 100))
         .eq("release.release_type", "single");
       if (scopeError) throw scopeError;
-      for (const song of scopedSongs ?? []) singleSongIds.add(song.song_id);
+      for (const song of scopedSongs ?? []) radioSingleSongIds.add(song.song_id);
     }
-    const radioSingleEntries = radioEntries.filter(entry => singleSongIds.has(entry.song_id)).map((entry, index) => ({
+    const radioSingleEntries = radioEntries.filter(entry => radioSingleSongIds.has(entry.song_id)).map((entry, index) => ({
       ...entry,
       chart_type: "radio_airplay_single",
       rank: index + 1,
@@ -1195,117 +1195,14 @@ serve(async (req) => {
     }
 
     // =========================================================================
-    // STEP 9: Update trends (compare with yesterday) — BATCHED
+    // STEP 9-10: Trends and weeks_on_chart, computed set-based in the database
+    // (per-row updates used to exceed the time budget, leaving weeks stuck at 1)
     // =========================================================================
-    const elapsedSoFar = Date.now() - startedAt;
-    const TIME_BUDGET_MS = 45_000; // 45s wall-clock budget
-    
-    if (elapsedSoFar < TIME_BUDGET_MS) {
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      const yesterdayStr = yesterday.toISOString().split("T")[0];
-
-      const yesterdayEntries: any[] = [];
-      for (let offset = 0; ; offset += 500) {
-        const { data: page, error } = await supabaseClient.from("chart_entries")
-          .select("song_id, chart_type, rank, country")
-          .eq("chart_date", yesterdayStr)
-          .order("id", { ascending: true })
-          .range(offset, offset + 499);
-        if (error) throw error;
-        yesterdayEntries.push(...(page ?? []));
-        if (!page || page.length < 500) break;
-      }
-
-      {
-        const yesterdayMap = new Map<string, number>();
-        for (const entry of yesterdayEntries) {
-          const key = `${entry.song_id}:${entry.chart_type}:${entry.country || 'all'}`;
-          yesterdayMap.set(key, entry.rank);
-        }
-
-        // Batch updates by trend type to reduce DB calls
-        const trendBatches = new Map<string, { songIds: string[]; chartTypes: string[]; countries: string[]; trendChange: number }>();
-        
-        for (const entry of chartEntries) {
-          const key = `${entry.song_id}:${entry.chart_type}:${entry.country || 'all'}`;
-          const yesterdayRank = yesterdayMap.get(key);
-          let trend = "new";
-          let trendChange = 0;
-          if (yesterdayRank !== undefined) {
-            trendChange = yesterdayRank - entry.rank;
-            trend = trendChange > 0 ? "up" : trendChange < 0 ? "down" : "stable";
-          }
-
-          // Update individually but with a time check
-          if (Date.now() - startedAt > TIME_BUDGET_MS) {
-            console.log("Time budget exceeded during trend updates, skipping remaining");
-            break;
-          }
-
-          const { error: trendError } = await supabaseClient
-            .from("chart_entries")
-            .update({ trend, trend_change: trendChange })
-            .eq("song_id", entry.song_id)
-            .eq("chart_type", entry.chart_type)
-            .eq("chart_date", chartDate)
-            .eq("country", entry.country || "all");
-          if (trendError) throw trendError;
-        }
-        console.log("Updated trends for chart entries");
-      }
-    } else {
-      console.log("Skipping trend updates — time budget exceeded");
-    }
-
-    // =========================================================================
-    // STEP 10: Update weeks_on_chart — SKIPPED if time budget exceeded
-    // =========================================================================
-    if (Date.now() - startedAt < TIME_BUDGET_MS) {
-      const allHistoricalEntries: any[] = [];
-      for (let offset = 0; ; offset += 500) {
-        const { data: page, error } = await supabaseClient.from("chart_entries")
-          .select("song_id, chart_type, chart_date, country")
-          .order("chart_date", { ascending: true }).order("id", { ascending: true })
-          .range(offset, offset + 499);
-        if (error) throw error;
-        allHistoricalEntries.push(...(page ?? []));
-        if (!page || page.length < 500) break;
-      }
-      {
-        const weeksMap = new Map<string, Set<string>>();
-        for (const entry of allHistoricalEntries) {
-          const key = `${entry.song_id}:${entry.chart_type}:${entry.country || 'all'}`;
-          const dates = weeksMap.get(key) || new Set<string>();
-          const chartDay = new Date(`${entry.chart_date}T00:00:00Z`);
-          chartDay.setUTCDate(chartDay.getUTCDate() - ((chartDay.getUTCDay() + 6) % 7));
-          dates.add(chartDay.toISOString().slice(0, 10));
-          weeksMap.set(key, dates);
-        }
-
-        for (const entry of chartEntries) {
-          if (Date.now() - startedAt > TIME_BUDGET_MS) {
-            console.log("Time budget exceeded during weeks_on_chart updates, skipping remaining");
-            break;
-          }
-
-          const key = `${entry.song_id}:${entry.chart_type}:${entry.country || 'all'}`;
-          const weeks = weeksMap.get(key)?.size || 1;
-
-          const { error: weeksError } = await supabaseClient
-            .from("chart_entries")
-            .update({ weeks_on_chart: weeks })
-            .eq("song_id", entry.song_id)
-            .eq("chart_type", entry.chart_type)
-            .eq("chart_date", chartDate)
-            .eq("country", entry.country || "all");
-          if (weeksError) throw weeksError;
-        }
-        console.log("Updated weeks_on_chart for entries");
-      }
-    } else {
-      console.log("Skipping weeks_on_chart updates — time budget exceeded");
-    }
+    const { error: finalizeError } = await supabaseClient.rpc("finalize_chart_entries", {
+      p_chart_date: chartDate,
+    });
+    if (finalizeError) throw finalizeError;
+    console.log("Finalized trends and weeks_on_chart");
 
     // =========================================================================
     // STEP 11: Chart Performance → Morale / Reputation / Sentiment (v1.0.962)

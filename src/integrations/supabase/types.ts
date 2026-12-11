@@ -81248,6 +81248,10 @@ export type Database = {
         }
         Returns: Json
       }
+      finalize_chart_entries: {
+        Args: { p_chart_date?: string }
+        Returns: number
+      }
       finalize_cooking_technique: {
         Args: { _session_id: string }
         Returns: Json

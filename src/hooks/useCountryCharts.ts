@@ -173,6 +173,20 @@ export const useCountryCharts = (
         chartTypeFilter = [`${chartType}_${releaseCategory}`];
       }
 
+      // Global chart rows are stored under "all"; a country only uses its own rows.
+      // Charts that are only compiled worldwide (no rows for this country) show the global chart.
+      let scopeCountry = "all";
+      if (country !== "Global") {
+        const { data: countryProbe, error: probeError } = await supabase
+          .from("chart_entries")
+          .select("id")
+          .in("chart_type", chartTypeFilter)
+          .eq("country", country)
+          .limit(1);
+        if (probeError) throw probeError;
+        if (countryProbe && countryProbe.length > 0) scopeCountry = country;
+      }
+
       console.log("[useCountryCharts] Querying chart_types:", chartTypeFilter, "from:", startDateStr, "to:", endDateStr, "timeRange:", timeRange, "year:", selectedYear);
 
       // For daily, get just the latest date. For other ranges, aggregate across dates.
@@ -180,7 +194,7 @@ export const useCountryCharts = (
         // Resolve the most recent edition for this chart, country and genre.
         let latestQuery = supabase.from("chart_entries").select("chart_date")
           .in("chart_type", chartTypeFilter);
-        if (country !== "Global") latestQuery = latestQuery.or(`country.eq.${country},country.eq.all`);
+        latestQuery = latestQuery.eq("country", scopeCountry);
         if (genre !== "All") latestQuery = latestQuery.eq("genre", genre);
         const { data: latestDateData, error: latestError } = await latestQuery
           .order("chart_date", { ascending: false }).limit(1).maybeSingle();
@@ -213,10 +227,8 @@ export const useCountryCharts = (
           .eq("chart_date", latestChartDate)
           .limit(100);
 
-        // Handle country filter
-        if (country !== "Global") {
-          query = query.or(`country.eq.${country},country.eq.all`);
-        }
+        // A country chart only ever contains that country's own entries
+        query = query.eq("country", scopeCountry);
 
         if (genre !== "All") {
           query = query.eq("genre", genre);
@@ -242,10 +254,10 @@ export const useCountryCharts = (
         return transformAndDeduplicateEntries(data || [], chartType, releaseCategory, true);
       }
 
-      // For weekly/monthly/yearly, aggregate across multiple dates
-      let query = supabase
-        .from("chart_entries")
-        .select(`
+      // For weekly/monthly/yearly, aggregate across multiple dates.
+      // Paged: the API returns at most 1000 rows per request, and a silent cut-off
+      // used to drop songs and their chart history.
+      const CHART_SELECT = `
           *,
           songs(
             title,
@@ -258,24 +270,33 @@ export const useCountryCharts = (
             title,
             bands(name, artist_name)
           )
-        `)
-        .in("chart_type", chartTypeFilter)
-        .gte("chart_date", startDateStr)
-        .lte("chart_date", endDateStr)
-        .limit(5000); // FIX: Increased from 1000 to prevent truncation for monthly/yearly
+        `;
+      const fetchRange = async (from: string, to: string) => {
+        const rows: any[] = [];
+        for (let offset = 0; offset < 20000; offset += 1000) {
+          let pageQuery = supabase
+            .from("chart_entries")
+            .select(CHART_SELECT)
+            .in("chart_type", chartTypeFilter)
+            .eq("country", scopeCountry)
+            .gte("chart_date", from)
+            .lte("chart_date", to)
+            .order("chart_date", { ascending: false })
+            .order("id", { ascending: true })
+            .range(offset, offset + 999);
+          if (genre !== "All") pageQuery = pageQuery.eq("genre", genre);
+          const { data: page, error: pageError } = await pageQuery;
+          if (pageError) throw pageError;
+          rows.push(...(page ?? []));
+          if (!page || page.length < 1000) break;
+        }
+        return rows;
+      };
 
-      // Handle country filter
-      if (country !== "Global") {
-        query = query.or(`country.eq.${country},country.eq.all`);
-      }
-
-      if (genre !== "All") {
-        query = query.eq("genre", genre);
-      }
-
-      let { data, error } = await query;
-
-      if (error) {
+      let data: any[] | null;
+      try {
+        data = await fetchRange(startDateStr, endDateStr);
+      } catch (error) {
         console.error("[useCountryCharts] Error fetching chart entries:", error);
         throw error;
       }
@@ -289,6 +310,7 @@ export const useCountryCharts = (
           .from("chart_entries")
           .select("chart_date")
           .in("chart_type", chartTypeFilter)
+          .eq("country", scopeCountry)
           .order("chart_date", { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -311,40 +333,12 @@ export const useCountryCharts = (
           const fallbackStartStr = fallbackStart.toISOString().split("T")[0];
           const fallbackEndStr = latestDateData.chart_date;
           
-          let fallbackQuery = supabase
-            .from("chart_entries")
-            .select(`
-              *,
-              songs(
-                title,
-                genre,
-                audio_url,
-                audio_generation_status,
-                bands(name, artist_name)
-              ),
-              releases(
-                title,
-                bands(name, artist_name)
-              )
-            `)
-            .in("chart_type", chartTypeFilter)
-            .gte("chart_date", fallbackStartStr)
-            .lte("chart_date", fallbackEndStr)
-            .limit(1000);
-
-          if (country !== "Global") {
-            fallbackQuery = fallbackQuery.or(`country.eq.${country},country.eq.all`);
-          }
-          if (genre !== "All") {
-            fallbackQuery = fallbackQuery.eq("genre", genre);
-          }
-
-          const fallbackResult = await fallbackQuery;
-          if (fallbackResult.error) {
-            console.error("[useCountryCharts] Fallback query error:", fallbackResult.error);
+          try {
+            data = await fetchRange(fallbackStartStr, fallbackEndStr);
+          } catch (fallbackError) {
+            console.error("[useCountryCharts] Fallback query error:", fallbackError);
             return [];
           }
-          data = fallbackResult.data;
           console.log("[useCountryCharts] Fallback found entries:", data?.length || 0);
         }
       }
