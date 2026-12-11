@@ -84737,6 +84737,10 @@ export type Database = {
         Args: { p_stale_after?: string }
         Returns: number
       }
+      reconcile_tour_travel_calendar: {
+        Args: { p_batch_size?: number }
+        Returns: number
+      }
       reconcile_unsettled_completed_gig_crew: {
         Args: { p_limit?: number }
         Returns: Json
@@ -85008,6 +85012,10 @@ export type Database = {
       release_recording_completion: {
         Args: { p_claim_id: string; p_session_id: string }
         Returns: undefined
+      }
+      remind_unbooked_gig_travel: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       remove_gig_member_luthiery_loadout: {
         Args: { p_gig_id: string }
@@ -87246,6 +87254,10 @@ export type Database = {
       start_dj_booking_internal: {
         Args: { p_booking_id: string }
         Returns: string
+      }
+      start_due_tour_travel: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       start_festival_edition_settlement_posting: {
         Args: {
