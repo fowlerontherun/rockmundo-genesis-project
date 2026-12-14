@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useChartHistory, ChartType } from "@/hooks/useCountryCharts";
+import { useChartHistory, ChartType, ReleaseCategory } from "@/hooks/useCountryCharts";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
@@ -7,13 +7,16 @@ import { TrendingUp } from "lucide-react";
 
 interface ChartHistoryDialogProps {
   songId: string;
+  country?: string;
+  category?: ReleaseCategory;
+  releaseId?: string;
   chartType: ChartType;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export function ChartHistoryDialog({ songId, chartType, isOpen, onClose }: ChartHistoryDialogProps) {
-  const { data: history = [], isLoading } = useChartHistory(songId, chartType);
+export function ChartHistoryDialog({ songId, chartType, country, category, releaseId, isOpen, onClose }: ChartHistoryDialogProps) {
+  const { data: history = [], isLoading } = useChartHistory(songId, chartType, country, category, releaseId);
 
   // Invert rank for display (lower rank = higher on chart = higher line)
   const chartData = history.map(point => ({
@@ -23,7 +26,7 @@ export function ChartHistoryDialog({ songId, chartType, isOpen, onClose }: Chart
   }));
 
   const highestRank = history.length > 0 ? Math.min(...history.map(h => h.rank)) : 0;
-  const weeksOnChart = history.length;
+  const weeksOnChart = Math.ceil(history.length / 7);
   const currentRank = history.length > 0 ? history[history.length - 1].rank : 0;
 
   return (
