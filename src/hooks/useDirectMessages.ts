@@ -149,11 +149,11 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
     const groupHints = groupConversationId && myProfileId
       ? supabase.channel(`group-chat-hints-${myProfileId}-${groupConversationId}-${crypto.randomUUID()}`)
           .on("postgres_changes", {
-            event: "INSERT", schema: "public", table: "notifications",
+            event: "*", schema: "public", table: "chat_group_refresh_signals",
             filter: `profile_id=eq.${myProfileId}`,
           }, (payload) => {
-            const row = payload.new as { type?: string; metadata?: { conversation_id?: string } };
-            if (row.type === "direct_message" && row.metadata?.conversation_id === groupConversationId) {
+            const row = payload.new as { conversation_id?: string; profile_id?: string };
+            if (row.profile_id === myProfileId && row.conversation_id === groupConversationId) {
               void queryClient.invalidateQueries({ queryKey: ["direct-messages", myProfileId, groupConversationId] });
               void queryClient.invalidateQueries({ queryKey: ["dm-unread", myProfileId] });
               void queryClient.invalidateQueries({ queryKey: ["mobile-conversations", myProfileId] });
