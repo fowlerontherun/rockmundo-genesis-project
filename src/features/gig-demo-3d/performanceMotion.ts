@@ -95,3 +95,10 @@ export function ensembleVocalPhrase(seconds: number, phase: number, section: str
   const singing = common.singing * amount * edge;
   return { singing, opening: common.opening * amount * edge, width: 1 + (individual.width - 1) * amount * edge, breath: 1 - singing };
 }
+
+/** A restrained mutual duet cue; each singer retains their own microphone. */
+export function duetInteraction(subject: readonly number[], partner: readonly number[], progress: number, energy: number) {
+  const distance = Math.hypot(partner[0] - subject[0], partner[2] - subject[2]);
+  if (!Number.isFinite(distance) || distance < 1.4 || distance > 3.5 || Math.abs(partner[1] - subject[1]) > .2) return 0;
+  return .7 * smoothMotion(progress / .18) * (1 - smoothMotion((progress - .78) / .22)) * smoothMotion((energy - .35) / .65);
+}
