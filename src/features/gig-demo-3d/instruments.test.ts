@@ -125,6 +125,32 @@ describe('complete stage instrument coverage', () => {
         disposeModel(rig.root);
     });
 
+    it('rebounds promptly after a drum stroke and returns towards the head', () => {
+        const rig = buildInstrument('rock_drums');
+        const height = (t: number) => { rig.animate(t, 1, false); return rig.right.position.y; };
+        // Right hand contacts at .25s, rebounds after .12s, then returns.
+        const contact = height(.25);
+        expect(height(.37)).toBeGreaterThan(contact + .08);
+        expect(height(.749)).toBeCloseTo(contact, 2);
+        rig.animate(20, 1, true);
+        const still = rig.right.position.clone();
+        rig.animate(50, 1, true);
+        expect(rig.right.position).toEqual(still);
+        disposeModel(rig.root);
+    });
+    it('never targets the absent centre tom on a jazz kit during fills', () => {
+        const rig = buildInstrument('jazz_drums');
+        for (let t = 6.4; t < 8; t += .025) {
+            rig.animate(t, 1, false);
+            for (const stick of rig.tools) {
+                const target = stick.userData.strikeTarget as T.Vector3;
+                expect(target).toBeTruthy();
+                expect(Math.abs(target.x)).toBeGreaterThan(.1);
+            }
+        }
+        disposeModel(rig.root);
+    });
+
     it.each(['rock_drums', 'jazz_drums', 'electronic_drums'] as const)('%s always has two visible sticks outside the palms', id => {
         const actor = new Musician(models[0], 'drums', [0, 0, 0], 0, undefined, undefined, id);
         actor.update(8, .9, false);
