@@ -115,3 +115,10 @@ export function audienceSingerGesture(action: string, progress: number, seconds:
     : [.32, 1.68, .25];
   return { target, blend };
 }
+
+/** Small anchored garment motion; keep cords on the chest surface. */
+export function hoodieCordSway(seconds: number, phase: number, side: number, energy: number, walking: boolean, performing: boolean, reduced: boolean) {
+  if (reduced || (!walking && !performing) || ![seconds, phase, side, energy].every(Number.isFinite)) return 0;
+  const strength = walking ? .12 : .075 * Math.max(0, Math.min(1, energy));
+  return Math.sin(seconds * (walking ? 6.2 : 3.1) + phase + side * .35) * strength;
+}
