@@ -1,8 +1,9 @@
+import { ChatMentionSuggestions, displayChatMentions } from "@/components/chat/ChatMentionSuggestions";
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
-import { Loader2, Send } from "lucide-react";
+import { Loader2, Send, Reply, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -34,9 +35,12 @@ export function ChatRoomView({
   );
   const reactionState = useChatReactions(messages, profileId);
   const [draft, setDraft] = useState("");
+  const [reply, setReply] = useState<{ id: string; displayName: string; message: string; channel: string } | null>(null);
+  const selectedReply = reply?.channel === channelKey ? reply : null;
 
   useEffect(() => {
     setDraft("");
+    setReply(null);
   }, [channelKey, profileId]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const resolvedEmptyMessage = emptyMessage ?? fmChatText(language, "defaultEmpty");
@@ -62,8 +66,8 @@ export function ChatRoomView({
   const handleSend = async () => {
     const text = draft;
     if (!text.trim() || sending) return;
-    const ok = await sendMessage(text);
-    if (ok) setDraft("");
+    const ok = await sendMessage(text, selectedReply?.id);
+    if (ok) { setDraft(""); setReply(null); }
   };
 
   return (
@@ -100,7 +104,7 @@ export function ChatRoomView({
               const newDay = !previous || date.toDateString() !== new Date(previous.created_at).toDateString();
               const grouped = !newDay && previous && (previous.profile_id ?? previous.user_id) === (msg.profile_id ?? msg.user_id) && date.getTime() - new Date(previous.created_at).getTime() < 120000;
               return (
-                <div key={msg.id}>
+                <div key={msg.id} id={`room-message-${msg.id}`}>
                   {newDay && (
                     <div className="my-3 flex items-center gap-2 text-[10px] text-fm-fg-muted">
                       <span className="h-px flex-1 bg-fm-border" />
@@ -124,8 +128,12 @@ export function ChatRoomView({
                           <time dateTime={msg.created_at} className="text-[10px] text-fm-fg-muted">{date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
                         </div>
                       )}
-                      <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fm-fg">{msg.message}</div>
-                      <ChatReactions messageId={msg.id} state={reactionState} />
+                      {msg.reply_to_id && (() => {
+                        const parent = messages.find(m => m.id === msg.reply_to_id);
+                        return parent ? <button type="button" className="mb-1 block max-w-full truncate border-l-2 border-fm-accent pl-2 text-left text-xs text-fm-fg-muted" onClick={() => document.getElementById(`room-message-${parent.id}`)?.scrollIntoView({ block: "center" })}>{parent.displayName}: {displayChatMentions(parent.message)}</button> : <p className="text-xs text-fm-fg-muted">Reply to an earlier message</p>;
+                      })()}
+                      <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fm-fg">{displayChatMentions(msg.message)}</div>
+                      <div className="flex items-center gap-2"><ChatReactions messageId={msg.id} state={reactionState} /><button type="button" aria-label="Reply to message" className="rounded p-1 text-fm-fg-muted hover:text-fm-fg" onClick={() => setReply(msg)}><Reply className="h-4 w-4" /></button></div>
                       {!mine && (
                         <div className="flex justify-end">
                           <ReportSocialTargetDialog
@@ -165,6 +173,8 @@ export function ChatRoomView({
           </div>
         </div>
       )}
+      {selectedReply && <div className="flex items-center gap-2 border-t border-fm-border px-3 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {displayChatMentions(selectedReply.message)}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
+      <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={draft} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setDraft} />
       <div className="flex items-center gap-2 border-t border-fm-border bg-fm-panel-2 p-3">
         <Input
           value={draft}
