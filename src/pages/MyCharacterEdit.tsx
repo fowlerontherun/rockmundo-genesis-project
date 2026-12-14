@@ -19,7 +19,7 @@ import type { Database } from "@/lib/supabase-types";
 import { Link, useNavigate } from "react-router-dom";
 import { useGameCalendar } from "@/hooks/useGameCalendar";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
-import { calculateInGameAge } from "@/utils/gameCalendar";
+import { calculateCharacterAgeFromAnchor } from "@/utils/gameCalendar";
 
 type AttributeKey = keyof PlayerAttributes;
 
@@ -503,8 +503,8 @@ const MyCharacterEdit = () => {
   const avatarUrl = (profile as any)?.avatar_url ?? undefined;
   const lifetimeXp = Number((xpWallet as XpWalletRow | null)?.lifetime_xp ?? 0);
   const xpSpent = Number((xpWallet as XpWalletRow | null)?.xp_spent ?? 0);
-  const initialAge = (profile as any)?.age ?? 18;
-  const characterAge = calendarData ? calculateInGameAge(initialAge, calendarData) : initialAge;
+  const ageProfile = profile as any;
+  const characterAge = calendarData ? calculateCharacterAgeFromAnchor(ageProfile, calendarData) : Math.max(16, Number(ageProfile.age_anchor_age ?? ageProfile.age ?? 16));
 
 
   return (
@@ -515,7 +515,7 @@ const MyCharacterEdit = () => {
       backTo="/hub/character"
     >
 
-      <div className="grid gap-6 lg:grid-cols-[2fr,1fr]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr),minmax(0,1fr)]">
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -627,7 +627,7 @@ const MyCharacterEdit = () => {
               <form onSubmit={handleAllocationSubmit} className="space-y-6">
                 <div className="rounded-md border bg-muted/30 p-4">
                   <p className="text-sm text-muted-foreground">Available XP</p>
-                  <p className="text-2xl font-semibold">{formatNumber(availableXp)}</p>
+                  <p className="text-2xl font-semibold">{xpWallet ? formatNumber(availableXp) : "Unavailable"}</p>
                   <div className="mt-2 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                     <span>Allocated: {formatNumber(totalAllocated)}</span>
                     <span>Remaining: {formatNumber(remainingXp)}</span>
@@ -701,7 +701,7 @@ const MyCharacterEdit = () => {
           </Card>
         </div>
 
-        <div className="space-y-6">
+        <div className="order-first min-w-0 space-y-6 lg:order-none">
           <Card>
             <CardHeader>
               <CardTitle>Profile overview</CardTitle>
@@ -709,7 +709,7 @@ const MyCharacterEdit = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-4">
-                <div className="h-20 w-20 overflow-hidden rounded-full border bg-muted">
+                <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border bg-muted">
                   {avatarUrl ? (
                     <img src={avatarUrl} alt={`${displayName} avatar`} className="h-full w-full object-cover" />
                   ) : (
@@ -719,19 +719,16 @@ const MyCharacterEdit = () => {
                   )}
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold">{displayName}</h2>
+                  <h2 className="text-lg font-semibold break-words">{displayName}</h2>
                   <p className="text-sm text-muted-foreground">Age: {characterAge}</p>
-                  <p className="text-sm text-muted-foreground">Lifetime XP: {formatNumber(lifetimeXp)}</p>
-                  <p className="text-sm text-muted-foreground">XP spent: {formatNumber(Math.max(0, xpSpent))}</p>
+                  <p className="text-sm text-muted-foreground">Lifetime XP: {xpWallet ? formatNumber(lifetimeXp) : "Unavailable"}</p>
+                  <p className="text-sm text-muted-foreground">XP spent: {xpWallet ? formatNumber(Math.max(0, xpSpent)) : "Unavailable"}</p>
                 </div>
               </div>
 
               <Separator />
 
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <p>Profile ID: {profile?.id ?? "N/A"}</p>
-                <p>Username: {profile?.username ?? "N/A"}</p>
-              </div>
+              <details className="text-sm text-muted-foreground"><summary className="cursor-pointer">Account details</summary><p className="mt-2 break-all">Profile ID: {profile?.id ?? "N/A"}</p><p>Username: {profile?.username ?? "N/A"}</p></details>
             </CardContent>
           </Card>
 
@@ -773,7 +770,7 @@ const MyCharacterEdit = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                Punk Character
+                Character appearance
               </CardTitle>
               <CardDescription>Customize your performer.</CardDescription>
             </CardHeader>
