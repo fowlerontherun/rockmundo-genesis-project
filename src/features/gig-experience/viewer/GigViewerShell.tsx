@@ -1,3 +1,4 @@
+import { GigEntryLoading } from "./GigEntryLoading";
 import { CrowdVolumeControl } from "@/features/shared-audio/CrowdVolumeControl";
 import { sharedCrowdAudioManager } from "@/features/shared-audio/CrowdAudioManager";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -89,12 +90,7 @@ function GigViewerShellContent({
 
   if (!replayOverride && query.isLoading) {
     return (
-      <GigViewerFallback
-        title="Loading replay"
-        body="Opening the stored read-only replay payload."
-        onResult={resultAction}
-        onClose={onClose}
-      />
+      mode === "player" ? <GigEntryLoading onClose={onClose} stage="Loading the performance" /> : <GigViewerFallback title="Loading replay" body="Opening the stored read-only replay payload." onResult={resultAction} onClose={onClose} />
     );
   }
 
@@ -389,13 +385,13 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
   }, [exitViewerFullscreen]);
 
   useEffect(() => {
-    if (!fullscreen) return;
+    if (!fullscreen && mode !== "player") return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [fullscreen]);
+  }, [fullscreen, mode]);
 
   if (!state || !snapshot) return null;
 
@@ -505,6 +501,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
 
   const playerControls = (
     <GigViewerControls
+      player
       playing={state.isPlaying}
       complete={state.isComplete}
       speed={playback.speed}
@@ -558,7 +555,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
       <GigViewerErrorBoundary onClose={onClose} resetKey={`${playbackReplay.id}:player-stage`}>
         <div
           ref={popoutRef}
-          className={fullscreen ? "fixed inset-0 z-[70] h-[100dvh] w-full overflow-hidden bg-slate-950 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]" : "w-full"}
+          className="fixed inset-0 z-[100] h-[100dvh] w-full overflow-hidden bg-slate-950 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
           data-native-fullscreen={nativeFullscreen}
         >
           <PlayerGigStageSurface
@@ -567,7 +564,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
             timeline={<GigViewerTimeline events={playback.events} activeId={state.activeEvent?.id} completedIds={state.completedEventIds} onSelect={playback.seekToEvent} story={story} />}
             snapshot={snapshot}
             songCount={story.songs.length}
-            fullscreen={fullscreen}
+            fullscreen
           />
         </div>
       </GigViewerErrorBoundary>
