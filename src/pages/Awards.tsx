@@ -249,7 +249,7 @@ export default function Awards() {
       {/* end header section */}
 
       <Tabs defaultValue="active">
-        <TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="active" className="gap-2">
             <Star className="h-4 w-4" />
             Active ({activeShows.length})
@@ -713,7 +713,7 @@ function AwardShowCard({
           </div>
         </div>
         <div>
-          <CardTitle className="text-xl">{show.show_name}</CardTitle>
+          <CardTitle className="text-xl break-words">{show.show_name}</CardTitle>
           {show.overview && <CardDescription className="mt-1 line-clamp-2">{show.overview}</CardDescription>}
         </div>
         <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
