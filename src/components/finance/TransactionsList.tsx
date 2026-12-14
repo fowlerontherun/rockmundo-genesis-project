@@ -65,8 +65,8 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
     });
   }, [transactions, typeFilter, sourceFilter, search]);
 
-  const totalIncome = filtered.filter((item) => item.type === "income" && item.externalCashFlow).reduce((sum, item) => sum + item.amount, 0);
-  const totalExpenses = filtered.filter((item) => item.type === "expense" && item.externalCashFlow).reduce((sum, item) => sum + item.amount, 0);
+  const currencies = [...new Set(filtered.map(item => item.currencyCode))].sort();
+  const totals = currencies.map(code => ({ code, income: filtered.filter(item => item.currencyCode === code && item.type === "income" && item.externalCashFlow).reduce((sum, item) => sum + item.amount, 0), expenses: filtered.filter(item => item.currencyCode === code && item.type === "expense" && item.externalCashFlow).reduce((sum, item) => sum + item.amount, 0) }));
   const visible = filtered.slice(0, limit);
   const pills: FilterPill<TypeFilter>[] = [
     { value: "all", label: "All", count: counts.all },
@@ -89,7 +89,8 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><History className="h-4 w-4" /> Transaction History</CardTitle>
         <CardDescription>
-          {formatMoney(totalIncome, currencyCode)} external income • {formatMoney(totalExpenses, currencyCode)} external spending
+          <span className="block">Totals for matching loaded transactions, not lifetime activity.</span>
+          {totals.map(total => <span key={total.code} className="block">{total.code}: {formatMoney(total.income, total.code, 2)} external income · {formatMoney(total.expenses, total.code, 2)} external spending</span>)}
           {filtered.length !== transactions.length && <> • {filtered.length} of {transactions.length} shown</>}
         </CardDescription>
       </CardHeader>
@@ -122,13 +123,13 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
                 <TableCell className="font-medium">{labelFor(transaction.source)}</TableCell>
                 <TableCell className="max-w-[240px] truncate text-fm-fg-muted">{transaction.description || transaction.bandName || "—"}</TableCell>
                 <TableCell className={`text-right font-semibold ${transaction.type === "income" ? "text-fm-good" : transaction.type === "expense" ? "text-fm-bad" : "text-foreground"}`}>
-                  {transaction.type === "income" ? "+" : transaction.type === "expense" ? "-" : ""}{formatMoney(transaction.amount, transaction.currencyCode)}
+                  {transaction.type === "income" ? "+" : transaction.type === "expense" ? "-" : ""}{formatMoney(transaction.amount, transaction.currencyCode || currencyCode, 2)}
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-        {filtered.length > limit && <div className="mt-2 text-center"><Button variant="outline" size="sm" onClick={() => setLimit((current) => current + 25)}>Load More ({filtered.length - limit} remaining)</Button></div>}
+        {filtered.length > limit && <div className="mt-2 text-center"><Button variant="outline" size="sm" onClick={() => setLimit((current) => current + 25)}>Show more loaded transactions ({filtered.length - limit} remaining)</Button></div>}
       </CardContent>
     </Card>
   );
