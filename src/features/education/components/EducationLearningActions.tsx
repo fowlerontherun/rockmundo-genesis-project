@@ -5,8 +5,8 @@ import { Card, CardContent } from "@/components/ui/card";
 
 interface EducationLearningActionsProps {
   isMobile: boolean;
-  canTeach: boolean;
-  certificatesEarned: number;
+  canTeach: boolean | null;
+  certificatesEarned: number | null;
 }
 
 /** Lightweight entry points to existing practice, rehearsal, mastery and teaching systems. */
@@ -38,7 +38,7 @@ export function EducationLearningActions({ isMobile, canTeach, certificatesEarne
         <Card><CardContent className="p-4 space-y-2">
           <div className="flex items-center gap-2 font-medium"><Users className="h-4 w-4 text-primary" /> Learn together</div>
           <p className="text-sm text-muted-foreground">
-            {canTeach ? "Your skills qualify you to offer mentoring or paid player classes." : "Find a mentor or player class. At skill level 5, you can teach others too."}
+            {canTeach === null ? "Teaching eligibility could not be verified. Browse available learning options." : canTeach ? "Your skills qualify you to offer mentoring or paid player classes." : "Find a mentor or player class. At skill level 5, you can teach others too."}
           </p>
           <Button size="sm" variant="outline" asChild>
             <Link to={`${educationBase}?tab=find&method=players`}>{canTeach ? "Teach or find a mentor" : "Find a mentor"} <ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Link>
@@ -47,7 +47,7 @@ export function EducationLearningActions({ isMobile, canTeach, certificatesEarne
         <Card><CardContent className="p-4 space-y-2">
           <div className="flex items-center gap-2 font-medium"><GraduationCap className="h-4 w-4 text-primary" /> Qualifications & mastery</div>
           <p className="text-sm text-muted-foreground">
-            {certificatesEarned} completed university {certificatesEarned === 1 ? "course" : "courses"} on your record. Specialisations are a longer-term goal once a skill is mastered.
+            {certificatesEarned === null ? "Certificate count unavailable." : `${certificatesEarned} completed university ${certificatesEarned === 1 ? "course" : "courses"} on your record.`} Specialisations are a longer-term goal once a skill is mastered.
           </p>
           {isMobile ? (
             <Button size="sm" variant="outline" asChild><Link to={`${educationBase}?tab=find&method=university`}>Explore courses <ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Link></Button>
