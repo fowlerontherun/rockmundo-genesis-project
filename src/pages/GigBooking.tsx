@@ -92,6 +92,9 @@ const GigBooking = () => {
   const [band, setBand] = useState<BandRow | null>(null);
   const [upcomingGigsError, setUpcomingGigsError] = useState(false);
   const [upcomingGigs, setUpcomingGigs] = useState<GigWithVenue[]>([]);
+  const upcomingRequest = useRef(0);
+  const activeGigProfile = useRef(profileId);
+  activeGigProfile.current = profileId;
   const {
     data: allFestivalAppearances = [],
     refetch: refetchFestivalAppearances,
@@ -276,6 +279,9 @@ const GigBooking = () => {
   }, [profileId]);
 
   const loadUpcomingGigs = useCallback(async (bandId: string) => {
+    const request = ++upcomingRequest.current;
+    const requestedProfile = activeGigProfile.current;
+    const isCurrent = () => request === upcomingRequest.current && requestedProfile === activeGigProfile.current;
     let lastError: GigBookingErrorLike | null = null;
 
     for (let attempt = 0; attempt <= UPCOMING_GIG_LOAD_RETRY_DELAYS_MS.length; attempt += 1) {
@@ -289,6 +295,7 @@ const GigBooking = () => {
         .in('status', ['scheduled', 'confirmed', 'in_progress', 'ready_for_completion', 'processing_outcome' as any])
         .order('scheduled_date', { ascending: true });
 
+      if (!isCurrent()) return;
       if (!error) {
         setUpcomingGigsError(false);
         setUpcomingGigs((data ?? []) as any);
@@ -311,6 +318,7 @@ const GigBooking = () => {
       }
     }
 
+    if (!isCurrent()) return;
     setUpcomingGigsError(true);
     console.error('Error loading gigs after retries:', lastError);
     toast({
@@ -336,11 +344,16 @@ const GigBooking = () => {
       return;
     }
 
+    const requestedProfile = profileId;
     setLoading(true);
+    setUpcomingGigs([]);
+    setUpcomingGigsError(false);
+    setBand(null);
 
     try {
       await loadVenues();
       const resolvedBand = await resolveBand();
+      if (activeGigProfile.current !== requestedProfile) return;
       setBand(resolvedBand);
 
       if (resolvedBand) {
@@ -354,7 +367,7 @@ const GigBooking = () => {
         setVenueCooldowns(new Map());
       }
     } finally {
-      setLoading(false);
+      if (activeGigProfile.current === requestedProfile) setLoading(false);
     }
   }, [profileId, loadVenues, resolveBand, loadUpcomingGigs, updateBandLockout]);
 
@@ -1019,14 +1032,14 @@ const GigBooking = () => {
                             ) : null}
                             
                             {/* Ticket Sales Display - Prominent */}
-                            {(gig.status === 'scheduled' || gig.status === 'confirmed') && gig.predicted_tickets != null && !!venue?.capacity && (
+                            {(gig.status === 'scheduled' || gig.status === 'confirmed') && gig.tickets_sold != null && gig.predicted_tickets != null && !!venue?.capacity && (
                               <div className="mt-3 p-3 bg-card rounded-lg border">
                                 <div className="flex items-center gap-2 text-sm font-medium mb-2">
                                   <Ticket className="h-4 w-4 text-primary" />
                                   Ticket Sales
                                 </div>
                                 <TicketSalesDisplay
-                                  ticketsSold={gig.tickets_sold || 0}
+                                  ticketsSold={gig.tickets_sold ?? 0}
                                   predictedTickets={gig.predicted_tickets}
                                   venueCapacity={venue.capacity}
                                 />
