@@ -1,4 +1,5 @@
 import { PET_BREEDS } from "./catalog";
+import { GuineaPigPortrait,hasGuineaPigPortrait } from "./GuineaPigPortrait";
 
 /** Original, editable vector artwork for the first four catalogue entries.
  * Illustrative breed portraits, not a claim about an individual animal's coat.
@@ -12,13 +13,14 @@ const HAMSTER_ART = {
 } as const;
 
 export function hasPetBreedPortrait(breedId:string):boolean {
-  return Object.prototype.hasOwnProperty.call(HAMSTER_ART,breedId);
+  return Object.prototype.hasOwnProperty.call(HAMSTER_ART,breedId)||hasGuineaPigPortrait(breedId);
 }
 
 export function PetBreedPortrait({breedId,className=""}:{breedId:string;className?:string}){
   const breed=PET_BREEDS.find(b=>b.id===breedId);
   const name=breed?.name??"Unknown breed";
   if(!hasPetBreedPortrait(breedId)) return <div className={"flex aspect-square items-center justify-center rounded-md border border-dashed bg-muted/30 p-2 text-center text-xs text-muted-foreground "+className} aria-label={name+" portrait unavailable"}>Portrait pending</div>;
+  if(hasGuineaPigPortrait(breedId)) return <GuineaPigPortrait breedId={breedId} name={name} className={className}/>;
   const a=HAMSTER_ART[breedId as keyof typeof HAMSTER_ART];
   return <svg viewBox="0 0 160 144" role="img" aria-label={name+" illustrative breed portrait"} className={"aspect-square w-full rounded-md bg-muted/30 "+className}>
     <rect width="160" height="144" rx="12" fill="#e6e5db"/>
