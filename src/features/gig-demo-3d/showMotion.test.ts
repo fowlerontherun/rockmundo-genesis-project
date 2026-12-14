@@ -57,3 +57,13 @@ it('uses distinct genre accents with smooth boundaries and a reduced-motion fall
   expect(genreLightAccent('Metal', 'chorus', .5, true)).toBeNull();
   expect(genreLightAccent(null, 'chorus', .5, false)).toBeNull();
 });
+
+it('directs featured soloists to role-appropriate cameras with legacy and accessible fallbacks', () => {
+  expect(directGigCamera(45, 'solo', .5, true, false, 'bass')).toBe('bass_close');
+  expect(directGigCamera(45, 'solo', .5, true, false, 'drums')).toBe('drums');
+  expect(directGigCamera(45, 'solo', .5, true, false, 'percussion')).toBe('drums');
+  expect(directGigCamera(45, 'solo', .5, true, false, 'vocals')).toBe('lead_close');
+  expect(directGigCamera(45, 'solo', .5, true, false, 'keyboard')).toBe('guitar');
+  expect(directGigCamera(45, 'solo', .5, true, false)).toBe('guitar');
+  expect(directGigCamera(45, 'solo', .5, true, true, 'bass')).toBe('front');
+});
