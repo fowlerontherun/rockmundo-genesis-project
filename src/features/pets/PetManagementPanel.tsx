@@ -1,0 +1,68 @@
+import { useRef,useState } from "react";
+import { Card,CardHeader,CardTitle,CardDescription,CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { normalizePetName,prepareAdoptionRequest,petBreedLabel,type AdoptionRequest,type OwnedPet } from "./petManagement";
+
+export type PetManagementProps={
+  enabled:boolean;
+  pets:OwnedPet[]|undefined;
+  loading:boolean;
+  failed:boolean;
+  refresh:()=>unknown;
+  adopt:(request:AdoptionRequest)=>Promise<unknown>;
+  rename:(request:{petId:string;name:string})=>Promise<unknown>;
+};
+export function PetManagementPanel(props:PetManagementProps) {
+  const [name,setName]=useState("");
+  const [renaming,setRenaming]=useState<string|null>(null);
+  const [newName,setNewName]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  const request=useRef<AdoptionRequest|null>(null);
+  const lock=useRef(false);
+  const pilot="hamster:syrian";
+  const ready=props.enabled&&!props.loading&&!props.failed&&props.pets!==undefined;
+  async function adopt(){
+    if(!ready||props.pets?.length!==0||lock.current||!normalizePetName(name)) return;
+    lock.current=true;setBusy(true);setMessage("");
+    try {
+      request.current=prepareAdoptionRequest(request.current,pilot,name,()=>crypto.randomUUID());
+      await props.adopt(request.current);
+      request.current=null;setName("");setMessage("Adoption confirmed.");
+    } catch {
+      setMessage("Adoption could not be confirmed. Check My Pets or retry the same name.");
+    } finally {lock.current=false;setBusy(false);}
+  }
+  async function rename(petId:string){
+    const validated=normalizePetName(newName);
+    if(!ready||!validated||lock.current||!props.pets?.some(p=>p.id===petId)) return;
+    lock.current=true;setBusy(true);setMessage("");
+    try {await props.rename({petId,name:validated});setRenaming(null);setMessage("Name updated.");}
+    catch {setMessage("Name change could not be confirmed. Refresh and try again.");}
+    finally {lock.current=false;setBusy(false);}
+  }
+  return <Card>
+    <CardHeader><CardTitle>My Pets</CardTitle><CardDescription>{props.enabled?"Manage your character's companions.":"Admin preview — live adoption and management are not enabled."}</CardDescription></CardHeader>
+    <CardContent className="space-y-4">
+      {!props.enabled ? <p>Pet ownership will be available after database and welfare verification.</p>
+        : props.loading ? <p role="status">Loading your pets…</p>
+        : props.failed ? <div role="alert"><p>Unable to load your pets. No changes can be made.</p><Button onClick={()=>void props.refresh()}>Retry</Button></div>
+        : ready && props.pets?.length===0 ? <p>You have not adopted a pet yet.</p>
+        : ready && <ul className="space-y-2">{props.pets?.map(p=><li className="rounded-md border p-3" key={p.id}>
+          <p className="font-medium">{p.name}</p><p className="text-sm text-muted-foreground">{petBreedLabel(p.breed_id)}</p>
+          {renaming===p.id ? <form className="space-y-2" onSubmit={e=>{e.preventDefault();void rename(p.id);}}>
+            <label className="block text-sm">New name<input className="block w-full rounded border bg-background p-2" value={newName} onChange={e=>setNewName(e.target.value)} disabled={busy}/></label>
+            <Button type="submit" disabled={busy||!normalizePetName(newName)}>Save name</Button>{" "}
+            <Button type="button" variant="outline" disabled={busy} onClick={()=>setRenaming(null)}>Cancel</Button>
+          </form>:<Button size="sm" variant="outline" disabled={busy} onClick={()=>{setNewName(p.name);setRenaming(p.id);}}>Rename</Button>}
+        </li>)}</ul>}
+      <form className="space-y-2 rounded-md border p-3" onSubmit={e=>{e.preventDefault();void adopt();}}>
+        <h3 className="font-medium">Adopt a pet</h3>
+        <p className="text-sm text-muted-foreground">Initial pilot: Syrian hamster. Server approval and available housing capacity are required.</p>
+        <label className="block text-sm">Pet name<input className="block w-full rounded border bg-background p-2" value={name} onChange={e=>setName(e.target.value)} disabled={!ready||busy||props.pets?.length!==0}/></label>
+        <Button type="submit" disabled={!ready||busy||props.pets?.length!==0||!normalizePetName(name)}>Adopt Syrian hamster</Button>
+      </form>
+      {message&&<p role="status">{message}</p>}
+    </CardContent>
+  </Card>;
+}
