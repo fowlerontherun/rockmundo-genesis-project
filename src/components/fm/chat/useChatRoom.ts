@@ -12,6 +12,7 @@ export interface ChatRoomMessage {
   message: string;
   created_at: string;
   displayName: string;
+  avatarUrl?: string | null;
 }
 
 const MESSAGE_LIMIT = 80;
@@ -55,6 +56,7 @@ export function useChatRoom(channelKey: string | null) {
       const rows = ((data ?? []) as any[]).slice().reverse();
       // Re-fetch names on each refresh: profile renames and character switches must be visible.
       nameCacheRef.current = {};
+      const avatars: Record<string, string | null> = {};
 
       const missingProfileIds = Array.from(
         new Set(
@@ -75,9 +77,10 @@ export function useChatRoom(channelKey: string | null) {
       if (missingProfileIds.length > 0) {
         const { data: profiles } = await supabase
           .from("profiles")
-          .select("id, display_name, username")
+          .select("id, display_name, username, avatar_url")
           .in("id", missingProfileIds);
         (profiles ?? []).forEach((p: any) => {
+          avatars[p.id] = p.avatar_url ?? null;
           nameCacheRef.current[p.id] =
             p.display_name?.trim() || p.username?.trim() || String(p.id).slice(0, 8);
         });
@@ -102,6 +105,7 @@ export function useChatRoom(channelKey: string | null) {
           return {
             ...row,
             displayName: nameCacheRef.current[key] ?? String(key).slice(0, 8),
+            avatarUrl: row.profile_id ? avatars[row.profile_id] ?? null : null,
           } as ChatRoomMessage;
         }),
       );

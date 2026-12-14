@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Link } from "react-router-dom";
 import { Loader2, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -108,13 +109,16 @@ export function ChatRoomView({
                   <div className={cn("group flex gap-2 rounded-md px-1 py-1 hover:bg-fm-panel-2", !grouped && "mt-2")}>
                     {grouped ? <div className="w-8 shrink-0" /> : (
                       <Avatar className="h-8 w-8 shrink-0">
+                        <AvatarImage src={msg.avatarUrl ?? undefined} alt="" />
                         <AvatarFallback className="bg-fm-panel-2 text-xs text-fm-accent">{msg.displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
                     )}
                     <div className="min-w-0 flex-1">
                       {!grouped && (
                         <div className="flex flex-wrap items-baseline gap-x-2">
-                          <span className={cn("break-all text-xs font-semibold", mine ? "text-fm-accent" : "text-fm-fg")}>{msg.displayName}</span>
+                          {msg.profile_id ? (
+                            <Link to={`/player/${msg.profile_id}`} className={cn("break-words text-xs font-semibold hover:underline focus-visible:underline", mine ? "text-fm-accent" : "text-fm-fg")}>{msg.displayName}</Link>
+                          ) : <span className="break-words text-xs font-semibold text-fm-fg">{msg.displayName}</span>}
                           <time dateTime={msg.created_at} className="text-[10px] text-fm-fg-muted">{date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
                         </div>
                       )}
