@@ -97,7 +97,7 @@ export default function BattleOfTheBands() {
       )}
 
       <Tabs defaultValue="upcoming" className="space-y-4">
-        <TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
           <TabsTrigger value="mine">My Battles ({myEntries.length})</TabsTrigger>
           <TabsTrigger value="history">Past Winners</TabsTrigger>
@@ -142,7 +142,7 @@ export default function BattleOfTheBands() {
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between">
                         <div>
-                          <CardTitle className="text-lg">{event.city?.name}</CardTitle>
+                          <CardTitle className="text-lg break-words">{event.city?.name}</CardTitle>
                           <CardDescription className="flex items-center gap-1 mt-1">
                             <MapPin className="h-3 w-3" />
                             {event.city?.country}
