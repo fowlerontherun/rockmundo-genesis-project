@@ -36,7 +36,7 @@ begin
   reset role;
 end $$;
 -- Exercise a real page boundary: the original pet plus 100 new companions.
-do $
+do $pagination$
 declare
   receipt jsonb;
 begin
@@ -54,5 +54,5 @@ begin
   if receipt->>'processed' is distinct from '1' or receipt->>'admitted' is distinct from '1' or receipt->>'sweep_complete' is distinct from 'true' then raise exception 'second_real_page_failed'; end if;
   reset role;
   if (select count(*) from animal_kingdom.emergency_boarding where returned_at is null)<>101 then raise exception 'pagination_missed_pet'; end if;
-end $;
+end $pagination$;
 rollback;
