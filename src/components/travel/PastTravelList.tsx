@@ -152,25 +152,25 @@ export const PastTravelList = ({ profileId }: PastTravelListProps) => {
         <Card>
           <CardContent className="p-4 text-center">
             <div className="text-2xl font-bold">{completedTrips.length}</div>
-            <div className="text-sm text-muted-foreground">Trips Taken</div>
+            <div className="text-sm text-muted-foreground">Completed bookings</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
             <div className="text-2xl font-bold">{citiesVisited}</div>
-            <div className="text-sm text-muted-foreground">Cities Visited</div>
+            <div className="text-sm text-muted-foreground">Recorded destinations</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
             <div className="text-2xl font-bold">${totalSpent.toLocaleString()}</div>
-            <div className="text-sm text-muted-foreground">Total Spent</div>
+            <div className="text-sm text-muted-foreground">Completed trip costs</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
             <div className="text-2xl font-bold">{Math.round(totalHours)}h</div>
-            <div className="text-sm text-muted-foreground">Time Traveling</div>
+            <div className="text-sm text-muted-foreground">Booked travel duration</div>
           </CardContent>
         </Card>
       </div>
@@ -185,7 +185,7 @@ export const PastTravelList = ({ profileId }: PastTravelListProps) => {
             {t('schedule.past', 'Travel History')}
           </CardTitle>
           <CardDescription>
-            Your complete travel log showing all past journeys
+            Recorded completed and cancelled personal travel bookings; tour-only legs are not included.
           </CardDescription>
         </CardHeader>
         <CardContent>
