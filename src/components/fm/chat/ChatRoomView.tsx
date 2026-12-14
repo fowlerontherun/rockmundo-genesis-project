@@ -1,3 +1,4 @@
+import { ChatReleaseCards, ChatReleasePicker, useChatReleasePreviews } from "@/components/chat/ChatReleaseShare";
 import { ChatMentionSuggestions, displayChatMentions } from "@/components/chat/ChatMentionSuggestions";
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { useEffect, useRef, useState } from "react";
@@ -33,6 +34,7 @@ export function ChatRoomView({
   const { messages, loading, sending, error, sendMessage, refetch } = useChatRoom(
     lockedMessage ? null : channelKey,
   );
+  const releasePreviews = useChatReleasePreviews(messages.filter(msg => msg.channel === channelKey), profileId);
   const reactionState = useChatReactions(messages, profileId);
   const [draft, setDraft] = useState("");
   const [reply, setReply] = useState<{ id: string; displayName: string; message: string; channel: string } | null>(null);
@@ -133,6 +135,7 @@ export function ChatRoomView({
                         return parent ? <button type="button" className="mb-1 block max-w-full truncate border-l-2 border-fm-accent pl-2 text-left text-xs text-fm-fg-muted" onClick={() => document.getElementById(`room-message-${parent.id}`)?.scrollIntoView({ block: "center" })}>{parent.displayName}: {displayChatMentions(parent.message)}</button> : <p className="text-xs text-fm-fg-muted">Reply to an earlier message</p>;
                       })()}
                       <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fm-fg">{displayChatMentions(msg.message)}</div>
+                      <ChatReleaseCards text={msg.message} releases={releasePreviews.data ?? []} />
                       <div className="flex items-center gap-2"><ChatReactions messageId={msg.id} state={reactionState} /><button type="button" aria-label="Reply to message" className="rounded p-1 text-fm-fg-muted hover:text-fm-fg" onClick={() => setReply(msg)}><Reply className="h-4 w-4" /></button></div>
                       {!mine && (
                         <div className="flex justify-end">
@@ -174,6 +177,7 @@ export function ChatRoomView({
         </div>
       )}
       {selectedReply && <div className="flex items-center gap-2 border-t border-fm-border px-3 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {displayChatMentions(selectedReply.message)}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
+      <ChatReleasePicker key={JSON.stringify([channelKey, profileId])} draft={draft} onChange={setDraft} profileId={profileId} />
       <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={draft} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setDraft} />
       <div className="flex items-center gap-2 border-t border-fm-border bg-fm-panel-2 p-3">
         <Input
