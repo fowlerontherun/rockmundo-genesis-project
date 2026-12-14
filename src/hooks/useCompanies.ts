@@ -230,6 +230,7 @@ export const useCompanyFinancialSummary = () => {
       if (companiesError) throw companiesError;
 
       const companyIds = (companies || []).map(c => c.id);
+      if ((companies || []).some(c => c.balance == null || !Number.isFinite(Number(c.balance)))) throw new Error("Company balances incomplete");
       const totalBalance = (companies || []).reduce((sum, c) => sum + Number(c.balance), 0);
 
       let employeeCount = 0;
@@ -238,6 +239,7 @@ export const useCompanyFinancialSummary = () => {
           .rpc("get_company_workforce_counts", { _owner_id: userId });
 
         if (workforceError) throw workforceError;
+        if (!Array.isArray(workforce)) throw new Error("Company workforce counts unavailable");
         if (Array.isArray(workforce)) {
           employeeCount = workforce.reduce(
             (sum: number, row: { employee_count: number | string }) =>
