@@ -90,7 +90,7 @@ function GigViewerShellContent({
 
   if (!replayOverride && query.isLoading) {
     return (
-      mode === "player" ? <GigEntryLoading onClose={onClose} stage="Loading the performance" /> : <GigViewerFallback title="Loading replay" body="Opening the stored read-only replay payload." onResult={resultAction} onClose={onClose} />
+      mode === "player" ? <GigEntryLoading onClose={onClose} stage="Loading the performance" venueName={experience?.gig.venue.name ?? undefined} venueType={experience?.gig.venue.type} capacity={experience?.gig.venue.capacity} reducedMotion={prefs.reducedMotion} /> : <GigViewerFallback title="Loading replay" body="Opening the stored read-only replay payload." onResult={resultAction} onClose={onClose} />
     );
   }
 
