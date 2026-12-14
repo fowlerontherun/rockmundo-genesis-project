@@ -1,3 +1,4 @@
+import { ChatMentionSuggestions } from "@/components/chat/ChatMentionSuggestions";
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { Reply, X } from "lucide-react";
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -418,6 +419,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
           </div>
         )}
         {selectedReply && <div className="flex items-center gap-2 border-t px-2 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {selectedReply.message}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
+        <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={message} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setMessage} />
         <div className="flex items-center gap-2">
           <Input
             value={message}
