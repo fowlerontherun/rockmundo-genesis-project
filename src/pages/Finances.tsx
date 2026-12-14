@@ -17,6 +17,7 @@ import { FinancialHistoryLedger } from "@/components/finance/FinancialHistoryLed
 import { IncomeTaxStatements } from "@/components/finance/IncomeTaxStatements";
 import { PlayerFinanceHub } from "@/components/finance/PlayerFinanceHub";
 import { CharityDonationsTab } from "@/components/finance/CharityDonationsTab";
+import { FinanceScopeNav } from "@/components/finance/FinanceScopeNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { FinancialObligationsPanel } from "@/components/finance/FinancialObligationsPanel";
 import {
@@ -26,7 +27,9 @@ import {
 } from "@/components/finance/CanonicalFinanceHoldings";
 
 const Finances = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const allowedTabs = ["overview", "personal", "bands", "investments", "loans", "obligations", "charity", "sponsorships", "city", "transactions", "ledger"];
+  const tab = allowedTabs.includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "overview";
   const {
     bands,
     transactions,
@@ -72,14 +75,16 @@ const Finances = () => {
       icon={DollarSign}
       backTo="/career"
     >
+      <FinanceScopeNav current={tab === "bands" ? "band" : "personal"} />
+      <p className="text-xs text-muted-foreground">Personal snapshot — band and company cash are not available for personal spending.</p>
       <FinanceSummaryCards summary={summary} />
       <OtherCurrencyBalancesPanel balances={otherCurrencyBalances} />
 
-      <Tabs defaultValue={searchParams.get("tab") || "overview"} className="space-y-6">
-        <TabsList>
+      <Tabs value={tab} onValueChange={(value) => { const next = new URLSearchParams(searchParams); if (value === "overview") next.delete("tab"); else next.set("tab", value); setSearchParams(next, { replace: true }); }} className="space-y-6">
+        <TabsList className="h-auto flex-wrap justify-start gap-1">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="personal">Personal Hub</TabsTrigger>
-          <TabsTrigger value="bands">Band Treasury</TabsTrigger>
+          <TabsTrigger value="personal">Personal & tax</TabsTrigger>
+          <TabsTrigger value="bands">Band treasuries</TabsTrigger>
           <TabsTrigger value="investments">Investments</TabsTrigger>
           <TabsTrigger value="loans">Loans</TabsTrigger>
           <TabsTrigger value="obligations">Obligations</TabsTrigger>
