@@ -15,7 +15,7 @@ import {
   MAYOR_OFFICE_MODULE_ICON,
   MAYOR_OFFICE_TABS,
 } from "@/config/mayorOfficeNavigation";
-import { ChevronDown, ChevronRight, Calendar, Bell, History, Handshake, Hammer, PanelLeftClose, PanelLeftOpen, Users, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, Calendar, Bell, History, Handshake, Hammer, PanelLeftClose, PanelLeftOpen, Users, FileText, type LucideIcon } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { translateFMLabel, translateFMText } from "@/i18n/fm";
 import { cn } from "@/lib/utils";
@@ -123,11 +123,13 @@ export const FMSidebar = () => {
     }
 
     const existing = new Set(sidebarGroups.flatMap(group => group.items.map(item => item.path)));
-    const extra = mod.subTabs.filter(tab => !existing.has(tab.path) && tab.path !== "/stage-setup");
+    const extra = mod.subTabs.filter(tab => { if (existing.has(tab.path) || tab.path === "/stage-setup" || tab.path === "/band/equipment") return false; existing.add(tab.path); return true; });
     if (extra.length) sidebarGroups.unshift({ label: "Overview", items: extra.map(tab => ({ ...tab, active: mostSpecificNavigationPath(pathname, extra.map(item => item.path)) === tab.path })) });
     // Prefer the most specific destination so parent and child links do not both appear selected.
+    const seen = new Set<string>();
+    for (const group of sidebarGroups) group.items = group.items.filter(item => { if (seen.has(item.path)) return false; seen.add(item.path); return true; });
     const activeLength = Math.max(0, ...sidebarGroups.flatMap((group) => group.items.filter((item) => item.active).map((item) => item.path.length)));
-    return sidebarGroups.map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, active: item.active && item.path.length === activeLength })) }));
+    return sidebarGroups.filter(group => group.items.length > 0).map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, active: item.active && item.path.length === activeLength })) }));
   }, [mayorCityId, mayorOffice, mayorSection, mod.id, mod.sidebar, mod.subTabs, pathname]);
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -197,12 +199,12 @@ export const FMSidebar = () => {
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto py-2">
-        <nav aria-label={translateFMText(language, "primaryModules")} className="space-y-1 px-2 pb-3 mb-3 border-b border-fm-border/60">
+      <div className="flex flex-1 min-h-0 flex-col py-2">
+        <nav aria-label={translateFMText(language, "primaryModules")} className="max-h-[45%] shrink-0 overflow-y-auto space-y-1 px-2 pb-3 mb-3 border-b border-fm-border/60">
           {modules.map(module => { const Icon = module.icon; const active = !mayorOffice && module.id === mod.id; return <button key={module.id} type="button" onClick={() => navigate(module.rootPath)} aria-label={translateFMLabel(language, module.label)} title={translateFMLabel(language, module.label)} aria-current={active ? "true" : undefined} className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm font-medium", active ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg")}><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && <span className="truncate">{translateFMLabel(language, module.label)}</span>}</button>; })}
           {mayor && <button type="button" onClick={() => navigate(buildMayorOfficePath(mayor.cityId))} aria-label={translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)} title={translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)} aria-current={mayorOffice ? "true" : undefined} className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm", mayorOffice ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2")}><MAYOR_OFFICE_MODULE_ICON className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)}</button>}
         </nav>
-        <nav aria-label={translateFMText(language, "sections", { module: translateFMLabel(language, shellLabel) })}>
+        <nav className="flex-1 min-h-0 overflow-y-auto" aria-label={translateFMText(language, "sections", { module: translateFMLabel(language, shellLabel) })}>
         {groups.map((group) => (
           <div key={group.label} className="mb-2">
             {!collapsed && (
@@ -218,7 +220,7 @@ export const FMSidebar = () => {
             {(collapsed || openGroups[group.label]) && (
               <div className="space-y-px px-1">
                 {group.items.map((item) => {
-                  const Icon = item.icon;
+                  const Icon = item.icon ?? FileText;
                   const translatedItemLabel = translateFMLabel(language, item.label);
                   return (
                     <button
@@ -234,7 +236,7 @@ export const FMSidebar = () => {
                           : "text-fm-fg-muted hover:text-fm-fg hover:bg-fm-panel-2",
                       )}
                     >
-                      {Icon ? <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <span aria-hidden className="h-3.5 w-3.5 shrink-0 text-center">{translatedItemLabel.slice(0,1)}</span>}
+                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       {!collapsed && <span className="truncate">{translatedItemLabel}</span>}
                     </button>
                   );
@@ -246,7 +248,7 @@ export const FMSidebar = () => {
         </nav>
       </div>
       <div className="border-t border-fm-border/60 p-2 space-y-1">
-        {[{path:"/schedule",label:"Schedule",Icon:Calendar},{path:"/inbox",label:"Inbox",Icon:Bell},{path:"/version-history",label:`Version history · v${version}`,Icon:History}].map(({path,label,Icon}) => <button key={path} onClick={() => navigate(path)} title={translateFMLabel(language,label)} aria-label={path === "/inbox" && unread && unread > 0 ? `${translateFMLabel(language,label)}: ${unread}` : translateFMLabel(language,label)} className="relative flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg"><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && <span className="truncate">{translateFMLabel(language,label)}</span>}{path === "/inbox" && unread && unread > 0 ? <span className={cn("rounded-full bg-fm-bad px-1 text-[10px] text-white", collapsed ? "absolute right-0 top-0" : "ml-auto")}>{unread}</span> : null}</button>)}
+        {[{path:"/schedule",label:"Schedule",Icon:Calendar},{path:"/inbox",label:"Inbox",Icon:Bell},{path:"/version-history",label:"Version history",Icon:History}].map(({path,label,Icon}) => <button key={path} onClick={() => navigate(path)} title={translateFMLabel(language,label)} aria-label={path === "/inbox" && unread && unread > 0 ? `${translateFMLabel(language,label)}: ${unread}` : translateFMLabel(language,label)} className="relative flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg"><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && <span className="truncate">{translateFMLabel(language,label)}{path === "/version-history" ? ` · v${version}` : ""}</span>}{path === "/inbox" && unread && unread > 0 ? <span className={cn("rounded-full bg-fm-bad px-1 text-[10px] text-white", collapsed ? "absolute right-0 top-0" : "ml-auto")}>{unread}</span> : null}</button>)}
 
       </div>
     </aside>

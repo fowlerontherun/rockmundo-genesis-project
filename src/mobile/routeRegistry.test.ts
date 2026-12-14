@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getMobileDestination, getMobileRouteMeta, mobileRouteAuditSummary, resolveCompanionPath, resolveNotificationActionPath } from "./routeRegistry";
+import { getCompanionNavSection, getMobileDestination, getMobileRouteMeta, mobileRouteAuditSummary, resolveCompanionPath, resolveNotificationActionPath } from "./routeRegistry";
 describe("mobile route registry", () => {
   it("only exposes the supported companion destinations", () => {
     expect(getMobileRouteMeta("/mobile")?.bottomNav).toBe("schedule");
@@ -73,5 +73,21 @@ describe("notification destination integrity", () => {
     expect(resolveNotificationActionPath("/mobile/unknown")).toBeNull();
     expect(resolveNotificationActionPath("/mobile/conversation/unsafe")).toBeNull();
     expect(resolveNotificationActionPath("/\t/evil.example")).toBeNull();
+  });
+});
+
+
+describe("V2 companion navigation", () => {
+  it("matches all dedicated companion sections, including trailing slash variants", () => {
+    for (const path of ["/mobile", "/mobile/alerts", "/mobile/"]) expect(getCompanionNavSection(path)).toBe("schedule");
+    for (const path of ["/mobile/music-progress", "/mobile/band/", "/mobile/gig-day", "/mobile/results"]) expect(getCompanionNavSection(path)).toBe("music");
+    for (const path of ["/mobile/progression", "/mobile/education", "/mobile/university/uni-123"]) expect(getCompanionNavSection(path)).toBe("career");
+    for (const path of ["/mobile/chat", "/mobile/inbox", "/mobile/share/", "/mobile/social-checkin", "/mobile/conversation/1234"]) expect(getCompanionNavSection(path)).toBe("social");
+    for (const path of ["/mobile/festivals", "/mobile/festivals/summer", "/mobile/feedback"]) expect(getCompanionNavSection(path)).toBe("more");
+  });
+  it("does not send desktop-only booking notifications to an unrelated schedule", () => {
+    expect(resolveNotificationActionPath("/booking/work?job=123")).toBe("/booking/work?job=123");
+    expect(resolveNotificationActionPath("/booking/songwriting")).toBe("/booking/songwriting");
+    expect(resolveNotificationActionPath("/booking/education")).toBe("/mobile/education");
   });
 });

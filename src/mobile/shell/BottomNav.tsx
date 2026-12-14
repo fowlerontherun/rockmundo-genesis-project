@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { CalendarDays, Music2, Sparkles, MessageSquare } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { cn } from "@/lib/utils";
-import { getMobileRouteMeta } from "@/mobile/routeRegistry";
+import { getCompanionNavSection } from "@/mobile/routeRegistry";
 import { FabMenu } from "./FabMenu";
 
 export const mobilePrimaryNavItems = [
@@ -12,14 +12,7 @@ export const mobilePrimaryNavItems = [
   { to: "/mobile/chat", label: "Social", icon: MessageSquare, destination: "social" as const },
 ];
 
-export function getCompanionNavSection(pathname: string) {
-  if (["/mobile/music-progress", "/mobile/band", "/mobile/gig-day", "/mobile/results"].includes(pathname)) return "music";
-  const meta = getMobileRouteMeta(pathname);
-  if (meta?.section === "education" || meta?.section === "progression") return "career";
-  if (meta?.section === "chat" || meta?.section === "inbox" || pathname === "/mobile/share") return "social";
-  if (pathname === "/mobile" || pathname === "/mobile/alerts") return "schedule";
-  return "more";
-}
+export { getCompanionNavSection } from "@/mobile/routeRegistry";
 
 export const BottomNav = () => {
   const { t } = useTranslation();
