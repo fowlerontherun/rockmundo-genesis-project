@@ -901,24 +901,22 @@ serve(async (req) => {
       }
     }
 
-    // Record fan conversion in gig_fan_conversions table if it exists
+    // Record the calculated conversion using the actual database schema.
     try {
-      await supabaseClient
+      const { error: conversionError } = await supabaseClient
         .from('gig_fan_conversions')
         .insert({
           gig_id: gigId,
           band_id: gig.band_id,
-          venue_id: gig.venue_id,
-          attendance: outcome.actual_attendance,
-          new_fans: newFansTotal,
-          casual_fans: casualFans,
-          dedicated_fans: dedicatedFans,
-          superfans: superfans,
+          attendance_count: outcome.actual_attendance,
+          new_fans_gained: newFansTotal,
+          superfans_converted: superfans,
           conversion_rate: conversionRate,
-          performance_grade: performanceGrade
+          fan_demographics: { casual_fans: casualFans, dedicated_fans: dedicatedFans, performance_grade: performanceGrade }
         });
-    } catch (e) {
-      console.log('gig_fan_conversions table may not exist, skipping');
+      if (conversionError) console.error('[complete-gig] Fan conversion record failed:', conversionError);
+    } catch (conversionError) {
+      console.error('[complete-gig] Fan conversion request failed:', conversionError);
     }
 
     // === EQUIPMENT DEGRADATION (v1.0.937) ===
