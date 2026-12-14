@@ -186,6 +186,16 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
     }
   }, [profileId, channelKey]);
 
+  useEffect(() => {
+    const refreshSafety = (event: Event) => {
+      if ((event as CustomEvent<{profileId:string}>).detail?.profileId !== profileId) return;
+      setMessages([]);
+      void fetchMessages();
+    };
+    window.addEventListener("rockmundo:chat-safety-changed", refreshSafety);
+    return () => window.removeEventListener("rockmundo:chat-safety-changed", refreshSafety);
+  }, [profileId, fetchMessages]);
+
   const sendMessage = useCallback(async () => {
     if (!userId || !message.trim()) return;
 
