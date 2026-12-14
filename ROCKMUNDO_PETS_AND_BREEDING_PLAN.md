@@ -1,5 +1,7 @@
 # RockMundo: Animal Kingdom
 
+- PooTube animal lessons candidate: six fictional lesson previews (two each for Basic Care, Nutrition and Behaviour, 10–14 minutes) with topics in the admin catalogue. No real YouTube URLs or actual playback required. Read-only live audit found no inactive flag on education_youtube_resources and UUID video claim IDs (historical schema uses text). Public catalogue insertion is deferred. Adds private server-side release guard on claim writes for animal skill slugs or animal resource IDs, including omitted skill payload; rollback test and UI coverage added. No rewards or production writes. Before activation, certify full schema and canonical reward identity/prerequisites. CI pending.
+
 Status: Phase 1 in progress. Do not mark a phase complete until its acceptance criteria are verified and merged.
 
 ## Product rules
