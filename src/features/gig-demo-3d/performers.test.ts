@@ -104,6 +104,28 @@ describe('performance poses using the shipped rigs', () => {
     expect(guitarist.bones.get('Hand.L')!.getWorldPosition(new T.Vector3()).distanceTo(guitarist.instrumentRig!.left.getWorldPosition(new T.Vector3()))).toBeLessThan(.08);
   });
 
+  it('keeps chorus gestures continuous when the singer changes emphasis', () => {
+    const singer = new Musician(models[1], 'vocals', [0, 0, 0]);
+    singer.performanceSection = 'chorus';
+    const boundary = Math.PI / .7;
+    singer.update(boundary - .001, .9, false);
+    const before = singer.bones.get('Hand.L')!.getWorldPosition(new T.Vector3());
+    singer.update(boundary + .001, .9, false);
+    const after = singer.bones.get('Hand.L')!.getWorldPosition(new T.Vector3());
+    expect(after.distanceTo(before)).toBeLessThan(.025);
+  });
+
+  it('reconstructs the same interaction pose after seeking', () => {
+    const guitarist = new Musician(models[0], 'guitar', [0, 0, 0]);
+    guitarist.interactionTarget = new T.Vector3(2.5, 1.4, 1.5);
+    guitarist.interactionStrength = .8;
+    guitarist.update(8, .9, false);
+    const pose = guitarist.bones.get('Head')!.quaternion.toArray();
+    guitarist.update(42, .9, false);
+    guitarist.update(8, .9, false);
+    expect(guitarist.bones.get('Head')!.quaternion.toArray()).toEqual(pose);
+  });
+
   it('bakes correctly sized humans into sixteen crowd batches and changes density independently of energy', () => {
     const scene = new T.Scene(), crowd = new DemoCrowd(models, scene);
     const meshes = scene.children.filter((object): object is T.InstancedMesh => object instanceof T.InstancedMesh && object.name !== 'crowd-phone-screens');
