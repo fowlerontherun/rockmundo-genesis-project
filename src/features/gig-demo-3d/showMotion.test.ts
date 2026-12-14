@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL } from './showMotion';
+import { rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL, featuredCrowdResponse } from './showMotion';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { venueBeamCue, genreLightAccent } from './venueLightShow';
 import { resolveVenueProfile } from './venueProfile';
@@ -94,4 +94,17 @@ it('aligns foreground and distant wave phases across a stadium width', () => {
   }
   expect(CROWD_WAVE_GLSL).toContain('float crowdWave');
   expect(CROWD_WAVE_GLSL).toContain('3.0, 6.0');
+});
+
+it('concentrates soloist reactions near the musician while respecting crowd cues', () => {
+  const focus = { x: 3, strength: .8 };
+  expect(featuredCrowdResponse(3, 2, 2, focus, 'cheer', false)).toBeCloseTo(.8);
+  expect(featuredCrowdResponse(5, 4, 2, focus, 'bounce', false)).toBeGreaterThan(0);
+  expect(featuredCrowdResponse(-3, 2, 2, focus, 'cheer', false)).toBe(0);
+  expect(featuredCrowdResponse(3, 12, 2, focus, 'cheer', false)).toBe(0);
+  for (const cue of ['phone_lights', 'wave', 'mosh_pit', 'crowd_surf', 'still']) {
+    expect(featuredCrowdResponse(3, 2, 2, focus, cue, false)).toBe(0);
+  }
+  expect(featuredCrowdResponse(3, 2, 2, focus, 'cheer', true)).toBe(0);
+  expect(featuredCrowdResponse(3, 2, 2, undefined, 'cheer', false)).toBe(0);
 });
