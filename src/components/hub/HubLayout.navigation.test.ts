@@ -13,3 +13,9 @@ describe("hub navigation selection", () => {
   it("matches parameterized aliases", () => expect(selectHubNavigationItem("/player/abc", navigation)?.id).toBe("players"));
   it("does not match unrelated prefixes", () => expect(selectHubNavigationItem("/socially", navigation)).toBeUndefined());
 });
+ 
+describe("hub query specificity", () => {
+  it("does not let a parent query alias override a concrete child", () => {
+    expect(selectHubNavigationItem("/social/players?tab=messages", navigation)?.id).toBe("players");
+  });
+});
