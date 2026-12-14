@@ -80,7 +80,7 @@ export default function MobileHome() {
   if (mode === "book") return <MobileBook key={`${profileId ?? "no-character"}:${recoveryOnly}`} profileId={profileId} recoveryOnly={recoveryOnly} onBack={() => setParams({}, { replace: true })} />;
 
   return <div className="space-y-4">
-    <MobileSectionHeader eyebrow="Mobile Companion" title="Schedule" description="Check the next seven days and book activities." />
+    <MobileSectionHeader eyebrow="Mobile Companion" title="Today" description={format(todayStart, "EEEE, d MMMM")} />
     <div className="grid grid-cols-2 gap-2">
       <Button variant="outline" className="min-h-14 justify-start gap-2" onClick={() => { setDayOffset(0); setParams({}, { replace: true }); }}><CalendarDays className="h-5 w-5" />My Schedule</Button>
       <Button className="min-h-14 justify-start gap-2" onClick={() => setParams({ view: "book" })}><CalendarPlus className="h-5 w-5" />Book Activity</Button>
@@ -90,7 +90,6 @@ export default function MobileHome() {
       activities={hasActiveGameData ? activities : []}
       gameDataLoading={loading || !hasActiveGameData}
       onShowToday={() => { setDayOffset(0); setParams({}, { replace: true }); }} />
-    <MobileWellnessOverview profile={profile} profileId={profileId} loading={loading} onRecovery={() => setParams({ view: "book", activity: "recovery" })} />
     {hasActiveGameData && xpWallet ? <DailyStipendCard lastClaimDate={xpWallet.last_stipend_claim_date ?? dailyXpGrant?.created_at} streak={xpWallet.stipend_claim_streak ?? 0} lifetimeSxp={xpWallet.skill_xp_lifetime ?? xpWallet.lifetime_xp ?? 0} onClaimed={async () => { await refetch(); }} /> : null}
     <MobileSectionCard title="Upcoming week" subtitle="Your character's gigs, travel, learning and other activities." action={<Button size="sm" onClick={() => setParams({ view: "book" })}>Book</Button>}>
       <div className="space-y-3">
@@ -111,7 +110,9 @@ export default function MobileHome() {
         <ScheduleList schedule={schedule} isToday={dayOffset === 0} now={now.getTime()} filter={filter} />
       </div>
     </MobileSectionCard>
+    <MobileWellnessOverview profile={profile} profileId={profileId} loading={loading} onRecovery={() => setParams({ view: "book", activity: "recovery" })} />
     <MobileSectionCard title="Learning & alerts" subtitle="Keep learning and choose your reminders."><div className="grid grid-cols-2 gap-2"><CompanionShortcut title="Education" description="Courses and skills" icon={<GraduationCap className="h-5 w-5" />} onClick={() => navigate("/mobile/education")} /><CompanionShortcut title="Notifications" description="Manage activity reminders" icon={<Bell className="h-5 w-5" />} onClick={() => navigate("/mobile/alerts")} /></div></MobileSectionCard>
+    <details className="rounded-xl border border-border/60 bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Explore more companion features</summary><div className="space-y-3">
     <MobileSectionCard title="Music & career" subtitle="Quick check-ins for shows, songs and milestones. Manage your career on desktop.">
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Music companion shortcuts">
         <CompanionShortcut title="Gig day" description="Next show countdown and setlist" icon={<CalendarClock className="h-5 w-5" />} onClick={() => navigate("/mobile/gig-day")} />
@@ -126,5 +127,6 @@ export default function MobileHome() {
         <CompanionShortcut title="Share" description="Share your RockMundo progress" icon={<Share2 className="h-5 w-5" />} onClick={() => navigate("/mobile/share")} />
       </div>
     </MobileSectionCard>
+    </div></details>
   </div>;
 }
