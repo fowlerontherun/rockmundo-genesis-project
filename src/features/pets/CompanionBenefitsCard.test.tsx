@@ -23,6 +23,17 @@ describe("companion benefits",()=>{
     expect(within(card).getByText("Daily companion reward already earned.")).toBeTruthy();
     expect(card.querySelector('time[datetime="2026-12-15T12:00:00Z"]')).toBeTruthy();
   });
+  it("shows confirmed fatigue recovery and preserves older receipts without inventing gains",()=>{
+    const updated={...status,last_reward:{...receipt,fatigue:-2}};
+    expect(parseCompanionBenefitStatus(updated)).toEqual(updated);
+    expect(parseCompanionBenefitStatus({...status,last_reward:{...receipt,fatigue:-3}})).toBeUndefined();
+    expect(parseCompanionBenefitStatus({...status,last_reward:{...receipt,fatigue:null}})).toBeUndefined();
+    const {rerender}=render(<CompanionBenefitsCard benefit={updated}/>);
+    expect(screen.getByText("Fatigue")).toBeTruthy();
+    expect(screen.getByText("-2")).toBeTruthy();
+    rerender(<CompanionBenefitsCard benefit={status}/>);
+    expect(screen.queryByText("Fatigue")).toBeNull();
+  });
   it("does not promise rewards when status is missing or disabled",()=>{
     const {rerender}=render(<CompanionBenefitsCard/>);
     expect(screen.getByText("Benefit status unavailable — refresh to check.")).toBeTruthy();
