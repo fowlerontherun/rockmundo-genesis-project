@@ -68,7 +68,7 @@ const SongManager = () => {
   });
 
   // Fetch rehearsal levels for songs (scoped to the active character's bands)
-  const { data: rehearsalData } = useQuery({
+  const { data: rehearsalData, isLoading: rehearsalLoading, isError: rehearsalError, refetch: retryFamiliarity } = useQuery({
     queryKey: ["song-rehearsals", profileId],
     queryFn: async () => {
       if (!profileId) return [];
@@ -76,7 +76,8 @@ const SongManager = () => {
       const { data: bandMembers, error: membershipError } = await supabase
         .from("band_members")
         .select("band_id")
-        .eq("profile_id", profileId);
+        .eq("profile_id", profileId)
+        .eq("member_status", "active");
 
       if (membershipError) throw membershipError;
       if (!bandMembers || bandMembers.length === 0) return [];
@@ -155,10 +156,10 @@ const SongManager = () => {
     return { total, avgQuality, genres };
   }, [songs]);
 
-  const getRehearsalLevel = (songId: string) => {
-    if (!rehearsalData) return null;
+  const getRehearsalLevel = (songId: string, bandId?: string | null) => {
+    if (!rehearsalData || rehearsalError || rehearsalLoading) return null;
     // For multiple bands show the highest recorded familiarity, not a random band row.
-    return rehearsalData.filter(r => r.song_id === songId)
+    return rehearsalData.filter(r => r.song_id === songId && (!bandId || r.band_id === bandId))
       .sort((a, b) => (b.familiarity_percentage ?? 0) - (a.familiarity_percentage ?? 0))[0] ?? null;
   };
 
@@ -170,12 +171,13 @@ const SongManager = () => {
       backTo="/hub/music"
       backLabel="Back to Music Hub"
       kpis={[
-        { label: "Total Songs", value: stats.total, icon: Music },
-        { label: "Avg Quality", value: stats.avgQuality, icon: Star, tone: stats.avgQuality >= 70 ? "good" : stats.avgQuality >= 40 ? "warn" : "bad" },
-        { label: "Genres", value: stats.genres, icon: Music2 },
+        { label: "All songs (incl. archived)", value: isLoading || isError ? "—" : stats.total, icon: Music },
+        { label: "Avg Quality", value: isLoading || isError ? "—" : stats.avgQuality, icon: Star, tone: stats.avgQuality >= 70 ? "good" : stats.avgQuality >= 40 ? "warn" : "bad" },
+        { label: "Genres", value: isLoading || isError ? "—" : stats.genres, icon: Music2 },
       ]}
     >
 
+      {rehearsalError && <Card role="alert" className="p-3 text-sm">Rehearsal familiarity unavailable. <Button size="sm" variant="outline" onClick={() => void retryFamiliarity()}>Retry</Button></Card>}
       {/* Archive Toggle */}
       <Tabs defaultValue="active" className="w-full" onValueChange={(v) => setShowArchived(v === "archived")}>
         <TabsList className="grid w-full max-w-md grid-cols-2">
@@ -236,7 +238,7 @@ const SongManager = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredSongs.map((song) => {
-            const rehearsal = getRehearsalLevel(song.id);
+            const rehearsal = getRehearsalLevel(song.id, song.band_id);
             return (
               <Card 
                 key={song.id} 
@@ -263,8 +265,8 @@ const SongManager = () => {
                       <Music2 className="h-3 w-3" />
                       <span>
                         {rehearsal 
-                          ? `${rehearsal.familiarity_percentage}% rehearsed`
-                          : "Not rehearsed"
+                          ? `${rehearsal.familiarity_percentage}% familiar${song.band_id ? "" : " (best band)"}`
+                          : rehearsalLoading ? "Checking familiarity" : rehearsalError ? "Familiarity unavailable" : "No recorded familiarity"
                         }
                       </span>
                     </div>
