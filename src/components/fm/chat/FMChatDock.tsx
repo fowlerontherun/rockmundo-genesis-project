@@ -1,3 +1,4 @@
+import { ChatOnlinePlayers, useChatPresenceHeartbeat } from "@/components/chat/ChatOnlinePlayers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocation } from "react-router-dom";
@@ -34,6 +35,8 @@ type RoomId = "world" | "help" | "recruit" | "band" | "friends";
 export function FMChatDock() {
   const { pathname } = useLocation();
   const { profileId: myProfileId, userId: authUserId } = useActiveProfile();
+  useChatPresenceHeartbeat(myProfileId);
+  const [showOnline, setShowOnline] = useState(false);
   const { language } = useTranslation();
   const { open, setOpen, threads, openThread, closeThread, reset } = useChatDock();
   const { friendships, loading } = useFriendships(myProfileId);
@@ -72,6 +75,7 @@ export function FMChatDock() {
       setUnreadWorld(0);
       setWorldActivity(false);
       setShowChatSettings(false);
+      setShowOnline(false);
     }
     previousProfileId.current = myProfileId;
   }, [myProfileId, reset]);
@@ -380,7 +384,8 @@ export function FMChatDock() {
         </button>
         {open && (
           <div className="h-[min(480px,65dvh)] min-h-0 flex flex-col">
-            <div className="flex items-center justify-end border-b border-fm-border px-2 py-1">
+            <div className="flex items-center justify-between border-b border-fm-border px-2 py-1">
+              <button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="flex items-center gap-1 text-xs text-fm-fg-muted"><Users className="h-3 w-3"/> {showOnline?"Back to chat":"Online players"}</button>
               <button type="button" onClick={() => setShowChatSettings((value) => !value)}
                 className="flex items-center gap-1 text-[10px] text-fm-fg-muted hover:text-fm-fg"
                 aria-label="World Chat notification settings" aria-expanded={showChatSettings}>
@@ -446,28 +451,29 @@ export function FMChatDock() {
               })}
             </div>
 
-            {activeRoom === "world" && (
+            {showOnline && <ChatOnlinePlayers key={myProfileId} profileId={myProfileId} onMessage={openThread} />}
+            {!showOnline && activeRoom === "world" && (
               <ChatRoomView
                 channelKey="world"
                 emptyMessage={fmChatText(language, "worldQuiet")}
                 placeholder={fmChatText(language, "worldPlaceholder")}
               />
             )}
-            {activeRoom === "help" && (
+            {!showOnline && activeRoom === "help" && (
               <ChatRoomView
                 channelKey="help"
                 emptyMessage={fmChatText(language, "helpEmpty")}
                 placeholder={fmChatText(language, "helpPlaceholder")}
               />
             )}
-            {activeRoom === "recruit" && (
+            {!showOnline && activeRoom === "recruit" && (
               <ChatRoomView
                 channelKey="recruit"
                 emptyMessage={fmChatText(language, "recruitEmpty")}
                 placeholder={fmChatText(language, "recruitPlaceholder")}
               />
             )}
-            {activeRoom === "band" && (
+            {!showOnline && activeRoom === "band" && (
               <ChatRoomView
                 channelKey={bandId ? `band:${bandId}` : null}
                 lockedMessage={bandId ? null : fmChatText(language, "bandLocked")}
@@ -475,7 +481,7 @@ export function FMChatDock() {
                 placeholder={fmChatText(language, "bandPlaceholder", { band: bandName })}
               />
             )}
-            {activeRoom === "friends" && (
+            {!showOnline && activeRoom === "friends" && (
               <div className="flex flex-1 min-h-0 flex-col">
                 {loading ? (
                   <div className="flex-1 flex items-center justify-center text-xs text-fm-fg-muted">
