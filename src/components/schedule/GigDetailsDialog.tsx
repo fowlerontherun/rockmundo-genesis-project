@@ -1,3 +1,4 @@
+import { gigDisplayStatus } from '@/utils/gigDisplayStatus';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -87,11 +88,14 @@ export function GigDetailsDialog({ open, onOpenChange, gigId }: GigDetailsDialog
     navigate(`/gigs/perform/${gigId}`);
   };
 
-  const actionLabel = gig?.status === 'completed'
+  const displayStatus = gig ? gigDisplayStatus(gig as typeof gig & { scheduled_end?: string; result_ready_at?: string }) : 'scheduled';
+  const actionLabel = displayStatus === 'completed'
     ? 'View Performance'
-    : gig?.status === 'in_progress' || gig?.status === 'ready_for_completion'
-      ? 'Open Gig Viewer'
-      : 'Open Gig Preparation';
+    : displayStatus === 'processing_outcome'
+      ? 'Check Results'
+      : displayStatus === 'in_progress'
+        ? 'Open Gig Viewer'
+        : 'Open Gig Preparation';
 
   return (
     <>
@@ -131,7 +135,7 @@ export function GigDetailsDialog({ open, onOpenChange, gigId }: GigDetailsDialog
                   <span>{format(scheduledDate, 'h:mm a')}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm sm:col-span-2">
-                  <Badge variant="outline">{gig.status.replace(/_/g, ' ')}</Badge>
+                  <Badge variant="outline">{displayStatus === 'processing_outcome' ? 'Processing results' : displayStatus.replace(/_/g, ' ')}</Badge>
                   {daysUntilGig > 0 ? <span className="text-muted-foreground">{daysUntilGig} days away</span> : null}
                   <span className="ml-auto flex items-center gap-1 text-muted-foreground">
                     <DollarSign className="h-4 w-4" />
