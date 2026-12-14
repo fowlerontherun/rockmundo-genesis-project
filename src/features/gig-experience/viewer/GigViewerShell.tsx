@@ -576,6 +576,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
             timeline={<GigViewerTimeline events={playback.events} activeId={state.activeEvent?.id} completedIds={state.completedEventIds} onSelect={playback.seekToEvent} story={story} />}
             snapshot={snapshot}
             songCount={story.songs.length}
+            playing={state.isPlaying}
             fullscreen
           />
         </div>
