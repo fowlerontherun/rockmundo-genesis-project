@@ -39,28 +39,34 @@ const ATTRIBUTE_STAR_XP_VALUE = LEVEL_REQUIREMENTS.attributeStarXpValue;
 const ATTRIBUTE_STAR_REWARD_BONUS = 0.005;
 const ATTRIBUTE_STAR_REWARD_MAX_BONUS = 0.25;
 
-/**
- * Calculate cumulative XP required to reach a specific level
- * Uses scaling curve: level 1 = 250 XP, level 2 = 538 XP, level 10 = 5,038 XP, level 50 = 338,427 XP
- */
+// Career milestones, shared with the database migration. Interpolate between
+// milestones so every integer level has an exact, increasing XP threshold.
+export const CAREER_LEVEL_MILESTONES = [
+  [1, 0], [10, 10000], [20, 40000], [30, 100000],
+  [40, 200000], [50, 350000], [60, 550000], [70, 800000],
+  [80, 1150000], [90, 1550000], [100, 2000000],
+] as const;
+
 export const getCumulativeXpForLevel = (level: number): number => {
-  if (level <= 1) return 0;
-  const base = LEVEL_REQUIREMENTS.baseXpPerLevel;
-  const factor = LEVEL_REQUIREMENTS.scalingFactor;
-  // Geometric series sum: base * (factor^n - 1) / (factor - 1)
-  return Math.floor(base * (Math.pow(factor, level - 1) - 1) / (factor - 1));
+  const target = Math.min(100, Math.max(1, Math.floor(Number.isFinite(level) ? level : 1)));
+  for (let i = 1; i < CAREER_LEVEL_MILESTONES.length; i++) {
+    const [lo, lowXp] = CAREER_LEVEL_MILESTONES[i - 1];
+    const [hi, highXp] = CAREER_LEVEL_MILESTONES[i];
+    if (target <= hi) return lowXp + Math.floor((target - lo) * (highXp - lowXp) / (hi - lo));
+  }
+  return 2000000;
 };
 
-/**
- * Calculate level from cumulative XP (inverse of getCumulativeXpForLevel)
- */
 export const getLevelFromCumulativeXp = (xp: number): number => {
-  if (xp <= 0) return 1;
-  const base = LEVEL_REQUIREMENTS.baseXpPerLevel;
-  const factor = LEVEL_REQUIREMENTS.scalingFactor;
-  // Inverse of geometric series: level = log(xp * (factor - 1) / base + 1) / log(factor) + 1
-  const rawLevel = Math.log(xp * (factor - 1) / base + 1) / Math.log(factor) + 1;
-  return Math.min(LEVEL_REQUIREMENTS.maxLevel, Math.max(1, Math.floor(rawLevel)));
+  if (!Number.isFinite(xp) || xp <= 0) return 1;
+  let lo = 1;
+  let hi = 100;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (getCumulativeXpForLevel(mid) <= xp) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
 };
 
 export interface ExperienceWalletSnapshot {
