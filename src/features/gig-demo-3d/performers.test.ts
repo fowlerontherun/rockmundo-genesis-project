@@ -1,3 +1,4 @@
+import { stageExpression } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -156,5 +157,20 @@ describe('performance poses using the shipped rigs', () => {
     crowd.update(10, 0.5, 1, true); expect(meshes.reduce((sum, mesh) => sum + mesh.count, 0)).toBe(80);
     const still = meshes.map(mesh => Array.from(mesh.instanceMatrix.array));
     crowd.update(50, 0.5, 1, true); expect(meshes.map(mesh => Array.from(mesh.instanceMatrix.array))).toEqual(still);
+  });
+});
+
+describe('section-aware stage expression', () => {
+  it('adds bounded movement during energetic breakdowns and returns to neutral at boundaries', () => {
+    const pose = stageExpression('breakdown', .5, 1.25, 0, 1, true);
+    expect(pose.headPitch).toBeGreaterThan(.15);
+    expect(pose.stanceWidth).toBeCloseTo(.08);
+    for (const args of [
+      ['breakdown', 0, 1.25, 0, 1, true],
+      ['breakdown', 1, 1.25, 0, 1, true],
+      ['verse', .5, 1.25, 0, 1, true],
+      ['breakdown', .5, 1.25, 0, 1, false],
+      ['breakdown', .5, 1.25, 0, .2, true],
+    ] as const) expect(stageExpression(...args)).toEqual({ headPitch: 0, torsoPitch: 0, stanceWidth: 0 });
   });
 });
