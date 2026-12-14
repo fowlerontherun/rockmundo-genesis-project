@@ -17,8 +17,24 @@ describe("pet breed portraits",()=>{
     expect(new Set(Array.from(container.querySelectorAll("svg")).map(svg=>svg.innerHTML)).size).toBe(4);
     expect(container.querySelector("image")).toBeNull();
   });
+  it("renders unique guinea pig silhouettes and coat details",()=>{
+    const breeds=PET_BREEDS.filter(b=>b.species==="guinea-pig");
+    expect(breeds).toHaveLength(5);
+    const {container}=render(<>{breeds.map(b=><PetBreedPortrait key={b.id} breedId={b.id}/>)}</>);
+    for(const b of breeds) expect(screen.getByRole("img",{name:b.name+" illustrative breed portrait"})).toBeTruthy();
+    const svgs=Array.from(container.querySelectorAll("svg"));
+    expect(svgs).toHaveLength(5);
+    expect(new Set(svgs.map(s=>s.querySelector("path")?.getAttribute("d"))).size).toBe(5);
+    expect(container.querySelector("image")).toBeNull();
+  });
+  it("displays guinea pig portraits without enabling their adoption",()=>{
+    render(<PetCataloguePreview housing="unknown"/>);
+    fireEvent.click(screen.getByRole("button",{name:/guinea pig/i}));
+    expect(screen.getAllByRole("img")).toHaveLength(5);
+    expect(screen.getAllByText("Not available for adoption")).toHaveLength(5);
+  });
   it("does not misrepresent unsupported or unknown breeds",()=>{
-    expect(PET_BREEDS.filter(b=>hasPetBreedPortrait(b.id))).toHaveLength(4);
+    expect(PET_BREEDS.filter(b=>hasPetBreedPortrait(b.id))).toHaveLength(9);
     expect(hasPetBreedPortrait("__proto__")).toBe(false);
     render(<><PetBreedPortrait breedId="dog:labrador"/><PetBreedPortrait breedId="not-a-breed"/></>);
     expect(screen.queryAllByRole("img")).toHaveLength(0);
