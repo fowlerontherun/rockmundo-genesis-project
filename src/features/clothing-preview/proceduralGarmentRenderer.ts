@@ -909,6 +909,53 @@ export function buildProceduralGarment(item: ClothingItem, variant?: ClothingPre
       sole.name = `garment-shoe-sole-${side > 0 ? 'left' : 'right'}`;
       sole.position.set(side * .2, spec.y - spec.scaleY * .34, .14 + spec.z);
       add(sole, anchor);
+      if (isBoot || isTrainer) {
+        const suffix = side > 0 ? 'left' : 'right';
+        const radius = spec.scaleY * (isBoot ? .52 : .42);
+        const laceMaterial = garmentConstructionMaterial(spec, true);
+        const lacePositions: number[] = [];
+        const laceY = spec.y + (isBoot ? .06 : .015) + radius * .78;
+        const width = radius * .85;
+        const length = spec.scaleZ * .24;
+        for (let row = 0; row < 4; row++) {
+          const z = .11 + spec.z - length / 2 + row * length / 4;
+          for (const direction of [-1, 1]) {
+            const ax = direction * width / 2, bx = -ax;
+            const bz = z + length / 4;
+            const thickness = .0025;
+            for (const [x, zz] of [[ax,z-thickness],[ax,z+thickness],[bx,bz+thickness],[ax,z-thickness],[bx,bz+thickness],[bx,bz-thickness]]) lacePositions.push(x, 0, zz);
+          }
+        }
+        const laceGeometry = new T.BufferGeometry();
+        laceGeometry.setAttribute('position', new T.Float32BufferAttribute(lacePositions, 3));
+        laceGeometry.computeVertexNormals();
+        laceMaterial.side = T.DoubleSide;
+        const laces = new T.Mesh(laceGeometry, laceMaterial);
+        laces.name = `garment-shoe-laces-${suffix}`;
+        laces.position.set(side * .2, laceY + .002, 0);
+        add(laces, anchor);
+
+        const treadPositions: number[] = [];
+        const treadWidth = spec.scaleX * .72, treadLength = spec.scaleZ * .78;
+        for (let row = 0; row < 6; row++) {
+          const z = -treadLength / 2 + (row + .5) * treadLength / 6;
+          for (const edge of [-1, 1]) {
+            const x = edge * treadWidth * .28;
+            const tread = new T.BoxGeometry(treadWidth * .32, .007, treadLength * .09).toNonIndexed();
+            tread.translate(x, 0, z);
+            treadPositions.push(...Array.from(tread.attributes.position.array));
+            tread.dispose();
+          }
+        }
+        const treadGeometry = new T.BufferGeometry();
+        treadGeometry.setAttribute('position', new T.Float32BufferAttribute(treadPositions, 3));
+        treadGeometry.computeVertexNormals();
+        const tread = new T.Mesh(treadGeometry, new T.MeshStandardMaterial({ color: isBoot ? '#252525' : '#555555', roughness: .95 }));
+        tread.name = `garment-shoe-tread-${suffix}`;
+        tread.position.copy(sole.position);
+        tread.position.y -= Math.max(.018, spec.scaleY * .11) / 2;
+        add(tread, anchor);
+      }
     }
     const flatDetails = Array.isArray(item.detail_layers) ? item.detail_layers.slice(0, 24) : [];
     addFootwearSurfaceComposite(flatDetails, spec, add);
