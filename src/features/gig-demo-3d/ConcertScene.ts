@@ -174,6 +174,7 @@ export class ConcertScene {
         this.venueProfile ?? undefined,
         avatarQuality,
         this.options?.merchCrowdSignal ?? null,
+        television ? null : this.options?.crowdGenre ?? null,
       ), this.assetsReady]);
       if (this.disposed) { this.disposeScene(); return; }
       if (this.assetsFailed) throw new Error('Missing demo material');
