@@ -4,7 +4,6 @@ import HubLayout from "@/components/hub/HubLayout";
 import { socialHubNavigation } from "@/config/hubNavigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { CalendarPlus, FileSignature, Gift, Loader2, Users, MessageSquare, Compass, Inbox, Newspaper, Music2, Share2 } from "lucide-react";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useFriendships } from "@/features/relationships/hooks/useFriendships";
@@ -26,9 +25,9 @@ const Fallback = () => (
 );
 
 function SocialOverview({ profileId }: { profileId: string | null | undefined }) {
-  const { friendships, loading: friendshipsLoading } = useFriendships(profileId ?? null);
+  const { friendships, loading: friendshipsLoading, error: friendshipError, refresh: retryFriends } = useFriendships(profileId ?? null);
   const incoming = useIncomingInvites(profileId);
-  const { trendingTopics, isLoading: trendingLoading } = useTwaaterTrending();
+  const { trendingTopics, isLoading: trendingLoading, error: trendingError, refetch: retryTrending } = useTwaaterTrending();
 
   const acceptedFriends = useMemo(() => friendships.filter((f) => f.friendship.status === "accepted"), [friendships]);
   const pendingFriendRequests = useMemo(
@@ -40,16 +39,17 @@ function SocialOverview({ profileId }: { profileId: string | null | undefined })
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Social summary">
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Friends</CardTitle><CardDescription>Accepted contacts</CardDescription></CardHeader><CardContent><div className="text-2xl font-semibold">{friendshipsLoading ? "…" : acceptedFriends.length}</div></CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Friends</CardTitle><CardDescription>Accepted contacts</CardDescription></CardHeader><CardContent><div className="text-2xl font-semibold">{friendshipsLoading ? "…" : friendshipError ? "Unavailable" : acceptedFriends.length}</div></CardContent></Card>
         <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Friend requests</CardTitle><CardDescription>Waiting for you</CardDescription></CardHeader><CardContent><div className="text-2xl font-semibold">{friendshipsLoading ? "…" : pendingFriendRequests.length}</div></CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Invitations</CardTitle><CardDescription>Open social invites</CardDescription></CardHeader><CardContent><div className="text-2xl font-semibold">{incoming.isLoading ? "…" : pendingInvites.length}</div></CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Twaater trends</CardTitle><CardDescription>Current topics</CardDescription></CardHeader><CardContent><div className="text-2xl font-semibold">{trendingLoading ? "…" : trendingTopics.length}</div></CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Invitations</CardTitle><CardDescription>Open social invites</CardDescription></CardHeader><CardContent><div className="text-2xl font-semibold">{incoming.isLoading ? "…" : incoming.isError ? "Unavailable" : pendingInvites.length}</div></CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Twaater trends</CardTitle><CardDescription>Current topics</CardDescription></CardHeader><CardContent><div className="text-2xl font-semibold">{trendingLoading ? "…" : trendingError ? "Unavailable" : trendingTopics.length}</div></CardContent></Card>
       </div>
 
+      {(pendingFriendRequests.length > 0 || pendingInvites.length > 0) && <Card className="border-primary/30"><CardContent className="flex flex-wrap items-center gap-2 p-4"><p className="mr-auto text-sm font-medium">Requests waiting for your response</p>{pendingFriendRequests.length > 0 && <Button asChild size="sm"><Link to="/social/friends">Friend requests ({pendingFriendRequests.length})</Link></Button>}{pendingInvites.length > 0 && <Button asChild size="sm" variant="outline"><Link to="/social/invitations">Invitations ({pendingInvites.length})</Link></Button>}</CardContent></Card>}
       <Card>
         <CardHeader>
           <CardTitle>Start connecting</CardTitle>
-          <CardDescription>Use the existing Social tools without leaving this hub.</CardDescription>
+          <CardDescription>Find musicians, start conversations and share your music.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button asChild><Link to="/social/players"><Compass className="mr-2 h-4 w-4" />Find players</Link></Button>
@@ -70,15 +70,16 @@ function SocialOverview({ profileId }: { profileId: string | null | undefined })
         <Card>
           <CardHeader><CardTitle>Requests and invitations</CardTitle><CardDescription>Friend requests and social invites are surfaced here; each workflow remains in its original system.</CardDescription></CardHeader>
           <CardContent className="space-y-3">
-            {pendingFriendRequests.length === 0 && pendingInvites.length === 0 ? <p className="text-sm text-muted-foreground">No pending social requests. You can search for players or browse recruitment to meet more musicians.</p> : null}
-            {pendingFriendRequests.slice(0, 3).map((f) => <div key={f.friendship.id} className="flex items-center justify-between rounded-md border p-3 text-sm"><span>{f.otherProfile?.display_name ?? f.otherProfile?.username ?? "Player"} sent a friend request.</span><Badge>Friend</Badge></div>)}
-            {pendingInvites.slice(0, 3).map((i) => <div key={i.id} className="flex items-center justify-between rounded-md border p-3 text-sm"><span>{i.kind} invitation received.</span><Badge variant="secondary">Invite</Badge></div>)}
+            {(friendshipError || incoming.isError) && <div role="alert" className="text-sm">Some requests could not be verified. <Button size="sm" variant="outline" onClick={() => { void retryFriends(); void incoming.refetch(); }}>Retry</Button></div>}
+            {!friendshipsLoading && !incoming.isLoading && !friendshipError && !incoming.isError && pendingFriendRequests.length === 0 && pendingInvites.length === 0 ? <p className="text-sm text-muted-foreground">No pending social requests. You can search for players or browse recruitment to meet more musicians.</p> : null}
+            {pendingFriendRequests.slice(0, 3).map((f) => <div key={f.friendship.id} className="flex items-center justify-between rounded-md border p-3 text-sm"><span>{f.otherProfile?.display_name ?? f.otherProfile?.username ?? "Player"} sent a friend request.</span><Button asChild size="sm" variant="outline"><Link to="/social/friends">Review</Link></Button></div>)}
+            {pendingInvites.slice(0, 3).map((i) => <div key={i.id} className="flex items-center justify-between rounded-md border p-3 text-sm"><span>{i.kind} invitation received.</span><Button asChild size="sm" variant="outline"><Link to="/social/invitations">Review</Link></Button></div>)}
           </CardContent>
         </Card>
         <Card>
           <CardHeader><CardTitle>Twaater activity</CardTitle><CardDescription>Trending topics from the existing Twaater feed.</CardDescription></CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            {trendingLoading ? <p className="text-sm text-muted-foreground">Loading Twaater trends…</p> : trendingTopics.length === 0 ? <p className="text-sm text-muted-foreground">No Twaater topics are trending yet. Open Twaater to post or explore.</p> : trendingTopics.slice(0, 8).map((topic) => <Badge key={topic.tag} variant="outline">{topic.tag}</Badge>)}
+            {trendingError ? <div role="alert" className="text-sm">Trends unavailable. <Button size="sm" variant="outline" onClick={() => void retryTrending()}>Retry</Button></div> : trendingLoading ? <p className="text-sm text-muted-foreground">Loading Twaater trends…</p> : trendingTopics.length === 0 ? <p className="text-sm text-muted-foreground">No Twaater topics are trending yet. Open Twaater to post or explore.</p> : trendingTopics.slice(0, 8).map((topic) => <Button key={topic.tag} asChild size="sm" variant="outline"><Link to={`/twaater/tag/${encodeURIComponent(topic.tag.replace(/^#/, ""))}`}>{topic.tag}</Link></Button>)}
           </CardContent>
         </Card>
       </div>
@@ -129,8 +130,8 @@ export default function SocialHub() {
 
   return (
     <HubLayout
-      title="Social"
-      description="Find players, maintain friendships, message contacts, manage contracts, earn community rewards, follow Twaater and discover recruitment opportunities."
+      title="Community"
+      description="Meet musicians, connect with friends, join bands and share your career."
       icon={Users}
       overviewPath="/social"
       navigation={socialHubNavigation}
