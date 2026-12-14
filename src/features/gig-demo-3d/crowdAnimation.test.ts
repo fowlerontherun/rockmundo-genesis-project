@@ -37,6 +37,16 @@ describe('individual crowd identity and motion', () => {
         expect(localCrowdEnergy(1, 0, 1)).toBe(1);
         expect(localCrowdEnergy(.7, .4, .8)).toBe(localCrowdEnergy(.7, .4, .8));
     });
+    it('styles ordinary crowd motion by genre without replacing explicit cues', () => {
+        const sample = (genre?: string) => Array.from({ length: 100 }, (_, i) => crowdMotion('bounce', .9, i / 100, 10, genre));
+        const metal = sample('Heavy Metal'), acoustic = sample('Acoustic');
+        expect(metal.some(mode => mode === 6 || mode === 7)).toBe(true);
+        expect(acoustic.every(mode => [0, 1, 3].includes(mode))).toBe(true);
+        expect(sample('unknown')).toEqual(sample());
+        for (const reaction of ['still', 'phone_lights', 'wave', 'applause', 'mosh', 'tv_roaring']) {
+            expect(crowdMotion(reaction, .9, .3, 10, 'Acoustic')).toBe(crowdMotion(reaction, .9, .3, 10));
+        }
+    });
     it('always produces valid initial and backwards-boundary poses', () => {
         for (const time of [-20, -2.731, -.001, 0, .001, 2, NaN, Infinity]) {
             for (let index = 0; index < 100; index++) {
