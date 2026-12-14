@@ -17,10 +17,11 @@ import {
 } from '@/lib/minigames/stagePracticeTypes';
 
 interface StagePracticeSelectionProps {
+  starting?: boolean;
   onStart: (songId: string, songTitle: string, instrumentSlug: string, skillLevel: number, audioUrl?: string | null) => void;
 }
 
-export function StagePracticeSelection({ onStart }: StagePracticeSelectionProps) {
+export function StagePracticeSelection({ onStart, starting = false }: StagePracticeSelectionProps) {
   const { profileId } = useActiveProfile();
   const [selectedSong, setSelectedSong] = useState<PracticeSong | null>(null);
   const [selectedInstrument, setSelectedInstrument] = useState<string>('');
@@ -92,7 +93,7 @@ export function StagePracticeSelection({ onStart }: StagePracticeSelectionProps)
   const canStart = !!selectedSong && !!selectedInstrument && skillLevel > 0;
 
   const handleStart = () => {
-    if (!canStart || !selectedSong) return;
+    if (starting || !canStart || !selectedSong) return;
     // For default songs, use admin-uploaded audio; for recorded songs, use song's own audio
     let audioToUse = selectedSong.audioUrl;
     if (selectedSong.isDefault) {
@@ -253,11 +254,11 @@ export function StagePracticeSelection({ onStart }: StagePracticeSelectionProps)
       <Button
         size="lg"
         className="w-full text-lg py-6"
-        disabled={!canStart}
+        disabled={!canStart || starting}
         onClick={handleStart}
       >
         <Play className="h-5 w-5 mr-2" />
-        Start Practice
+        {starting ? 'Starting practice…' : 'Start Practice'}
       </Button>
     </div>
   );
