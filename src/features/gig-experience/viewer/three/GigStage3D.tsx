@@ -41,7 +41,7 @@ const TOTP_CAMERAS: Record<TotpCameraShot, CameraShot> = {
   instrument_right: 'tv_instrument_right', band_two: 'tv_band_two', orbit: 'tv_orbit',
 };
 
-export default function GigStage3D({ replay, experience, playbackState, reducedMotion, cameraMode, tier, archetype, tuning, pyrotechnics, pyroIntensity, presentationMode = 'gig', totpCameraShot, totpShotProgress = 0, totpStage = 'main_stage', totpPresenterKey = 'alex_rayne', totpShowVariant = 'regular', totpAudienceReaction = 0, totpCueType = 'performance', totpMonitorPrimary = null, totpMonitorSecondary = null, playerModelsSnapshot = null, merchCrowdSignalSnapshot = null, immersive = false }: {
+export default function GigStage3D({ replay, experience, playbackState, reducedMotion, cameraMode, tier, archetype, tuning, pyrotechnics, pyroIntensity, presentationMode = 'gig', totpCameraShot, totpShotProgress = 0, totpStage = 'main_stage', totpPresenterKey = 'alex_rayne', totpShowVariant = 'regular', totpAudienceReaction = 0, totpCueType = 'performance', totpMonitorPrimary = null, totpMonitorSecondary = null, playerModelsSnapshot = null, merchCrowdSignalSnapshot = null, immersive = false, onStageReady }: {
   replay: GigViewerReplay; experience: GigExperienceDTO | null; playbackState: DerivedPlaybackState;
   reducedMotion: boolean; cameraMode: GigViewerCameraMode; tier: PerformanceTier; archetype: string;
   tuning: CrowdTuningOptions; pyrotechnics: boolean; pyroIntensity: number;
@@ -51,6 +51,7 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
   playerModelsSnapshot?: GigPlayerModelsData | null;
   merchCrowdSignalSnapshot?: MerchCrowdSignal | null;
   immersive?: boolean;
+  onStageReady?: (ready: boolean) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null), renderer = useRef<ConcertScene | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading'), [message, setMessage] = useState(''), [attempt, setAttempt] = useState(0);
@@ -130,8 +131,13 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
   const waiting = !frozenPlayerModels && livePlayerModels.isFetching && !livePlayerModels.data && !livePlayerModels.isError;
 
   useEffect(() => {
+    onStageReady?.(status === "ready" && !waiting);
+  }, [status, waiting, onStageReady]);
+
+  useEffect(() => {
     if (!canvas.current || waiting) return;
     let alive = true;
+    onStageReady?.(false);
     setStatus('loading'); setMessage('');
     try {
       const scene = new ConcertScene(canvas.current, latest.current.settings, () => {}, (state, error) => { if (alive) { setStatus(state); setMessage(error ?? ''); } }, options);
