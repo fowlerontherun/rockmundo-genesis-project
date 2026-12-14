@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useActiveProfile } from '@/hooks/useActiveProfile';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -29,7 +28,7 @@ interface StagePracticeResultsProps {
   songTitle: string;
   instrumentSlug: string;
   skillLevel: number;
-  songId: string;
+  receiptId: string;
   onPlayAgain: () => void;
   onExit: () => void;
 }
@@ -43,6 +42,7 @@ type PracticeReward = {
   combo_bonus: number;
   total_xp: number;
   actual_xp_awarded: number;
+  career_xp_awarded: number;
   accuracy: number;
   level_reached: number;
   diminishing: boolean;
@@ -95,22 +95,19 @@ export function StagePracticeResults({
   gameState,
   songTitle,
   instrumentSlug,
-  songId,
+  receiptId,
   onPlayAgain,
   onExit,
 }: StagePracticeResultsProps) {
-  const { profileId } = useActiveProfile();
+  const queryClient = useQueryClient();
   const [reward, setReward] = useState<PracticeReward | null>(null);
   const submittedRef = useRef(false);
   const coachingTips = useMemo(() => getCoaching(gameState), [gameState]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!profileId) throw new Error('No active character selected.');
-      const { data, error } = await rpcClient.rpc('submit_active_practice_session', {
-        p_profile_id: profileId,
-        p_instrument_slug: instrumentSlug,
-        p_song_id: songId.startsWith('default-') ? null : songId,
+      const { data, error } = await rpcClient.rpc('finish_career_practice', {
+        p_receipt_id: receiptId,
         p_song_title: songTitle,
         p_level_reached: gameState.level,
         p_score: gameState.score,
@@ -123,13 +120,14 @@ export function StagePracticeResults({
       setReward(result);
       return result;
     },
+    onSuccess: () => { void queryClient.invalidateQueries(); },
   });
 
   useEffect(() => {
-    if (!profileId || submittedRef.current) return;
+    if (!receiptId || submittedRef.current) return;
     submittedRef.current = true;
     saveMutation.mutate();
-  }, [profileId, saveMutation]);
+  }, [receiptId, saveMutation]);
 
   const retrySave = () => {
     submittedRef.current = true;
@@ -191,7 +189,8 @@ export function StagePracticeResults({
             <div className="flex justify-between text-xs text-muted-foreground"><span>Accuracy Bonus</span><span>+{reward.accuracy_bonus}</span></div>
             <div className="flex justify-between text-xs text-muted-foreground"><span>Combo Bonus</span><span>+{reward.combo_bonus}</span></div>
             <Separator />
-            <div className="flex justify-between font-bold"><span>XP Earned</span><span className="text-primary">+{reward.actual_xp_awarded} XP</span></div>
+            <div className="flex justify-between font-bold"><span>Instrument XP Earned</span><span className="text-primary">+{reward.actual_xp_awarded} XP</span></div>
+            <div className="flex justify-between font-bold"><span>Career XP</span><span className="text-primary">+{reward.career_xp_awarded} XP</span></div>
             <p className="text-xs text-muted-foreground">Today: {reward.sessions_today} session{reward.sessions_today === 1 ? '' : 's'} · {reward.xp_today}/{DAILY_PRACTICE_XP_CAP} XP</p>
             {reward.diminishing && <div className="flex items-center gap-1 text-xs text-orange-400"><AlertTriangle className="h-3 w-3" />Diminishing returns applied after repeated sessions today.</div>}
             {reward.daily_cap_hit && <div className="flex items-center gap-1 text-xs text-orange-400"><AlertTriangle className="h-3 w-3" />Daily practice XP cap reached ({DAILY_PRACTICE_XP_CAP} XP/day).</div>}
@@ -203,7 +202,7 @@ export function StagePracticeResults({
         <Card className="border-destructive/40 bg-destructive/5">
           <CardContent className="flex items-start gap-2 py-3 text-sm text-destructive">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <div className="space-y-2"><p>Your practice result could not be saved, so no XP has been applied yet.</p><Button size="sm" variant="outline" onClick={retrySave} disabled={saveMutation.isPending}>Retry save</Button></div>
+            <div className="space-y-2"><p>Your practice reward could not be confirmed. Retry safely using the same session.</p><Button size="sm" variant="outline" onClick={retrySave} disabled={saveMutation.isPending}>Retry save</Button></div>
           </CardContent>
         </Card>
       )}
