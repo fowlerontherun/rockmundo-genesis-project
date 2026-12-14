@@ -41,7 +41,7 @@ const TOTP_CAMERAS: Record<TotpCameraShot, CameraShot> = {
   instrument_right: 'tv_instrument_right', band_two: 'tv_band_two', orbit: 'tv_orbit',
 };
 
-export default function GigStage3D({ replay, experience, playbackState, reducedMotion, cameraMode, tier, archetype, tuning, pyrotechnics, pyroIntensity, presentationMode = 'gig', totpCameraShot, totpShotProgress = 0, totpStage = 'main_stage', totpPresenterKey = 'alex_rayne', totpShowVariant = 'regular', totpAudienceReaction = 0, totpCueType = 'performance', totpMonitorPrimary = null, totpMonitorSecondary = null, playerModelsSnapshot = null, merchCrowdSignalSnapshot = null, immersive = false, onStageReady }: {
+export default function GigStage3D({ replay, experience, playbackState, reducedMotion, cameraMode, tier, archetype, tuning, pyrotechnics, pyroIntensity, presentationMode = 'gig', totpCameraShot, totpShotProgress = 0, totpStage = 'main_stage', totpPresenterKey = 'alex_rayne', totpShowVariant = 'regular', totpAudienceReaction = 0, totpCueType = 'performance', totpMonitorPrimary = null, totpMonitorSecondary = null, playerModelsSnapshot = null, merchCrowdSignalSnapshot = null, immersive = false, onStageReady, onRecoverLowQuality, onTextMode, onOpenReport }: {
   replay: GigViewerReplay; experience: GigExperienceDTO | null; playbackState: DerivedPlaybackState;
   reducedMotion: boolean; cameraMode: GigViewerCameraMode; tier: PerformanceTier; archetype: string;
   tuning: CrowdTuningOptions; pyrotechnics: boolean; pyroIntensity: number;
@@ -52,6 +52,9 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
   merchCrowdSignalSnapshot?: MerchCrowdSignal | null;
   immersive?: boolean;
   onStageReady?: (ready: boolean) => void;
+  onRecoverLowQuality?: () => void;
+  onTextMode?: () => void;
+  onOpenReport?: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null), renderer = useRef<ConcertScene | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading'), [message, setMessage] = useState(''), [attempt, setAttempt] = useState(0);
@@ -139,11 +142,12 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
     let alive = true;
     onStageReady?.(false);
     setStatus('loading'); setMessage('');
+    const watchdog = window.setTimeout(() => { if (alive) { setStatus('error'); setMessage('The stage is taking longer than expected. Try again or continue without graphics.'); } }, 20000);
     try {
-      const scene = new ConcertScene(canvas.current, latest.current.settings, () => {}, (state, error) => { if (alive) { setStatus(state); setMessage(error ?? ''); } }, options);
+      const scene = new ConcertScene(canvas.current, latest.current.settings, () => {}, (state, error) => { if (alive) { if (state !== 'loading') window.clearTimeout(watchdog); setStatus(state); setMessage(error ?? ''); } }, options);
       renderer.current = scene; scene.setFrame(latest.current.frame); scene.setEffects(latest.current.pyrotechnics, latest.current.pyroIntensity); scene.setCrowdTuning(latest.current.tuning); scene.setTelevisionMonitorContent(totpMonitorPrimary, totpMonitorSecondary, totpCueType);
-    } catch { setStatus('error'); setMessage('3D graphics could not start on this device. Try again or use the timeline and playback controls below.'); }
-    return () => { alive = false; renderer.current?.destroy(); renderer.current = null; };
+    } catch { window.clearTimeout(watchdog); setStatus('error'); setMessage('3D graphics could not start on this device. Try again or use the timeline and playback controls below.'); }
+    return () => { alive = false; window.clearTimeout(watchdog); renderer.current?.destroy(); renderer.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionsKey, attempt, waiting]);
 
@@ -167,7 +171,7 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
     {immersive && status !== 'error' && (status !== 'ready' || waiting) ? <GigEntryLoading fullscreen={false} reducedMotion={reducedMotion} venueName={venueLabel} venueType={experience?.gig.venue.type} capacity={experience?.gig.venue.capacity} stage={waiting ? 'Preparing performer appearances' : 'Preparing stage graphics'} /> : (status !== 'ready' || waiting) && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/95 p-8 text-center text-slate-100" role={status === 'error' ? 'alert' : 'status'}>
       <strong className="text-lg">{status === 'error' ? 'The stage could not load' : isTotp ? `Preparing ${presenter.displayName}'s television studio` : 'Setting the stage'}</strong>
       <p className="max-w-md text-sm text-slate-300">{status === 'error' ? message : isTotp ? 'Loading the performers, outfits, tattoos, studio lights, cameras and audience…' : 'Loading the performers, outfits, tattoos, lighting and venue materials…'}</p>
-      {status === 'error' && <button className="rounded-lg bg-cyan-300 px-5 py-2 font-semibold text-slate-950" onClick={() => setAttempt(n => n + 1)}>Retry 3D stage</button>}
+      {status === 'error' && <div className="flex flex-wrap justify-center gap-2"><button className="rounded-lg bg-cyan-300 px-5 py-2 font-semibold text-slate-950" onClick={() => setAttempt(n => n + 1)}>Retry 3D stage</button>{onRecoverLowQuality && tier !== 'low' && <button className="rounded-lg border px-4 py-2" onClick={() => { onRecoverLowQuality(); setAttempt(n => n + 1); }}>Try low graphics</button>}{onTextMode && <button className="rounded-lg border px-4 py-2" onClick={onTextMode}>Continue with audio and commentary</button>}{onOpenReport && <button className="rounded-lg border px-4 py-2" onClick={onOpenReport}>View report</button>}</div>}
     </div>}
     {!frozenPlayerModels && livePlayerModels.isError && <div role="status" className="absolute bottom-3 left-3 right-3 rounded bg-slate-950/90 p-2 text-xs text-slate-200">Saved character visuals could not load; starter models are shown. <button className="underline" onClick={() => void livePlayerModels.refetch()}>Reload character visuals</button></div>}
     {status === 'ready' && !livePlayerModels.isError && !isTotp && !immersive && <Link to="/avatar-designer" className="absolute bottom-3 right-3 rounded bg-black/60 px-3 py-2 text-xs text-white hover:bg-black/80">Edit my stage model</Link>}

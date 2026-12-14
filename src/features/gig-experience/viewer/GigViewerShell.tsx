@@ -208,6 +208,8 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
   const playback = useGigReplayPlayback(playbackReplay);
   const state = playback.state;
   const [stageReady, setStageReady] = useState(false);
+  const [textMode, setTextMode] = useState(false);
+  const [recoveryLowQuality, setRecoveryLowQuality] = useState(false);
   const handleStageReady = useCallback((ready: boolean) => {
     setStageReady(ready);
     if (!ready) playback.pause();
@@ -556,7 +558,14 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
   );
 
   if (mode === "player") {
-    const playerCanvas = (
+    const playerCanvas = textMode ? (
+      <div className="flex h-full flex-col items-center justify-center gap-4 overflow-y-auto p-6 text-center text-white">
+        <p className="text-xs uppercase tracking-widest text-purple-300">RockMundo Live · Audio and commentary</p>
+        <h2 className="text-xl font-semibold">{snapshot.song?.title ?? "Live performance"}</h2>
+        <p>{snapshot.activeCommentary.at(-1)?.text ?? snapshot.crowdMoodLabel}</p>
+        <Button variant="secondary" onClick={() => { playback.pause(); setStageReady(false); setTextMode(false); }}>Try 3D stage again</Button>
+      </div>
+    ) : (
       <GigCanvas
         replay={playbackReplay}
         experience={experience}
@@ -564,7 +573,10 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
         reducedMotion={reducedMotion}
         pyrotechnics={pyrotechnics}
         cameraMode={cameraMode}
-        performancePreference={performancePreference}
+        performancePreference={recoveryLowQuality ? "low" : performancePreference}
+        onRecoverLowQuality={() => setRecoveryLowQuality(true)}
+        onTextMode={() => { playback.pause(); setTextMode(true); setStageReady(true); }}
+        onOpenReport={resultAction}
         capability={{ audience: "player", subjectId: playbackReplay.gigId ?? playbackReplay.id }}
         fill
         immersive

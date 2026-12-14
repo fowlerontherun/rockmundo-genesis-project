@@ -12,10 +12,10 @@ const CAMERA_MODES: readonly GigViewerCameraMode[] = ["venue_wide", "stage_focus
 
 function storedCameraMode(): GigViewerCameraMode {
   try {
-    if (typeof localStorage === "undefined") return "venue_wide";
+    if (typeof localStorage === "undefined") return "auto";
     const stored = localStorage.getItem(CAMERA_MODE_STORAGE_KEY);
-    return CAMERA_MODES.includes(stored as GigViewerCameraMode) ? stored as GigViewerCameraMode : "venue_wide";
-  } catch { return "venue_wide"; }
+    return CAMERA_MODES.includes(stored as GigViewerCameraMode) ? stored as GigViewerCameraMode : "auto";
+  } catch { return "auto"; }
 }
 
 const safeRead = (key: string) => { try { return typeof localStorage === "undefined" ? null : localStorage.getItem(key); } catch { return null; } };
