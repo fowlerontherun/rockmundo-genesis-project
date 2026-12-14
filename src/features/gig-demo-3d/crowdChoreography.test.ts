@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { circlePitPosition, circlePitSlots, crowdEventPlan } from './crowdChoreography';
+import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
 
 const area = { width: 13, depth: 11, front: 2.15, runway: false };
 describe('localized crowd events', () => {
@@ -58,4 +58,20 @@ it('limits dense circle pits to spaced runners and clears unassigned spectators'
   const spectator = circlePitPosition(event.centerX, event.centerZ, .5, event, undefined, true);
   expect(spectator.running).toBe(0);
   expect(Math.hypot(spectator.x - event.centerX, spectator.z - event.centerZ)).toBeCloseTo(event.radius + 1);
+});
+
+it('lifts and lowers in place with smooth travel and local supporting poses', () => {
+  const base = { x: -2, z: 5 };
+  const event = crowdEventPlan(12, 1, 1, 'crowd_surf', false, area, false, .5);
+  const start = crowdSurfPose(base, { ...event, surfProgress: .1 }, area);
+  const middle = crowdSurfPose(base, { ...event, surfProgress: .5 }, area);
+  const end = crowdSurfPose(base, { ...event, surfProgress: .9 }, area);
+  expect(start).toEqual({ ...base, lift: 1 });
+  expect(end).toEqual(start);
+  expect(middle.x).toBeGreaterThan(base.x);
+  expect(crowdSurfSupport(middle.x, middle.z, middle)).toBe(1);
+  expect(crowdSurfSupport(middle.x + 1, middle.z, middle)).toBeGreaterThan(0);
+  expect(crowdSurfSupport(middle.x + 2, middle.z, middle)).toBe(0);
+  expect(crowdSurfSupport(middle.x, middle.z, { ...middle, lift: 0 })).toBe(0);
+  expect(crowdSurfPose(base, { ...event, surf: 0 }, area)).toEqual({ ...base, lift: 0 });
 });
