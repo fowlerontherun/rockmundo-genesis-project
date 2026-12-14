@@ -58,6 +58,27 @@ export function cymbalStrikeMotion(id: InstrumentId, x: number, t: number, energ
     }
     return vibration * Math.min(1, energy) * (id === 'electronic_drums' ? .005 : .045);
 }
+/** Shared rhythmic envelope for hand motion and string resonance. */
+export function stringPickingMotion(t: number, bass: boolean) {
+    t = Number.isFinite(t) ? Math.max(0, t) : 0;
+    const subdivision = bass ? 4 : 8;
+    const step = Math.floor(t * subdivision) % 16;
+    const phrase = Math.floor(t * subdivision / 16);
+    const pattern = bass
+        ? [1, 0, .72, 0, .9, 0, .62, 0, 1, 0, .78, 0, .88, .55, .72, 0]
+        : [1, .55, .82, 0, .72, .46, .92, .38, 1, 0, .68, .5, .86, .42, .96, .58];
+    const pulse = Math.sin((t * subdivision % 1) * Math.PI);
+    const accent = pattern[step] * (phrase % 4 === 3 && step >= 12 ? 1.12 : 1);
+    const direction = step % 2 === 0 ? 1 : -1;
+    return { pulse, accent, direction, step, fraction: t * subdivision % 1 };
+}
+export function stringResonance(t: number, bass: boolean, index: number, energy: number) {
+    const { accent, step, fraction } = stringPickingMotion(t, bass);
+    if (!Number.isFinite(energy) || energy <= 0 || accent === 0 || (bass && index !== Math.floor(step / 2) % 4)) return 0;
+    const attack = smoothMotion(fraction / .12);
+    const decay = (1 - smoothMotion((fraction - .12) / .88)) * Math.exp(-fraction * 2);
+    return Math.sin(fraction * Math.PI * 8 + index * .7) * attack * decay * accent * Math.min(1, energy) * (bass ? .007 : .004);
+}
 const marker = (root: T.Object3D, name: string, position: Point) => { const point = new T.Object3D(); point.name = name; point.position.set(...position); root.add(point); return point; };
 
 function applyElectricInstrumentSkin(root: T.Group, skin?: ResolvedInstrumentSkinVisual | null) {
@@ -356,16 +377,13 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         const rightRestZ = acoustic ? .265 : bass ? .245 : .255;
         const left = marker(g, 'grip-left', [.015, .71, leftRestZ]);
         const right = marker(g, 'grip-right', [0, .03, rightRestZ]);
+        const vibratingStrings = electric ? g.children.filter(o => o.name.startsWith('instrument-string-')) : [];
         moving.push((t, e) => {
-            const subdivision = bass ? 4 : 8;
-            const step = Math.floor(t * subdivision) % 16;
-            const phrase = Math.floor(t * subdivision / 16);
-            const pattern = bass
-                ? [1, 0, .72, 0, .9, 0, .62, 0, 1, 0, .78, 0, .88, .55, .72, 0]
-                : [1, .55, .82, 0, .72, .46, .92, .38, 1, 0, .68, .5, .86, .42, .96, .58];
-            const pulse = Math.sin((t * subdivision % 1) * Math.PI);
-            const accent = pattern[step] * (phrase % 4 === 3 && step >= 12 ? 1.12 : 1);
-            const direction = step % 2 === 0 ? 1 : -1;
+            vibratingStrings.forEach((string, index) => {
+                const rest = string.userData.stringRestX as number;
+                string.position.x = rest + stringResonance(t, bass, index, e);
+            });
+            const { pulse, accent, direction } = stringPickingMotion(t, bass);
             left.position.y = .71 + (fretPosition(t, bass) - .71) * e;
             left.position.x = .015 + (Math.cos(t * .72) * .009 + Math.sin(t * 1.37) * .004) * e;
             left.position.z = leftRestZ + Math.sin(t * .58 + .8) * .004 * e;
