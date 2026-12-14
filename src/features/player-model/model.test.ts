@@ -483,6 +483,13 @@ describe('shipped modular stage models', () => {
     expect(Number(sleeves?.userData.avatarV1FittedSleeveTriangleCount)).toBeGreaterThan(4);
     expect(model.getObjectByName('avatar-v1-zip-hoodie-hood')).toBeTruthy();
     expect(model.getObjectByName('avatar-v1-zip-hoodie-zip')).toBeTruthy();
+    const zipper = model.getObjectByName('avatar-v1-zip-hoodie-zip') as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+    const texture = zipper.material.map as T.DataTexture;
+    expect(texture.name).toBe('avatar-v1-zipper-teeth-and-pull');
+    expect(texture.image.width).toBe(32);
+    expect(texture.image.height).toBe(256);
+    expect(new Set(Array.from(texture.image.data as Uint8Array)).size).toBeGreaterThan(5);
+    expect(zipper.userData.surfaceBound).toBe(true);
     expect(model.getObjectByName('avatar-v1-zip-hoodie-pocket-left')).toBeTruthy();
     expect(model.getObjectByName('avatar-v1-zip-hoodie-pocket-right')).toBeTruthy();
     expect(model.getObjectByName('Starter_Body_garment-piece')).toBeFalsy();
