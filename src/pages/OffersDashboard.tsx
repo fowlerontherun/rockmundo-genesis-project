@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { supabase } from "@/integrations/supabase/client";
+import { NextAction } from "@/components/ui/NextAction";
 import { PageLoadingState, PageErrorState, PageEmptyState } from "@/components/ui/page-state";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 
@@ -76,7 +77,6 @@ const OffersDashboard = () => {
   const { profileId } = useActiveProfile();
   const [sourceFilter, setSourceFilter] = useState<string>("all");
 
-  
 
   // Fetch user's band id
   const { data: bandData, isLoading: loadingBand, isError: errorBand, refetch: retryBand } = useQuery({
@@ -185,7 +185,7 @@ const OffersDashboard = () => {
     enabled: !!bandId,
   });
 
-  const isLoading = loadingBand || loadingModeling || loadingMedia || loadingGigs || loadingSponsors;
+  const isLoading = loadingBand || loadingModeling || loadingMedia || (!!bandId && (loadingGigs || loadingSponsors));
 
   const hasError = errorBand || errorModeling || errorMedia || errorGigs || errorSponsors;
   const retry = () => { void Promise.all([retryBand(), retryModeling(), retryMedia(), ...(bandId ? [retryGigs(), retrySponsors()] : [])]); };
@@ -253,6 +253,7 @@ const OffersDashboard = () => {
       icon={Handshake}
       backTo="/hub/career-business"
       backLabel="Back to Career"
+      nextAction={!isLoading && !hasError ? <NextAction title="Find sponsorship opportunities" description="Visit sponsorships to explore brand deals and manage offers." to="/sponsorships" label="View sponsorships" /> : undefined}
       kpis={isLoading || hasError ? undefined : [
         { label: "Offers received", value: offersSent, icon: Send },
         { label: "Accepted or completed", value: offersAccepted, icon: CheckCircle2 },
