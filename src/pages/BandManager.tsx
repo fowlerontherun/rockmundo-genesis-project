@@ -60,6 +60,7 @@ import { getUserBands } from "@/utils/bandStatus";
 import { reactivateBand } from "@/utils/bandHiatus";
 import { getBandStatusLabel, getBandStatusColor } from "@/utils/bandStatus";
 import { useAutoGigExecution } from "@/hooks/useAutoGigExecution";
+import { BandLiveWorkflowNav } from "@/components/band/BandLiveWorkflowNav";
 import HubLayout from "@/components/hub/HubLayout";
 import { bandHubNavigation } from "@/config/hubNavigation";
 import { PageLoadingState } from "@/components/ui/page-state";
@@ -454,6 +455,7 @@ export default function BandManager() {
         </div>
       }
     >
+      <BandLiveWorkflowNav current="band" />
       <div className="mb-6 space-y-4">
         {creatingBandPromo && (
           <Card className="border-primary/30 bg-primary/5">

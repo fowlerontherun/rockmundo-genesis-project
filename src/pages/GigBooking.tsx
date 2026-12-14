@@ -3,6 +3,8 @@ import { SupportMarketplacePanel } from '@/features/support-bands/SupportMarketp
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, CheckCircle, CheckCircle2, Clock, DollarSign, Filter, Flag, MapPin, Music, PlayCircle, RefreshCw, Sparkles, Star, Ticket, Users, XCircle } from 'lucide-react';
+import { BandLiveWorkflowNav } from "@/components/band/BandLiveWorkflowNav";
+import { GigLocationWarning } from "@/components/notifications/GigLocationWarning";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -87,6 +89,7 @@ const GigBooking = () => {
   const [loading, setLoading] = useState(true);
   const [venues, setVenues] = useState<VenueWithCity[]>([]);
   const [band, setBand] = useState<BandRow | null>(null);
+  const [upcomingGigsError, setUpcomingGigsError] = useState(false);
   const [upcomingGigs, setUpcomingGigs] = useState<GigWithVenue[]>([]);
   const {
     data: allFestivalAppearances = [],
@@ -286,6 +289,7 @@ const GigBooking = () => {
         .order('scheduled_date', { ascending: true });
 
       if (!error) {
+        setUpcomingGigsError(false);
         setUpcomingGigs((data ?? []) as any);
         return;
       }
@@ -306,6 +310,7 @@ const GigBooking = () => {
       }
     }
 
+    setUpcomingGigsError(true);
     console.error('Error loading gigs after retries:', lastError);
     toast({
       title: 'Unable to load gigs',
@@ -639,6 +644,7 @@ const GigBooking = () => {
       }
     >
 
+      <BandLiveWorkflowNav current="gigs" />
       <Tabs value={bookingTab} onValueChange={changeBookingTab} className="space-y-4">
         <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="book">
@@ -647,7 +653,7 @@ const GigBooking = () => {
           </TabsTrigger>
           <TabsTrigger value="upcoming">
             <Calendar className="h-4 w-4 mr-1" />
-            Upcoming Gigs
+            My bookings
             {(upcomingGigs.length + upcomingFestivals.length) > 0 && (
               <Badge variant="secondary" className="ml-2 h-5 min-w-5 rounded-full px-1">
                 {upcomingGigs.length + upcomingFestivals.length}
@@ -677,7 +683,7 @@ const GigBooking = () => {
         )}
 
         <TabsContent value="book" className="space-y-4">
-          {/* Performance Readiness Card */}
+          {/* Performance potential Card */}
           <Card>
             <CardHeader className="space-y-1">
               <CardTitle className="flex items-center gap-2 text-lg">
@@ -685,13 +691,13 @@ const GigBooking = () => {
                 Performance Readiness
               </CardTitle>
               <CardDescription>
-                Track how prepared your act is for upcoming shows.
+                An estimate based on character skill, attributes and fame. This is not a booking or travel readiness check.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
                 <div className="flex items-center justify-between text-sm font-medium">
-                  <span>Overall readiness</span>
+                  <span>Estimated performance potential</span>
                   <span>{readinessScore}%</span>
                 </div>
                 <Progress value={readinessScore} className="mt-2 h-2" />
@@ -892,7 +898,9 @@ const GigBooking = () => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="upcoming">
+        <TabsContent value="upcoming" className="space-y-3">
+          <GigLocationWarning />
+          <Card><CardHeader className="pb-2"><CardTitle className="text-base">Prepare for your next show</CardTitle><CardDescription>Review these requirements in their owning screens before performing.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/setlists">Setlists</Link></Button><Button asChild size="sm" variant="outline"><Link to="/rehearsals">Rehearsals</Link></Button><Button asChild size="sm" variant="outline"><Link to="/band-crew">Equipment & crew</Link></Button><Button asChild size="sm" variant="outline"><Link to="/travel">Travel</Link></Button></CardContent></Card>
           <Card>
             <CardHeader className="space-y-1">
               <div className="flex items-center justify-between">
@@ -916,6 +924,7 @@ const GigBooking = () => {
               </div>
             </CardHeader>
             <CardContent>
+              {upcomingGigsError && <Alert className="mb-3"><AlertTitle>Gig bookings could not be refreshed</AlertTitle><AlertDescription>Previously loaded bookings may be out of date. Use Refresh to try again.</AlertDescription></Alert>}
               {festivalAppearancesUnavailable && (
                 <Alert className="mb-4 border-amber-500/50 bg-amber-500/5">
                   <AlertTitle>Festival bookings could not be loaded</AlertTitle>
@@ -1008,7 +1017,7 @@ const GigBooking = () => {
                             ) : null}
                             
                             {/* Ticket Sales Display - Prominent */}
-                            {gig.status === 'scheduled' && gig.predicted_tickets && venue?.capacity && (
+                            {(gig.status === 'scheduled' || gig.status === 'confirmed') && gig.predicted_tickets != null && !!venue?.capacity && (
                               <div className="mt-3 p-3 bg-card rounded-lg border">
                                 <div className="flex items-center gap-2 text-sm font-medium mb-2">
                                   <Ticket className="h-4 w-4 text-primary" />
@@ -1049,15 +1058,11 @@ const GigBooking = () => {
                         </div>
                       );
                     })
-                  ) : !upcomingFestivals.length ? (
+                  ) : !upcomingFestivals.length && !upcomingGigsError && !festivalAppearancesUnavailable ? (
                     <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
                       <CheckCircle className="h-5 w-5 text-primary" />
                       No gigs or festivals scheduled yet. Book a venue or apply to perform at a Festival.
-                      <Button asChild size="sm" className="mt-2">
-                        <Link to="#" onClick={() => document.querySelector('[value="book"]')?.dispatchEvent(new MouseEvent('click'))}>
-                          Browse Venues
-                        </Link>
-                      </Button>
+                      <Button size="sm" className="mt-2" onClick={() => changeBookingTab("book")}>Browse venues</Button>
                     </div>
                   ) : null}
                 </div>
