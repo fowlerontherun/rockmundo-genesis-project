@@ -33,13 +33,14 @@ const PAGE_SIZE = 24;
 async function fetchPlayers(search: string, page: number, viewerProfileId?: string): Promise<BrowsePlayer[]> {
   const from = page * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
-  const term = search.trim();
+  const term = search.trim().replace(/^@/, "").replace(/[(),.%*\\]/g, " ").trim();
 
   let query = (supabase as any)
     .from("profiles")
     .select("id, user_id, username, display_name, avatar_url, bio, level, fame, fans, current_city_id")
     .eq("is_active", true)
     .order("fame", { ascending: false })
+    .order("id", { ascending: true })
     .range(from, to);
 
   if (viewerProfileId) query = query.neq("id", viewerProfileId);
@@ -94,7 +95,7 @@ type FriendState = "self" | "none" | "friends" | "pending_sent" | "pending_recei
 
 export default function PlayersBrowser() {
   const { profile } = useGameData();
-  const { friendships, sendRequest, acceptRequest } = useFriendships(profile?.id);
+  const { friendships, sendRequest, acceptRequest, loading: friendsLoading, error: friendsError, refresh: retryFriends } = useFriendships(profile?.id);
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -107,7 +108,7 @@ export default function PlayersBrowser() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["players-browser", debounced, page, profile?.id],
     queryFn: () => fetchPlayers(debounced, page, profile?.id),
   });
@@ -220,6 +221,7 @@ export default function PlayersBrowser() {
       backTo="/social"
       backLabel="Back to Social"
     >
+      <div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="sm"><Link to="/social/friends">My friends</Link></Button><Button asChild variant="outline" size="sm"><Link to="/social/messages">Messages</Link></Button><Button asChild variant="outline" size="sm"><Link to="/social/recruitment">Find a band</Link></Button></div>
       <div className="space-y-4">
         <div className="sticky top-0 z-10 flex flex-col gap-2 rounded-lg border bg-background/95 p-3 backdrop-blur sm:flex-row sm:items-center">
           <div className="relative flex-1">
@@ -228,6 +230,7 @@ export default function PlayersBrowser() {
               className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search players by name or username"
               placeholder="Search by name or @username…"
             />
           </div>
@@ -245,11 +248,12 @@ export default function PlayersBrowser() {
             ))}
           </div>
         )}
-        {isError && <Card role="alert"><CardContent className="p-6 text-center text-destructive">Unable to load players. Try again shortly.</CardContent></Card>}
+        {isError && <Card role="alert"><CardContent className="p-6 text-center text-destructive">Unable to load players. <Button variant="outline" size="sm" onClick={() => void refetch()}>Retry</Button></CardContent></Card>}
         {!isLoading && !isError && players.length === 0 && (
           <Card><CardContent className="p-6 text-center text-muted-foreground">No players match “{debounced}”.</CardContent></Card>
         )}
 
+        {friendsError && <p role="alert" className="text-sm">Friendship status unavailable. <Button variant="outline" size="sm" onClick={() => void retryFriends()}>Retry</Button></p>}
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {players.map((p) => {
             const { state, friendshipId } = getState(p.id);
@@ -288,7 +292,7 @@ export default function PlayersBrowser() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-muted-foreground">Solo artist</p>
+                    <p className="text-xs text-muted-foreground">No listed band</p>
                   )}
 
                   {p.bio && <p className="line-clamp-2 text-xs text-muted-foreground">{p.bio}</p>}
@@ -319,9 +323,9 @@ export default function PlayersBrowser() {
 
 
                   <div className="flex flex-wrap justify-end gap-2 border-t pt-2" onClick={(e) => e.stopPropagation()}>
-                    <Button variant="ghost" size="sm" onClick={() => setSelectedId(p.id)}>View</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setSelectedId(p.id)} aria-label={`View ${p.display_name || p.username}`}>View profile</Button>
                     {state === "none" && profile?.id && (
-                      <Button size="sm" onClick={() => handleAdd(p.id)} disabled={busy}>
+                      <Button size="sm" onClick={() => handleAdd(p.id)} disabled={busy || friendsLoading || !!friendsError}>
                         <UserPlus className="mr-1 h-4 w-4" /> Add friend
                       </Button>
                     )}
@@ -343,7 +347,7 @@ export default function PlayersBrowser() {
           friendshipId={selectedState.friendshipId}
           onAdd={handleAdd}
           onAccept={handleAccept}
-          busy={busy}
+          busy={busy || friendsLoading || !!friendsError}
           mutuals={selected ? mutualsMap?.get(selected.id) ?? [] : []}
         />
 
