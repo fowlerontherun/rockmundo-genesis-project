@@ -57,7 +57,7 @@ export function PetManagementPanel(props:PetManagementProps) {
     lock.current=true;setBusy(true);setMessage("");
     try {
       const applied=await props.performCare({petId,action});
-      setMessage(applied?(action==="feed"?"Pet fed.":"Play session completed."):"Care is on cooldown. Check the updated statistics.");
+      setMessage(applied?(action==="feed"?"Pet fed.":action==="play"?"Play session completed.":"Wellness check recorded."):"Care is on cooldown. Check the updated statistics.");
     } catch {setMessage("Care could not be confirmed. Refresh and retry.");}
     finally {lock.current=false;setBusy(false);}
   }
