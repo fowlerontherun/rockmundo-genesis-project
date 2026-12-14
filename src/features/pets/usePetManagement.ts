@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { AdoptionRequest, OwnedPet } from "./petManagement";
+import type { AdoptionRequest, OwnedPet, PetCareStatus } from "./petManagement";
 
 // Deliberate release lock. No requests run until the schema, housing and
 // welfare gates are certified and a subsequent release explicitly enables it.
@@ -20,7 +20,13 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
       const {data,error}=await db.from("player_pets")
         .select("id,profile_id,breed_id,name,adopted_at").eq("profile_id",profileId).order("adopted_at");
       if(error) throw error;
-      return (data??[]) as OwnedPet[];
+      const {data:care,error:careError}=await db.rpc("get_pet_care_status",{p_profile_id:profileId});
+      if(careError) throw careError;
+      const states=new Map<string,PetCareStatus>();
+      for(const row of (care??[]) as {pet_id:string;care_status:string}[]){
+        if(row.care_status==="approved_home" || row.care_status==="temporary_care_required") states.set(row.pet_id,row.care_status);
+      }
+      return ((data??[]) as OwnedPet[]).map(p=>({...p,care_status:states.get(p.id)}));
     },
   });
   const adopt=useMutation({
