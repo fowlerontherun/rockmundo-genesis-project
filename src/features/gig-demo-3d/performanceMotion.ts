@@ -55,3 +55,13 @@ export function stageExpression(section: string, progress: number, seconds: numb
   const nod = .5 - .5 * Math.cos(seconds * Math.PI * 4 + phase);
   return { headPitch: amount * (.04 + nod * .18), torsoPitch: amount * (.025 + nod * .065), stanceWidth: amount * .08 };
 }
+
+/** Short deterministic blinks on elapsed time, independent of song tempo. */
+export function stageBlink(seconds: number, phase: number, reduced: boolean) {
+  if (reduced || !Number.isFinite(seconds) || !Number.isFinite(phase)) return 0;
+  const time = Math.max(0, seconds) + Math.abs(phase * .71);
+  const cycle = Math.floor(time / 4.6);
+  const onset = 1.1 + .8 * (.5 + .5 * Math.sin(cycle * 2.37 + phase));
+  const elapsed = time % 4.6 - onset;
+  return smoothMotion(elapsed / .075) * (1 - smoothMotion((elapsed - .075) / .12));
+}
