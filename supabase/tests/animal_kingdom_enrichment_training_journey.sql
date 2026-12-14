@@ -6,6 +6,7 @@ declare
   home uuid:=current_setting('animal_kingdom.journey_home')::uuid;
   pet public.player_pets;
   progress animal_kingdom.pet_enrichment_progress;
+  v_status record;
 begin
   update public.pet_breeds set adoption_enabled=true where id='hamster:syrian';
   insert into animal_kingdom.adoption_capacity(profile_id,capacity) values(p,1);
@@ -16,6 +17,13 @@ begin
   pet:=public.adopt_pet(p,'hamster:syrian','Enrichment test',gen_random_uuid());
   if not public.perform_pet_basic_care(p,pet.id,'feed') then raise exception 'training_feed_failed'; end if;
   if not public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'disabled_training_play_failed'; end if;
+  select * into strict v_status from public.get_pet_enrichment_status(p);
+  if v_status.enabled or v_status.confidence<>0 or v_status.sessions<>0 or v_status.last_session_at is not null then raise exception 'disabled_training_status_invalid'; end if;
+  begin
+    perform public.get_pet_enrichment_status(current_setting('animal_kingdom.journey_other_profile')::uuid);
+    raise exception 'foreign_training_status_allowed';
+  exception when insufficient_privilege then null;
+  end;
   reset role;
   if exists(select 1 from animal_kingdom.pet_enrichment_progress where pet_id=pet.id) then raise exception 'disabled_training_recorded'; end if;
   if has_function_privilege('authenticated','animal_kingdom.record_enrichment_training(uuid,uuid,timestamptz)','execute') then raise exception 'training_helper_exposed'; end if;
@@ -29,6 +37,8 @@ begin
   set local role authenticated;
   if not public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'training_play_failed'; end if;
   if public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'duplicate_training_play_succeeded'; end if;
+  select * into strict v_status from public.get_pet_enrichment_status(p);
+  if not v_status.enabled or v_status.confidence<>2 or v_status.sessions<>1 or v_status.next_progress_at is distinct from v_status.last_session_at+interval '4 hours' then raise exception 'confirmed_training_status_invalid'; end if;
   reset role;
   select * into strict progress from animal_kingdom.pet_enrichment_progress where pet_id=pet.id;
   if progress.confidence<>2 or progress.sessions<>1 then raise exception 'initial_training_progress_invalid'; end if;
