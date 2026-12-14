@@ -39,14 +39,14 @@ export function DirectMessageThread({
 
   const scope = JSON.stringify([myProfileId, otherProfileId]);
   const [unreadBoundary, setUnreadBoundary] = useState<{scope:string;id:string|null} | null>(null);
-  const firstUnread = !isGroupConversation ? messages.find(m => m.recipient_profile_id === myProfileId && m.sender_profile_id !== myProfileId && !m.read_at)?.id ?? null : null;
+  const firstUnread = messages.find(m => m.sender_profile_id !== myProfileId && (isGroupConversation ? m.unread_for_viewer === true : m.recipient_profile_id === myProfileId && !m.read_at))?.id ?? null;
   const unreadId = unreadBoundary?.scope === scope ? unreadBoundary.id : firstUnread;
   const initialScrollScope = useRef<string | null>(null);
   const unreadRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (isLoading || isError || unreadBoundary?.scope === scope) return;
+    if (isLoading || isError || !messages.length || unreadBoundary?.scope === scope) return;
     setUnreadBoundary({scope,id:firstUnread});
-  }, [scope, isLoading, isError, firstUnread, unreadBoundary?.scope]);
+  }, [scope, isLoading, isError, firstUnread, unreadBoundary?.scope, messages.length]);
 
   useEffect(() => {
     if (isLoading || isError || !messages.length) return;
