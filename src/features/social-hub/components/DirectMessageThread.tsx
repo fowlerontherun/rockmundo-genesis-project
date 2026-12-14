@@ -1,3 +1,4 @@
+import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ export function DirectMessageThread({
     myProfileId,
     otherProfileId,
   );
+  const reactionState = useChatReactions(messages.filter(m => m.recipient_profile_id && (m.sender_profile_id === myProfileId || m.recipient_profile_id === myProfileId)), myProfileId, "direct_message_reactions");
   const [draft, setDraft] = useState("");
   const [reply, setReply] = useState<DirectMessageRow | null>(null);
   const selectedReply = reply && conversationId && reply.conversation_id === conversationId ? reply : null;
@@ -135,6 +137,7 @@ export function DirectMessageThread({
                     >
                       {m.reply_to_message_id && <div className="mb-1 border-l-2 border-current pl-2 text-xs opacity-80"><span className="block font-semibold">{quoted ? quoted.sender_profile_id === myProfileId ? "You" : quoted.sender_display_name || (otherProfileId.startsWith("group-") ? "Participant" : otherDisplayName) : "Earlier message"}</span><span className="line-clamp-2 break-words">{quoted?.body ?? "Original message not loaded"}</span></div>}
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                      {m.recipient_profile_id && <ChatReactions messageId={m.id} state={reactionState} />}
                       {conversationId && m.conversation_id === conversationId && <button type="button" disabled={sendMessage.isPending} className="mt-1 text-xs underline opacity-80" onClick={()=>setReply(m)}>Reply</button>}
                       <p className="mt-1 text-right text-[10px] opacity-70">
                         {format(date, "HH:mm") }
