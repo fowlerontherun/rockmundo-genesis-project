@@ -1,3 +1,4 @@
+import { gigDisplayStatus } from '@/utils/gigDisplayStatus';
 import { TourProposalsPanel } from '@/features/support-bands/TourProposalsPanel';
 import { SupportMarketplacePanel } from '@/features/support-bands/SupportMarketplacePanel';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -282,7 +283,7 @@ const GigBooking = () => {
           venues:venues!gigs_venue_id_fkey (*)
         `)
         .eq('band_id', bandId)
-        .in('status', ['scheduled', 'confirmed', 'in_progress', 'ready_for_completion'])
+        .in('status', ['scheduled', 'confirmed', 'in_progress', 'ready_for_completion', 'processing_outcome' as any])
         .order('scheduled_date', { ascending: true });
 
       if (!error) {
@@ -555,12 +556,13 @@ const GigBooking = () => {
           buttonLabel: 'Watch Live',
           buttonVariant: 'default' as const,
         };
+      case 'processing_outcome':
       case 'ready_for_completion':
         return {
           badgeVariant: 'outline' as const,
-          badgeLabel: 'Needs Finalization',
+          badgeLabel: 'Processing Results',
           icon: <Flag className="h-3 w-3" />,
-          buttonLabel: 'Finalize Outcome',
+          buttonLabel: 'Check Results',
           buttonVariant: 'default' as const,
         };
       case 'completed':
@@ -973,7 +975,7 @@ const GigBooking = () => {
                       const venue = gig.venues;
                       const scheduledDate = new Date(gig.scheduled_date);
                       const status = gig.status ?? 'scheduled';
-                      const statusConfig = getGigStatusConfig(status);
+                      const statusConfig = getGigStatusConfig(gigDisplayStatus(gig as typeof gig & { scheduled_end?: string; result_ready_at?: string }));
 
                       return (
                         <div
