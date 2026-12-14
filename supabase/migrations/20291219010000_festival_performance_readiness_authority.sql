@@ -31,7 +31,7 @@ CREATE POLICY festival_performance_requirements_read
   USING (EXISTS (
     SELECT 1 FROM public.festival_performance_sessions session
     WHERE session.id = session_id
-      AND (public.is_active_band_member(session.band_id)
+      AND (public.is_active_band_member(p_band_id => session.band_id)
         OR public.can_manage_festival_brand(session.festival_id))
   ));
 
@@ -54,7 +54,7 @@ AS $$
   )
   FROM public.festival_performance_sessions
   WHERE id = p_session_id
-    AND (public.is_active_band_member(band_id) OR public.can_manage_festival_brand(festival_id));
+    AND (public.is_active_band_member(p_band_id => band_id) OR public.can_manage_festival_brand(festival_id));
 $$;
 
 CREATE OR REPLACE FUNCTION public.check_in_festival_performer(p_session_id uuid, p_idempotency_key text DEFAULT NULL)
@@ -118,7 +118,7 @@ BEGIN
   SELECT * INTO session_row FROM public.festival_performance_sessions
     WHERE id = p_session_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Festival performance session not found' USING ERRCODE = 'P0002'; END IF;
-  IF NOT (public.is_active_band_member(session_row.band_id)
+  IF NOT (public.is_active_band_member(p_band_id => session_row.band_id)
     OR public.can_manage_festival_brand(session_row.festival_id)
     OR auth.role() = 'service_role') THEN
     RAISE EXCEPTION 'Not authorised to evaluate festival readiness' USING ERRCODE = '42501';

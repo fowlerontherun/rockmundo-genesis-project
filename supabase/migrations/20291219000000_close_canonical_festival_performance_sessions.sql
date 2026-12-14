@@ -67,7 +67,7 @@ BEGIN
   END IF;
 
   IF NOT (
-    public.is_active_band_member(session_row.band_id)
+    public.is_active_band_member(p_band_id => session_row.band_id)
     OR public.can_manage_festival_brand(session_row.festival_id)
   ) THEN
     RAISE EXCEPTION 'Not authorised to view festival performance session'

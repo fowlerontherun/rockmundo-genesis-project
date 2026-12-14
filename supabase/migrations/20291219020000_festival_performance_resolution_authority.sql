@@ -36,7 +36,7 @@ CREATE POLICY festival_resolution_inputs_read
   USING (EXISTS (
     SELECT 1 FROM public.festival_performance_sessions session
     WHERE session.id = session_id
-      AND (public.is_active_band_member(session.band_id)
+      AND (public.is_active_band_member(p_band_id => session.band_id)
         OR public.can_manage_festival_brand(session.festival_id))
   ));
 
