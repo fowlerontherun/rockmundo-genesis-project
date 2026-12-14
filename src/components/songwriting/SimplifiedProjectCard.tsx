@@ -135,12 +135,6 @@ export const SimplifiedProjectCard = ({
 
   const musicPercent = songwritingProgressPercent(project.music_progress);
   const lyricsPercent = songwritingProgressPercent(project.lyrics_progress);
-  const avgProgressPerSession = 600;
-  const musicRemaining = Math.max(0, 2000 - project.music_progress);
-  const lyricsRemaining = Math.max(0, 2000 - project.lyrics_progress);
-  const totalRemaining = Math.max(musicRemaining, lyricsRemaining);
-  const estimatedSessionsLeft = Math.ceil(totalRemaining / avgProgressPerSession);
-  const totalSessions = (project.sessions_completed || 0) + estimatedSessionsLeft;
   const breakdown = project.songwriting_breakdown || {};
   const latestFactorSession = project.songwriting_sessions?.find((s) => s.completed_at && s.polish_gained != null && s.consistency_gained != null);
   const progressBreakdown = project.songwriting_sessions?.find((session) => session.progress_breakdown)?.progress_breakdown || breakdown;
@@ -246,9 +240,9 @@ export const SimplifiedProjectCard = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Sessions</span>
-            <span className="font-medium">{project.sessions_completed || 0} of ~{totalSessions}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="text-muted-foreground">Completed sessions</span>
+            <span className="font-medium">{project.sessions_completed ?? "—"}</span>
           </div>
 
           {hasCollaborators && (
@@ -284,7 +278,7 @@ export const SimplifiedProjectCard = ({
               onClick={() => setActiveWritingOpen(true)}
               variant="secondary"
               size="sm"
-              className="w-full"
+              className="w-full min-h-10"
               disabled={isLocked}
               title={isLocked ? "Finish the current songwriting session first" : "Play an optional active songwriting session"}
             >
@@ -314,7 +308,7 @@ export const SimplifiedProjectCard = ({
               <Button
                 onClick={() => setCompleteDialogOpen(true)}
                 size="sm"
-                className="flex-1 min-w-[180px]"
+                className="flex-1 min-h-11 min-w-[min(100%,180px)]"
               >
                 <CheckCircle2 className="w-3 h-3 mr-1" />
                 Finish song
