@@ -57,7 +57,7 @@ export default function MobileSocialCheckin() {
     {profileLoading ? <SkeletonCard /> : profileError ?
       <MobileErrorState message="Your active character could not be loaded. Try again from the mobile home screen." /> : !profileId ?
       <MobileSectionCard title="Choose a character"><EmptyState title="No active character" message="Select a character in the desktop game to see your social updates." /></MobileSectionCard> : <>
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Social summary">
+      <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2" role="group" aria-label="Social summary">
         <div className="rounded-xl border bg-muted/20 p-3 text-center"><p className="text-xl font-bold tabular-nums">{friendsLoading || friendsError ? "—" : friends.length}</p><p className="text-xs text-muted-foreground">Friends</p></div>
         <div className="rounded-xl border bg-muted/20 p-3 text-center"><p className="text-xl font-bold tabular-nums">{friendsLoading || friendsError ? "—" : requests.length}</p><p className="text-xs text-muted-foreground">Requests</p></div>
         <div className="rounded-xl border bg-muted/20 p-3 text-center"><p className="text-xl font-bold tabular-nums">{invites.isLoading || invites.isError ? "—" : pendingInvites.length}</p><p className="text-xs text-muted-foreground">Invitations</p></div>
@@ -92,7 +92,7 @@ export default function MobileSocialCheckin() {
             const name = friend.display_name ?? friend.username ?? "Friend";
             return <button key={entry.friendship.id} type="button" aria-label={`Message ${name}`} className="flex min-h-12 w-full items-center gap-3 rounded-xl border p-2.5 text-left hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => navigate(`/mobile/conversation/${friend.id}`)}>
               <Avatar className="h-9 w-9"><AvatarImage src={friend.avatar_url ?? undefined} /><AvatarFallback>{name.slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</span><MessageSquare className="h-4 w-4 text-primary" aria-hidden />
+              <span className="min-w-0 flex-1 break-words text-sm font-semibold">{name}</span><MessageSquare className="h-4 w-4 text-primary" aria-hidden />
             </button>;
           })}
           {friends.length > 6 && <Button variant="ghost" className="min-h-11 w-full" onClick={() => setShowAllFriends((value) => !value)}>{showAllFriends ? "Show fewer friends" : `Show all ${friends.length} friends`}</Button>}

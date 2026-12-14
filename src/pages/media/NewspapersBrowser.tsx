@@ -171,7 +171,7 @@ const NewspapersBrowser = () => {
             placeholder="Search newspapers..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
+            className="min-h-11 pl-10" aria-label="Search newspapers"
           />
         </div>
 
@@ -244,8 +244,8 @@ const NewspapersBrowser = () => {
                 className="flex-1 block focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-t-lg"
               >
                 <CardHeader className="pb-2">
-                  <div className="flex justify-between items-start">
-                    <CardTitle className="text-lg">{paper.name}</CardTitle>
+                  <div className="flex flex-wrap justify-between items-start gap-2">
+                    <CardTitle className="text-lg break-words">{paper.name}</CardTitle>
                     <div className="flex gap-1 flex-wrap justify-end">
                       <Badge
                         variant="outline"
@@ -320,18 +320,18 @@ const NewspapersBrowser = () => {
 
               <div className="px-6 pb-6">
                 {hasSubmission(paper.id) ? (
-                  <Button variant="outline" disabled className="w-full">
+                  <Button variant="outline" disabled className="w-full min-h-11 whitespace-normal h-auto py-2">
                     <CheckCircle className="mr-2 h-4 w-4" />
                     Request Pending
                   </Button>
                 ) : !gate.inReach ? (
-                  <Button variant="outline" disabled className="w-full" title={gate.reason}>
+                  <Button variant="outline" disabled className="w-full min-h-11 whitespace-normal h-auto py-2" title={gate.reason}>
                     Out of reach — {gate.reason}
                   </Button>
                 ) : (
                   <Button
                     variant={isEligible(paper) ? "default" : "outline"}
-                    className="w-full"
+                    className="w-full min-h-11 whitespace-normal h-auto py-2"
                     disabled={!userBand}
                     onClick={() => setSelectedNewspaper(paper)}
                   >

@@ -81,7 +81,7 @@ export default function ShareStudio() {
       <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background">
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge>Live V1</Badge><Badge variant="outline">Square</Badge><Badge variant="outline">Story</Badge><Badge variant="outline">Landscape</Badge>
+            <Badge variant="secondary">Poster creator</Badge><Badge variant="outline">Square</Badge><Badge variant="outline">Story</Badge><Badge variant="outline">Landscape</Badge>
           </div>
           <CardTitle className="text-2xl">Your career is the content</CardTitle>
           <CardDescription className="max-w-2xl">Create promotional posters here or browse shareable career moments below. Source pages supply the real avatar, artwork, logo and stats; every card uses the same branded export system.</CardDescription>
@@ -101,11 +101,11 @@ export default function ShareStudio() {
               if (title === "Character Promo" || title === "Band Promo") {
                 if (!createIdentityPromo(title)) setIdentityPromoError(title === "Band Promo" ? "Select or join a band before creating its poster." : "Character information is not yet available. Retry after it loads.");
               } else navigate(path);
-            }} className="group rounded-xl border bg-card p-4 text-left transition hover:border-primary/50 hover:bg-primary/[0.03]">
+            }} className="group rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/50 hover:bg-primary/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <div className="mb-3 flex items-center justify-between gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"><Icon className="h-5 w-5 text-primary" /></span><Badge variant="outline">{badge}</Badge></div>
                 <h3 className="font-semibold">{title}</h3>
                 <p className="mt-1 min-h-10 text-sm text-muted-foreground">{description}</p>
-                <span className="mt-4 flex items-center gap-1 text-sm font-medium text-primary">{action}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
+                <span className="mt-4 flex items-center gap-1 text-sm font-medium text-primary">{action}<ArrowRight className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" /></span>
               </button>
             ))}
           </div>
@@ -116,7 +116,7 @@ export default function ShareStudio() {
         {moments.map(({ title, description, action, path, icon: Icon }) => (
           <Card key={title} className="flex flex-col">
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><Icon className="h-5 w-5 text-primary" /><CardTitle className="text-base">{title}</CardTitle></div><Badge variant="secondary">Shareable</Badge></div>
+              <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><Icon className="h-5 w-5 text-primary" /><CardTitle className="text-base">{title}</CardTitle></div><Badge variant="secondary">Shareable</Badge></div>
               <CardDescription>{description}</CardDescription>
             </CardHeader>
             <CardContent className="mt-auto"><Button className="w-full" variant="outline" onClick={() => navigate(path)}>{action}</Button></CardContent>
@@ -130,8 +130,8 @@ export default function ShareStudio() {
           {galleryLoading ? <p className="text-sm text-muted-foreground">Loading saved shares…</p> : galleryError && gallery.length === 0 ? null : gallery.length === 0 ? <p className="text-sm text-muted-foreground">Share a RockMundo card and it will appear here.</p> : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {gallery.map((item) => <div key={item.id} className="rounded-lg border p-3">
-                <div className="flex items-start justify-between gap-2"><div><Badge variant="outline" className="mb-2 capitalize">{item.moment_type.replaceAll("_", " ")}</Badge><p className="font-medium">{item.headline}</p><p className="text-xs text-muted-foreground">Last shared {new Date(item.last_shared_at).toLocaleDateString()}</p></div><Button size="icon" variant="ghost" aria-label="Remove saved share" onClick={() => void removeSnapshot(item.id)}><Trash2 className="h-4 w-4" /></Button></div>
-                <Button size="sm" variant="secondary" className="mt-3 w-full" onClick={() => setSelected(item.snapshot)}>Open & share again</Button>
+                <div className="flex items-start justify-between gap-2"><div><Badge variant="outline" className="mb-2 capitalize">{item.moment_type.replaceAll("_", " ")}</Badge><p className="font-medium break-words">{item.headline}</p><p className="text-xs text-muted-foreground">Last shared {new Date(item.last_shared_at).toLocaleDateString()}</p></div><Button size="icon" variant="ghost" aria-label="Remove saved share" onClick={() => void removeSnapshot(item.id)}><Trash2 className="h-4 w-4" /></Button></div>
+                <Button size="sm" variant="secondary" className="mt-3 w-full min-h-11" onClick={() => setSelected(item.snapshot)}>Open & share again</Button>
               </div>)}
             </div>
           )}
