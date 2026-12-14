@@ -685,3 +685,19 @@ export function resolveModuleForPath(pathname: string): FMModule | null {
 export function findModuleForPath(pathname: string): FMModule {
   return resolveModuleForPath(pathname) ?? FM_MODULES[0];
 }
+
+// Keep daily gameplay visible; specialist modules remain one menu selection away.
+export const OVERFLOW_MODULE_IDS = new Set(["business", "media", "shop", "admin"]);
+export function partitionFMModules(isAdmin: boolean) {
+  const visible = FM_MODULES.filter((module) => (module.primary ?? true) && (module.id !== "admin" || isAdmin));
+  return {
+    primary: visible.filter((module) => !OVERFLOW_MODULE_IDS.has(module.id)),
+    overflow: visible.filter((module) => OVERFLOW_MODULE_IDS.has(module.id)),
+  };
+}
+
+export function mostSpecificNavigationPath(pathname: string, paths: string[]): string | undefined {
+  const normalized = pathname.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  return paths.filter((path) => normalized === path || normalized.startsWith(path + "/"))
+    .sort((a, b) => b.length - a.length)[0];
+}
