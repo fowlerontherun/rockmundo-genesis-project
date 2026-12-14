@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it, vi } from 'vitest';
 import { appearanceSchema, STARTER_ITEMS } from '@/features/player-model/appearance';
 import { disposeModel, requiredModelFiles, type ModelLibrary } from '@/features/player-model/model';
-import { crowdAppearances, crowdMotion } from './crowdAnimation';
+import { crowdAppearances, crowdMotion, localCrowdEnergy } from './crowdAnimation';
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 import { DemoCrowd } from './performers';
 describe('individual crowd identity and motion', () => {
@@ -24,6 +24,13 @@ describe('individual crowd identity and motion', () => {
             expect([...ids].every(id => STARTER_ITEMS[slot].some(item => item.id === id))).toBe(true);
         }
         expect(new Set(Array.from({ length: 100 }, (_, i) => crowdMotion('bounce', .9, i / 100, 10))).size).toBeGreaterThanOrEqual(5);
+    });
+    it('varies local enthusiasm without changing attendance or inventing energy in silence', () => {
+        expect(localCrowdEnergy(.7, 0, .5)).toBeGreaterThan(localCrowdEnergy(.7, 1, .5));
+        expect(localCrowdEnergy(.7, .5, .9)).toBeGreaterThan(localCrowdEnergy(.7, .5, .1));
+        expect(localCrowdEnergy(0, 0, 1)).toBe(0);
+        expect(localCrowdEnergy(1, 0, 1)).toBe(1);
+        expect(localCrowdEnergy(.7, .4, .8)).toBe(localCrowdEnergy(.7, .4, .8));
     });
     it('always produces valid initial and backwards-boundary poses', () => {
         for (const time of [-20, -2.731, -.001, 0, .001, 2, NaN, Infinity]) {

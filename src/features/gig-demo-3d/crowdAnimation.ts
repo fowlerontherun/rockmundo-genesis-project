@@ -47,6 +47,15 @@ function televisionCrowdMotion(reaction: string, personality: number, seconds: n
     }
 }
 
+/** Front rows respond more strongly; individual temperament keeps the back
+ * from becoming a uniformly passive block. No random state or frame history. */
+export function localCrowdEnergy(energy: number, depth: number, personality: number) {
+    const base = T.MathUtils.clamp(energy, 0, 1);
+    const row = T.MathUtils.clamp(depth, 0, 1);
+    const temperament = T.MathUtils.clamp(personality, 0, 1);
+    return T.MathUtils.clamp(base * (.98 - row * .28 + temperament * .32), 0, 1);
+}
+
 /** Motion choice is derived from time and identity, never accumulated between frames. */
 export function crowdMotion(reaction: string, energy: number, personality: number, seconds: number): CrowdMotion {
     const time = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
