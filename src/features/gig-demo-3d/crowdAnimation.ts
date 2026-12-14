@@ -81,7 +81,7 @@ export function localCrowdEnergy(energy: number, depth: number, personality: num
 }
 
 /** Motion choice is derived from time and identity, never accumulated between frames. */
-export function crowdMotion(reaction: string, energy: number, personality: number, seconds: number): CrowdMotion {
+export function crowdMotion(reaction: string, energy: number, personality: number, seconds: number, genre?: string | null): CrowdMotion {
     const time = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
     const television = televisionCrowdMotion(reaction, personality, time);
     if (television !== null) return television;
@@ -102,6 +102,19 @@ export function crowdMotion(reaction: string, energy: number, personality: numbe
     const activity = (Math.floor(time / 7 + personality * 13) + Math.floor(personality * 17)) % 7;
     if (energy < .25)
         return personality < .65 ? 0 : 1;
+    // Only ordinary movement is styled by genre. Explicit recorded reactions
+    // (including television cues, applause and phone lights) take precedence.
+    const label = (genre ?? '').toLowerCase();
+    if (/metal|hardcore|punk/.test(label))
+        return ([7, 6, 2, 7, 1, 6, 3] as const)[energy > .6 ? activity : activity % 3];
+    if (/jazz|acoustic|folk|classical/.test(label))
+        return ([0, 1, 1, 3, 0, 1, 3] as const)[activity];
+    if (/electronic|dance|techno|house|trance/.test(label))
+        return ([1, 7, 1, 6, 7, 1, 2] as const)[energy > .6 ? activity : activity % 3];
+    if (/pop/.test(label))
+        return ([1, 4, 1, 3, 2, 1, 6] as const)[energy > .6 ? activity : activity % 3];
+    if (/indie|alternative/.test(label))
+        return ([1, 1, 3, 4, 1, 2, 7] as const)[energy > .6 ? activity : activity % 3];
     return ([1, 1, 3, 2, 7, 1, 6] as const)[energy > .6 ? activity : activity % 3];
 }
 /** Seven baked pose keyframes interpolate on the GPU. Flat shading computes the
