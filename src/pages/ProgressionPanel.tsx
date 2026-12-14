@@ -1,3 +1,5 @@
+import { usePrimaryBand } from "@/hooks/usePrimaryBand";
+import { Button } from "@/components/ui/button";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -123,6 +125,8 @@ const REACH_ORDER: Reach[] = ["hyperlocal", "local", "regional", "national", "in
 
 export default function ProgressionPanel() {
   const { profile } = useActiveProfile();
+  const band = usePrimaryBand();
+  const bandId = band.data?.band_id;
   const fame = profile?.fame ?? 0;
 
   const { current, next, prev } = useMemo(() => {
@@ -141,15 +145,17 @@ export default function ProgressionPanel() {
   }, [fame]);
 
   // Per-country fame for the regional reach context
-  const { data: countryFame = [] } = useQuery({
-    queryKey: ["country-fame", profile?.id],
-    enabled: !!profile?.id,
+  const { data: countryFame = [], isLoading: countryLoading, isError: countryError, refetch: retryCountry } = useQuery({
+    queryKey: ["country-fame", profile?.id, bandId],
+    enabled: !!bandId,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("band_country_fans" as any)
         .select("country, fame, has_performed, total_fans")
+        .eq("band_id", bandId!)
         .order("fame", { ascending: false })
         .limit(10);
+      if (error) throw error;
       return (data ?? []) as any[];
     },
   });
@@ -160,12 +166,13 @@ export default function ProgressionPanel() {
 
   return (
     <FMPageScaffold
-      title="Progression"
+      title="Career Fame & Progression"
       eyebrow="Career"
       subtitle="How local, regional and national reach unlock — and what fame you need next"
       icon={Trophy}
     >
       <CharacterDevelopmentNav current="progression" />
+      <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/skills">Skills and XP</Link></Button><Button asChild variant="outline"><Link to="/education">Learning progress</Link></Button></div>
       <div className="space-y-4">
         {/* Headline status card */}
         <Card>
@@ -265,13 +272,13 @@ export default function ProgressionPanel() {
         {/* Regional fame snapshot */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Regional fame breakdown</CardTitle>
+            <CardTitle className="text-base">Current band regional fame breakdown</CardTitle>
             <CardDescription>
               Each country tracks fame independently. Performing in a country lifts the 100-fame cap; neighbors get a 20% spillover automatically.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {countryFame.length === 0 ? (
+            {band.isLoading || countryLoading ? <p role="status">Loading regional fame…</p> : band.isError || countryError ? <div role="alert">Regional fame unavailable. <Button variant="outline" size="sm" onClick={() => { void band.refetch(); if (bandId) void retryCountry(); }}>Retry</Button></div> : !bandId ? <p className="text-sm text-muted-foreground">Join a band to track regional band fame.</p> : countryFame.length === 0 ? (
               <p className="text-xs text-muted-foreground">No country-level fame yet — play your first gig to register a country.</p>
             ) : (
               <div className="space-y-2">
