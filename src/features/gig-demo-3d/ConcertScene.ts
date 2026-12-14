@@ -600,41 +600,61 @@ export class ConcertScene {
       : section === 'outro' ? 1.12
       : section === 'release' ? .24
       : 1;
-    const visibleActors = this.actors.filter(actor => actor.root.visible);
+    // Resolve blocking from the same playback frame for every actor. Reading
+    // previously rendered transforms here made interactions depend on iteration
+    // order and replay seeking, and could select a singer as their own partner.
+    const states = new Map(this.playback?.performers.map(p => [p.id, p]) ?? []);
+    const visibleActors = this.actors.filter(actor => {
+      const state = states.get(actor.id);
+      return state ? state.visible && !state.walking : actor.root.visible && !actor.walking;
+    });
     const singer = visibleActors.find(actor => actor.hasVocals()) ?? visibleActors.find(actor => actor.role === 'vocals');
     const drummer = visibleActors.find(actor => actor.role === 'drums');
     const stringPlayers = visibleActors.filter(actor => actor.role === 'guitar' || actor.role === 'bass');
     const interactionClock = ((t % 24) + 24) % 24;
-    const interactionWindow = this.settings.reducedMotion || section === 'breakdown' || section === 'intro' ? 0
+    const active = !this.settings.reducedMotion && (this.playback?.performing ?? true)
+      && section !== 'release' && section !== 'intro';
+    const interactionWindow = !active || section === 'breakdown' ? 0
       : smoothMotion((interactionClock - 7.5) / .6) * (1 - smoothMotion((interactionClock - 10.5) / .7));
-    const fillWindow = this.settings.reducedMotion || section === 'verse' ? 0
+    const soloProgress = this.playback?.sectionProgress ?? 0;
+    const soloWindow = active && section === 'solo'
+      ? smoothMotion(soloProgress / .15) * (1 - smoothMotion((soloProgress - .82) / .18)) : 0;
+    const fillWindow = !active || section === 'verse' ? 0
       : smoothMotion((interactionClock - 15.2) / .45) * (1 - smoothMotion((interactionClock - 17.5) / .55));
-
+    const targetPosition = (actor: Musician, height: number) => {
+      const state = states.get(actor.id);
+      const position = state ? new T.Vector3(...state.position) : actor.root.getWorldPosition(new T.Vector3());
+      return position.add(new T.Vector3(0, height, 0));
+    };
+    const soloist = visibleActors.find(actor => actor.id === this.playback?.focusId);
     this.actors.forEach(actor => {
       actor.interactionTarget = null;
       actor.interactionStrength = 0;
-      if (actor.root.visible && !actor.walking) {
-        if (interactionWindow > 0) {
-          if (actor === singer && stringPlayers.length) {
-            const featured = stringPlayers[Math.floor(t / 24) % stringPlayers.length];
-            actor.interactionTarget = featured.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 1.25, 0));
-            actor.interactionStrength = interactionWindow;
+      if (visibleActors.includes(actor)) {
+        let partner: Musician | undefined;
+        let strength = 0;
+        if (soloWindow > 0 && soloist && actor !== soloist) {
+          partner = soloist;
+          strength = soloWindow * .85;
+        } else if (interactionWindow > 0) {
+          const others = stringPlayers.filter(other => other !== actor);
+          if (actor === singer && others.length) {
+            partner = others[Math.floor(t / 24) % others.length];
+            strength = interactionWindow;
           } else if (stringPlayers.includes(actor)) {
-            const partner = stringPlayers.find(other => other !== actor) ?? singer;
-            if (partner) {
-              actor.interactionTarget = partner.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 1.2, 0));
-              actor.interactionStrength = interactionWindow * .78;
-            }
+            partner = others[0] ?? (singer !== actor ? singer : undefined);
+            strength = interactionWindow * .78;
           }
-        } else if (fillWindow > 0 && drummer && actor !== drummer) {
-          actor.interactionTarget = drummer.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 1.15, 0));
-          actor.interactionStrength = fillWindow * (actor === singer ? .9 : .7);
-        } else if (fillWindow > 0 && actor === drummer && singer) {
-          actor.interactionTarget = singer.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 1.35, 0));
-          actor.interactionStrength = fillWindow * .55;
+        } else if (fillWindow > 0) {
+          partner = actor === drummer ? singer : drummer;
+          strength = fillWindow * (actor === singer ? .9 : .7);
+        }
+        if (partner && partner !== actor) {
+          actor.interactionTarget = targetPosition(partner, partner.role === 'drums' ? 1.15 : 1.35);
+          actor.interactionStrength = strength;
         }
       }
-      const state = this.playback?.performers.find(p => p.id === actor.id);
+      const state = states.get(actor.id);
       if (state) {
         const previousPosition = actor.root.position.clone();
         const nextPosition = new T.Vector3(...state.position);
