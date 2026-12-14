@@ -1,3 +1,5 @@
+import { getRabbitCoatPreview } from "./rabbitCoatPreviews";
+
 /** Original representative rabbit breed artwork, not individual phenotypes.
  * Ear proportions, posture and markings vary by breed; all artwork is local.
  */
@@ -15,28 +17,32 @@ export function hasRabbitPortrait(breedId:string):boolean {
   return Object.prototype.hasOwnProperty.call(ART,breedId);
 }
 
-export function RabbitPortrait({breedId,name,className=""}:{breedId:string;name:string;className?:string}){
+export function RabbitPortrait({breedId,name,className="",previewCoat}:{breedId:string;name:string;className?:string;previewCoat?:string}){
   if(!hasRabbitPortrait(breedId)) return null;
-  const a=ART[breedId as keyof typeof ART];
+  const base=ART[breedId as keyof typeof ART];
+  const preview=getRabbitCoatPreview(previewCoat);
+  const a=preview?{...base,coat:base.pattern==="spots"?base.coat:preview.coat,light:base.pattern==="spots"||base.pattern==="dutch"||base.pattern==="patches"?base.light:preview.light,dark:preview.dark}:base;
+  const spotColour=preview?.mark??"#62534e";
+  const earColour=base.pattern==="spots"&&preview?preview.mark:a.coat;
   const [x,y,rx,ry]=a.head;
   const outline={stroke:a.dark,strokeWidth:2,strokeLinejoin:"round" as const};
-  return <svg viewBox="0 0 160 144" role="img" aria-label={name+" illustrative breed portrait"} className={"aspect-square w-full rounded-md bg-muted/30 "+className}>
+  return <svg viewBox="0 0 160 144" role="img" aria-label={name+(preview?" — "+preview.label+" coat preview":" illustrative breed portrait")} className={"aspect-square w-full rounded-md bg-muted/30 "+className}>
     <rect width="160" height="144" rx="12" fill="#e2eadc"/>
     <ellipse cx="80" cy="126" rx="66" ry="8" fill="#b0bea5" opacity=".6"/>
     <circle cx="24" cy="91" r="15" fill={a.light} {...outline}/>
     <path d={a.body} fill={a.coat} {...outline}/>
     {a.pattern==="dutch"&&<path d="M49 58 Q66 51 83 64 L97 76 Q80 93 83 122 Q64 126 48 119 Q56 85 49 58Z" fill={a.light}/>}
-    {a.pattern==="spots"&&<g fill="#62534e"><path d="M27 66 Q55 43 85 60 L99 68 L94 73 Q58 54 29 74Z"/><ellipse cx="37" cy="86" rx="9" ry="6" transform="rotate(-20 37 86)"/><ellipse cx="53" cy="100" rx="7" ry="5"/><circle cx="70" cy="85" r="4"/><circle cx="33" cy="106" r="4"/></g>}
+    {a.pattern==="spots"&&<g fill={spotColour}><path d="M27 66 Q55 43 85 60 L99 68 L94 73 Q58 54 29 74Z"/><ellipse cx="37" cy="86" rx="9" ry="6" transform="rotate(-20 37 86)"/><ellipse cx="53" cy="100" rx="7" ry="5"/><circle cx="70" cy="85" r="4"/><circle cx="33" cy="106" r="4"/></g>}
     {a.pattern==="patches"&&<path d="M22 92 Q37 69 54 74 Q71 85 59 119 L43 120 Q22 118 22 92Z" fill={a.light}/>}
     {(a.pattern==="agouti"||a.pattern==="velvet")&&<g fill="none" stroke={a.light} opacity=".55" strokeWidth="1.7" strokeLinecap="round"><path d="M35 78 Q54 61 73 68 M29 92 Q51 78 70 83 M38 105 Q59 94 77 101"/>{a.pattern==="agouti"&&<path d="M44 56 L48 62 M58 50 L63 57 M72 50 L77 58 M87 57 L92 65 M44 90 L49 95"/>}</g>}
     <ellipse cx="53" cy="114" rx="24" ry="12" fill={a.coat} {...outline}/>
     <ellipse cx="120" cy="119" rx="15" ry="6" fill={a.light} {...outline}/>
-    <path d={a.earL} fill={a.coat} {...outline}/>
-    <path d={a.earR} fill={a.coat} {...outline}/>
+    <path d={a.earL} fill={earColour} {...outline}/>
+    <path d={a.earR} fill={earColour} {...outline}/>
     <path d="M87 48 Q80 29 85 23 Q90 21 96 49Z M112 48 Q116 29 122 23 Q126 21 122 39 L117 50Z" fill={a.ear}/>
     <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={a.coat} {...outline}/>
     {a.pattern==="dutch"&&<path d="M108 51 Q115 63 116 77 L129 96 Q115 108 98 102 L103 84Z" fill={a.light}/>}
-    {a.pattern==="spots"&&<g fill="#62534e"><ellipse cx="94" cy="75" rx="8" ry="9"/><ellipse cx="125" cy="75" rx="8" ry="9"/><path d="M108 89 Q102 83 99 88 Q98 95 108 96 Q119 96 120 89 Q116 84 108 89Z"/></g>}
+    {a.pattern==="spots"&&<g fill={spotColour}><ellipse cx="94" cy="75" rx="8" ry="9"/><ellipse cx="125" cy="75" rx="8" ry="9"/><path d="M108 89 Q102 83 99 88 Q98 95 108 96 Q119 96 120 89 Q116 84 108 89Z"/></g>}
     {a.pattern==="patches"&&<path d="M81 73 Q90 54 104 58 L110 77 Q100 89 85 89Z" fill={a.dark}/>}
     <ellipse cx={x-13} cy={y-4} rx="4.8" ry="6" fill="#27252a"/>
     <ellipse cx={x+14} cy={y-4} rx="4.8" ry="6" fill="#27252a"/>
