@@ -16,7 +16,7 @@ export const useClothingMarketplace = (filters?: {
   const { profileId } = useActiveProfile();
   const queryClient = useQueryClient();
 
-  const { data: listings = [], isLoading } = useQuery({
+  const { data: listings = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["clothing-marketplace", filters],
     queryFn: async () => {
       let query = supabase
@@ -122,5 +122,5 @@ export const useClothingMarketplace = (filters?: {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  return { listings, loading: isLoading, purchaseItem };
+  return { listings, loading: isLoading, isError, refetch, purchaseItem };
 };
