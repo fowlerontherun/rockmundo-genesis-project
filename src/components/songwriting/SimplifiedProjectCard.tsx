@@ -194,12 +194,13 @@ export const SimplifiedProjectCard = ({
             </div>
           </div>
 
-          <div className="rounded-md border bg-muted/30 p-3 text-xs space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-medium">Songwriting factors</span>
+          <details className="rounded-xl border border-border/60 bg-muted/30 p-3 text-xs space-y-2">
+            <summary className="cursor-pointer text-sm font-medium">Songwriting factors & quality</summary>
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium">Calculation version</span>
               <span className="text-muted-foreground">{project.calculation_version || progressBreakdown.balanceVersion || "pending"}</span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-muted-foreground">
+            <div className="grid gap-2 text-muted-foreground sm:grid-cols-2">
               <span>Craft: {progressBreakdown.craft ?? "estimated after session"}</span>
               <span>Attributes: {progressBreakdown.attributes ?? "estimated after session"}</span>
               <span>Genre: {progressBreakdown.genreKnowledge ?? progressBreakdown.genre ?? "pending"}</span>
@@ -209,7 +210,7 @@ export const SimplifiedProjectCard = ({
             </div>
             {latestFactorSession && <p className="text-foreground">Last session: +{latestFactorSession.polish_gained} Polish · +{latestFactorSession.consistency_gained} Consistency</p>}
             {project.song_rating != null && <p className="text-foreground">Final songwriting score: {project.song_rating}/1000</p>}
-          </div>
+          </details>
 
           {canReviewCompletion && (
             <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
