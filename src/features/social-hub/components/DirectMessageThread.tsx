@@ -1,4 +1,5 @@
 import { ChatPlayerSafety } from "@/components/chat/ChatPlayerSafety";
+import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -122,10 +123,10 @@ export function DirectMessageThread({
         <span className="sr-only" role="status">{sendMessage.isSuccess ? "Message sent." : ""}</span>
         {sendMessage.isError && (
           <p className="mb-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
-            {sendMessage.error instanceof Error ? sendMessage.error.message : "We couldn't send that message."}
+            {chatErrorMessage(sendMessage.error, "We couldn't send that message. Try again.")}
           </p>
         )}
-        {isError && <div role="alert" className="mb-2 text-xs text-destructive">{error instanceof Error ? error.message : "Could not load this conversation."} <Button size="sm" variant="outline" onClick={() => void retry()}>Retry</Button></div>}
+        {isError && <div role="alert" className="mb-2 text-xs text-destructive">{chatErrorMessage(error, "Could not load this conversation.")} <Button size="sm" variant="outline" onClick={() => void retry()}>Retry</Button></div>}
         <ScrollArea className={compact ? "min-h-0 flex-1" : "h-[360px]"} ref={scrollRef}>
           <div className="space-y-2 pr-3">
             {hasOlderMessages && (
