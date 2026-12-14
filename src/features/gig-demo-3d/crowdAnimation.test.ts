@@ -18,9 +18,14 @@ describe('individual crowd identity and motion', () => {
         expect(new Set(appearances.map(a => a.body.frame)).size).toBe(2);
         expect(new Set(appearances.map(a => a.body.skin)).size).toBe(8);
         expect(new Set(appearances.map(a => a.head.hairStyle)).size).toBeGreaterThanOrEqual(6);
+        expect(new Set(appearances.map(a => a.head.faceShape)).size).toBe(5);
+        expect(new Set(appearances.map(a => a.head.skinDetail)).size).toBe(4);
+        expect(new Set(appearances.map(a => a.body.muscle)).size).toBe(3);
+        expect(appearances.every(a => !/topless|boxer-briefs|\.briefs$/.test(a.equipment.top.itemId + ' ' + a.equipment.bottom.itemId))).toBe(true);
+        expect(appearances.some(a => a.equipment.bottom.itemId === 'starter.bottom.black-ripped-skinny-jeans')).toBe(true);
         for (const slot of ['top', 'bottom', 'footwear'] as const) {
             const ids = new Set(appearances.map(a => a.equipment[slot].itemId));
-            expect(ids.size).toBe(Math.min(16, STARTER_ITEMS[slot].length));
+            expect(ids.size).toBeGreaterThanOrEqual(slot === 'top' ? 16 : slot === 'bottom' ? 10 : 7);
             expect([...ids].every(id => STARTER_ITEMS[slot].some(item => item.id === id))).toBe(true);
         }
         expect(new Set(Array.from({ length: 100 }, (_, i) => crowdMotion('bounce', .9, i / 100, 10))).size).toBeGreaterThanOrEqual(5);
