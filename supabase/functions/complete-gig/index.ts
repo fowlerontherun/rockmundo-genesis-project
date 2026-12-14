@@ -618,7 +618,7 @@ serve(async (req) => {
     const seenRewardProfiles = new Set<string>();
     for (const member of rewardMembers ?? []) {
       if (!member.profile_id || seenRewardProfiles.has(member.profile_id)) continue;
-      if (performedIds ? !performedIds.has(member.profile_id) : member.member_status !== 'active') continue;
+      if (performedIds ? !performedIds.has(member.profile_id) : (member.member_status ?? 'active') !== 'active') continue;
       const { data: rewardProfile, error: rewardProfileError } = await supabaseClient
         .from('profiles').select('user_id').eq('id', member.profile_id).maybeSingle();
       if (rewardProfileError) throw rewardProfileError;
