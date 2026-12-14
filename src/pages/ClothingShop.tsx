@@ -38,17 +38,17 @@ const ClothingShop = () => {
       {/* Filters */}
       <Card>
         <CardContent className="p-3 flex flex-wrap gap-3 items-center">
-          <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+          <div className="flex items-center gap-2 flex-1 min-w-[min(100%,200px)]">
             <Search className="h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search items..." aria-label="Search clothing"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-8"
+              className="min-h-11"
             />
           </div>
           <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger className="w-[140px] h-8">
+            <SelectTrigger className="w-full sm:w-[160px] min-h-11">
               <Filter className="h-3 w-3 mr-1" />
               <SelectValue placeholder="Category" />
             </SelectTrigger>
@@ -62,7 +62,7 @@ const ClothingShop = () => {
             </SelectContent>
           </Select>
           <Select value={genre} onValueChange={setGenre}>
-            <SelectTrigger className="w-[140px] h-8">
+            <SelectTrigger className="w-full sm:w-[160px] min-h-11">
               <SelectValue placeholder="Genre" />
             </SelectTrigger>
             <SelectContent>
@@ -90,11 +90,12 @@ const ClothingShop = () => {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
           {listings.map((item) => (
             <ClothingItemCard
               key={item.id}
               item={item}
+              purchasePending={purchaseItem.isPending}
               onPurchase={() => { if (!purchaseItem.isPending && !isError) purchaseItem.mutate(item); }}
             />
           ))}
