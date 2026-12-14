@@ -30,3 +30,15 @@ describe("My Pets panel",()=>{
     expect((screen.getByRole("button",{name:"Adopt Syrian hamster"}) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe("pet care status display",()=>{
+  it("retains the pet card when temporary care is required",()=>{
+    render(<PetManagementPanel {...props()} pets={[{id:"pet",profile_id:"profile",breed_id:"hamster:syrian",name:"Bowie",adopted_at:"2026-12-01",care_status:"temporary_care_required"}]}/>);
+    expect(screen.getByText("Bowie")).toBeTruthy();
+    expect(screen.getByText("Temporary care required — your pet remains yours.")).toBeTruthy();
+  });
+  it("does not claim housing is approved when care status is missing",()=>{
+    render(<PetManagementPanel {...props()} pets={[{id:"pet",profile_id:"profile",breed_id:"hamster:syrian",name:"Bowie",adopted_at:"2026-12-01"}]}/>);
+    expect(screen.getByText("Care status unavailable — refresh to check.")).toBeTruthy();
+  });
+});
