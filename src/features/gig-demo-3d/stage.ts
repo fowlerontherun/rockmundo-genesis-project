@@ -205,7 +205,12 @@ export function buildGuitar(bass = false) {
   const head = box(root, [0.13, 0.25, 0.05], [0.025, 0.42 + length, 0.085], neck); head.rotation.z = -0.18;
   for (let i = 0; i < (bass ? 4 : 6); i++) {
     const x = -0.03 + i * 0.06 / (bass ? 3 : 5);
-    rod(root, [x, -0.19, 0.17], [x, 0.3 + length, 0.14], bass ? .0015 : .001, chrome);
+    const string = rod(root, [x, -0.19, 0.17], [x, 0.3 + length, 0.14], bass ? .0015 : .001, chrome);
+    string.name = `instrument-string-${i}`;
+    const stringLength = Math.hypot(.3 + length + .19, .03);
+    string.geometry.dispose();
+    string.geometry = new T.CylinderGeometry(bass ? .0015 : .001, bass ? .0015 : .001, stringLength, 6, 8);
+    string.userData.stringRestPositions = Array.from(string.geometry.attributes.position.array);
     box(root, [.008, .025, .009], [x, -.19, .168], chrome.clone()).name = `instrument-hardware-saddle-${i}`;
     const tuner = cylinder(root, 0.013, 0.013, 0.045, [0.095, 0.33 + length + i * 0.034, 0.085], chrome.clone(), 8);
     tuner.rotation.z = Math.PI / 2; tuner.name = `instrument-hardware-tuner-${i}`;
