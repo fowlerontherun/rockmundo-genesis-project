@@ -373,6 +373,50 @@ function polishV1CrewTeeGeometry(
   mesh.userData.avatarV1CrewTeeSleeveVertexCount = sleeveVertices;
 }
 
+/** Bind-space outward hem motion, limited to fabric vertices with torso weights. */
+function addOuterwearHemMorph(mesh: T.SkinnedMesh, materials: T.Material[], donorFrame: T.Matrix4) {
+  const geometry = mesh.geometry;
+  if (geometry.morphAttributes.position?.length) return;
+  const position = geometry.getAttribute('position');
+  const weights = geometry.getAttribute('skinWeight'), indices = geometry.getAttribute('skinIndex');
+  if (!position || !weights || !indices) return;
+  const fabric = new Set<number>(), excluded = new Set<number>();
+  for (const group of garmentGroups(geometry)) {
+    const material = materials[group.materialIndex ?? 0];
+    const target = material && !/skin|eye|earring|metal|hair/i.test(material.name) ? fabric : excluded;
+    for (let i = group.start; i < group.start + group.count; i++) target.add(geometry.index ? geometry.index.getX(i) : i);
+  }
+  const points = new Map<number, T.Vector3>();
+  for (const vertex of fabric) {
+    if (excluded.has(vertex)) continue;
+    let torsoWeight = 0;
+    for (let channel = 0; channel < 4; channel++) {
+      const bone = mesh.skeleton.bones[indices.getComponent(vertex, channel)];
+      if (bone && /hips|pelvis|spine|torso/i.test(bone.name)) torsoWeight += weights.getComponent(vertex, channel);
+    }
+    if (torsoWeight >= .85) points.set(vertex, new T.Vector3().fromBufferAttribute(position, vertex).applyMatrix4(donorFrame));
+  }
+  if (!points.size) return;
+  const bounds = new T.Box3().setFromPoints([...points.values()]);
+  const centre = bounds.getCenter(new T.Vector3());
+  const height = bounds.max.y - bounds.min.y;
+  if (height < .05) return;
+  const inverseLinear = new T.Matrix3().setFromMatrix4(donorFrame.clone().invert());
+  const delta = new Float32Array(position.count * 3);
+  for (const [vertex, point] of points) {
+    const hem = 1 - T.MathUtils.smoothstep(point.y, bounds.min.y, bounds.min.y + height * .24);
+    const outward = new T.Vector3(point.x - centre.x, 0, point.z - centre.z);
+    outward.normalize().multiplyScalar(.006 * hem).applyMatrix3(inverseLinear);
+    delta.set(outward.toArray(), vertex * 3);
+  }
+  const morph = new T.BufferAttribute(delta, 3);
+  morph.name = 'outerwearHem';
+  geometry.morphAttributes.position = [morph];
+  geometry.morphTargetsRelative = true;
+  geometry.computeBoundingSphere();
+  mesh.updateMorphTargets();
+}
+
 function polishV1OuterwearGeometry(
   mesh: T.SkinnedMesh,
   materials: T.Material[],
@@ -1978,6 +2022,10 @@ export function assemblePlayerModel(
           }
           return material;
         };
+        if (choice.part === 'body' && !choice.assetKey && presentation === 'stage' && quality !== 'crowd' &&
+            ['starter.top.long-sleeve', 'starter.top.flannel-shirt', 'starter.top.denim-jacket'].includes(shapedTopId)) {
+          addOuterwearHemMorph(clonedNode, Array.isArray(original.material) ? original.material : [original.material], original.matrixWorld);
+        }
         if (choice.part === 'head' && appearance.head.hairStyle && appearance.head.hairStyle !== 'original' && !Array.isArray(original.material) && isScalpHair(original.material, appearance.body.frame)) removeHair.push(clonedNode);
         clonedNode.material = Array.isArray(original.material) ? original.material.map(dyeMaterial) : dyeMaterial(original.material);
         const boundBones = original.skeleton.bones.map(bone => {
