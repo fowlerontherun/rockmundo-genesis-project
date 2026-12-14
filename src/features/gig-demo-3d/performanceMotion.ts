@@ -115,3 +115,12 @@ export function audienceSingerGesture(action: string, progress: number, seconds:
     : [.32, 1.68, .25];
   return { target, blend };
 }
+
+/** Small secondary hair motion, reconstructed from absolute replay time. */
+export function stageHairMotion(seconds: number, phase: number, energy: number, walking: boolean, performing: boolean, reduced: boolean): [number, number] {
+  if (reduced || (!walking && !performing) || ![seconds, phase, energy].every(Number.isFinite)) return [0, 0];
+  const amount = Math.max(0, Math.min(1, energy));
+  const strength = walking ? .65 : amount * .6;
+  const rate = walking ? 6.2 : 3.2;
+  return [Math.sin(seconds * rate + phase - .4) * strength, Math.sin(seconds * rate * .5 + phase - .7) * strength];
+}
