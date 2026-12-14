@@ -661,7 +661,7 @@ const GigBooking = () => {
 
       <BandLiveWorkflowNav current="gigs" />
       <Tabs value={bookingTab} onValueChange={changeBookingTab} className="space-y-4">
-        <TabsList className="h-auto flex-wrap">
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="book">
             <MapPin className="h-4 w-4 mr-1" />
             Book
@@ -703,7 +703,7 @@ const GigBooking = () => {
             <CardHeader className="space-y-1">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Star className="h-5 w-5 text-primary" />
-                Performance Readiness
+                Performance potential
               </CardTitle>
               <CardDescription>
                 An estimate based on character skill, attributes and fame. This is not a booking or travel readiness check.
@@ -715,7 +715,7 @@ const GigBooking = () => {
                   <span>Estimated performance potential</span>
                   <span>{readinessScore}%</span>
                 </div>
-                <Progress value={readinessScore} className="mt-2 h-2" />
+                <Progress aria-label="Estimated performance potential" value={readinessScore} className="mt-2 h-2" />
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
@@ -748,7 +748,7 @@ const GigBooking = () => {
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-4">
-                <div className="flex-1 min-w-[200px]">
+                <div className="flex-1 min-w-[min(100%,200px)]">
                   <label className="text-sm font-medium mb-2 block">Country</label>
                   <Select
                     value={selectedCountry}
@@ -770,7 +770,7 @@ const GigBooking = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="flex-1 min-w-[200px]">
+                <div className="flex-1 min-w-[min(100%,200px)]">
                   <label className="text-sm font-medium mb-2 block">City</label>
                   <Select value={selectedCity} onValueChange={setSelectedCity}>
                     <SelectTrigger>
@@ -786,7 +786,7 @@ const GigBooking = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="flex-1 min-w-[200px]">
+                <div className="flex-1 min-w-[min(100%,200px)]">
                   <label className="text-sm font-medium mb-2 block">Venue Size</label>
                   <Select value={selectedVenueSize} onValueChange={setSelectedVenueSize}>
                     <SelectTrigger>
@@ -842,11 +842,11 @@ const GigBooking = () => {
                     const isVenueOnCooldown = venueCooldown?.isOnCooldown ?? false;
 
                     return (
-                      <Card key={venue.id} className={`border-border ${isVenueOnCooldown ? 'opacity-75' : ''}`}>
+                      <Card key={venue.id} className={`flex flex-col rounded-xl border-border/70 ${isVenueOnCooldown ? 'opacity-75' : ''}`}>
                         <CardHeader className="space-y-2">
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <CardTitle className="text-base">{venue.name}</CardTitle>
+                              <CardTitle className="text-lg break-words">{venue.name}</CardTitle>
                               {(venue.location || venue.cities?.name) ? (
                                 <CardDescription className="flex items-center gap-1">
                                   <MapPin className="h-3 w-3" />
@@ -856,7 +856,7 @@ const GigBooking = () => {
                                 </CardDescription>
                               ) : null}
                             </div>
-                            <Badge variant="outline">Prestige {venue.prestige_level ?? 'N/A'}</Badge>
+                            <Badge variant="outline" className="shrink-0">Prestige {venue.prestige_level ?? 'N/A'}</Badge>
                           </div>
                           <div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground">
                             <div className="flex items-center gap-1">
@@ -890,9 +890,9 @@ const GigBooking = () => {
                           )}
                           {renderRequirements(venue.requirements)}
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="mt-auto">
                           <Button
-                            className="w-full"
+                            className="w-full min-h-11"
                             size="sm"
                             onClick={() => setBookingVenue(venue)}
                             disabled={!band || isBooking || bandLockout.isLocked || isVenueOnCooldown || !hasEligibleSetlists}
@@ -918,7 +918,7 @@ const GigBooking = () => {
           <Card><CardHeader className="pb-2"><CardTitle className="text-base">Prepare for your next show</CardTitle><CardDescription>Review these requirements in their owning screens before performing.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/setlists">Setlists</Link></Button><Button asChild size="sm" variant="outline"><Link to="/rehearsals">Rehearsals</Link></Button><Button asChild size="sm" variant="outline"><Link to="/band-crew">Equipment & crew</Link></Button><Button asChild size="sm" variant="outline"><Link to="/travel">Travel</Link></Button></CardContent></Card>
           <Card>
             <CardHeader className="space-y-1">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <CardTitle className="flex items-center gap-2 text-lg">
                     <Calendar className="h-5 w-5 text-primary" />
