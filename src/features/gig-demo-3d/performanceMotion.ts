@@ -10,7 +10,13 @@ export function vocalPhrase(seconds: number, phase: number) {
   const phrase = ((time % 6.8) + 6.8) % 6.8;
   const singing = smoothMotion(phrase / .25) * (1 - smoothMotion((phrase - 5.25) / .65));
   const syllable = .25 + .5 * Math.pow(Math.sin(time * 8.3), 2) + .25 * Math.pow(Math.sin(time * 13.7 + .8), 2);
-  return { singing, opening: singing * syllable, breath: 1 - singing };
+  // Smoothly alternate rounded and spread vowel shapes, with brief
+  // consonant closures and a longer breath at the phrase boundary.
+  const vowel = .5 + .5 * Math.sin(time * 3.7 + phase * .21);
+  const consonant = Math.pow(.5 + .5 * Math.cos(time * 17.1 + phase), 12);
+  const opening = singing * syllable * (1 - consonant * .78);
+  const width = 1 + singing * (.14 - vowel * .43);
+  return { singing, opening, breath: 1 - singing, width };
 }
 
 const GESTURES = [
