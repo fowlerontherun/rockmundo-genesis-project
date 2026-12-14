@@ -31,6 +31,7 @@ declare
   v_happiness integer;
   v_mood integer;
   v_stress integer;
+  v_fatigue integer;
 begin
   if not exists(select 1 from animal_kingdom.companion_benefit_control where singleton and enabled) then return false; end if;
   if auth.uid() is null or p_profile_id is distinct from public.current_active_player_profile_id() then return false; end if;
@@ -48,16 +49,17 @@ begin
   v_happiness:=least(100,p.happiness+v_gain);
   v_mood:=least(100,p.mood+v_gain);
   v_stress:=greatest(0,p.stress-v_gain);
+  v_fatigue:=greatest(0,p.fatigue-v_gain);
   -- Match the existing wellness activity score and legacy mood mirror.
-  update public.profiles set happiness=v_happiness,mood=v_mood,stress=v_stress,
+  update public.profiles set happiness=v_happiness,mood=v_mood,stress=v_stress,fatigue=v_fatigue,
     overall_wellness=least(100,greatest(0,round((coalesce(p.health,80)+coalesce(p.energy,80)+v_mood+
     coalesce(p.physical_health,80)+v_happiness+coalesce(p.sleep_quality,72)+coalesce(p.nutrition,68)+
-    coalesce(p.fitness,55)+coalesce(p.motivation,72)+(100-v_stress)+(100-coalesce(p.fatigue,35))+
+    coalesce(p.fitness,55)+coalesce(p.motivation,72)+(100-v_stress)+(100-v_fatigue)+
     (100-coalesce(p.burnout_risk,18)))/12.0)::integer))
     where id=p_profile_id;
   insert into public.wellness_activity_log(user_id,profile_id,catalog_id,catalog_slug,category,performed_at,completed_at,cooldown_until,stat_delta,cost_cents)
   values(p.user_id,p_profile_id,v_catalog,'pet-companionship-v1','recovery',p_at,p_at,p_at+interval '24 hours',
-    jsonb_build_object('happiness',v_happiness-p.happiness,'mood',v_mood-p.mood,'stress',v_stress-p.stress),0);
+    jsonb_build_object('happiness',v_happiness-p.happiness,'mood',v_mood-p.mood,'stress',v_stress-p.stress,'fatigue',v_fatigue-p.fatigue),0);
   return true;
 end $benefit$;
 revoke all on function animal_kingdom.apply_companion_benefit(uuid,uuid,timestamptz) from public,anon,authenticated,service_role;
@@ -136,7 +138,7 @@ begin
     else 'within_limit' end;
   return jsonb_build_object('status',v_status,'next_reward_at',case when v_status='cooldown' then v_next else null end,
     'last_reward',case when v_last.performed_at is not null then jsonb_build_object('earned_at',v_last.performed_at,
-    'happiness',v_last.stat_delta->'happiness','mood',v_last.stat_delta->'mood','stress',v_last.stat_delta->'stress') else null end);
+    'happiness',v_last.stat_delta->'happiness','mood',v_last.stat_delta->'mood','stress',v_last.stat_delta->'stress') || case when v_last.stat_delta ? 'fatigue' then jsonb_build_object('fatigue',v_last.stat_delta->'fatigue') else '{}'::jsonb end else null end);
 end $status$;
 revoke all on function animal_kingdom.companion_benefit_status(uuid) from public,anon,authenticated,service_role;
 grant execute on function animal_kingdom.companion_benefit_status(uuid) to authenticated;
