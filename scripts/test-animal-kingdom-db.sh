@@ -67,4 +67,7 @@ test "$("${psql_cmd[@]}" -Atc "select count(*) from public.player_pets")" = 1
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_basic_welfare_harness.sql
 "${psql_cmd[@]}" -f supabase/proposals/animal_kingdom_phase1s_health_energy.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_health_energy_harness.sql
-echo 'Animal Kingdom isolated database and health energy checks passed'
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_calendar_fixture.sql
+"${psql_cmd[@]}" -f supabase/proposals/animal_kingdom_phase1u_life_stages.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_life_stage_harness.sql
+echo 'Animal Kingdom isolated database and life stage checks passed'
