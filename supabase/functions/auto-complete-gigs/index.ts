@@ -92,8 +92,12 @@ serve(async (req) => {
     let repairedStartCount = 0;
     let songCalls = 0;
     let completionCalls = 0;
+    let cooldownSkipped = 0;
+    let workerFailures = 0;
 
     for (const gig of inProgressGigs || []) {
+      let workerClaimed = false;
+      let workerFailed = false;
       try {
         const effectiveStartValue = gig.started_at ?? gig.scheduled_date;
         if (!effectiveStartValue) {
@@ -114,6 +118,12 @@ serve(async (req) => {
           console.log(`[auto-complete-gigs] Skipping gig ${gig.id}: corrected start is still in the future`);
           continue;
         }
+
+        if (songCalls >= 8 && completionCalls >= 4) continue;
+        const { data: claimed, error: claimError } = await supabaseClient.rpc("claim_gig_auto_worker", { p_gig_id: gig.id });
+        if (claimError) { console.error("[auto-complete-gigs] Auto-worker claim failed:", gig.id, claimError); continue; }
+        if (!claimed) { cooldownSkipped++; continue; }
+        workerClaimed = true;
 
         if (!gig.started_at) {
           const { error: repairStartError } = await supabaseClient
@@ -139,6 +149,7 @@ serve(async (req) => {
           .order("position");
 
         if (songsError || !setlistSongs || setlistSongs.length === 0) {
+          workerFailed = true;
           console.log(`[auto-complete-gigs] Skipping gig ${gig.id}: no setlist songs`);
           continue;
         }
@@ -158,10 +169,10 @@ serve(async (req) => {
 
         const { data: outcome, error: outcomeError } = await supabaseClient
           .from("gig_outcomes").select("id,completed_at").eq("gig_id", gig.id).single();
-        if (outcomeError || !outcome) continue;
+        if (outcomeError || !outcome) { workerFailed = true; continue; }
         const { data: performances, error: performanceError } = await supabaseClient
           .from("gig_song_performances").select("position").eq("gig_outcome_id", outcome.id);
-        if (performanceError) continue;
+        if (performanceError) { workerFailed = true; continue; }
         const recorded = new Set((performances ?? []).map(row => row.position));
         let dueDuration = 0;
         let gigCalls = 0;
@@ -176,6 +187,7 @@ serve(async (req) => {
                 performanceItemId: song.performance_item_id, itemType: isPerformanceItem ? "performance_item" : "song", position },
             });
             if (error || !data?.success) {
+              workerFailed = true;
               console.error("[auto-complete-gigs] Setlist processing failed:", gig.id, position, error ?? data);
               break;
             }
@@ -194,6 +206,7 @@ serve(async (req) => {
           });
 
           if (completeError) {
+            workerFailed = true;
             console.error("[auto-complete-gigs] Error completing gig:", completeError);
           } else if (completionResult?.processing) {
             console.log(`[auto-complete-gigs] Gig ${gig.id} is still processing in another worker`);
@@ -201,11 +214,19 @@ serve(async (req) => {
             completedCount++;
             console.log(`[auto-complete-gigs] ✅ Completed gig ${gig.id}`);
           } else {
+            workerFailed = true;
             console.error(`[auto-complete-gigs] Gig ${gig.id} did not return a final result`, completionResult);
           }
         }
       } catch (error) {
+        workerFailed = true;
         console.error(`[auto-complete-gigs] Error processing gig ${gig.id}:`, error);
+      } finally {
+        if (workerClaimed) {
+          const { error: finishError } = await supabaseClient.rpc("finish_gig_auto_worker", { p_gig_id: gig.id, p_failed: workerFailed });
+          if (finishError) console.error("[auto-complete-gigs] Auto-worker finish failed:", gig.id, finishError);
+          if (workerFailed) workerFailures++;
+        }
       }
     }
 
@@ -335,7 +356,7 @@ serve(async (req) => {
       totalChecked: inProgressGigs?.length || 0,
       processedSongs: processedCount,
       songCalls,
-      completionCalls,
+      completionCalls, cooldownSkipped, workerFailures,
       repairedStarts: repairedStartCount,
       normalization: normalizationSummary,
       retry: retrySummary,
