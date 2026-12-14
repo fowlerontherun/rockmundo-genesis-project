@@ -297,7 +297,9 @@ export class Musician {
     }
     update(seconds: number, energy: number, reduced: boolean, rhythm = seconds) {
         const t = reduced ? 0 : rhythm, beat = t * Math.PI * 4;
-        const performing = this.performing && !this.walking;
+        // Portable string instruments can remain in playing position during stage travel.
+        const walkingWithInstrument = this.walking && this.instrumentRig?.family === 'strum';
+        const performing = this.performing && (!this.walking || walkingWithInstrument);
         const motionEnergy = reduced ? 0 : energy;
         const playingEnergy = performing ? motionEnergy : 0;
         const performanceScale = this.role === 'fan' ? 1 : this.role === 'drums' ? .7 : this.role === 'vocals' ? 1.5 : this.role === 'guitar' || this.role === 'bass' ? 1.2 : 1.1;
@@ -625,14 +627,17 @@ export class Musician {
             const hips = this.bones.get('Hips');
             if (hips) {
                 const p = hips.getWorldPosition(new T.Vector3());
-                p.y += Math.abs(Math.sin(t * 7)) * .025;
+                p.y += Math.abs(Math.sin(seconds * 6.2)) * .025;
                 hips.position.copy(hips.parent!.worldToLocal(p));
                 hips.updateWorldMatrix(false, true);
             }
             for (const side of ['L', 'R'] as const) {
                 const sign = side === 'L' ? 1 : -1;
-                const stride = Math.sin(t * 6.2 + (sign > 0 ? 0 : Math.PI));
-                const lift = Math.max(0, Math.sin(t * 6.2 + (sign > 0 ? 0 : Math.PI))) * .075;
+                // Swing forward while the foot is raised, then return along the floor.
+                // Opposite legs are half a cycle apart; use elapsed time, not BPM.
+                const cycle = seconds * 6.2 + (sign > 0 ? 0 : Math.PI);
+                const stride = -Math.cos(cycle);
+                const lift = Math.max(0, Math.sin(cycle)) * .095;
                 reach(
                     this.bones.get(`UpperLeg.${side}`),
                     this.bones.get(`LowerLeg.${side}`),
@@ -643,7 +648,7 @@ export class Musician {
             }
         }
         if (this.walking && !reduced && (!this.instrumentRig || this.instrumentRig.family === 'voice')) {
-            const armSwing = Math.sin(t * 6.2) * .14;
+            const armSwing = Math.sin(seconds * 6.2) * .14;
             this.hand('L', this.point(.28, .94, .12 + armSwing), this.point(.58, 1.12, .18));
             this.hand('R', this.point(-.28, .94, .12 - armSwing), this.point(-.58, 1.12, .18));
         }
@@ -665,7 +670,7 @@ export class Musician {
             phase: this.phase,
         });
 
-        if (strum && !this.walking) {
+        if (strum && (!this.walking || walkingWithInstrument)) {
             const leftHand = this.bones.get('Hand.L');
             const rightHand = this.bones.get('Hand.R');
             if (leftHand) {
@@ -688,7 +693,7 @@ export class Musician {
             }
         }
         this.root.updateMatrixWorld(true);
-        if (strum && rig && !this.walking) {
+        if (strum && rig && (!this.walking || walkingWithInstrument)) {
             const instrumentSurface = rig.left.parent ?? rig.root;
             const instrumentId = String(rig.root.userData.instrumentId ?? '');
             const acoustic = instrumentId !== 'electric_guitar' && instrumentId !== 'bass_guitar';
