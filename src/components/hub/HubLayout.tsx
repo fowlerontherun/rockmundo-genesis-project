@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useId } from "react";
 import { Link, matchPath, useLocation } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { ChevronRight, Home } from "lucide-react";
@@ -54,7 +54,7 @@ export type HubLayoutProps = {
 };
 
 const splitPathAndSearch = (path: string) => {
-  const [pathname, search = ""] = path.split("?");
+  const [pathname, search = ""] = path.split("#")[0].split("?");
   const normalisedPathname = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   return { pathname: normalisedPathname, search };
 };
@@ -72,17 +72,31 @@ const searchContains = (currentSearch: string, expectedSearch: string) => {
   return true;
 };
 
-export const isHubNavigationItemActive = (locationPath: string, item: HubNavigationItem) => {
+function hubMatchScore(locationPath: string, item: HubNavigationItem): number {
   const current = splitPathAndSearch(locationPath);
   const paths = [item.path, ...(item.matchPaths ?? [])].map(splitPathAndSearch);
+  return paths.reduce((best, path) => {
+    if (!searchContains(current.search, path.search)) return best;
+    const exact = Boolean(matchPath({ path: path.pathname, end: true }, current.pathname));
+    if (!exact && !matchPath({ path: `${path.pathname}/*`, end: true }, current.pathname)) return best;
+    const depth = path.pathname.split("/").filter(Boolean).length;
+    const literalDepth = path.pathname.split("/").filter(segment => segment && !segment.startsWith(":") && segment !== "*").length;
+    const score = depth * 100 + literalDepth * 10 + (exact ? 10000 : 0) + (path.search ? 100000 : 0);
+    return Math.max(best, score);
+  }, -1);
+}
+export const isHubNavigationItemActive = (locationPath: string, item: HubNavigationItem) =>
+  hubMatchScore(locationPath, item) >= 0;
 
-  return paths.some((path) => {
-    if (!searchContains(current.search, path.search)) return false;
-    if (current.pathname === path.pathname) return true;
-    if (matchPath({ path: `${path.pathname}/*`, end: false }, current.pathname)) return true;
-    return false;
-  });
-};
+export function selectHubNavigationItem(locationPath: string, navigation: HubNavigationItem[]) {
+  let best: HubNavigationItem | undefined;
+  let score = -1;
+  for (const item of navigation) {
+    const next = hubMatchScore(locationPath, item);
+    if (next > score) { best = item; score = next; }
+  }
+  return best;
+}
 
 const HubBreadcrumbs = ({ items }: { items: HubBreadcrumbItem[] }) => {
   if (!items.length) return null;
@@ -131,7 +145,8 @@ export function HubLayout({
 }: HubLayoutProps) {
   const { pathname, search } = useLocation();
   const currentPath = `${pathname}${search}`;
-  const activeItem = navigation.find((item) => isHubNavigationItemActive(currentPath, item)) ?? navigation.find((item) => item.path === overviewPath);
+  const titleId = useId();
+  const activeItem = selectHubNavigationItem(currentPath, navigation) ?? navigation.find((item) => item.path === overviewPath);
   const logicalBreadcrumbs = breadcrumbs ?? [
     { label: title, path: overviewPath },
     ...(activeItem && activeItem.path !== overviewPath ? [{ label: activeItem.label }] : []),
@@ -173,15 +188,15 @@ export function HubLayout({
   ) : null;
 
   return (
-    <section className={cn("mx-auto flex w-full max-w-[1600px] flex-col gap-4", className)} aria-labelledby="hub-title">
+    <section className={cn("mx-auto flex w-full max-w-[1600px] flex-col gap-4", className)} aria-labelledby={titleId}>
       <HubBreadcrumbs items={logicalBreadcrumbs} />
-      <PageHeader title={title} subtitle={description} icon={icon} actions={headerActions} />
+      <PageHeader titleId={titleId} title={title} subtitle={description} icon={icon} actions={headerActions} />
       {status ? <div aria-label={`${title} summary`}>{status}</div> : null}
       <nav aria-label={navigationLabel ?? `${title} pages`} className="rounded-xl border bg-card/70 p-1 shadow-sm">
-        <div className="flex gap-1 overflow-x-auto fm-scrollbar-thin" role="list">
+        <div className="flex gap-1 overflow-x-auto fm-scrollbar-thin">
           {navigation.map((item) => {
             const Icon = item.icon;
-            const active = isHubNavigationItemActive(currentPath, item);
+            const active = item.id === activeItem?.id;
             return (
               <Button key={item.id} asChild variant={active ? "secondary" : "ghost"} size="sm" className={cn("h-10 shrink-0 justify-start gap-2", item.mobileVisible === false && "hidden md:inline-flex")} aria-current={active ? "page" : undefined}>
                 <Link to={item.path} aria-label={item.description ? `${item.label}: ${item.description}` : item.label}>
@@ -194,9 +209,9 @@ export function HubLayout({
           })}
         </div>
       </nav>
-      <main className={cn("min-w-0 space-y-4", contentClassName)} aria-busy={state?.type === "loading" ? true : undefined}>
+      <div className={cn("min-w-0 space-y-4", contentClassName)} aria-busy={state?.type === "loading" ? true : undefined}>
         {stateContent ?? children}
-      </main>
+      </div>
     </section>
   );
 }

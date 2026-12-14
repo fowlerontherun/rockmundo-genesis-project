@@ -1,0 +1,15 @@
+import { describe, expect, it } from "vitest";
+import { selectHubNavigationItem } from "./HubLayout";
+const navigation = [
+  { id: "overview", label: "Overview", path: "/social" },
+  { id: "players", label: "Players", path: "/social/players", matchPaths: ["/player/:playerId"] },
+  { id: "discover", label: "Discover", path: "/social/players/discover" },
+  { id: "messages", label: "Messages", path: "/social/messages", matchPaths: ["/social?tab=messages"] },
+];
+describe("hub navigation selection", () => {
+  it("selects child instead of overview", () => expect(selectHubNavigationItem("/social/players", navigation)?.id).toBe("players"));
+  it("selects most specific nested destination", () => expect(selectHubNavigationItem("/social/players/discover", navigation)?.id).toBe("discover"));
+  it("honours query-based aliases", () => expect(selectHubNavigationItem("/social?tab=messages&extra=1", navigation)?.id).toBe("messages"));
+  it("matches parameterized aliases", () => expect(selectHubNavigationItem("/player/abc", navigation)?.id).toBe("players"));
+  it("does not match unrelated prefixes", () => expect(selectHubNavigationItem("/socially", navigation)).toBeUndefined());
+});

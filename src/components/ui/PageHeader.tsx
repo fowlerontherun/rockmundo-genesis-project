@@ -6,6 +6,7 @@ import type { LucideIcon } from "lucide-react";
 
 interface PageHeaderProps {
   title: string;
+  titleId?: string;
   subtitle?: string;
   eyebrow?: string;
   icon?: LucideIcon;
@@ -17,6 +18,7 @@ interface PageHeaderProps {
 
 export const PageHeader = ({
   title,
+  titleId,
   subtitle,
   eyebrow,
   icon: Icon,
@@ -59,7 +61,7 @@ export const PageHeader = ({
               <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
             </div>
           )}
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-normal text-fm-fg break-words leading-tight font-display">
+          <h1 id={titleId} className="text-xl sm:text-2xl font-semibold tracking-normal text-fm-fg break-words leading-tight font-display">
             {title}
           </h1>
         </div>
