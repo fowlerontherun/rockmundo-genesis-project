@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { findModuleForPath } from "@/config/fmNavigation";
+import { findModuleForPath, mostSpecificNavigationPath } from "@/config/fmNavigation";
 import {
   buildMayorOfficePath,
   getMayorOfficeCityId,
@@ -22,7 +22,8 @@ export const SubTabs = () => {
   const mayorCityId = getMayorOfficeCityId(pathname);
   const mayorSection = getMayorOfficeSection(search);
 
-  const isActive = (path: string) => pathname === path || pathname.startsWith(path + "/");
+  const activePath = mostSpecificNavigationPath(pathname, mod.subTabs.map((tab) => tab.path));
+  const isActive = (path: string) => path === activePath;
 
   const tabs = mayorOffice && mayorCityId
     ? MAYOR_OFFICE_TABS.map((tab) => ({
