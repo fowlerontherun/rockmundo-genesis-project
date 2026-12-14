@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useAvailableCountries, useAvailableGenres } from "@/hooks/useCountryCharts";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,72 +17,27 @@ const CompetitiveCharts = () => {
   const [country, setCountry] = useState("all");
   const [genre, setGenre] = useState("all");
 
-  // Fetch genres from database
-  const { data: genres } = useQuery({
-    queryKey: ["chart-genres"],
+  const { data: genres = [], isError: genresError, refetch: retryGenres } = useAvailableGenres();
+  const { data: countries = [], isError: countriesError, refetch: retryCountries } = useAvailableCountries();
+  const { data: chartEntries, isLoading, isError, refetch } = useQuery({
+    queryKey: ["competitive-chart-editions", country, genre],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("songs")
-        .select("genre")
-        .not("genre", "is", null);
-      const uniqueGenres = [...new Set(data?.map(s => s.genre).filter(Boolean))];
-      return uniqueGenres.sort();
-    },
-  });
-
-  // Fetch countries from database
-  const { data: countries } = useQuery({
-    queryKey: ["chart-countries"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("cities")
-        .select("country")
-        .not("country", "is", null);
-      const uniqueCountries = [...new Set(data?.map(c => c.country).filter(Boolean))];
-      return uniqueCountries.sort();
-    },
-  });
-
-  // Fetch chart entries for today
-  const { data: chartEntries, isLoading } = useQuery({
-    queryKey: ["chart-entries", country, genre],
-    queryFn: async () => {
-      let latestDateQuery = (supabase as any).from("chart_entries").select("chart_date");
-      if (genre !== "all") latestDateQuery = latestDateQuery.eq("genre", genre);
-      if (country !== "all") latestDateQuery = latestDateQuery.eq("country", country);
-      const { data: latest, error: dateError } = await latestDateQuery.order("chart_date", { ascending: false }).limit(1).maybeSingle();
-      if (dateError) throw dateError;
-      if (!latest?.chart_date) return [];
-      let query = (supabase as any)
-        .from("chart_entries")
-        .select(`
-          *,
-          songs (
-            id,
-            title,
-            genre,
-            user_id,
-            band_id,
-            audio_url,
-            audio_generation_status,
-            bands (name),
-            profiles:profile_id (display_name, username)
-          )
-        `)
-        .eq("chart_date", latest.chart_date)
-        .order("rank", { ascending: true });
-
-      if (genre !== "all") {
-        query = query.eq("genre", genre);
-      }
-
-      if (country !== "all") {
-        query = query.eq("country", country);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data;
+      const types = ["streaming", "record_sales", "digital_sales", "cd_sales", "vinyl_sales"];
+      const editions = await Promise.all(types.map(async type => {
+        let latestQuery = (supabase as any).from("chart_entries").select("chart_date").eq("chart_type", type).eq("country", country);
+        if (genre !== "all") latestQuery = latestQuery.eq("genre", genre);
+        const { data: latest, error: dateError } = await latestQuery.order("chart_date", { ascending: false }).limit(1).maybeSingle();
+        if (dateError) throw dateError;
+        if (!latest?.chart_date) return [];
+        let query = (supabase as any).from("chart_entries")
+          .select("*, songs(id,title,genre,user_id,band_id,audio_url,audio_generation_status,bands(name),profiles:profile_id(display_name,username))")
+          .eq("chart_type", type).eq("country", country).eq("chart_date", latest.chart_date);
+        if (genre !== "all") query = query.eq("genre", genre);
+        const { data, error } = await query.order("rank", { ascending: true }).order("id", { ascending: true }).limit(100);
+        if (error) throw error;
+        return data ?? [];
+      }));
+      return editions.flat() as any[];
     },
   });
 
@@ -103,19 +60,21 @@ const CompetitiveCharts = () => {
       );
     }
 
+    if (isError) return <div role="alert" className="py-8 text-center">Chart data unavailable. <Button variant="outline" onClick={() => void refetch()}>Retry</Button></div>;
     if (!data || data.length === 0) {
       return (
         <div className="text-center py-12 text-muted-foreground">
           <Music className="h-16 w-16 mx-auto mb-4 opacity-50" />
           <p>No chart data available yet</p>
-          <p className="text-sm mt-2">Charts are updated daily at 3 AM</p>
+          <p className="text-sm mt-2">No edition found for the selected market and chart type.</p>
         </div>
       );
     }
 
     return (
       <div className="space-y-2">
-        {data.map((entry, index) => {
+        <p className="text-xs text-muted-foreground">Edition: {data[0].chart_date} · {country === "all" ? "Worldwide" : country} · Genre filter retains published ranks</p>
+        {data.map((entry) => {
           const song = entry.songs;
           const artistName =
             song?.bands?.name ||
@@ -130,7 +89,7 @@ const CompetitiveCharts = () => {
                 <div className="flex items-center gap-4">
                   <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-primary/10">
                     <span className="text-2xl font-bold text-primary">
-                      {entry.rank || index + 1}
+                      {entry.rank ?? "—"}
                     </span>
                   </div>
                   
@@ -175,11 +134,11 @@ const CompetitiveCharts = () => {
                   <div className="text-right shrink-0 space-y-2">
                     {type === "streams" ? (
                       <div className="text-lg font-bold text-primary">
-                        {entry.total_streams?.toLocaleString() || "0"} streams
+                        {entry.weekly_plays?.toLocaleString() ?? "—"} period streams
                       </div>
                     ) : (
                       <div className="text-lg font-bold text-primary">
-                        {entry.plays_count?.toLocaleString() || "0"} plays
+                        {entry.weekly_plays?.toLocaleString() ?? "—"} period sales
                       </div>
                     )}
                     {entry.trend && (
@@ -211,13 +170,14 @@ const CompetitiveCharts = () => {
 
   return (
     <FMPageScaffold
-      title="Music Charts"
-      subtitle="Track your musical success against other artists • Updated daily at 3 AM"
+      title="Competitive Charts"
+      subtitle="Latest published edition for each format and selected market"
       icon={BarChart3}
       backTo="/music/charts"
     >
 
 
+      {(genresError || countriesError) && <p role="alert">Some filter options are unavailable. <Button variant="outline" onClick={() => { void retryGenres(); void retryCountries(); }}>Retry filters</Button></p>}
       {/* Filters */}
       <Card>
         <CardContent className="pt-6">
@@ -229,8 +189,8 @@ const CompetitiveCharts = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Countries</SelectItem>
-                  {countries?.map((c) => (
+                  <SelectItem value="all">Worldwide</SelectItem>
+                  {countries.filter(c => c !== "Global" && c !== "all").map((c) => (
                     <SelectItem key={c} value={c}>{c}</SelectItem>
                   ))}
                 </SelectContent>
@@ -245,7 +205,7 @@ const CompetitiveCharts = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Genres</SelectItem>
-                  {genres?.map((g) => (
+                  {genres.filter(g => g.toLowerCase() !== "all").map((g) => (
                     <SelectItem key={g} value={g}>{g}</SelectItem>
                   ))}
                 </SelectContent>
