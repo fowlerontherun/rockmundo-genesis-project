@@ -9,7 +9,7 @@ const EMOJIS = ["🔥", "🤘", "👏", "❤️", "🎸", "😂"] as const;
 type Reaction = { message_id: string; profile_id: string; emoji: string };
 
 export function useChatReactions(messages: { id: string }[], profileId: string | null | undefined, tableName: "global_chat_reactions" | "direct_message_reactions" = "global_chat_reactions", groupConversationId?: string | null) {
-  const key = messages.map(m => m.id).join(",");
+  const key = Array.from(new Set(messages.map(m => m.id))).sort().join(",");
   const ids = useMemo(() => key ? key.split(",") : [], [key]);
   const [snapshot, setSnapshot] = useState<{ key: string; rows: Reaction[] }>({ key: "", rows: [] });
   const [busy, setBusy] = useState<string | null>(null);
@@ -30,23 +30,34 @@ export function useChatReactions(messages: { id: string }[], profileId: string |
       if(version===request.current)setSnapshot({key:scope,rows});
       return;
     }
-    for (let offset = 0; ; offset += 500) {
-      const { data, error } = await (supabase as any).from(tableName)
-        .select("message_id, profile_id, emoji").in("message_id", ids)
-        .order("message_id").order("profile_id").order("emoji").range(offset, offset + 499);
-      if (version !== request.current || error) return;
-      rows.push(...(data ?? []));
-      if (!data || data.length < 500) break;
+    // Bound URL length even when a player has paged through a long history.
+    for (let batch = 0; batch < ids.length; batch += 40) {
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await (supabase as any).from(tableName)
+          .select("message_id, profile_id, emoji").in("message_id", ids.slice(batch, batch + 40))
+          .order("message_id").order("profile_id").order("emoji").range(offset, offset + 499);
+        if (version !== request.current) return;
+        if (error) { setSnapshot({key:scope,rows:[]}); return; }
+        rows.push(...(data ?? []));
+        if (!data || data.length < 500) break;
+      }
     }
     if (version === request.current) setSnapshot({ key: scope, rows });
   }, [ids, profileId, scope, tableName, groupConversationId]);
   useEffect(() => {
     void refresh();
     if (!ids.length || !profileId) return;
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, tableName === "direct_message_reactions" ? 15000 : 8000);
-    return () => { request.current++; window.clearInterval(timer); };
+    const onVisible = () => { if (document.visibilityState === "visible" && !pending.current) void refresh(); };
+    const timer = window.setInterval(onVisible, 15000);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { request.current++; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [refresh, ids.length, profileId, tableName]);
-  const rows = snapshot.key === scope ? snapshot.rows : [];
+  const rows = useMemo(() => snapshot.key === scope ? snapshot.rows : [], [snapshot, scope]);
+  const rowsByMessage = useMemo(() => {
+    const index = new Map<string, Reaction[]>();
+    for (const row of rows) { const bucket = index.get(row.message_id); if (bucket) bucket.push(row); else index.set(row.message_id, [row]); }
+    return index;
+  }, [rows]);
   const toggle = async (messageId: string, emoji: string) => {
     if (!profileId || pending.current || !ids.includes(messageId)) return;
     pending.current = true;
@@ -68,13 +79,13 @@ export function useChatReactions(messages: { id: string }[], profileId: string |
     } catch (error) { toast.error(chatErrorMessage(error, "Could not update reaction. Try again.")); }
     finally { pending.current = false; setBusy(null); }
   };
-  return { rows, busy, toggle, profileId };
+  return { rows, rowsByMessage, busy, toggle, profileId };
 }
 
 export function ChatReactions({ messageId, state }: { messageId: string; state: ReturnType<typeof useChatReactions> }) {
   const [expanded, setExpanded] = useState(false);
   if (!state.profileId) return null;
-  const rows = state.rows.filter(r => r.message_id === messageId);
+  const rows = state.rowsByMessage.get(messageId) ?? [];
   return <div className="flex flex-wrap items-center gap-1 pt-1">
     {EMOJIS.filter(emoji => expanded || rows.some(r => r.emoji === emoji)).map(emoji => {
       const count = rows.filter(r => r.emoji === emoji).length;
