@@ -2918,6 +2918,7 @@ const Songwriting = () => {
             <CardHeader>
               <CardTitle>Finished songs</CardTitle>
               <CardDescription>These are saved songs in your catalogue. Completing the writing stage alone does not add a song here.</CardDescription>
+              <div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/song-manager">Open song catalogue</Link></Button><Button asChild size="sm" variant="outline"><Link to="/rehearsals">Rehearse songs</Link></Button><Button asChild size="sm"><Link to="/recording-studio">Record songs</Link></Button></div>
             </CardHeader>
             <CardContent>
               {songsLoadedForProfile !== profileId ? (
