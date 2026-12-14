@@ -1,6 +1,6 @@
 import { PET_BREEDS } from "./catalog";
 
-export type PetCareStatus = "approved_home" | "temporary_care_required";
+export type PetCareStatus = "approved_home" | "temporary_care_required" | "temporary_boarding" | "return_home_available";
 export type OwnedPet = {id:string; profile_id:string; breed_id:string; name:string; adopted_at:string; care_status?:PetCareStatus};
 export type AdoptionRequest = {breedId:string; name:string; requestId:string};
 
