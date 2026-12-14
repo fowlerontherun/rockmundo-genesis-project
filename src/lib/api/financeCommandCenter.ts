@@ -102,6 +102,7 @@ export type FinanceCommandCenter = {
 
 export const fetchFinanceCommandCenter = async (
   transactionLimit = 100,
+  expectedProfileId?: string,
 ): Promise<FinanceCommandCenter> => {
   const safeLimit = Math.min(Math.max(Math.trunc(transactionLimit), 1), 250);
   const { data, error } = await (supabase.rpc as any)(
@@ -114,5 +115,12 @@ export const fetchFinanceCommandCenter = async (
   }
   if (!data) throw new Error("finance_command_center_empty_response");
 
-  return data as FinanceCommandCenter;
+  const result = data as FinanceCommandCenter;
+  if (result.status !== "ok" || !result.profileId || (expectedProfileId && result.profileId !== expectedProfileId)) {
+    throw new Error("Finance snapshot could not be verified for the active character.");
+  }
+  if (!result.currencyCode || !result.summary || Object.values(result.summary).some(value => typeof value !== "number" || !Number.isFinite(value)) || !["cashMinor", "personalAccountsMinor", "totalInvestedMinor", "investmentValueMinor", "totalLoansMinor", "netWorthMinor", "totalEarningsMinor", "totalExpensesMinor", "monthlyIncomeMinor", "monthlyExpensesMinor"].every(key => Number.isFinite(result.summary[key as keyof FinanceCommandSummary]))) {
+    throw new Error("Finance snapshot is incomplete.");
+  }
+  return result;
 };
