@@ -4,7 +4,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Phone, SendHorizontal, X } from "lucide-react";
+import { Loader2, Phone, SendHorizontal, X, Check, CheckCheck } from "lucide-react";
 import { format, isSameDay, isToday, isYesterday } from "date-fns";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useDirectMessages, type DirectMessageRow } from "@/hooks/useDirectMessages";
@@ -45,9 +45,15 @@ export function DirectMessageThread({
   }, [messages[messages.length - 1]?.id]);
 
   useEffect(() => {
-    if (messages.length) markRead.mutate();
+    const markVisible = () => {
+      const el = scrollRef.current;
+      if (!isError && !isLoading && messages.length && document.visibilityState === "visible" && el && el.getClientRects().length > 0) markRead.mutate();
+    };
+    markVisible();
+    document.addEventListener("visibilitychange", markVisible);
+    return () => document.removeEventListener("visibilitychange", markVisible);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages[messages.length - 1]?.id, messages[messages.length - 1]?.read_at]);
+  }, [myProfileId, otherProfileId, isError, isLoading, messages[messages.length - 1]?.id]);
 
   const handleSend = () => {
     if (!draft.trim() || sendMessage.isPending || isLoading) return;
@@ -142,9 +148,10 @@ export function DirectMessageThread({
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
                       {m.recipient_profile_id && <ChatReactions messageId={m.id} state={reactionState} />}
                       {conversationId && m.conversation_id === conversationId && <button type="button" disabled={sendMessage.isPending} className="mt-1 text-xs underline opacity-80" onClick={()=>setReply(m)}>Reply</button>}
-                      <p className="mt-1 text-right text-[10px] opacity-70">
-                        {format(date, "HH:mm") }
-                      </p>
+                      <div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-80">
+                        <time dateTime={m.created_at}>{format(date, "HH:mm")}</time>
+                        {isSelf && (!isGroupConversation && m.recipient_profile_id && m.read_at ? <span className="inline-flex items-center gap-1" aria-label="Read" title="Marked read by recipient"><CheckCheck className="h-3 w-3" aria-hidden="true"/>Read</span> : <span className="inline-flex items-center gap-1" aria-label="Sent" title="Saved to conversation"><Check className="h-3 w-3" aria-hidden="true"/>Sent</span>)}
+                      </div>
                       {!isSelf && (
                         <div className="mt-1 flex justify-end">
                           <ReportSocialTargetDialog
@@ -185,7 +192,7 @@ export function DirectMessageThread({
           </span>
           <Button onClick={handleSend} disabled={sendMessage.isPending || isLoading || !draft.trim()} size="sm" aria-label={`Send message to ${otherDisplayName}`}>
             {sendMessage.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            <SendHorizontal className="mr-1 h-4 w-4" /> Send
+            <SendHorizontal className="mr-1 h-4 w-4" /> {sendMessage.isPending ? "Sending…" : "Send"}
           </Button>
         </div>
       </CardFooter>
