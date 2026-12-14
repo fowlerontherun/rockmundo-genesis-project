@@ -10,7 +10,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -100,6 +100,7 @@ export class Musician {
     private bodyBuild = 1;
     private vocalRole: VocalRole = null;
     private mouth: T.Mesh | null = null;
+    private hairTargets: { mesh: T.Mesh; sway: number; swing: number }[] = [];
     private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
     constructor(source: T.Object3D, public role: Role, position: [
@@ -128,6 +129,10 @@ export class Musician {
                             this.blinkTargets.push({ mesh: object, index });
                         }
                     }
+                }
+                if (role !== 'fan' && object.name === 'avatar-hairstyle' && object.morphTargetDictionary && object.morphTargetInfluences) {
+                    const { hairSway, hairSwing } = object.morphTargetDictionary;
+                    if (hairSway !== undefined && hairSwing !== undefined) this.hairTargets.push({ mesh: object, sway: hairSway, swing: hairSwing });
                 }
                 object.geometry = object.geometry.clone();
                 object.castShadow = true;
@@ -318,6 +323,13 @@ export class Musician {
         const blink = stageBlink(seconds, this.phase, reduced);
         for (const { mesh, index } of this.blinkTargets) {
             if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = blink;
+        }
+        const hair = stageHairMotion(seconds, this.phase, energy, this.walking, performing, reduced);
+        for (const { mesh, sway, swing } of this.hairTargets) {
+            if (mesh.morphTargetInfluences) {
+                mesh.morphTargetInfluences[sway] = hair[0];
+                mesh.morphTargetInfluences[swing] = hair[1];
+            }
         }
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
