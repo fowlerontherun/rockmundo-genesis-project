@@ -413,6 +413,25 @@ export function concertOptions(
   };
 }
 
+/** One performer at a time makes a short approach and returns to their mark.
+ * All distances are world metres; no frame accumulation or random state. */
+export function gigApproach(home: [number, number, number], partner: [number, number, number], seconds: number, blockers: { position: [number, number, number]; clearance: number }[]) {
+  const dx = partner[0] - home[0], dz = partner[2] - home[2];
+  const distance = Math.hypot(dx, dz);
+  const length = Math.min(.85, Math.max(0, distance - 1.65));
+  const clock = ((seconds % 16) + 16) % 16;
+  const progress = clock < 2 ? smoothStep(clock / 2) : clock < 5 ? 1 : 1 - smoothStep((clock - 5) / 2);
+  const moving = (clock > 0 && clock < 2) || (clock > 5 && clock < 7);
+  if (length < .15 || progress <= 0) return { position: home, walking: false };
+  const vx = dx / distance * length, vz = dz / distance * length;
+  // Reject the entire path, not just the current point, to avoid abrupt stops.
+  if (blockers.some(({ position, clearance }) => {
+    const u = clamp(((position[0] - home[0]) * vx + (position[2] - home[2]) * vz) / (length * length));
+    return Math.hypot(position[0] - home[0] - vx * u, position[2] - home[2] - vz * u) < clearance;
+  })) return { position: home, walking: false };
+  return { position: [home[0] + vx * progress, home[1], home[2] + vz * progress] as [number, number, number], walking: moving };
+}
+
 /** Pure reconstruction: the same replay timestamp gives the same stage after
  * pause, speed changes, a reload or a backwards seek. Never writes gig outcomes. */
 export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, experience: GigExperienceDTO | null, playback: DerivedPlaybackState, reducedMotion: boolean, tuning: CrowdTuningOptions, venue?: ConcertVenue, presentationMode: ConcertPresentationMode = 'gig', totpStage: TotpStageKey = 'main_stage'): ConcertFrame {
@@ -484,6 +503,20 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
       sectionProgress = clamp((cycle - range[0]) / Math.max(.001, range[1] - range[0]));
     }
   }
+  const performers = reconstructPerformerState(plan, replay, positionMs, { reducedMotion });
+  const available = performers.filter(p => p.visible && p.lifecycleState === 'performing');
+  const mobile = available.filter(p => {
+    const assignment = stageAssignment(p.instrument, roleMap[p.role]);
+    return !assignment.stationary && ['guitar', 'bass'].includes(assignment.role) && !p.activeMoveEventId;
+  });
+  const choreographyClock = Math.max(0, (positionMs - (recentSong?.scheduledOffsetMs ?? 0)) / 1000);
+  const mover = mobile[Math.floor(choreographyClock / 16) % mobile.length];
+  const partner = mobile.find(p => p.id !== mover?.id);
+  const home = (p: typeof performers[number]) => stagePoint(plan, p.stageSlot, profile);
+  const approach = !reducedMotion && presentationMode === 'gig' && songPlaying && !releaseActive && !itemPayload && mover && partner
+    ? gigApproach(home(mover), home(partner), choreographyClock, available.filter(p => p.id !== mover.id).map(p => ({
+        position: home(p), clearance: stageAssignment(p.instrument, roleMap[p.role]).stationary ? 2.1 : 1.45,
+      }))) : null;
   return {
     positionMs,
     section,
@@ -499,15 +532,15 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
     lightLevel: releaseActive ? 1 - .32 * smoothStep(sectionProgress) : baseLightLevel,
     focusId,
     effect: fxPayload && fx ? { type: fxPayload.effect, intensity: clamp(fxPayload.intensity), progress: progress(fx) } : itemPayload?.action === 'special_effect' && item ? { type: 'special_effect', intensity: clamp(itemPayload.intensity), progress: progress(item) } : null,
-    performers: reconstructPerformerState(plan, replay, positionMs, { reducedMotion }).map(p => {
+    performers: performers.map(p => {
       const fixed = stageAssignment(p.instrument, roleMap[p.role]).stationary && p.lifecycleState === 'performing';
       return {
         id: p.id,
         position: presentationMode === 'totp'
           ? totpStagePoint(plan, p.id, profile, totpStage, positionMs, songPlaying, totpLayoutSeed)
-          : stagePoint(plan, fixed ? p.stageSlot : p.currentPosition, profile, presentationMode, totpStage),
+          : approach && p.id === mover?.id ? approach.position : stagePoint(plan, fixed ? p.stageSlot : p.currentPosition, profile, presentationMode, totpStage),
         visible: p.visible && p.lifecycleState !== 'waiting_backstage',
-        walking: ['entering', 'taking_position', 'exiting'].includes(p.lifecycleState)
+        walking: (approach?.walking === true && p.id === mover?.id) || ['entering', 'taking_position', 'exiting'].includes(p.lifecycleState)
           || (presentationMode === 'totp' && songPlaying && !fixed && (() => {
             const entity = plan.entities.find((candidate) => candidate.id === p.id);
             const home = totpFormation(plan, totpLayoutSeed).get(p.id) ?? { u: .5, v: .55 };
