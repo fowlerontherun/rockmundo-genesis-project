@@ -25,6 +25,15 @@ Record route, canonical destination, audience/permissions, primary task, next ac
 - No conflicting balances, status, XP or chart periods for identical scope; verify backend contracts before changes.
 - Run typecheck, lint, targeted unit tests and browser journeys; no claim of live verification without evidence.
 
+## Validation checkpoint — 14 December 2026
+
+- Implementation PRs #4947, #4950, #4952, #4954, #4958, #4960, #4964, #4968, #4971, #4976, #4981 and #4985 have merged (verified via GitHub).
+- Static navigation check: 355 configured path occurrences across FM/hub navigation and five workflow shortcut components. All 29 workflow shortcuts matched literal route declarations; the two distinct festival exceptions matched the imported festival route patterns. This is not a browser or permission audit.
+- Shared hub selection corrected to prefer specific destinations and query aliases. Heading association and duplicate main landmark corrected. Five regression cases added; execution pending.
+- Mobile PR CI: Education UX checks in progress; CI, Finance verification, Festival Appearance Gate and Phase 5 Live Gig Release Gate queued at the time of inspection. Merge does not prove tests passed.
+- The route inventory below remains pending for full individual page audit; do not convert these entries to passed on the basis of the static check.
+- Remaining gates: typecheck, lint, targeted tests, authenticated desktop/mobile journeys, authoritative personal/band/company balance reconciliation, XP and gig outcome reconciliation, accessibility and performance checks.
+
 ## Initial static route inventory
 Generated from literal inline route declarations in App.tsx (364 non-admin declarations, including aliases and mobile routes). Relative paths are not fully resolved; duplicates are retained. Dynamic expressions, multiline declarations and nested route context need manual expansion. This is an inventory, not a completed page audit.
 
