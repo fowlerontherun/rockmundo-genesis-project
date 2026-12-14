@@ -103,8 +103,8 @@ const CHART_TYPES: {
 ];
 
 const TIME_RANGES: { value: ChartTimeRange; label: string }[] = [
-  { value: "daily", label: "Today" },
-  { value: "weekly", label: "This Week" },
+  { value: "daily", label: "Latest edition" },
+  { value: "weekly", label: "Latest 7 days" },
   { value: "monthly", label: "This Month" },
   { value: "yearly", label: "This Year" },
 ];
