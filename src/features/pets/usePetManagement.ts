@@ -24,7 +24,7 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
       if(careError) throw careError;
       const states=new Map<string,PetCareStatus>();
       for(const row of (care??[]) as {pet_id:string;care_status:string}[]){
-        if(row.care_status==="approved_home" || row.care_status==="temporary_care_required") states.set(row.pet_id,row.care_status);
+        if(row.care_status==="approved_home" || row.care_status==="temporary_care_required" || row.care_status==="temporary_boarding" || row.care_status==="return_home_available") states.set(row.pet_id,row.care_status);
       }
       return ((data??[]) as OwnedPet[]).map(p=>({...p,care_status:states.get(p.id)}));
     },
@@ -47,6 +47,15 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
     },
     onSuccess:()=>client.invalidateQueries({queryKey:key,exact:true}),
   });
-  return {enabled,pets:enabled?query.data:undefined,loading:enabled&&query.isLoading,failed:enabled&&query.isError,
+  const boarding=useMutation({
+    retry:false,
+    mutationFn:async()=>{
+      if(!enabled || !profileId) throw new Error("Pet boarding is not enabled.");
+      const {error}=await db.rpc("reconcile_pet_boarding",{p_profile_id:profileId});
+      if(error) throw error;
+    },
+    onSuccess:()=>client.invalidateQueries({queryKey:key,exact:true}),
+  });
+  return {reconcileBoarding:boarding.mutateAsync,enabled,pets:enabled?query.data:undefined,loading:enabled&&query.isLoading,failed:enabled&&query.isError,
     refresh:query.refetch,adopt:adopt.mutateAsync,rename:rename.mutateAsync};
 }

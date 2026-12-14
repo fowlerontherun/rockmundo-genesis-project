@@ -42,3 +42,18 @@ describe("pet care status display",()=>{
     expect(screen.getByText("Care status unavailable — refresh to check.")).toBeTruthy();
   });
 });
+
+describe("emergency boarding controls",()=>{
+  const pet={id:"pet",profile_id:"profile",breed_id:"hamster:syrian",name:"Bowie",adopted_at:"2026-12-01"};
+  it("requests free boarding through the server action",async()=>{
+    const reconcileBoarding=vi.fn().mockResolvedValue(undefined);
+    render(<PetManagementPanel {...props()} reconcileBoarding={reconcileBoarding} pets={[{...pet,care_status:"temporary_care_required"}]}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Arrange free emergency boarding"}));
+    await waitFor(()=>expect(reconcileBoarding).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Boarding arrangements updated.")).toBeTruthy();
+  });
+  it("offers return only when the server reports suitable accommodation",()=>{
+    render(<PetManagementPanel {...props()} reconcileBoarding={vi.fn()} pets={[{...pet,care_status:"return_home_available"}]}/>);
+    expect(screen.getByRole("button",{name:"Return home"})).toBeTruthy();
+  });
+});
