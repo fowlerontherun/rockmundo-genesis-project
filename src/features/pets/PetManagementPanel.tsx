@@ -5,6 +5,7 @@ import { normalizePetName,prepareAdoptionRequest,petBreedLabel,canPerformPetCare
 import { PetBreedPortrait } from "./PetBreedPortrait";
 import { PetIndividualPortrait,PetCoatDetails } from "./PetIndividualPortrait";
 import { PetWelfareCard } from "./PetWelfareCard";
+import { PetEnrichmentCard } from "./PetEnrichmentCard";
 import { CompanionBenefitsCard } from "./CompanionBenefitsCard";
 import { CareSkillProgressCard } from "./CareSkillProgressCard";
 import type { CareSkillStatus } from "./careSkillStatus";
@@ -85,6 +86,7 @@ export function PetManagementPanel(props:PetManagementProps) {
           {props.reconcileBoarding&&(p.care_status==="temporary_care_required"||p.care_status==="return_home_available")&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void reconcileBoarding()}>{p.care_status==="return_home_available"?"Return home":"Arrange free emergency boarding"}</Button>}
           <PetLifeDetails pet={p}/>
           <PetWelfareCard pet={p} busy={busy} onCare={props.performCare?action=>void careForPet(p.id,action):undefined}/>
+          {p.breed_id==="hamster:syrian"&&<PetEnrichmentCard training={p.enrichment}/>}
           {renaming===p.id ? <form className="space-y-2" onSubmit={e=>{e.preventDefault();void rename(p.id);}}>
             <label className="block text-sm">New name<input className="block min-h-11 w-full rounded-lg border bg-background p-2" value={newName} onChange={e=>setNewName(e.target.value)} disabled={busy}/></label>
             <Button type="submit" disabled={busy||!normalizePetName(newName)}>Save name</Button>{" "}
