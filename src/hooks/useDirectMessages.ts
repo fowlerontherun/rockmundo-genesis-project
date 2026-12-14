@@ -107,7 +107,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
   useEffect(() => {
     if (!channelId || !isCurrentCharacter) return;
     const targets = groupConversationId
-      ? [{ name: "group", filter: `conversation_id=eq.${groupConversationId}`, fallback: false }]
+      ? [] // Group rows are private; use notification hints and authorized history polling.
       : conversationId
         ? [
             { name: "canonical", filter: `conversation_id=eq.${conversationId}`, fallback: false },
@@ -146,9 +146,24 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
         }
       }));
 
+    const groupHints = groupConversationId && myProfileId
+      ? supabase.channel(`group-chat-hints-${myProfileId}-${groupConversationId}-${crypto.randomUUID()}`)
+          .on("postgres_changes", {
+            event: "INSERT", schema: "public", table: "notifications",
+            filter: `profile_id=eq.${myProfileId}`,
+          }, (payload) => {
+            const row = payload.new as { type?: string; metadata?: { conversation_id?: string } };
+            if (row.type === "direct_message" && row.metadata?.conversation_id === groupConversationId) {
+              void queryClient.invalidateQueries({ queryKey: ["direct-messages", myProfileId, groupConversationId] });
+              void queryClient.invalidateQueries({ queryKey: ["dm-unread", myProfileId] });
+              void queryClient.invalidateQueries({ queryKey: ["mobile-conversations", myProfileId] });
+            }
+          }).subscribe()
+      : null;
     const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
       void queryClient.invalidateQueries({ queryKey: ["direct-messages", myProfileId, conversationId ?? channelId] });
-    }, 15000);
+    }, groupConversationId ? 10000 : 15000);
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         void queryClient.invalidateQueries({ queryKey: ["direct-messages", myProfileId, conversationId ?? channelId] });
@@ -160,6 +175,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       channels.forEach((channel) => void supabase.removeChannel(channel));
+      if (groupHints) void supabase.removeChannel(groupHints);
     };
   }, [channelId, conversationId, directChannelId, directOtherProfileId, groupConversationId, queryClient, myProfileId, isCurrentCharacter]);
 
@@ -226,7 +242,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
   return {
     channelId,
     otherAvatarUrl: isCurrentCharacter && !groupConversationId ? conversationQuery.data?.other_avatar_url ?? null : null,
-    messages: isCurrentCharacter ? mergeMessagePages(messagesQuery.data?.pages ?? []) : [],
+    messages: isCurrentCharacter && !(groupConversationId && messagesQuery.isError) ? mergeMessagePages(messagesQuery.data?.pages ?? []) : [],
     hasOlderMessages: isCurrentCharacter && Boolean(messagesQuery.hasNextPage),
     isLoadingOlderMessages: messagesQuery.isFetchingNextPage,
     loadOlderMessages: () => isCurrentCharacter
