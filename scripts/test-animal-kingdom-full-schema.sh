@@ -42,6 +42,8 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_life_stage_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1v_lifetimes.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_lifetimes_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1x_lifecycle_sweep.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_lifecycle_sweep_harness.sql
 "${psql_cmd[@]}" <<'SQL'
 do $$
 begin
@@ -51,7 +53,7 @@ begin
     or exists(select 1 from animal_kingdom.emergency_boarding)
     or exists(select 1 from animal_kingdom.pet_lifetimes)
     or exists(select 1 from animal_kingdom.lifetime_control where enabled)
-    or exists(select 1 from animal_kingdom.boarding_scheduler_control where enabled or next_after is not null or last_tick_at is not null) then
+    or exists(select 1 from animal_kingdom.boarding_scheduler_control where enabled or next_after is not null or last_tick_at is not null or last_memorialized<>0) then
     raise exception 'fixture_left_adoption_enabled';
   end if;
 end $$;
