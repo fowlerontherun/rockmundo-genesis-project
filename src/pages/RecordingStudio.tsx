@@ -17,6 +17,7 @@ import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useGameData } from "@/hooks/useGameData";
 import { useTranslation } from "@/hooks/useTranslation";
 import { Music, Plus, Clock, CheckCircle2, X, AlertCircle, Disc3, ListMusic, CalendarClock, RotateCcw, Trash2 } from "lucide-react";
+import { MusicWorkflowNav } from "@/components/music/MusicWorkflowNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
@@ -194,6 +195,7 @@ export default function RecordingStudio() {
         </Button>
       }
     >
+      <MusicWorkflowNav current="record" />
 
       {profileId && session?.user?.id && <FirstSongRecordingShortcut key={profileId} profileId={profileId} userId={session.user.id} currentCityId={currentCityId} />}
 
