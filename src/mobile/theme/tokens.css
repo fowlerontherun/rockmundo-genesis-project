@@ -9,7 +9,7 @@
   --m-tap: 44px;
   --m-shadow: 0 4px 14px -6px hsl(0 0% 0% / 0.55);
   --m-shadow-lg: 0 12px 28px -10px hsl(0 0% 0% / 0.65);
-  --m-nav-h: 64px;
+  --m-nav-h: 68px;
   --m-appbar-h: 56px;
   --m-safe-b: env(safe-area-inset-bottom, 0px);
   --m-safe-t: env(safe-area-inset-top, 0px);
@@ -33,7 +33,7 @@ html.rm-mobile-root body {
 }
 
 .rm-mobile {
-  font-family: 'Oswald', 'Inter', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
   color: hsl(var(--foreground));
   background: hsl(var(--background));
   height: 100dvh;
@@ -54,7 +54,7 @@ html.rm-mobile-root body {
 .rm-mcard {
   background: hsl(var(--card));
   color: hsl(var(--card-foreground));
-  border: 1px solid hsl(var(--border));
+  border: 1px solid hsl(var(--border) / 0.75);
   border-radius: var(--m-radius);
   box-shadow: var(--m-shadow);
 }
