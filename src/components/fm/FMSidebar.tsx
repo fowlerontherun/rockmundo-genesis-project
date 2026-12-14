@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { findModuleForPath } from "@/config/fmNavigation";
+import { useUserRole } from "@/hooks/useUserRole";
+import { useCurrentMayorOffice } from "@/hooks/useCurrentMayorOffice";
+import { FMQuickActions } from "./FMQuickActions";
+import { findModuleForPath, partitionFMModules, mostSpecificNavigationPath } from "@/config/fmNavigation";
 import {
   buildMayorOfficePath,
   getMayorOfficeCityId,
@@ -8,8 +11,10 @@ import {
   isMayorOfficePath,
   MAYOR_OFFICE_MODULE_LABEL,
   MAYOR_OFFICE_SIDEBAR,
+  MAYOR_OFFICE_MODULE_ICON,
+  MAYOR_OFFICE_TABS,
 } from "@/config/mayorOfficeNavigation";
-import { ChevronDown, ChevronRight, Handshake, Hammer, PanelLeftClose, PanelLeftOpen, Users, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, Calendar, Bell, History, Handshake, Hammer, PanelLeftClose, PanelLeftOpen, Users, type LucideIcon } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { translateFMLabel, translateFMText } from "@/i18n/fm";
 import { cn } from "@/lib/utils";
@@ -35,13 +40,17 @@ export const FMSidebar = () => {
   const { pathname, search } = useLocation();
   const { language } = useTranslation();
   const mod = findModuleForPath(pathname);
+  const { isAdmin } = useUserRole();
+  const { data: mayor } = useCurrentMayorOffice();
+  const { primary, overflow } = partitionFMModules(isAdmin());
+  const modules = [...primary, ...overflow];
   const mayorOffice = isMayorOfficePath(pathname);
   const mayorCityId = getMayorOfficeCityId(pathname);
   const mayorSection = getMayorOfficeSection(search);
 
   const groups = useMemo<SidebarGroup[]>(() => {
     if (mayorOffice && mayorCityId) {
-      return MAYOR_OFFICE_SIDEBAR.map((group) => ({
+      return [...MAYOR_OFFICE_SIDEBAR, { label: "Overview", items: MAYOR_OFFICE_TABS.filter(tab => !MAYOR_OFFICE_SIDEBAR.some(group => group.items.some(item => item.section === tab.section))) }].filter(group => group.items.length > 0).map((group) => ({
         label: group.label,
         items: group.items.map((item) => ({
           label: item.label,
@@ -111,10 +120,13 @@ export const FMSidebar = () => {
       }
     }
 
+    const existing = new Set(sidebarGroups.flatMap(group => group.items.map(item => item.path)));
+    const extra = mod.subTabs.filter(tab => !existing.has(tab.path) && tab.path !== "/stage-setup");
+    if (extra.length) sidebarGroups.unshift({ label: "Overview", items: extra.map(tab => ({ ...tab, active: mostSpecificNavigationPath(pathname, extra.map(item => item.path)) === tab.path })) });
     // Prefer the most specific destination so parent and child links do not both appear selected.
     const activeLength = Math.max(0, ...sidebarGroups.flatMap((group) => group.items.filter((item) => item.active).map((item) => item.path.length)));
     return sidebarGroups.map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, active: item.active && item.path.length === activeLength })) }));
-  }, [mayorCityId, mayorOffice, mayorSection, mod.id, mod.sidebar, pathname]);
+  }, [mayorCityId, mayorOffice, mayorSection, mod.id, mod.sidebar, mod.subTabs, pathname]);
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try { return localStorage.getItem(COLLAPSED_KEY) === "1"; } catch { return false; }
@@ -148,8 +160,8 @@ export const FMSidebar = () => {
   return (
     <aside
       className={cn(
-        "shrink-0 bg-fm-panel border-r border-fm-border flex flex-col transition-[width] duration-150",
-        collapsed ? "w-12" : "w-56"
+        "shrink-0 bg-fm-panel border-r border-fm-border flex flex-col motion-safe:transition-[width] duration-150",
+        collapsed ? "w-14" : "w-60"
       )}
     >
       <button
@@ -183,7 +195,12 @@ export const FMSidebar = () => {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto py-2">
+      <div className="flex-1 min-h-0 overflow-y-auto py-2">
+        <nav aria-label={translateFMText(language, "primaryModules")} className="space-y-1 px-2 pb-3 mb-3 border-b border-fm-border/60">
+          {modules.map(module => { const Icon = module.icon; const active = !mayorOffice && module.id === mod.id; return <button key={module.id} type="button" onClick={() => navigate(module.rootPath)} aria-label={translateFMLabel(language, module.label)} title={translateFMLabel(language, module.label)} aria-current={active ? "true" : undefined} className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm font-medium", active ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg")}><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && <span className="truncate">{translateFMLabel(language, module.label)}</span>}</button>; })}
+          {mayor && <button type="button" onClick={() => navigate(buildMayorOfficePath(mayor.cityId))} aria-label={translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)} title={translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)} aria-current={mayorOffice ? "true" : undefined} className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm", mayorOffice ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2")}><MAYOR_OFFICE_MODULE_ICON className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)}</button>}
+        </nav>
+        <nav aria-label={translateFMText(language, "sections", { module: translateFMLabel(language, shellLabel) })}>
         {groups.map((group) => (
           <div key={group.label} className="mb-2">
             {!collapsed && (
@@ -209,7 +226,7 @@ export const FMSidebar = () => {
                       aria-label={translatedItemLabel}
                       aria-current={item.active ? "page" : undefined}
                       className={cn(
-                        "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[7px] text-[12px] transition-colors",
+                        "w-full flex items-center gap-2 px-2.5 min-h-8 py-1.5 rounded-lg text-[13px] transition-colors",
                         item.active
                           ? "bg-fm-accent/15 text-fm-accent"
                           : "text-fm-fg-muted hover:text-fm-fg hover:bg-fm-panel-2",
@@ -224,6 +241,11 @@ export const FMSidebar = () => {
             )}
           </div>
         ))}
+        </nav>
+      </div>
+      <div className="border-t border-fm-border/60 p-2 space-y-1">
+        {[{path:"/schedule",label:"Schedule",Icon:Calendar},{path:"/inbox",label:"Inbox",Icon:Bell},{path:"/version-history",label:"Version history",Icon:History}].map(({path,label,Icon}) => <button key={path} onClick={() => navigate(path)} title={translateFMLabel(language,label)} aria-label={translateFMLabel(language,label)} className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg"><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && translateFMLabel(language,label)}</button>)}
+        <FMQuickActions />
       </div>
     </aside>
   );
