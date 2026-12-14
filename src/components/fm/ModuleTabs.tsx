@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { FM_MODULES, findModuleForPath } from "@/config/fmNavigation";
+import { partitionFMModules, findModuleForPath } from "@/config/fmNavigation";
 import {
   buildMayorOfficePath,
   isMayorOfficePath,
@@ -12,6 +12,8 @@ import { useCurrentMayorOffice } from "@/hooks/useCurrentMayorOffice";
 import { useTranslation } from "@/hooks/useTranslation";
 import { translateFMLabel, translateFMText } from "@/i18n/fm";
 import { cn } from "@/lib/utils";
+import { ChevronDown } from "lucide-react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 export const ModuleTabs = () => {
   const navigate = useNavigate();
@@ -21,7 +23,8 @@ export const ModuleTabs = () => {
   const { language } = useTranslation();
   const active = findModuleForPath(pathname);
   const cityHallActive = isMayorOfficePath(pathname);
-  const modules = FM_MODULES.filter((m) => (m.primary ?? true) && (m.id !== "admin" || isAdmin()));
+  const { primary: modules, overflow } = partitionFMModules(isAdmin());
+  const overflowActive = !cityHallActive && overflow.some((module) => module.id === active.id);
 
   const openModule = (_modId: string, rootPath: string) => {
     // Top-level module tabs always land on the module's overview/hub so the
@@ -91,6 +94,23 @@ export const ModuleTabs = () => {
           </Fragment>
         );
       })}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className={cn("my-1.5 flex shrink-0 items-center gap-1 rounded-[7px] px-3 text-[12px] font-medium", overflowActive ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:text-fm-fg")} aria-current={overflowActive ? "true" : undefined}>
+            {translateFMLabel(language, overflowActive ? active.label : "More")}
+            <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48 border-fm-border bg-fm-panel text-fm-fg">
+          {overflow.map((module) => {
+            const Icon = module.icon;
+            return <DropdownMenuItem key={module.id} onSelect={() => openModule(module.id, module.rootPath)} aria-current={module.id === active.id ? "page" : undefined} className="gap-2">
+              <Icon className="h-4 w-4" aria-hidden />
+              {translateFMLabel(language, module.label)}
+            </DropdownMenuItem>;
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </nav>
   );
 };
