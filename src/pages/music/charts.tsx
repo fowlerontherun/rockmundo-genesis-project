@@ -23,10 +23,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { fetchChartAggregates } from "@/lib/api/charts";
+import { useAvailableCountries } from "@/hooks/useCountryCharts";
 import type { ChartAggregate, ChartFilters } from "@/lib/api/charts";
 import { MUSIC_GENRES, GENRE_SELECT_OPTIONS } from "@/data/genres";
 
 const chartTypeLabels: Record<string, string> = {
+  combined: "Combined",
+  combined_single: "Combined Singles",
+  streaming_single: "Streaming Singles",
+  cassette_sales: "Cassette Sales",
   streaming: "Streaming",
   digital_sales: "Digital Sales",
   cd_sales: "CD Sales",
@@ -45,6 +50,10 @@ const timeframeOptions = [
 
 const chartTypeOptions = [
   { value: "all", label: "All chart types" },
+  { value: "combined", label: "Combined" },
+  { value: "combined_single", label: "Combined Singles" },
+  { value: "streaming_single", label: "Streaming Singles" },
+  { value: "cassette_sales", label: "Cassette Sales" },
   { value: "streaming", label: "Streaming" },
   { value: "digital_sales", label: "Digital Sales" },
   { value: "cd_sales", label: "CD Sales" },
@@ -54,14 +63,6 @@ const chartTypeOptions = [
   { value: "video_views", label: "Music Video Views" },
 ];
 
-const countryOptions = [
-  { value: "all", label: "All countries" },
-  { value: "us", label: "United States" },
-  { value: "uk", label: "United Kingdom" },
-  { value: "jp", label: "Japan" },
-  { value: "de", label: "Germany" },
-  { value: "kr", label: "South Korea" },
-];
 
 const genreOptions = [
   { value: "all", label: "All genres" },
@@ -115,6 +116,8 @@ const getTrendConfig = () => ({
 const ChartsPage = () => {
   const [chartType, setChartType] = useState("all");
   const [country, setCountry] = useState("all");
+  const { data: availableCountries = ["Global"] } = useAvailableCountries();
+  const countryOptions = availableCountries.map(name => ({ value: name === "Global" ? "all" : name, label: name === "Global" ? "Worldwide" : name }));
   const [genre, setGenre] = useState("all");
   const [timeframe, setTimeframe] = useState("30d");
   const [sortKey, setSortKey] = useState<SortKey>("averageRank");
