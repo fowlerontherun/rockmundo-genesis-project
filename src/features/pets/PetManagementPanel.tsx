@@ -9,6 +9,7 @@ export type PetManagementProps={
   loading:boolean;
   failed:boolean;
   refresh:()=>unknown;
+  reconcileBoarding?:()=>Promise<unknown>;
   adopt:(request:AdoptionRequest)=>Promise<unknown>;
   rename:(request:{petId:string;name:string})=>Promise<unknown>;
 };
@@ -41,6 +42,13 @@ export function PetManagementPanel(props:PetManagementProps) {
     catch {setMessage("Name change could not be confirmed. Refresh and try again.");}
     finally {lock.current=false;setBusy(false);}
   }
+  async function reconcileBoarding(){
+    if(!ready||lock.current||!props.reconcileBoarding) return;
+    lock.current=true;setBusy(true);setMessage("");
+    try {await props.reconcileBoarding();setMessage("Boarding arrangements updated.");}
+    catch {setMessage("Boarding could not be confirmed. Refresh and retry.");}
+    finally {lock.current=false;setBusy(false);}
+  }
   return <Card>
     <CardHeader><CardTitle>My Pets</CardTitle><CardDescription>{props.enabled?"Manage your character's companions.":"Admin preview — live adoption and management are not enabled."}</CardDescription></CardHeader>
     <CardContent className="space-y-4">
@@ -50,7 +58,8 @@ export function PetManagementPanel(props:PetManagementProps) {
         : ready && props.pets?.length===0 ? <p>You have not adopted a pet yet.</p>
         : ready && <ul className="space-y-2">{props.pets?.map(p=><li className="rounded-md border p-3" key={p.id}>
           <p className="font-medium">{p.name}</p><p className="text-sm text-muted-foreground">{petBreedLabel(p.breed_id)}</p>
-          <p className="text-sm" role="status">{p.care_status==="approved_home"?"Approved accommodation":p.care_status==="temporary_care_required"?"Temporary care required — your pet remains yours.":"Care status unavailable — refresh to check."}</p>
+          <p className="text-sm" role="status">{p.care_status==="approved_home"?"Approved accommodation":p.care_status==="temporary_care_required"?"Temporary care required — your pet remains yours.":p.care_status==="temporary_boarding"?"In emergency boarding — no charge.":p.care_status==="return_home_available"?"Approved home available — arrange return.":"Care status unavailable — refresh to check."}</p>
+          {props.reconcileBoarding&&(p.care_status==="temporary_care_required"||p.care_status==="return_home_available")&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void reconcileBoarding()}>{p.care_status==="return_home_available"?"Return home":"Arrange free emergency boarding"}</Button>}
           {renaming===p.id ? <form className="space-y-2" onSubmit={e=>{e.preventDefault();void rename(p.id);}}>
             <label className="block text-sm">New name<input className="block w-full rounded border bg-background p-2" value={newName} onChange={e=>setNewName(e.target.value)} disabled={busy}/></label>
             <Button type="submit" disabled={busy||!normalizePetName(newName)}>Save name</Button>{" "}
