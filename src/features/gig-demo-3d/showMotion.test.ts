@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rhythmSeconds, reactionBlend, waveAmount, sectionLight } from './showMotion';
 import { directGigCamera } from './gigCameraSequence';
-import { venueBeamCue } from './venueLightShow';
+import { venueBeamCue, genreLightAccent } from './venueLightShow';
 import { resolveVenueProfile } from './venueProfile';
 
 describe('replay-time concert direction', () => {
@@ -44,4 +44,16 @@ describe('replay-time concert direction', () => {
     expect(solo.target).toEqual([1, p.stageHeight + .9, -2]);
     expect(venueBeamCue(p, [0, 6, -3], 2, 20, 1, false, 'solo', .5, focus).target).not.toEqual(solo.target);
   });
+});
+
+it('uses distinct genre accents with smooth boundaries and a reduced-motion fallback', () => {
+  const metal = genreLightAccent('Heavy Metal', 'chorus', .5, false)!;
+  const jazz = genreLightAccent('Jazz', 'chorus', .5, false)!;
+  expect(metal.left).not.toBe(jazz.left);
+  expect(metal.mix).toBeCloseTo(.7);
+  expect(genreLightAccent('Metal', 'chorus', 0, false)?.mix).toBe(0);
+  expect(genreLightAccent('Metal', 'chorus', 1, false)?.mix).toBe(0);
+  expect(genreLightAccent('Metal', 'verse', .5, false)!.mix).toBeLessThan(metal.mix);
+  expect(genreLightAccent('Metal', 'chorus', .5, true)).toBeNull();
+  expect(genreLightAccent(null, 'chorus', .5, false)).toBeNull();
 });
