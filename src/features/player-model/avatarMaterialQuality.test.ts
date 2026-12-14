@@ -55,3 +55,28 @@ describe('avatar material quality', () => {
     texture?.dispose();
   });
 });
+
+it('generates flowing two-axis hair detail without increasing texture dimensions', () => {
+  const normal = avatarHairNormalTexture('high')!;
+  const repeat = avatarHairNormalTexture('high')!;
+  const data = normal.image.data as Uint8Array;
+  expect(data).toEqual(repeat.image.data);
+  expect(new Set(Array.from(data).filter((_, i) => i % 4 === 1)).size).toBeGreaterThan(1);
+  expect(normal.image.width).toBe(256);
+  expect(normal.colorSpace).toBe(T.NoColorSpace);
+  expect(avatarHairNormalTexture('crowd')).toBeNull();
+  normal.dispose(); repeat.dispose();
+});
+
+it('keeps skin roughness deterministic and distinguishes complexions', () => {
+  const smooth = defaultAppearance('skin-surface');
+  const weathered = defaultAppearance('skin-surface');
+  weathered.head.skinDetail = 'weathered';
+  const a = avatarSkinRoughnessTexture(smooth, 'balanced')!;
+  const b = avatarSkinRoughnessTexture(weathered, 'balanced')!;
+  const repeat = avatarSkinRoughnessTexture(smooth, 'balanced')!;
+  expect(a.image.data).toEqual(repeat.image.data);
+  expect(a.image.data).not.toEqual(b.image.data);
+  expect(a.image.width).toBe(b.image.width);
+  a.dispose(); b.dispose(); repeat.dispose();
+});
