@@ -488,28 +488,29 @@ export const LuthieryWorkbench = ({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-5 gap-1">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5">
                 {LUTHIERY_PART_ORDER.map((slot, index) => {
                   const selected = getMaterialOption(selection.parts[slot]);
                   return (
                     <button
                       key={slot}
                       type="button"
+                      aria-pressed={activePart === slot}
                       onClick={() => setActivePart(slot)}
-                      className={`rounded-md border p-2 text-center transition-colors ${
+                      className={`min-h-16 rounded-lg border p-2 text-center motion-safe:transition-colors ${
                         activePart === slot ? "border-primary bg-primary/10" : "border-border/60 hover:bg-muted/50"
                       }`}
                     >
                       <span className="block text-[10px] text-muted-foreground">Part {index + 1}</span>
-                      <span className="block truncate text-xs font-medium">{LUTHIERY_PART_LABELS[slot]}</span>
-                      <span className="mt-1 block truncate text-[10px] text-muted-foreground">{selected?.label ?? "Choose"}</span>
+                      <span className="block break-words text-xs font-medium">{LUTHIERY_PART_LABELS[slot]}</span>
+                      <span className="mt-1 block break-words text-xs text-muted-foreground">{selected?.label ?? "Choose"}</span>
                     </button>
                   );
                 })}
               </div>
 
               <div className="rounded-md border border-border/60 p-3">
-                <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-sm font-semibold">{LUTHIERY_PART_LABELS[activePart]}</p>
                     <p className="text-xs text-muted-foreground">Choose the material/component used for this part.</p>
@@ -600,7 +601,7 @@ export const LuthieryWorkbench = ({
                     <span>{label}</span>
                     <span className="font-medium">{outcome.stats[key]}</span>
                   </div>
-                  <Progress value={outcome.stats[key]} className="h-1.5" />
+                  <Progress aria-label={`${key} estimated rating`} value={outcome.stats[key]} className="h-1.5" />
                 </div>
               ))}
 

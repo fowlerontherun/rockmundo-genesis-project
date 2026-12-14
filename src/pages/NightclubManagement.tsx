@@ -39,7 +39,7 @@ const STAFF_LABELS: Record<string, string> = {
 const currencyFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 const NightclubManagement = () => {
-  const { data: clubs = [], isLoading } = useOwnedNightclubs();
+  const { data: clubs = [], isLoading, isError, refetch } = useOwnedNightclubs();
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
   const selectedClub = clubs.find((c) => c.id === selectedClubId) ?? clubs[0] ?? null;
 
@@ -52,6 +52,8 @@ const NightclubManagement = () => {
       </FMPageScaffold>
     );
   }
+
+  if (isError) return <FMPageScaffold title="My Nightclubs" icon={Building2} backTo="/nightclubs"><div role="alert">Club ownership could not be verified. <Button variant="outline" onClick={() => void refetch()}>Retry</Button></div></FMPageScaffold>;
 
   if (clubs.length === 0) {
     return (
@@ -92,7 +94,7 @@ const NightclubManagement = () => {
 };
 
 const ClubDashboard = ({ club }: { club: OwnedNightclub }) => {
-  const { data: staff = [] } = useNightclubStaff(club.id);
+  const { data: staff = [], isLoading: staffLoading, isError: staffError, refetch: retryStaff } = useNightclubStaff(club.id);
   const updateClub = useUpdateOwnedClub();
   const [showHire, setShowHire] = useState(false);
 
@@ -103,7 +105,7 @@ const ClubDashboard = ({ club }: { club: OwnedNightclub }) => {
 
   return (
     <div className="space-y-4">
-      {/* Financial Overview */}
+      {/* Estimated weekly finances */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -111,24 +113,24 @@ const ClubDashboard = ({ club }: { club: OwnedNightclub }) => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-border p-3 text-center">
               <div className="text-lg font-bold text-green-400">{currencyFormatter.format(projectedRevenue)}</div>
               <div className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
-                <TrendingUp className="h-3 w-3" /> Weekly Revenue
+                <TrendingUp className="h-3 w-3" /> Projected revenue
               </div>
             </div>
             <div className="rounded-lg border border-border p-3 text-center">
-              <div className="text-lg font-bold text-red-400">{currencyFormatter.format(projectedExpenses)}</div>
+              <div className="text-lg font-bold text-red-400">{staffLoading || staffError ? "Unavailable" : currencyFormatter.format(projectedExpenses)}</div>
               <div className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
-                <TrendingDown className="h-3 w-3" /> Weekly Expenses
+                <TrendingDown className="h-3 w-3" /> Projected expenses
               </div>
             </div>
             <div className="rounded-lg border border-border p-3 text-center">
               <div className={`text-lg font-bold ${projectedProfit >= 0 ? "text-green-400" : "text-red-400"}`}>
-                {currencyFormatter.format(projectedProfit)}
+                {staffLoading || staffError ? "Unavailable" : currencyFormatter.format(projectedProfit)}
               </div>
-              <div className="text-[10px] text-muted-foreground">Net Profit</div>
+              <div className="text-[10px] text-muted-foreground">Projected net</div>
             </div>
           </div>
         </CardContent>
@@ -182,15 +184,15 @@ const ClubDashboard = ({ club }: { club: OwnedNightclub }) => {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Users className="h-5 w-5 text-primary" /> Staff ({staff.length}/{staffCap})
+              <Users className="h-5 w-5 text-primary" /> Staff ({staffLoading || staffError ? "—" : staff.length}/{staffCap})
             </CardTitle>
-            <Button size="sm" variant="outline" onClick={() => setShowHire(true)} disabled={staff.length >= staffCap}>
+            <Button size="sm" variant="outline" onClick={() => setShowHire(true)} disabled={staffLoading || staffError || staff.length >= staffCap}>
               <Plus className="h-3 w-3 mr-1" /> Hire
             </Button>
           </div>
         </CardHeader>
         <CardContent>
-          {staff.length === 0 ? (
+          {staffLoading ? <p role="status">Loading staff…</p> : staffError ? <div role="alert">Staff information unavailable. <Button variant="outline" onClick={() => void retryStaff()}>Retry</Button></div> : staff.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">No staff hired yet. Hire some to boost revenue!</p>
           ) : (
             <div className="space-y-2">
@@ -269,8 +271,8 @@ const StaffRow = ({ staff, ownedClubId }: { staff: NightclubStaff; ownedClubId: 
         <Button
           size="sm"
           variant="ghost"
-          className="h-7 w-7 p-0 text-destructive"
-          onClick={() => fireStaff.mutate({ ownedClubId, staffId: staff.id })}
+          className="h-10 w-10 p-0 text-destructive" aria-label={`Dismiss ${staff.name}`}
+          onClick={() => { if (window.confirm(`Dismiss ${staff.name}?`)) fireStaff.mutate({ ownedClubId, staffId: staff.id }); }}
           disabled={fireStaff.isPending}
         >
           <Trash2 className="h-3 w-3" />
