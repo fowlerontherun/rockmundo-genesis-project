@@ -73,3 +73,17 @@ test("the integrity check rejects a missing transitive dependency", () => {
     new RegExp(`jest-dom dependency ${dependency} has no resolvable package-lock entry`),
   );
 });
+
+test("Lovable development plugins match the committed Bun lock metadata", () => {
+  const bun = readFileSync(new URL("../bun.lock", import.meta.url), "utf8");
+  for (const name of ["@lovable.dev/vite-plugin-dev-server-bridge", "@lovable.dev/vite-plugin-hmr-gate"]) {
+    const line = bun.split("\n").map(s => s.trim()).find(s => s.startsWith(JSON.stringify(name) + ": ["));
+    assert.ok(line, name + " missing from bun.lock");
+    const [specifier, , metadata, integrity] = JSON.parse(line.slice(line.indexOf(": [") + 2).replace(/,$/, ""));
+    const entry = lock.packages["node_modules/" + name];
+    assertCompleteRegistryEntry(entry, name);
+    assert.equal(entry.version, specifier.slice(name.length + 1));
+    assert.equal(entry.integrity, integrity);
+    assert.deepEqual(entry.peerDependencies, metadata.peerDependencies);
+  }
+});
