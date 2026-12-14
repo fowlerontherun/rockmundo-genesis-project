@@ -462,6 +462,47 @@ serve(async (req) => {
     };
     const weekSeed = Math.floor(Date.parse(saleDate)/604800000);
 
+    // Recent gigs and radio exposure shift existing demand between territories.
+    const activityCutoff = new Date(Date.parse(saleDate)-14*86400000).toISOString();
+    const activityEnd = new Date(Date.parse(saleDate)+86400000).toISOString();
+    const recentGig = new Map<string,number>();
+    if (saleBandIds.length) {
+      for (let offset=0;;offset+=500) {
+        const {data,error}=await supabaseClient.from("band_city_fans")
+          .select("band_id,country,last_gig_date").in("band_id",saleBandIds)
+          .gte("last_gig_date",activityCutoff).lt("last_gig_date",activityEnd)
+          .order("id").range(offset,offset+499);
+        if(error){console.warn("Regional gig demand unavailable",error.message);break;}
+        for(const row of data??[]){
+          if(!row.country||!row.last_gig_date)continue;
+          const age=Math.max(0,(Date.parse(saleDate)-Date.parse(row.last_gig_date))/86400000);
+          const key=row.band_id+":"+normalizeMarket(row.country);
+          recentGig.set(key,Math.max(recentGig.get(key)??0,0.35*Math.max(0,1-age/14)));
+        }
+        if(!data||data.length<500)break;
+      }
+    }
+    const songIds=[...new Set((releases??[]).flatMap(r=>(r.release_songs??[]).map(t=>t.song_id)).filter((id):id is string=>!!id))];
+    const radioBySongMarket=new Map<string,number>();
+    for(let start=0;start<songIds.length;start+=100){
+      for(let offset=0;;offset+=500){
+        const {data,error}=await supabaseClient.from("radio_plays")
+          .select("song_id,played_at,radio_stations!radio_plays_station_id_fkey(country)")
+          .in("song_id",songIds.slice(start,start+100)).gte("played_at",activityCutoff)
+          .lt("played_at",activityEnd).order("id").range(offset,offset+499);
+        if(error){console.warn("Regional radio demand unavailable",error.message);break;}
+        for(const row of data??[]){
+          const station=row.radio_stations as unknown as {country:string|null}|{country:string|null}[]|null;
+          const country=(Array.isArray(station)?station[0]:station)?.country;
+          if(!country||!row.song_id)continue;
+          const age=Math.max(0,(Date.parse(saleDate)-Date.parse(row.played_at))/86400000);
+          const key=row.song_id+":"+normalizeMarket(country);
+          radioBySongMarket.set(key,(radioBySongMarket.get(key)??0)+Math.max(0,1-age/14));
+        }
+        if(!data||data.length<500)break;
+      }
+    }
+
     for (const release of releases || []) {
       try {
         releasesProcessed += 1;
@@ -625,9 +666,13 @@ serve(async (req) => {
             const weekly = marketRandom(release.id+":"+marketKey+":"+weekSeed);
             const daily = marketRandom(release.id+":"+marketKey+":"+saleDate);
             const breakout = weekly > 0.97 ? 1.5 : 1;
+            const gigBoost = release.band_id ? recentGig.get(release.band_id+":"+marketKey)??0 : 0;
+            const radioExposure = [...new Set((release.release_songs??[]).map(t=>t.song_id).filter(Boolean))].reduce((sum,id)=>sum+(radioBySongMarket.get(id+":"+marketKey)??0),0);
+            const radioBoost = Math.min(0.5,0.1*Math.log2(1+radioExposure));
+            const activityMultiplier = (1+gigBoost)*(1+radioBoost);
             const marketWeight = territory.country ? Math.max(0.12, Math.min(4,
               populationWeight * (0.85+0.5*Math.min(1,genreFit)) * preference *
-              (targeted ? 1.2 : 1) * (0.8+weekly*0.4) * (0.9+daily*0.2) * breakout)) : 1;
+              (targeted ? 1.2 : 1) * (0.8+weekly*0.4) * (0.9+daily*0.2) * breakout * activityMultiplier)) : 1;
             const rawOrganicDemand = Math.max(0, Math.floor(
               baseSales * fameMultiplier * popularityMultiplier * qualityMultiplier * fansMultiplier
               * marketMultiplier * territoryRegionalMult * marketWeight * hypeMultiplier * ageDecay
