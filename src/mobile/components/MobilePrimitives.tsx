@@ -9,7 +9,7 @@ export const MobilePageShell = ({ children, className }: { children: ReactNode; 
 );
 
 export const MobileSectionHeader = ({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: ReactNode }) => (
-  <header className="flex items-start justify-between gap-3 px-1">
+  <header className="flex flex-wrap items-start justify-between gap-3 px-1">
     <div className="min-w-0">
       {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">{eyebrow}</p>}
       <h1 className="text-2xl font-bold leading-tight tracking-tight">{title}</h1>
@@ -22,8 +22,8 @@ export const MobileSectionHeader = ({ eyebrow, title, description, action }: { e
 export const MobileStatusBadge = ({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "success" | "warning" | "danger" | "info" }) => (
   <span className={cn(
     "inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold",
-    tone === "success" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-600",
-    tone === "warning" && "border-amber-500/30 bg-amber-500/10 text-amber-600",
+    tone === "success" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
+    tone === "warning" && "border-amber-500/30 bg-amber-500/10 text-amber-400",
     tone === "danger" && "border-destructive/30 bg-destructive/10 text-destructive",
     tone === "info" && "border-primary/30 bg-primary/10 text-primary",
     tone === "neutral" && "border-border bg-muted text-muted-foreground",
@@ -32,7 +32,7 @@ export const MobileStatusBadge = ({ children, tone = "neutral" }: { children: Re
 
 export const MobileSectionCard = ({ title, subtitle, children, action }: { title: string; subtitle?: string; children?: ReactNode; action?: ReactNode }) => (
   <section className="rm-mcard p-4">
-    <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 className="text-[15px] font-bold leading-tight">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
@@ -44,10 +44,10 @@ export const MobileSectionCard = ({ title, subtitle, children, action }: { title
 );
 
 export const MobileProgressCard = ({ label, value, detail }: { label: string; value: number; detail?: string }) => {
-  const safe = Math.max(0, Math.min(100, value));
+  const safe = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null;
   return <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
-    <div className="flex items-center justify-between text-sm"><span className="font-semibold">{label}</span><span className="tabular-nums text-primary">{Math.round(safe)}%</span></div>
-    <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${safe}%` }} /></div>
+    <div className="flex items-center justify-between text-sm"><span className="font-semibold">{label}</span><span className="tabular-nums text-primary">{safe === null ? "Unavailable" : `${Math.round(safe)}%`}</span></div>
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={safe ?? undefined} aria-valuetext={safe === null ? "Unavailable" : undefined} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${safe ?? 0}%` }} /></div>
     {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
   </div>;
 };
