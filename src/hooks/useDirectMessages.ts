@@ -25,6 +25,7 @@ export interface DirectMessageRow {
   reply_to_message_id?: string | null;
   sender_display_name?: string;
   sender_avatar_url?: string | null;
+  unread_for_viewer?: boolean;
   read_at: string | null;
   created_at: string;
 }
@@ -66,6 +67,9 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
       if (!isCurrentCharacter) throw new Error("Active character changed during message loading.");
       if (groupConversationId) {
         const messages = await getConversationMessages(groupConversationId, { limit: 100, cursor: pageParam });
+        const {data:membership,error:membershipError}=await (supabase as any).from("conversation_participants").select("last_read_at").eq("conversation_id",groupConversationId).eq("profile_id",myProfileId).is("left_at",null).maybeSingle();
+        if(membershipError)throw membershipError;
+        if(!membership)throw new Error("Conversation membership unavailable");
         return messages.map((message) => ({
           id: message.id,
           channel_id: `group:${groupConversationId}`,
@@ -76,6 +80,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
           reply_to_message_id: message.reply_to_message_id,
           sender_display_name: message.sender_display_name,
           sender_avatar_url: message.sender_avatar_url,
+          unread_for_viewer: message.sender_profile_id !== myProfileId && (!membership.last_read_at || Date.parse(message.created_at)>Date.parse(membership.last_read_at)),
           read_at: message.read_at,
           created_at: message.created_at,
         }));
