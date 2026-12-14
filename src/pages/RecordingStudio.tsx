@@ -219,7 +219,7 @@ export default function RecordingStudio() {
           if (s.status !== 'scheduled' && s.status !== 'in_progress') return false;
           return true;
         }).sort((a: any, b: any) =>
-          new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime()
+          Number(b.status === "in_progress") - Number(a.status === "in_progress") || new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime()
         );
 
         return (
@@ -228,7 +228,7 @@ export default function RecordingStudio() {
           <TabsTrigger value="upcoming" className="gap-2">
             <CalendarClock className="h-4 w-4" />
             <span>Active & upcoming</span>
-            {upcomingSessions.length > 0 && (
+            {!isLoading && !sessionsError && upcomingSessions.length > 0 && (
               <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
                 {upcomingSessions.length}
               </Badge>
@@ -280,7 +280,7 @@ export default function RecordingStudio() {
                   {sessions.map((recordingSession: any) => (
                     <Card key={recordingSession.id}>
                       <CardContent className="p-4">
-                        <div className="flex items-start justify-between gap-4">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2 mb-2">
                               {getStatusIcon(recordingSession.status)}
@@ -380,6 +380,7 @@ export default function RecordingStudio() {
                   <p className="text-sm text-muted-foreground">
                     Book a new session to see it appear here.
                   </p>
+                  <Button onClick={() => setWizardOpen(true)}>New recording</Button>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -400,20 +401,21 @@ export default function RecordingStudio() {
                               <div>Cost: ${Number(recordingSession.total_cost || 0).toLocaleString()}</div>
                             </div>
                           </div>
-                          <div className="text-right text-sm min-w-[190px]">
+                          <div className="text-sm w-full sm:w-auto sm:min-w-[190px] sm:text-right">
                             <div className="text-xs uppercase text-muted-foreground">
-                              {recordingSession.status === 'in_progress' ? 'Ends' : 'Starts'}
+                              {recordingSession.status === 'in_progress' ? (Date.parse(recordingSession.scheduled_end) <= progressNow ? 'Awaiting outcome' : 'Ends') : (Date.parse(recordingSession.scheduled_start) <= progressNow ? 'Awaiting start update' : 'Starts')}
                             </div>
                             <div className="font-semibold">
                               {new Date(recordingSession.status === 'in_progress' ? recordingSession.scheduled_end : recordingSession.scheduled_start).toLocaleString()}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {formatDistanceToNow(new Date(recordingSession.status === 'in_progress' ? recordingSession.scheduled_end : recordingSession.scheduled_start), { addSuffix: true })}
+                              {Date.parse(recordingSession.status === 'in_progress' ? recordingSession.scheduled_end : recordingSession.scheduled_start) > progressNow ? formatDistanceToNow(new Date(recordingSession.status === 'in_progress' ? recordingSession.scheduled_end : recordingSession.scheduled_start), { addSuffix: true }) : "Scheduled time has passed"}
                             </div>
                             {renderBookingActions(recordingSession)}
                             {recordingSession.status === "in_progress" && new Date(recordingSession.scheduled_end).getTime() <= progressNow && <Button size="sm" onClick={() => { setSelectedSession(recordingSession); setCompleteDialogOpen(true); }}>Complete recording</Button>}
                           </div>
                         </div>
+                        <RecordingProgressScene status={recordingSession.status} start={recordingSession.scheduled_start} end={recordingSession.scheduled_end} now={progressNow} />
                       </CardContent>
                     </Card>
                   ))}
