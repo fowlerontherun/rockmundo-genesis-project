@@ -55,3 +55,21 @@ test("city licence uniqueness uses native enum equality and treats null tiers as
   const sql = readFileSync(new URL("../../supabase/migrations/20260717170000_finance_phase4_city_economies.sql", import.meta.url), "utf8");
   assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS city_licence_schedules_unique_idx ON public\.city_licence_schedules\(city_id, licence_type, COALESCE\(company_type,'\*'\), operating_tier, effective_from\) NULLS NOT DISTINCT;/);
 });
+
+test("July festival migration extends the existing September festival table before edition backfill", () => {
+  const read = file => readFileSync(new URL("../../supabase/migrations/" + file, import.meta.url), "utf8");
+  const legacy = read("20250919174355_create_festival_tables.sql").split("CREATE TABLE IF NOT EXISTS public.festival_lineups")[0];
+  const july = read("20260714152526_046fc197-a25a-4f7d-9a98-f5a0114367e6.sql");
+  const alter = july.match(/ALTER TABLE public\.festivals\s+ADD COLUMN IF NOT EXISTS scale[\s\S]*?;/);
+  assert.ok(alter, "existing festival rows must receive missing columns");
+  for (const column of ["scale", "status", "genre", "description"]) {
+    assert.doesNotMatch(legacy, new RegExp("^\\s*" + column + "\\s", "m"));
+    assert.match(alter[0], new RegExp("ADD COLUMN IF NOT EXISTS " + column + " text"));
+  }
+  assert.match(alter[0], /status text NOT NULL DEFAULT 'upcoming'/);
+  assert.match(alter[0], /scale text NOT NULL DEFAULT 'small'/);
+  assert.ok(alter.index < july.indexOf("CREATE INDEX IF NOT EXISTS festivals_city_id_idx"));
+  const edition = read("20260717181518_b88a3bda-6ca8-47fd-9424-fbd2cd539d47.sql");
+  assert.match(edition, /WHEN f\.status IN \('upcoming','draft'\) THEN 'planning'/);
+  assert.match(edition, /sf\.description/);
+});
