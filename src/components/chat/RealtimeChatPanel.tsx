@@ -1,3 +1,4 @@
+import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
@@ -55,6 +56,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [messages, setMessages] = useState<Message[]>([]);
+  const reactionState = useChatReactions(messages, profileId);
   const [message, setMessage] = useState('');
   const [isConnected, setIsConnected] = useState(false);
   const [participantCount, setParticipantCount] = useState(0);
@@ -371,6 +373,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
                         <time dateTime={msg.created_at} className="text-[10px] text-muted-foreground">{date.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}</time>
                       </div>}
                       <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{msg.message}</div>
+                      <ChatReactions messageId={msg.id} state={reactionState} />
                     </div>
                   </div>
                 </div>

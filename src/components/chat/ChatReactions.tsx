@@ -1,0 +1,73 @@
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { SmilePlus } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+
+const EMOJIS = ["🔥", "🤘", "👏", "❤️", "🎸", "😂"] as const;
+type Reaction = { message_id: string; profile_id: string; emoji: string };
+
+export function useChatReactions(messages: { id: string }[], profileId: string | null | undefined) {
+  const key = messages.map(m => m.id).join(",");
+  const ids = useMemo(() => key ? key.split(",") : [], [key]);
+  const [snapshot, setSnapshot] = useState<{ key: string; rows: Reaction[] }>({ key: "", rows: [] });
+  const [busy, setBusy] = useState<string | null>(null);
+  const pending = useRef(false);
+  const request = useRef(0);
+  const scope = JSON.stringify([profileId, key]);
+  const refresh = useCallback(async () => {
+    const version = ++request.current;
+    if (!profileId || !ids.length) { setSnapshot({ key: scope, rows: [] }); return; }
+    const rows: Reaction[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await (supabase as any).from("global_chat_reactions")
+        .select("message_id, profile_id, emoji").in("message_id", ids)
+        .order("message_id").order("profile_id").order("emoji").range(offset, offset + 499);
+      if (version !== request.current || error) return;
+      rows.push(...(data ?? []));
+      if (!data || data.length < 500) break;
+    }
+    if (version === request.current) setSnapshot({ key: scope, rows });
+  }, [ids, profileId, scope]);
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 8000);
+    return () => { request.current++; window.clearInterval(timer); };
+  }, [refresh]);
+  const rows = snapshot.key === scope ? snapshot.rows : [];
+  const toggle = async (messageId: string, emoji: string) => {
+    if (!profileId || pending.current || !ids.includes(messageId)) return;
+    pending.current = true;
+    setBusy(messageId);
+    try {
+      const mine = rows.some(r => r.message_id === messageId && r.profile_id === profileId && r.emoji === emoji);
+      const table = (supabase as any).from("global_chat_reactions");
+      const { error } = mine
+        ? await table.delete().eq("message_id", messageId).eq("profile_id", profileId).eq("emoji", emoji)
+        : await table.insert({ message_id: messageId, profile_id: profileId, emoji });
+      if (error) throw error;
+      await refresh();
+    } catch { toast.error("Could not update reaction. Try again."); }
+    finally { pending.current = false; setBusy(null); }
+  };
+  return { rows, busy, toggle, profileId };
+}
+
+export function ChatReactions({ messageId, state }: { messageId: string; state: ReturnType<typeof useChatReactions> }) {
+  const [expanded, setExpanded] = useState(false);
+  if (!state.profileId) return null;
+  const rows = state.rows.filter(r => r.message_id === messageId);
+  return <div className="flex flex-wrap items-center gap-1 pt-1">
+    {EMOJIS.filter(emoji => expanded || rows.some(r => r.emoji === emoji)).map(emoji => {
+      const count = rows.filter(r => r.emoji === emoji).length;
+      const mine = rows.some(r => r.emoji === emoji && r.profile_id === state.profileId);
+      return <button key={emoji} type="button" aria-label={`${emoji} reaction, ${count} total`} aria-pressed={mine}
+        disabled={state.busy !== null} onClick={() => void state.toggle(messageId, emoji)}
+        className={cn("rounded-md border px-2 py-1 text-xs hover:bg-muted focus-visible:ring-2", mine ? "border-primary bg-primary/10" : "border-border")}>
+        {emoji}{count > 0 ? ` ${count}` : ""}
+      </button>;
+    })}
+    <button type="button" aria-label="Choose reaction" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}
+      className="rounded-md p-1 text-muted-foreground hover:bg-muted focus-visible:ring-2"><SmilePlus className="h-4 w-4" /></button>
+  </div>;
+}
