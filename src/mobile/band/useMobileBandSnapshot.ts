@@ -34,9 +34,9 @@ export function useMobileBandSnapshot() {
     queryFn: async (): Promise<CompanionGig[]> => {
       const cutoff = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
       const { data, error } = await supabase.from("gigs")
-        .select("id,band_id,scheduled_date,status,setlist_id,tour_id,tickets_sold,predicted_tickets,venues:venues!gigs_venue_id_fkey(name,capacity,location,cities:city_id(id,name,timezone))")
+        .select("id,band_id,scheduled_date,scheduled_end,result_ready_at,status,setlist_id,tour_id,tickets_sold,predicted_tickets,venues:venues!gigs_venue_id_fkey(name,capacity,location,cities:city_id(id,name,timezone))")
         .eq("band_id", bandId!)
-        .in("status", ["scheduled", "confirmed", "in_progress"])
+        .in("status", ["scheduled", "confirmed", 'in_progress', 'ready_for_completion', 'processing_outcome'])
         .gte("scheduled_date", cutoff)
         .order("scheduled_date", { ascending: true }).limit(20);
       if (error) throw error;

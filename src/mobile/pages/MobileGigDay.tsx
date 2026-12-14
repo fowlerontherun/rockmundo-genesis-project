@@ -1,3 +1,4 @@
+import { gigDisplayStatus } from '@/utils/gigDisplayStatus';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, CalendarClock, Clock3, Guitar, ListMusic, MapPin, Navigation, RefreshCw } from "lucide-react";
@@ -21,6 +22,7 @@ export default function MobileGigDay() {
   const { profileId, isProfileLoading, profileError, bands, selectedBand, setPreferredBandId, membership, gigs, refresh } = useMobileBandSnapshot();
   const upcoming = upcomingCompanionGigs(gigs.data ?? [], now).slice(0, 12);
   const gig = upcoming.find((show) => show.id === preferredGigId) ?? upcoming[0] ?? null;
+  const displayStatus = gig ? gigDisplayStatus(gig, now.getTime()) : "scheduled";
   const details = useGigDayDetails(profileId, selectedBand?.id ?? null, gig);
   const start = gig ? venueLocalTime(gig.scheduled_date, gig.venues?.cities?.timezone) : null;
 
@@ -71,7 +73,7 @@ export default function MobileGigDay() {
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next performance</p>
             <p className="mt-1 text-2xl font-bold tabular-nums">{countdownToGig(gig, now)}</p>
             <p className="mt-1 text-sm font-semibold">{gig.venues?.name ?? "Venue to be confirmed"}</p>
-            <MobileStatusBadge tone={gig.status === "in_progress" ? "info" : "neutral"}>{gig.status?.replaceAll("_", " ") ?? "scheduled"}</MobileStatusBadge>
+            <MobileStatusBadge tone={displayStatus === "in_progress" ? "info" : "neutral"}>{displayStatus === "processing_outcome" ? "Processing results" : displayStatus.replaceAll("_", " ")}</MobileStatusBadge>
           </div>
           <div className="space-y-2 text-sm">
             <p className="flex items-start gap-2"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{start?.label}<span className="block text-xs text-muted-foreground">{start?.source}</span></span></p>
