@@ -1,3 +1,4 @@
+import { ChatPlayerSafety } from "@/components/chat/ChatPlayerSafety";
 import { ChatRecruitmentCards, useChatRecruitmentPreviews } from "@/components/chat/ChatRecruitmentShare";
 import { ChatAchievementCards, useChatAchievementPreviews } from "@/components/chat/ChatAchievementShare";
 import { ChatFestivalCards, ChatShareMenu } from "@/components/chat/ChatFestivalShare";
@@ -150,6 +151,7 @@ export function ChatRoomView({
                       <div className="flex items-center gap-2"><ChatReactions messageId={msg.id} state={reactionState} /><button type="button" aria-label="Reply to message" className="rounded p-1 text-fm-fg-muted hover:text-fm-fg" onClick={() => setReply(msg)}><Reply className="h-4 w-4" /></button></div>
                       {!mine && (
                         <div className="flex justify-end">
+                          <ChatPlayerSafety targetProfileId={msg.profile_id} displayName={msg.displayName} onChanged={()=>void refetch()} />
                           <ReportSocialTargetDialog
                             reportedProfileId={msg.profile_id}
                             targetType="chat_message"
