@@ -70,7 +70,7 @@ export const EducationMySkillsTab = () => {
       </div>
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input className="pl-9" value={search} placeholder="Search available skills..." onChange={(event) => { setSearch(event.target.value); setLimit(40); }} aria-label="Search available skills" />
+        <Input className="min-h-11 pl-9" value={search} placeholder="Search available skills..." onChange={(event) => { setSearch(event.target.value); setLimit(40); }} aria-label="Search available skills" />
       </div>
       <div className="flex flex-wrap gap-2">
         {([
@@ -78,7 +78,7 @@ export const EducationMySkillsTab = () => {
           ["mine", "Skills I know"],
           ["available", "New to learn"],
         ] as const).map(([value, label]) => (
-          <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => { setFilter(value); setLimit(40); }}>{label}</Button>
+          <Button key={value} size="sm" className="min-h-10" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => { setFilter(value); setLimit(40); }}>{label}</Button>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">{filtered.length} visible skills · {rows.filter((skill) => skill.progress.is_unlocked).length} learned</p>
@@ -90,7 +90,7 @@ export const EducationMySkillsTab = () => {
       <div className="grid gap-3 md:grid-cols-2">
         {filtered.slice(0, limit).map((skill) => (
           <Card key={skill.slug}><CardContent className="p-4 space-y-3">
-            <div className="flex items-start gap-3 justify-between">
+            <div className="flex flex-wrap items-start gap-3 justify-between">
               <div className="min-w-0">
                 <p className="font-semibold">{skill.name}</p>
                 <p className="text-xs text-muted-foreground">{skill.tier === "basic" ? "Foundation" : skill.tier === "professional" ? "Professional" : "Mastery"} tier</p>
@@ -108,7 +108,7 @@ export const EducationMySkillsTab = () => {
                 <Progress value={skill.progress.is_max_level ? 100 : skill.progress.progress_percent} aria-label={skill.name + " level progress"} />
               </div>
             )}
-            <Button asChild variant="outline" size="sm" className="w-full">
+            <Button asChild variant="outline" size="sm" className="w-full min-h-11">
               <Link to={educationBase + "?tab=find&skill=" + encodeURIComponent(skill.slug)}>
                 {skill.progress.is_unlocked ? "Improve skill" : "Learn this skill"} <ArrowRight className="ml-1 h-4 w-4" />
               </Link>
