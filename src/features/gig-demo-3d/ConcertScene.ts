@@ -685,6 +685,7 @@ export class ConcertScene {
       actor.restoreEquipmentAnchor();
       actor.performing = this.playback?.performing ?? true;
       actor.performanceSection = section;
+      actor.performanceGenre = this.playback?.genre ?? null;
       actor.sectionProgress = this.playback?.sectionProgress ?? 0;
       const focused = !!this.playback?.focusId && actor.id === this.playback.focusId;
 
