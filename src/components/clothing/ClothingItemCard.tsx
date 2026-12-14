@@ -32,8 +32,8 @@ export const ClothingItemCard = ({ item, onPurchase, isOwn, purchasePending = fa
         </Badge>
       </div>
 
-      <CardContent className="p-4 space-y-2 flex-1 flex flex-col">
-        <div className="flex items-center justify-between">
+      <CardContent className="p-4 gap-2 flex-1 flex flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-1">
           <span className="text-xs text-muted-foreground capitalize">{item.category}</span>
           <span className="text-xs text-muted-foreground capitalize">{item.genre_style.replace("_", " ")}</span>
         </div>
@@ -46,7 +46,7 @@ export const ClothingItemCard = ({ item, onPurchase, isOwn, purchasePending = fa
           </p>
         )}
 
-        <div className="flex items-center gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
           <span className="flex items-center gap-1">
             <Star className="h-3 w-3 text-warning" />
             Quality: {item.quality_score}
@@ -58,7 +58,7 @@ export const ClothingItemCard = ({ item, onPurchase, isOwn, purchasePending = fa
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 mt-auto">
-          <span className="font-bold text-foreground">
+          <span className="font-bold tabular-nums text-foreground">
             ${item.sale_price.toLocaleString()}
           </span>
           {isOwn ? (
