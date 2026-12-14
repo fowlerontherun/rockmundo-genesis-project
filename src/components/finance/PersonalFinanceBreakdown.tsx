@@ -20,13 +20,14 @@ export const PersonalFinanceBreakdown = ({
   const money = (amount: number) => formatMoney(amount, summary.currencyCode);
   const totalAssets = summary.personalAccounts + summary.investmentValue + propertyValue + vehicleValue + gearValue;
   const totalLiabilities = summary.totalLoans;
-  const netWorth = totalAssets - totalLiabilities;
+  const netWorth = summary.netWorth;
+  const assetDifference = netWorth - (totalAssets - totalLiabilities);
 
   const assetRows = [
     { label: "Wallet cash", value: summary.cash, icon: Wallet, color: "text-emerald-500" },
     {
       label: "Bank and savings balances",
-      value: Math.max(0, summary.personalAccounts - summary.cash),
+      value: summary.personalAccounts - summary.cash,
       icon: WalletCards,
       color: "text-cyan-500",
     },
@@ -36,7 +37,7 @@ export const PersonalFinanceBreakdown = ({
     { label: "Gear and equipment", value: gearValue, icon: Guitar, color: "text-orange-500" },
   ];
 
-  const assetsNonZero = assetRows.filter((row) => row.value > 0);
+  const assetsNonZero = assetRows.filter((row) => row.value !== 0);
   const solvencyPercent = totalAssets > 0 ? Math.max(0, Math.min(100, (netWorth / totalAssets) * 100)) : 0;
 
   return (
@@ -51,11 +52,11 @@ export const PersonalFinanceBreakdown = ({
             <span className={`font-bold ${netWorth >= 0 ? "text-emerald-500" : "text-destructive"}`}>{money(netWorth)}</span>
           </div>
           <Progress value={solvencyPercent} className="h-2" />
-          <p className="text-xs text-muted-foreground">Band treasuries and foreign currencies are excluded.</p>
+          <p className="text-xs text-muted-foreground">Canonical net worth in {summary.currencyCode}; band treasuries and foreign currencies are excluded.</p>
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-muted-foreground">Assets</p>
+          <p className="text-xs font-semibold text-muted-foreground">Recorded asset components</p>
           {assetsNonZero.length === 0 ? (
             <p className="text-sm text-muted-foreground">No personal assets recorded yet.</p>
           ) : (
@@ -67,11 +68,12 @@ export const PersonalFinanceBreakdown = ({
             ))
           )}
           <div className="flex items-center justify-between border-t border-border pt-1">
-            <span className="text-sm font-semibold">Total personal assets</span>
+            <span className="text-sm font-semibold">Displayed asset subtotal</span>
             <span className="text-sm font-bold text-emerald-500">{money(totalAssets)}</span>
           </div>
         </div>
 
+        {Math.abs(assetDifference) >= 0.01 && <p role="status" className="text-xs text-muted-foreground">Displayed assets less liabilities differ from the canonical net worth by {money(assetDifference)}. Additional valuation or reconciliation may be required.</p>}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-muted-foreground">Liabilities</p>
           {totalLiabilities > 0 ? (
