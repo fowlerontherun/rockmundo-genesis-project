@@ -1,0 +1,105 @@
+-- Shared rollback-only player journey. Run only through the isolated/full-schema wrappers.
+do $journey$
+declare
+  p uuid := current_setting('animal_kingdom.journey_profile')::uuid;
+  u uuid := current_setting('animal_kingdom.journey_user')::uuid;
+  home uuid := current_setting('animal_kingdom.journey_home')::uuid;
+  other_p uuid := current_setting('animal_kingdom.journey_other_profile')::uuid;
+  other_u uuid := current_setting('animal_kingdom.journey_other_user')::uuid;
+  req uuid := gen_random_uuid();
+  pet public.player_pets;
+  retried public.player_pets;
+  stats record;
+  receipt jsonb;
+begin
+  if exists(select 1 from public.player_pets where profile_id=p)
+    or exists(select 1 from animal_kingdom.housing_approvals where profile_id=p)
+    or exists(select 1 from animal_kingdom.adoption_capacity where profile_id=p) then
+    raise exception 'journey_fixture_not_fresh';
+  end if;
+  -- Test only; production eligibility is never enabled by this harness.
+  update public.pet_breeds set adoption_enabled=true where id='hamster:syrian';
+  insert into animal_kingdom.adoption_capacity(profile_id,capacity) values(p,1);
+  perform set_config('request.jwt.claim.sub',u::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+  set local role authenticated;
+  begin
+    perform public.adopt_pet(p,'hamster:syrian','Bowie',req);
+    raise exception 'unapproved_adoption_succeeded';
+  exception when raise_exception then
+    if sqlerrm<>'pet_housing_not_approved' then raise; end if;
+  end;
+  reset role;
+  insert into animal_kingdom.housing_approvals(profile_id,property_id) values(p,home);
+  set local role authenticated;
+  pet:=public.adopt_pet(p,'hamster:syrian','Bowie',req);
+  if pet.id is null or pet.profile_id is distinct from p or pet.birth_game_day_index is null then
+    raise exception 'adoption_identity_missing';
+  end if;
+  if (select count(*) from public.player_pets where profile_id=p)<>1 then raise exception 'pet_not_visible'; end if;
+  perform public.rename_pet(p,pet.id,'Ziggy');
+  retried:=public.adopt_pet(p,'hamster:syrian','Bowie',req);
+  if retried.id is distinct from pet.id or retried.name is distinct from 'Ziggy' then raise exception 'adoption_retry_lost_rename'; end if;
+  begin
+    perform public.adopt_pet(p,'hamster:syrian','Another',gen_random_uuid());
+    raise exception 'capacity_exceeded';
+  exception when raise_exception then
+    if sqlerrm<>'pet_capacity_reached' then raise; end if;
+  end;
+  select * into strict stats from public.get_pet_life_stage(p);
+  if stats.pet_id is distinct from pet.id or stats.life_stage is distinct from 'young' then raise exception 'new_pet_age_invalid'; end if;
+  select * into strict stats from public.get_pet_care_status(p);
+  if stats.care_status is distinct from 'approved_home' then raise exception 'new_pet_housing_invalid'; end if;
+  if not public.perform_pet_basic_care(p,pet.id,'feed') or not public.perform_pet_basic_care(p,pet.id,'play')
+    or not public.perform_pet_basic_care(p,pet.id,'wellness_check') then raise exception 'initial_care_failed'; end if;
+  if public.perform_pet_basic_care(p,pet.id,'feed') or public.perform_pet_basic_care(p,pet.id,'play')
+    or public.perform_pet_basic_care(p,pet.id,'wellness_check') then raise exception 'care_cooldowns_failed'; end if;
+  select * into strict stats from public.get_pet_welfare(p);
+  if stats.bond<>2 or stats.nutrition<>100 or stats.happiness<>100 then raise exception 'initial_welfare_failed'; end if;
+  select * into strict stats from public.get_pet_health(p);
+  if stats.energy<>80 or stats.health<>100 or stats.last_wellness_check_at is null then raise exception 'initial_health_failed'; end if;
+  -- A different authenticated character cannot read or mutate the companion.
+  perform set_config('request.jwt.claim.sub',other_u::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',other_u,'role','authenticated')::text,true);
+  if exists(select 1 from public.player_pets where id=pet.id) then raise exception 'foreign_pet_visible'; end if;
+  begin
+    perform public.rename_pet(other_p,pet.id,'Stolen');
+    raise exception 'foreign_rename_allowed';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  -- Simulate loss of housing while the owner is offline; scheduled care
+  -- must preserve ownership without requiring a player click.
+  update public.player_properties set is_rented_out=true where id=home;
+  update animal_kingdom.boarding_scheduler_control set enabled=true,next_after=null where singleton;
+  perform set_config('request.jwt.claim.sub','',true);
+  perform set_config('request.jwt.claims','{}',true);
+  set local role service_role;
+  receipt:=animal_kingdom.run_boarding_tick();
+  if receipt->>'skipped' is distinct from 'false' then raise exception 'boarding_tick_failed'; end if;
+  reset role;
+  if not exists(select 1 from animal_kingdom.emergency_boarding where pet_id=pet.id and returned_at is null)
+    or not exists(select 1 from public.player_pets where id=pet.id and memorialized_at is null) then raise exception 'offline_boarding_failed'; end if;
+  perform set_config('request.jwt.claim.sub',u::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+  set local role authenticated;
+  select * into strict stats from public.get_pet_care_status(p);
+  if stats.care_status is distinct from 'temporary_boarding' then raise exception 'boarding_status_failed'; end if;
+  begin
+    perform public.perform_pet_basic_care(p,pet.id,'feed');
+    raise exception 'boarded_care_allowed';
+  exception when raise_exception then
+    if sqlerrm<>'pet_care_requires_home' then raise; end if;
+  end;
+  reset role;
+  update public.player_properties set is_rented_out=false where id=home;
+  set local role authenticated;
+  select * into strict stats from public.get_pet_care_status(p);
+  if stats.care_status is distinct from 'return_home_available' then raise exception 'return_status_failed'; end if;
+  perform public.reconcile_pet_boarding(p);
+  select * into strict stats from public.get_pet_care_status(p);
+  if stats.care_status is distinct from 'approved_home' then raise exception 'return_home_failed'; end if;
+  if not exists(select 1 from public.player_pets where id=pet.id and name='Ziggy' and bond=2) then raise exception 'pet_history_lost'; end if;
+  reset role;
+  if (select count(*) from animal_kingdom.emergency_boarding where pet_id=pet.id and returned_at is not null)<>1 then raise exception 'boarding_history_invalid'; end if;
+end $journey$;
