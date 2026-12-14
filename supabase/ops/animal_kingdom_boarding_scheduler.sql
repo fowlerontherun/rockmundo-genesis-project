@@ -1,6 +1,9 @@
 -- OPERATIONAL PROPOSAL ONLY: do not run until schema promotion, full
 -- verification, and explicit production authorization. Creates a disabled
--- sweep schedule; does not enable the boarding control or pet adoption.
+-- sweep schedule; does not enable boarding, natural lifespan transitions or adoption.
+-- Phase 1X reuses this same job and cursor, with independent lifetime_control.
+-- Keep lifetime_control.enabled=false until the lifecycle release gate passes.
+-- No additional lifespan cron job is needed.
 -- Stop: UPDATE animal_kingdom.boarding_scheduler_control SET enabled=false WHERE singleton;
 -- Then SELECT cron.unschedule('rockmundo-pet-emergency-boarding-v1');
 -- DBA may enable the control only after staging/canary verification.
