@@ -4,7 +4,8 @@ import { PetIndividualPortrait,PetCoatDetails } from "./PetIndividualPortrait";
 import { PetManagementPanel } from "./PetManagementPanel";
 import { PetMemorialGallery } from "./PetLifeDetails";
 import { parsePetAppearance,SYRIAN_COATS,type SyrianCoatId } from "./petAppearance";
-import type { OwnedPet } from "./petManagement";
+import type { OwnedPet,PetLifeStage } from "./petManagement";
+import { petPortraitAgeStage } from "./petPortraitAge";
 
 afterEach(cleanup);
 const pet:OwnedPet={id:"pet-one",profile_id:"profile-one",breed_id:"hamster:syrian",name:"Ziggy",adopted_at:"2026-12-14T00:00:00Z"};
@@ -39,5 +40,35 @@ describe("individual hamster appearances",()=>{
     expect(within(card).getByRole("img",{name:"Ziggy — Black Syrian hamster"})).toBeTruthy();
     expect(within(card).getByText("Coat: Black")).toBeTruthy();
     expect(screen.getByRole("img",{name:"Syrian Hamster illustrative breed portrait"})).toBeTruthy();
+  });
+});
+
+const life=(life_stage:PetLifeStage["life_stage"],age_game_days:number|null):PetLifeStage=>({life_stage,age_game_days,birthday_game_month:1,birthday_game_day:1,lifespan_min_game_days:720,lifespan_max_game_days:1080,calendar_aligned:life_stage!=="calendar_review_required"});
+describe("age-specific portraits",()=>{
+  const individual:OwnedPet={...pet,appearance:{variant_id:"golden-banded",artwork_version:1}};
+  it("renders three age-specific illustrations while retaining coat markings",()=>{
+    const {container}=render(<>{(["young","adult","senior"] as const).map((stage,i)=><PetIndividualPortrait key={stage} pet={{...individual,life:life(stage,[60,300,600][i])}}/>)}</>);
+    const images=screen.getAllByRole("img");
+    expect(images).toHaveLength(3);
+    expect(new Set(images.map(image=>image.innerHTML)).size).toBe(3);
+    expect(container.querySelectorAll('path[fill="#fff9ec"]')).toHaveLength(3);
+    for(const stage of ["young","adult","senior"])expect(screen.getByRole("img",{name:"Ziggy — Golden banded Syrian hamster · "+stage})).toBeTruthy();
+  });
+  it("does not guess age from adoption date or calendar mismatch",()=>{
+    expect(petPortraitAgeStage(individual)).toBe("unknown");
+    expect(petPortraitAgeStage({...individual,life:life("calendar_review_required",null)})).toBe("unknown");
+    expect(petPortraitAgeStage({...individual,breed_id:"dog:labrador",life:life("senior",600)})).toBe("unknown");
+  });
+  it("uses the frozen memorial age, including boundaries",()=>{
+    for(const [age,stage] of [[119,"young"],[120,"adult"],[539,"adult"],[540,"senior"]] as const){
+      expect(petPortraitAgeStage({...individual,memorialized_at:"2026-12-14T12:00:00Z",memorial_age_game_days:age,life:life("memorial",age)})).toBe(stage);
+    }
+    expect(petPortraitAgeStage({...individual,memorialized_at:"2026-12-14T12:00:00Z",memorial_age_game_days:600,life:life("memorial",300)})).toBe("unknown");
+  });
+  it("retains the same senior artwork in the memorial gallery",()=>{
+    const {rerender}=render(<PetIndividualPortrait pet={{...individual,life:life("senior",720)}}/>);
+    const original=screen.getByRole("img").innerHTML;
+    rerender(<PetMemorialGallery pets={[{...individual,memorialized_at:"2026-12-14T12:00:00Z",memorial_age_game_days:720,life:life("memorial",720)}]}/>);
+    expect(screen.getByRole("img",{name:"Ziggy — Golden banded Syrian hamster · senior"}).innerHTML).toBe(original);
   });
 });
