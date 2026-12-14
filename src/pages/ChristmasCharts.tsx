@@ -18,10 +18,11 @@ const ChristmasCharts = () => {
   const daysUntilChristmas = isDecember ? Math.max(0, 25 - gameDate.gameDay) : null;
   const isChristmasDay = isDecember && gameDate.gameDay === 25;
   const isAfterChristmas = isDecember && gameDate.gameDay > 25;
+  const cutoffReached = isAfterChristmas;
 
   // Fetch current December sales race (aggregate sales per release during this December)
   const { data: decemberRace = [], isLoading: raceLoading, isError: raceError, refetch: retryRace } = useQuery({
-    queryKey: ["christmas-race", gameDate.gameYear, gameDate.gameMonth],
+    queryKey: ["christmas-race", gameDate.gameYear, gameDate.gameMonth, cutoffReached],
     queryFn: async () => {
       // We need to compute the real-world date range for in-game December of the current game year
       // Each game month = 10 real days. December is month 12.
@@ -54,8 +55,9 @@ const ChristmasCharts = () => {
           )
         `)
         .gte("sale_date", startDate)
-        .lt("sale_date", isChristmasDay || isAfterChristmas ? christmasCutoff : endDate)
+        .lt("sale_date", cutoffReached ? christmasCutoff : endDate)
         .order("sale_date", { ascending: false })
+        .order("id", { ascending: true })
         .range(offset, offset + 499);
         if (error) throw error;
         salesRows.push(...(data ?? []));
@@ -97,7 +99,7 @@ const ChristmasCharts = () => {
       }
 
       return Array.from(releaseMap.values())
-        .sort((a, b) => b.totalUnits - a.totalUnits)
+        .sort((a, b) => b.totalUnits - a.totalUnits || a.releaseId.localeCompare(b.releaseId))
         .slice(0, 50);
     },
     enabled: isDecember,
@@ -105,15 +107,15 @@ const ChristmasCharts = () => {
   });
 
   // Fetch past Christmas Number Ones
-  const { data: pastWinners = [], isLoading: winnersLoading } = useQuery({
-    queryKey: ["christmas-number-ones-history", gameDate.gameYear, isDecember && gameDate.gameDay >= 25],
+  const { data: pastWinners = [], isLoading: winnersLoading, isError: winnersError, refetch: retryWinners } = useQuery({
+    queryKey: ["christmas-number-ones-history", gameDate.gameYear, cutoffReached],
     queryFn: async () => {
       // Record every concluded year, not just the one being viewed on Christmas Day,
       // so missed years are filled in from their saved December sales.
       const lastConcluded = isDecember && gameDate.gameDay >= 25 ? gameDate.gameYear : gameDate.gameYear - 1;
       for (let year = 1; year <= lastConcluded; year++) {
         const { error: snapshotError } = await (supabase as any).rpc("get_or_create_christmas_number_one", { p_game_year: year });
-        if (snapshotError) console.warn(`Christmas Number One for year ${year} could not be recorded:`, snapshotError.message);
+        if (snapshotError) throw snapshotError;
       }
       const { data, error } = await supabase
         .from("christmas_number_ones" as any)
@@ -123,14 +125,14 @@ const ChristmasCharts = () => {
       if (error) {
         // Table may not exist yet
         console.warn("christmas_number_ones table not available:", error.message);
-        return [];
+        throw error;
       }
       return data || [];
     },
   });
 
   const recordedWinner = (pastWinners as any[]).find((winner) => winner.game_year === gameDate.gameYear);
-  const topRelease = (isChristmasDay || isAfterChristmas) && recordedWinner ? {
+  const topRelease = cutoffReached && recordedWinner ? {
     releaseId: recordedWinner.release_id,
     title: recordedWinner.song_title ?? recordedWinner.release_title ?? "Christmas Number One",
     artistName: recordedWinner.artist_name ?? "Unknown artist",
@@ -138,13 +140,13 @@ const ChristmasCharts = () => {
     totalUnits: Number(recordedWinner.total_sales ?? 0),
     totalRevenue: 0,
   } : decemberRace[0];
-  const maxUnits = topRelease?.totalUnits || 1;
+  const maxUnits = Math.max(1, ...decemberRace.map(release => release.totalUnits));
 
   const subtitle = isDecember
     ? isChristmasDay
-      ? "🎄 It's Christmas Day! The Christmas Number One has been crowned!"
+      ? "🎄 It's Christmas Day! The race is still open until the cutoff."
       : isAfterChristmas
-        ? "Christmas Number One has been decided for this year!"
+        ? "Christmas sales cutoff reached — awaiting the official result if not yet recorded."
         : `${daysUntilChristmas} game day${daysUntilChristmas !== 1 ? "s" : ""} until Christmas Day — who will be #1?`
     : `The Christmas Charts race begins in ${getMonthName(12)}. Current month: ${getMonthName(gameDate.gameMonth)}.`;
 
@@ -195,11 +197,11 @@ const ChristmasCharts = () => {
                 : "bg-gradient-to-r from-red-500/10 via-background to-green-500/10 border-red-500/20"
             )}
           >
-            {isChristmasDay || isAfterChristmas ? (
+            {cutoffReached ? (
               <div className="space-y-2">
                 <Crown className="h-10 w-10 text-yellow-400 mx-auto" />
-                <h2 className="text-2xl font-bold">🎄 Christmas Number One! 🎄</h2>
-                {topRelease && (
+                <h2 className="text-2xl font-bold">{recordedWinner ? "Christmas Number One!" : "Official result pending"}</h2>
+                {recordedWinner && topRelease && (
                   <p className="text-lg">
                     <span className="font-bold text-primary">{topRelease.title}</span>
                     {" by "}
@@ -230,7 +232,7 @@ const ChristmasCharts = () => {
                 December Sales Race
               </CardTitle>
               <CardDescription>
-                {isChristmasDay || isAfterChristmas ? "Final Christmas-week ranking — later December sales excluded" : "Top-selling releases this December — updated live"}
+                {cutoffReached ? "Sales through Christmas cutoff — official winner shown separately" : "Top-selling releases this December — updated live"}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -347,7 +349,7 @@ const ChristmasCharts = () => {
         <CardContent>
           {winnersLoading ? (
             <Skeleton className="h-20 w-full" />
-          ) : pastWinners.length === 0 ? (
+          ) : winnersError ? (<div role="alert">Winner history unavailable. <button className="underline" onClick={() => void retryWinners()}>Retry</button></div>) : pastWinners.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Star className="h-8 w-8 mx-auto mb-2 opacity-30" />
               <p className="text-sm">No Christmas Number Ones recorded yet.</p>
