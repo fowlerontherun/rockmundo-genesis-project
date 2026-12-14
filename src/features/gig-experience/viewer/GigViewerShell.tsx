@@ -302,9 +302,20 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
   }, []);
 
   const toggleFullscreen = useCallback(() => {
-    if (fullscreen) exitViewerFullscreen();
-    else setFullscreen(true);
-  }, [exitViewerFullscreen, fullscreen]);
+    if (fullscreen) { exitViewerFullscreen(); return; }
+    if (mode === "player" && popoutRef.current?.requestFullscreen && !document.fullscreenElement) {
+      const host = popoutRef.current;
+      void host.requestFullscreen().then(() => {
+        if (document.fullscreenElement === host) {
+          ownedNativeFullscreenElementRef.current = host;
+          setNativeFullscreen(true);
+          setFullscreen(true);
+        }
+      }).catch(() => undefined);
+      return;
+    }
+    setFullscreen(true);
+  }, [exitViewerFullscreen, fullscreen, mode]);
 
   useEffect(() => {
     if (!fullscreen || document.fullscreenElement || nativeRequestPendingRef.current) return;
