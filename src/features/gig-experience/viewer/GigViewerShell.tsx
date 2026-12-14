@@ -587,6 +587,16 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
             snapshot={snapshot}
             songCount={story.songs.length}
             playing={state.isPlaying}
+            onShortcut={action => {
+              if (action === "play") { if (state.isPlaying) playback.pause(); else playPlayerShow(); }
+              if (action === "previous" && previousSong) playback.seekMs(previousSong.startMs);
+              if (action === "next" && nextSong) playback.seekMs(nextSong.startMs);
+              if (action === "camera") {
+                const modes = ["auto", "venue_wide", "stage_focus", "drums", "band_pov", "lead_close", "pit_view", "crane_view"] as const;
+                setCameraMode(modes[(modes.indexOf(cameraMode) + 1) % modes.length]);
+              }
+              if (action === "fullscreen") toggleFullscreen();
+            }}
             fullscreen
           />
         </div>
