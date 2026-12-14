@@ -137,6 +137,36 @@ export function DjCareerOverview({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        <div className="border-t pt-3 space-y-2">
+          <div className="flex items-center gap-2">
+            <CalendarClock className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-medium">Upcoming / live DJ sets</h3>
+          </div>
+          {bookingsLoading && <p className="text-sm text-muted-foreground">Loading bookings…</p>}
+          {bookingsError && <p className="text-sm text-destructive" role="alert">Could not load DJ bookings.</p>}
+          {!bookingsLoading && !bookingsError && bookings.length === 0 && (
+            <p className="text-sm text-muted-foreground">No active bookings. Open a nightclub to prepare a DJ set.</p>
+          )}
+          {!bookingsError && !bookingsLoading && bookings.map((booking) => (
+            <div key={booking.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+              <div>
+                <p className="text-sm font-medium">{clubNames.get(booking.club_id) ?? "Nightclub"}</p>
+                <p className="text-xs text-muted-foreground">
+                  {new Date(booking.starts_at).toLocaleString()} · {booking.status}
+                </p>
+              </div>
+              <Button type="button" variant="outline" size="sm"
+                onClick={() => navigate(`/nightclub/${booking.club_id}`)}>
+                <ExternalLink className="h-3 w-3 mr-1" /> {booking.status === "live" || booking.status === "resolving" ? "Resume set" : "Open club"}
+              </Button>
+            </div>
+          ))}
+          {!bookingsLoading && !bookingsError && bookings.length === 0 && (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Music2 className="h-3 w-3" /> Mixing practice is always reward-free.
+            </p>
+          )}
+        </div>
         {historyLoading && <p className="text-sm text-muted-foreground">Loading verified DJ history…</p>}
         {historyError ? (
           <p className="text-sm text-destructive" role="alert">Could not load DJ career history. Try refreshing.</p>
@@ -144,13 +174,13 @@ export function DjCareerOverview({
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div><p className="text-xs text-muted-foreground">Verified DJ sets</p>
-                <p className="text-lg font-semibold tabular-nums">{integer.format(summary.verifiedTotal)}</p></div>
+                <p className="text-lg font-semibold tabular-nums break-words">{integer.format(summary.verifiedTotal)}</p></div>
               <div><p className="text-xs text-muted-foreground">Set earnings</p>
-                <p className="text-lg font-semibold tabular-nums">{money.format(summary.recentCash)}</p></div>
+                <p className="text-lg font-semibold tabular-nums break-words">{money.format(summary.recentCash)}</p></div>
               <div><p className="text-xs text-muted-foreground">DJ fame gained</p>
-                <p className="text-lg font-semibold tabular-nums">{integer.format(summary.recentFame)}</p></div>
+                <p className="text-lg font-semibold tabular-nums break-words">{integer.format(summary.recentFame)}</p></div>
               <div><p className="text-xs text-muted-foreground">Average set score</p>
-                <p className="text-lg font-semibold tabular-nums">{summary.averageScore === null ? "—" : `${summary.averageScore}/100`}</p></div>
+                <p className="text-lg font-semibold tabular-nums break-words">{summary.averageScore === null ? "—" : `${summary.averageScore}/100`}</p></div>
             </div>
             <p className="text-xs text-muted-foreground">
               {sampledLabel} · {integer.format(summary.recentXp)} XP earned.
@@ -178,13 +208,13 @@ export function DjCareerOverview({
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div><p className="text-xs text-muted-foreground">Local DJ fans</p>
-                  <p className="text-lg font-semibold tabular-nums">{integer.format(totalLocalFans)}</p>
+                  <p className="text-lg font-semibold tabular-nums break-words">{integer.format(totalLocalFans)}</p>
                 </div>
                 <div><p className="text-xs text-muted-foreground">Total DJ attendance</p>
-                  <p className="text-lg font-semibold tabular-nums">{integer.format(totalDjAttendance)}</p>
+                  <p className="text-lg font-semibold tabular-nums break-words">{integer.format(totalDjAttendance)}</p>
                 </div>
                 <div><p className="text-xs text-muted-foreground">Latest verified crowd</p>
-                  <p className="text-lg font-semibold tabular-nums">
+                  <p className="text-lg font-semibold tabular-nums break-words">
                     {firstCrowd
                       ? `${integer.format(firstCrowd.attendance)} / ${integer.format(firstCrowd.venue_capacity)}`
                       : "—"}
@@ -236,36 +266,7 @@ export function DjCareerOverview({
             )}
           </div>
         )}
-        <div className="border-t pt-3 space-y-2">
-          <div className="flex items-center gap-2">
-            <CalendarClock className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-medium">Upcoming / live DJ sets</h3>
-          </div>
-          {bookingsLoading && <p className="text-sm text-muted-foreground">Loading bookings…</p>}
-          {bookingsError && <p className="text-sm text-destructive" role="alert">Could not load DJ bookings.</p>}
-          {!bookingsLoading && !bookingsError && bookings.length === 0 && (
-            <p className="text-sm text-muted-foreground">No active bookings. Open a nightclub to prepare a DJ set.</p>
-          )}
-          {bookings.map((booking) => (
-            <div key={booking.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
-              <div>
-                <p className="text-sm font-medium">{clubNames.get(booking.club_id) ?? "Nightclub"}</p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(booking.starts_at).toLocaleString()} · {booking.status}
-                </p>
-              </div>
-              <Button type="button" variant="outline" size="sm"
-                onClick={() => navigate(`/nightclub/${booking.club_id}`)}>
-                <ExternalLink className="h-3 w-3 mr-1" /> Open club
-              </Button>
-            </div>
-          ))}
-          {!bookingsLoading && bookings.length === 0 && (
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Music2 className="h-3 w-3" /> Mixing practice is always reward-free.
-            </p>
-          )}
-        </div>
+
       </CardContent>
     </Card>
   );
