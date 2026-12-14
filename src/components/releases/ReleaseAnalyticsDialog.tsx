@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ReleaseCertificationProgress } from "./ReleaseCertificationProgress";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LucideIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -169,15 +170,17 @@ export function ReleaseAnalyticsDialog({ open, onOpenChange, release }: ReleaseA
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 h-auto">
+          <TabsList className="grid w-full grid-cols-3 md:grid-cols-7 h-auto">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="financials">Financials</TabsTrigger>
             <TabsTrigger value="streaming">Streaming</TabsTrigger>
             <TabsTrigger value="sales">Sales</TabsTrigger>
             <TabsTrigger value="cities">Cities & Time</TabsTrigger>
             <TabsTrigger value="charts">Charts</TabsTrigger>
+            <TabsTrigger value="certifications">Awards</TabsTrigger>
           </TabsList>
 
+          <TabsContent value="certifications"><ReleaseCertificationProgress key={release.id} releaseId={release.id} /></TabsContent>
           <TabsContent value="overview" className="space-y-4 mt-4">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <Metric icon={Play} label="Total Streams" value={totalStreams.toLocaleString()} />
