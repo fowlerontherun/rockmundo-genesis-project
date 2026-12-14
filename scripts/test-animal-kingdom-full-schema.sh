@@ -51,6 +51,8 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_skill_catalogue.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_skill_write_guard.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_skill_write_guard_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_care_skill_xp.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_care_skill_xp_harness.sql
 "${psql_cmd[@]}" <<'SQL'
 do $$
 begin
@@ -61,6 +63,8 @@ begin
     or exists(select 1 from animal_kingdom.pet_lifetimes)
     or exists(select 1 from public.pet_appearances)
     or exists(select 1 from public.skill_progress where left(skill_slug::text,7)='animal_')
+    or exists(select 1 from animal_kingdom.care_skill_control where enabled)
+    or exists(select 1 from animal_kingdom.care_skill_cooldowns)
     or exists(select 1 from public.skill_definitions where category='Animal Kingdom' and (is_active or not is_hidden or is_practiceable))
     or exists(select 1 from animal_kingdom.companion_benefit_control where enabled)
     or exists(select 1 from public.wellness_activity_log where catalog_slug='pet-companionship-v1')
