@@ -77,7 +77,7 @@ export function buildNextActions(
       label: "Refill energy",
       description: "Low energy hurts every action.",
       to: "/schedule",
-      cta: "Sleep",
+      cta: "Plan recovery",
       icon: Flame,
       tone: "warning",
     });
@@ -85,7 +85,7 @@ export function buildNextActions(
     out.push({
       label: `${opts.pendingGigsToday} gig${opts.pendingGigsToday === 1 ? "" : "s"} today`,
       description: "Get to the venue and warm up.",
-      to: "/gigs",
+      to: "/gig-booking",
       cta: "Open gigs",
       icon: Music2,
       tone: "info",
@@ -139,7 +139,7 @@ export function buildNextActions(
     out.push({
       label: "Book a gig",
       description: "Perform to grow fame.",
-      to: "/gigs",
+      to: "/gig-booking",
       cta: "Find gigs",
       icon: Sparkles,
       tone: "success",
@@ -163,11 +163,11 @@ export function buildNextActions(
       tone: "success",
     });
   if (out.length < 3) {
-    if (!out.find((a) => a.to === "/rehearsal"))
+    if (!out.find((a) => a.to === "/rehearsals"))
       out.push({
-        label: "Rehearse with your band",
-        description: "Boost chemistry and stage skill.",
-        to: "/rehearsal",
+        label: "Rehearse your music",
+        description: "Find rehearsal options and prepare your music.",
+        to: "/rehearsals",
         cta: "Schedule",
         icon: Music2,
         tone: "success",
@@ -215,7 +215,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
         .eq("user_id", userId)
         .eq("is_read", false)
         .eq("is_archived", false);
-      if (error) return 0;
+      if (error) throw error;
       if (!profileId) return data?.length ?? 0;
       // Match Inbox page filtering. Untagged legacy rows are not safe to assign
       // to whichever character happens to be active.
@@ -235,20 +235,22 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
       start.setHours(0, 0, 0, 0);
       const end = new Date();
       end.setHours(23, 59, 59, 999);
-      const { data: bm } = await (supabase as any)
+      const { data: bm, error: membershipError } = await (supabase as any)
         .from("band_members")
         .select("band_id")
         .eq("profile_id", profileId)
         .eq("member_status", "active");
+      if (membershipError) throw membershipError;
       const bandIds = (bm ?? []).map((r: any) => r.band_id);
       if (bandIds.length === 0) return 0;
-      const { count } = await (supabase as any)
+      const { count, error } = await (supabase as any)
         .from("gigs")
         .select("id", { count: "exact", head: true })
         .in("band_id", bandIds)
         .in("status", ["scheduled", "in_progress"])
         .gte("scheduled_date", start.toISOString())
         .lte("scheduled_date", end.toISOString());
+      if (error) throw error;
       return count ?? 0;
     },
   });
@@ -257,18 +259,20 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     queryKey: ["dashboard-pending-offers", profileId],
     enabled: !!profileId,
     queryFn: async () => {
-      const { data: bm } = await (supabase as any)
+      const { data: bm, error: membershipError } = await (supabase as any)
         .from("band_members")
         .select("band_id")
         .eq("profile_id", profileId)
         .eq("member_status", "active");
+      if (membershipError) throw membershipError;
       const bandIds = (bm ?? []).map((r: any) => r.band_id);
       if (bandIds.length === 0) return 0;
-      const { count } = await (supabase as any)
+      const { count, error } = await (supabase as any)
         .from("gig_offers")
         .select("id", { count: "exact", head: true })
         .in("band_id", bandIds)
         .eq("status", "pending");
+      if (error) throw error;
       return count ?? 0;
     },
   });
