@@ -1,4 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import { ShieldAlert } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
@@ -15,15 +19,22 @@ type ModerationPatch = {
   status?: string | null;
   priority?: string | null;
   assignToSelf?: boolean;
+  note?: string;
+  resolution?: string;
 };
 
 export default function AdminPlayerReports() {
   const queryClient = useQueryClient();
+  const [statusFilter,setStatusFilter]=useState("all");
+  const [priorityFilter,setPriorityFilter]=useState("all");
+  const [search,setSearch]=useState("");
+  const [notes,setNotes]=useState<Record<string,string>>({});
+  const [resolutions,setResolutions]=useState<Record<string,string>>({});
   const reports = useQuery({
-    queryKey: ["admin-player-reports"],
+    queryKey: ["admin-player-reports",statusFilter],
     queryFn: async () => {
       const { data, error } = await (supabase as any).rpc("get_moderation_report_queue", {
-        p_status: null,
+        p_status: statusFilter==="all"?null:statusFilter,
         p_limit: 100,
       });
       if (error) throw error;
@@ -37,17 +48,20 @@ export default function AdminPlayerReports() {
         p_report_id: id,
         p_status: patch.status ?? null,
         p_priority: patch.priority ?? null,
-        p_resolution_summary: null,
-        p_note: null,
+        p_resolution_summary: patch.resolution?.trim() || null,
+        p_note: patch.note?.trim() || null,
         p_assign_to_self: patch.assignToSelf ?? false,
         p_duplicate_of_report_id: null,
       });
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-player-reports"] }),
+    onSuccess: (_,variables) => { if(variables.patch.note)setNotes(prev=>({...prev,[variables.id]:""})); if(variables.patch.resolution)setResolutions(prev=>({...prev,[variables.id]:""})); toast.success("Moderation action saved"); return queryClient.invalidateQueries({ queryKey: ["admin-player-reports"] }); },
+    onError: ()=>toast.error("Could not save moderation action. Please retry."),
   });
 
   const label = (value: string) => REPORT_CATEGORIES.find((item) => item.value === value)?.label ?? value.replace(/_/g, " ");
+
+  const rows=(reports.data??[]).filter((report:any)=> (priorityFilter==="all"||report.priority===priorityFilter) && (!search.trim()||[report.id,report.category,report.target_type,report.description,report.reported?.display_name,report.reported?.username,report.reporter?.display_name,report.reporter?.username].some(value=>String(value??"").toLowerCase().includes(search.trim().toLowerCase()))));
 
   return (
     <FMPageScaffold
@@ -58,9 +72,13 @@ export default function AdminPlayerReports() {
       backLabel="Back to Admin"
     >
       <div className="space-y-3">
+        <Card><CardContent className="space-y-3 p-4">
+          <div className="grid gap-2 sm:grid-cols-3"><Input aria-label="Search loaded reports" placeholder="Search player, reason or report ID" value={search} onChange={e=>setSearch(e.target.value)}/><Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger aria-label="Filter report status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{STATUSES.map(v=><SelectItem key={v} value={v}>{v.replace(/_/g," ")}</SelectItem>)}</SelectContent></Select><Select value={priorityFilter} onValueChange={setPriorityFilter}><SelectTrigger aria-label="Filter priority"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All priorities</SelectItem>{PRIORITIES.map(v=><SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select></div>
+          <div className="flex items-center justify-between text-sm text-muted-foreground"><span>{rows.length} matching of {reports.data?.length??0} loaded reports (up to 100)</span><Button variant="outline" size="sm" disabled={reports.isFetching} onClick={()=>void reports.refetch()}>Refresh</Button></div>
+        </CardContent></Card>
         {reports.isLoading && <Card><CardContent className="p-6">Loading moderation queue…</CardContent></Card>}
         {reports.isError && <Card role="alert"><CardContent className="p-6 text-destructive">Report queue unavailable.</CardContent></Card>}
-        {(reports.data ?? []).map((report: any) => (
+        {rows.map((report: any) => (
           <Card key={report.id}>
             <CardContent className="space-y-3 p-4">
               <div className="flex flex-wrap justify-between gap-2">
@@ -73,12 +91,13 @@ export default function AdminPlayerReports() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="secondary">{String(report.target_type || report.content_type || "content").replace(/_/g, " ")}</Badge>
-                  <Badge>{report.priority}</Badge>
+                  <Badge variant={report.priority==="urgent"?"destructive":"default"}>{report.priority}</Badge>
                   <Badge variant="outline">{report.status}</Badge>
                 </div>
               </div>
 
-              <p className="rounded-md bg-muted/40 p-3 text-sm">{report.description}</p>
+              <p className="rounded-md bg-muted/40 p-3 text-sm whitespace-pre-wrap break-words">{report.description}</p>
+              <p className="text-xs text-muted-foreground">Report ID: {report.id}{report.created_at ? ` · ${new Date(report.created_at).toLocaleString()}` : ""}</p>
 
               <div className="grid gap-2 sm:grid-cols-2">
                 <Select
@@ -117,6 +136,7 @@ export default function AdminPlayerReports() {
                 </pre>
               </details>
 
+              <div className="space-y-2 rounded border p-3"><Textarea aria-label="Internal moderator note" placeholder="Internal moderator note" value={notes[report.id]??""} maxLength={2000} onChange={e=>setNotes(prev=>({...prev,[report.id]:e.target.value}))}/><Button size="sm" variant="outline" disabled={update.isPending||!notes[report.id]?.trim()} onClick={()=>update.mutate({id:report.id,patch:{note:notes[report.id]}})}>Save audit note</Button><Textarea aria-label="Resolution summary" placeholder="Resolution summary" value={resolutions[report.id]??""} maxLength={2000} onChange={e=>setResolutions(prev=>({...prev,[report.id]:e.target.value}))}/><div className="flex flex-wrap gap-2">{["action_taken","no_action"].map(status=><Button key={status} size="sm" variant="outline" disabled={update.isPending||!resolutions[report.id]?.trim()} onClick={()=>update.mutate({id:report.id,patch:{status,resolution:resolutions[report.id]}})}>{status==="action_taken"?"Record action taken":"Resolve without action"}</Button>)}</div></div>
               <Button
                 size="sm"
                 variant="outline"
@@ -128,7 +148,7 @@ export default function AdminPlayerReports() {
             </CardContent>
           </Card>
         ))}
-        {!reports.isLoading && !(reports.data ?? []).length && <Card><CardContent className="p-6 text-center">No player reports in the queue.</CardContent></Card>}
+        {!reports.isLoading && !reports.isError && !rows.length && <Card><CardContent className="p-6 text-center">No reports match the current filters.</CardContent></Card>}
       </div>
     </FMPageScaffold>
   );
