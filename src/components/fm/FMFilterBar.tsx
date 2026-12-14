@@ -66,15 +66,16 @@ export function FMFilterBar<V extends string = string>({
       )}
 
       {hasSearch && (
-        <div className="relative flex items-center flex-1 min-w-[180px]">
+        <div className="relative flex items-center flex-1 min-w-[min(100%,180px)]">
           <Search className="absolute left-2.5 h-3.5 w-3.5 text-fm-fg-muted pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => onSearchChange!(e.target.value)}
             placeholder={resolvedSearchPlaceholder}
+            aria-label={resolvedSearchPlaceholder}
             className={cn(
-              "h-8 w-full pl-8 pr-7 bg-fm-panel-2 border border-fm-border rounded-[7px]",
+              "min-h-10 w-full pl-8 pr-10 bg-fm-panel-2 border border-fm-border rounded-[7px]",
               "text-[12px] text-fm-fg placeholder:text-fm-fg-muted",
               "focus:outline-none focus:border-fm-accent",
             )}
@@ -83,7 +84,7 @@ export function FMFilterBar<V extends string = string>({
             <button
               type="button"
               onClick={() => onSearchChange!("")}
-              className="absolute right-2 text-fm-fg-muted hover:text-fm-fg"
+              className="absolute right-1 grid h-8 w-8 place-items-center rounded-md text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2 focus-visible:ring-fm-accent"
               aria-label={`${t('common.clear', 'Clear')} ${t('common.search', 'search')}`}
             >
               <X className="h-3 w-3" />
@@ -93,16 +94,17 @@ export function FMFilterBar<V extends string = string>({
       )}
 
       {pills && pills.length > 0 && (
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
           {pills.map((p) => {
             const active = p.value === activePill;
             return (
               <button
                 key={p.value}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onPillChange?.(p.value)}
                 className={cn(
-                  "h-8 px-3 inline-flex items-center gap-1.5 rounded-[7px] text-[12px] font-medium tracking-tight transition-colors",
+                  "min-h-9 px-3 inline-flex items-center gap-1.5 rounded-[7px] text-[12px] font-medium tracking-tight transition-colors",
                   active
                     ? "bg-fm-accent/15 text-fm-accent"
                     : "text-fm-fg-muted hover:text-fm-fg hover:bg-fm-panel-2",
@@ -125,7 +127,7 @@ export function FMFilterBar<V extends string = string>({
         </div>
       )}
 
-      {right && <div className="ml-auto flex items-center gap-1.5">{right}</div>}
+      {right && <div className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5">{right}</div>}
     </div>
   );
 }
