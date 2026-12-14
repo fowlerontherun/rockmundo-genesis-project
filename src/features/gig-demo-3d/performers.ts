@@ -10,7 +10,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan } from './crowdChoreography';
-import { singerGesture, smoothMotion, vocalPhrase } from './performanceMotion';
+import { singerGesture, smoothMotion, vocalPhrase, stageExpression } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -307,6 +307,8 @@ export class Musician {
         const sway = (Math.sin(t * swayRate + this.phase) * .019 + Math.sin(t * .41 + this.phase * 1.7) * .009) * playingEnergy * performanceScale;
         this.rest.forEach(({ bone, quaternion, position }) => { bone.quaternion.copy(quaternion); bone.position.copy(position); });
         const vocalActive = this.hasVocals() && performing;
+        const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
+            performing && !reduced && !this.walking && !vocalActive && (this.role === 'guitar' || this.role === 'bass'));
         const vocals = vocalPhrase(t, this.phase);
         const phrase = Math.sin(t * .54 + this.phase);
         const vocalAccent = vocalActive ? Math.max(0, Math.sin(t * 1.08 + this.phase)) : 0;
@@ -321,6 +323,7 @@ export class Musician {
                 (Math.sin(t * 1.35 + this.phase) * .012 + Math.sin(t * .48 + this.phase * .5) * .008) * energy * performanceScale,
             )));
         if (torso && performing && !reduced) {
+            torso.rotation.x += expression.torsoPitch;
             const section = this.performanceSection;
             const sectionProgress = T.MathUtils.clamp(this.sectionProgress, 0, 1);
             if (section === 'chorus') {
@@ -392,7 +395,7 @@ export class Musician {
                 interactionPitch = T.MathUtils.clamp(-Math.atan2(localTarget.y - 1.42, horizontal), -.14, .14) * this.interactionStrength;
             }
             head.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
-                Math.sin(beat + this.phase) * 0.035 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch,
+                Math.sin(beat + this.phase) * 0.035 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch,
                 Math.sin(t * 0.58 + this.phase) * (vocalActive ? .075 : .11) + glanceSide * glanceWindow * .18 + interactionYaw,
                 (vocalActive ? Math.sin(t * .42 + this.phase) * .018 : 0) + glanceSide * glanceWindow * .025,
             )));
@@ -430,7 +433,7 @@ export class Musician {
                 // Keep both shoes planted while the body shifts its weight between them.
                 for (const side of ['L', 'R'] as const) {
                     const sign = side === 'L' ? 1 : -1;
-                    const stance = bass ? .19 : .22;
+                    const stance = (bass ? .19 : .22) + expression.stanceWidth;
                     const forward = sign * weight * (bass ? .018 : .028) + settle * .014;
                     reach(
                         this.bones.get(`UpperLeg.${side}`),
