@@ -17,6 +17,7 @@ import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useGameData } from "@/hooks/useGameData";
 import { useTranslation } from "@/hooks/useTranslation";
 import { Music, Plus, Clock, CheckCircle2, X, AlertCircle, Disc3, ListMusic, CalendarClock, RotateCcw, Trash2 } from "lucide-react";
+import { MusicWorkflowNav } from "@/components/music/MusicWorkflowNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
@@ -45,7 +46,7 @@ export default function RecordingStudio() {
   
   const currentCityId = currentCity?.id || "";
   
-  const { data: sessions, isLoading, error: sessionsError } = useRecordingSessions(profileId || null, session?.user?.id || null);
+  const { data: sessions, isLoading, error: sessionsError, refetch: retrySessions } = useRecordingSessions(profileId || null, session?.user?.id || null);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,6 +195,7 @@ export default function RecordingStudio() {
         </Button>
       }
     >
+      <MusicWorkflowNav current="record" />
 
       {profileId && session?.user?.id && <FirstSongRecordingShortcut key={profileId} profileId={profileId} userId={session.user.id} currentCityId={currentCityId} />}
 
@@ -217,17 +219,17 @@ export default function RecordingStudio() {
         const upcomingSessions = (sessions || []).filter((s: any) => {
           if (s.status !== 'scheduled' && s.status !== 'in_progress') return false;
           const end = s.scheduled_end ? new Date(s.scheduled_end) : null;
-          return !end || end > now;
+          return s.status === 'in_progress' || !end || end > now;
         }).sort((a: any, b: any) =>
           new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime()
         );
 
         return (
-      <Tabs defaultValue="sessions" className="space-y-6">
+      <Tabs defaultValue="upcoming" className="space-y-6">
         <TabsList>
           <TabsTrigger value="sessions" className="gap-2">
             <ListMusic className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('recording.currentSession', 'Sessions')}</span>
+            <span className="inline">All sessions</span>
           </TabsTrigger>
           <TabsTrigger value="upcoming" className="gap-2">
             <CalendarClock className="h-4 w-4" />
@@ -262,6 +264,7 @@ export default function RecordingStudio() {
                   <AlertCircle className="h-12 w-12 mx-auto" />
                   <p className="font-medium">Unable to load recording sessions</p>
                   <p className="text-sm text-muted-foreground">{sessionsError instanceof Error ? sessionsError.message : 'Please try again.'}</p>
+                  <Button size="sm" variant="outline" onClick={() => void retrySessions()}>Retry</Button>
                 </div>
               ) : !sessions || sessions.length === 0 ? (
                 <div className="text-center py-12 space-y-4">
@@ -359,7 +362,7 @@ export default function RecordingStudio() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <CalendarClock className="h-5 w-5 text-primary" />
-                Upcoming Recording Sessions
+                Active & upcoming recording sessions
               </CardTitle>
               <CardDescription>
                 Manage future bookings or view sessions already in progress
@@ -373,6 +376,7 @@ export default function RecordingStudio() {
                   <AlertCircle className="h-12 w-12 mx-auto" />
                   <p className="font-medium">Unable to load upcoming sessions</p>
                   <p className="text-sm text-muted-foreground">{sessionsError instanceof Error ? sessionsError.message : 'Please try again.'}</p>
+                  <Button size="sm" variant="outline" onClick={() => void retrySessions()}>Retry</Button>
                 </div>
               ) : upcomingSessions.length === 0 ? (
                 <div className="text-center py-12 space-y-2">
@@ -409,9 +413,10 @@ export default function RecordingStudio() {
                               {new Date(recordingSession.status === 'in_progress' ? recordingSession.scheduled_end : recordingSession.scheduled_start).toLocaleString()}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              in {formatDistanceToNow(new Date(recordingSession.status === 'in_progress' ? recordingSession.scheduled_end : recordingSession.scheduled_start))}
+                              {formatDistanceToNow(new Date(recordingSession.status === 'in_progress' ? recordingSession.scheduled_end : recordingSession.scheduled_start), { addSuffix: true })}
                             </div>
                             {renderBookingActions(recordingSession)}
+                            {recordingSession.status === "in_progress" && new Date(recordingSession.scheduled_end).getTime() <= progressNow && <Button size="sm" onClick={() => { setSelectedSession(recordingSession); setCompleteDialogOpen(true); }}>Complete recording</Button>}
                           </div>
                         </div>
                       </CardContent>
@@ -432,6 +437,7 @@ export default function RecordingStudio() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              <Button asChild size="sm" className="mb-3"><Link to="/release-manager">Manage releases</Link></Button>
               <RecordedSongsTab userId={session?.user?.id || ""} profileId={profileId} bandId={userBandId} />
             </CardContent>
           </Card>

@@ -113,6 +113,7 @@ import {
 } from "lucide-react";
 import logger from "@/lib/logger";
 import { loadSongsByOwnership } from "@/lib/songwritingResilientLoader";
+import { MusicWorkflowNav } from "@/components/music/MusicWorkflowNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { PageEmptyState, PageErrorState, PageLoadingState } from "@/components/ui/page-state";
 import { AvatarShareStudio } from "@/features/shareable-moments/CharacterShareStudio";
@@ -1941,6 +1942,7 @@ const Songwriting = () => {
         </Button>
       }
     >
+      <MusicWorkflowNav current="write" />
       {(themesError || chordProgressionsError) && (
         <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           {themesError && <p>Song themes are temporarily unavailable.</p>}
@@ -2916,6 +2918,7 @@ const Songwriting = () => {
             <CardHeader>
               <CardTitle>Finished songs</CardTitle>
               <CardDescription>These are saved songs in your catalogue. Completing the writing stage alone does not add a song here.</CardDescription>
+              <div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/song-manager">Open song catalogue</Link></Button><Button asChild size="sm" variant="outline"><Link to="/rehearsals">Rehearse songs</Link></Button><Button asChild size="sm"><Link to="/recording-studio">Record songs</Link></Button></div>
             </CardHeader>
             <CardContent>
               {songsLoadedForProfile !== profileId ? (
