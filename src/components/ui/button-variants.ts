@@ -15,22 +15,22 @@ import { cva } from "class-variance-authority";
  */
 export const buttonVariants = cva(
   [
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg",
     "text-sm font-semibold tracking-tight",
-    "ring-offset-background transition-all duration-150",
+    "ring-offset-background transition-colors duration-150 motion-reduce:transition-none",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-    "active:scale-[0.98]",
+    "motion-safe:active:scale-[0.98]",
     "disabled:pointer-events-none disabled:opacity-60 disabled:saturate-50 disabled:shadow-none disabled:active:scale-100",
-    "aria-busy:cursor-progress",
+    "aria-busy:cursor-progress aria-disabled:opacity-60",
     "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   ].join(" "),
   {
     variants: {
       variant: {
         primary:
-          "bg-primary text-primary-foreground shadow-ds-md hover:bg-primary/90 hover:shadow-ds-lg",
+          "bg-primary text-primary-foreground shadow-ds-sm hover:bg-primary/90",
         default:
-          "bg-primary text-primary-foreground shadow-ds-md hover:bg-primary/90 hover:shadow-ds-lg",
+          "bg-primary text-primary-foreground shadow-ds-sm hover:bg-primary/90",
         secondary:
           "bg-elevated text-elevated-foreground border border-border hover:bg-elevated/80",
         danger:
