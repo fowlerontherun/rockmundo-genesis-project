@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Phone, SendHorizontal, X } from "lucide-react";
-import { format } from "date-fns";
+import { format, isSameDay, isToday, isYesterday } from "date-fns";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useDirectMessages } from "@/hooks/useDirectMessages";
 import { ReportSocialTargetDialog } from "@/features/social-safety/components/ReportSocialTargetDialog";
 import { DirectVoiceChat } from "./DirectVoiceChat";
@@ -58,7 +59,7 @@ export function DirectMessageThread({
         )}
       >
         <CardTitle className={compact ? "text-xs" : "text-base"}>
-          Chat with {otherDisplayName}
+          <span className="flex items-center gap-2"><Avatar className="h-8 w-8"><AvatarFallback>{otherDisplayName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar><span className="min-w-0"><span className="block truncate">{otherDisplayName}</span><span className="block text-[10px] font-normal text-muted-foreground">Private conversation</span></span></span>
         </CardTitle>
         <Button
           variant={voiceOpen ? "destructive" : "outline"}
@@ -87,11 +88,7 @@ export function DirectMessageThread({
           compact && "flex min-h-0 flex-col px-2 pb-2",
         )}
       >
-        {sendMessage.isSuccess && (
-          <p className="mb-2 rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700" role="status">
-            Message sent.
-          </p>
-        )}
+        <span className="sr-only" role="status">{sendMessage.isSuccess ? "Message sent." : ""}</span>
         {sendMessage.isError && (
           <p className="mb-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
             {sendMessage.error instanceof Error ? sendMessage.error.message : "We couldn't send that message."}
@@ -117,10 +114,17 @@ export function DirectMessageThread({
                 Start the conversation with {otherDisplayName}.
               </p>
             ) : (
-              messages.map((m) => {
+              messages.map((m, index) => {
                 const isSelf = m.sender_profile_id === myProfileId;
+                const previous = messages[index - 1];
+                const date = new Date(m.created_at);
+                const newDay = !previous || !isSameDay(date, new Date(previous.created_at));
+                const grouped = !newDay && previous.sender_profile_id === m.sender_profile_id && date.getTime() - new Date(previous.created_at).getTime() < 300000;
                 return (
-                  <div key={m.id} className={`flex ${isSelf ? "justify-end" : "justify-start"}`}>
+                  <div key={m.id}>
+                  {newDay && <div className="my-3 flex items-center gap-2 text-[10px] text-muted-foreground"><span className="h-px flex-1 bg-border"/><time dateTime={m.created_at}>{isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" : format(date,"EEE, d MMM yyyy")}</time><span className="h-px flex-1 bg-border"/></div>}
+                  <div className={cn("flex",isSelf?"justify-end":"justify-start",grouped?"-mt-1":"mt-2")}>
+                    {!isSelf && <div className="mr-1.5 w-6 shrink-0">{!grouped && <Avatar className="h-6 w-6"><AvatarFallback className="text-[9px]">{otherProfileId.startsWith("group-")?"?":otherDisplayName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}</div>}
                     <div
                       className={`max-w-[78%] rounded-lg px-3 py-2 text-sm shadow-sm ${
                         isSelf ? "bg-primary text-primary-foreground" : "bg-muted"
@@ -128,7 +132,7 @@ export function DirectMessageThread({
                     >
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
                       <p className="mt-1 text-right text-[10px] opacity-70">
-                        {format(new Date(m.created_at), "MMM d, HH:mm")}
+                        {format(date, "HH:mm") }
                       </p>
                       {!isSelf && (
                         <div className="mt-1 flex justify-end">
@@ -142,6 +146,7 @@ export function DirectMessageThread({
                         </div>
                       )}
                     </div>
+                  </div>
                   </div>
                 );
               })
@@ -159,7 +164,7 @@ export function DirectMessageThread({
           disabled={sendMessage.isPending}
           className={compact ? "min-h-[44px] max-h-[64px] resize-none" : "min-h-[72px]"}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSend();
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); handleSend(); }
           }}
         />
         <div className="flex w-full justify-between text-xs text-muted-foreground">
