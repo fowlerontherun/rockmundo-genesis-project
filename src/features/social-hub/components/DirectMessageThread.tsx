@@ -6,7 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Phone, SendHorizontal, X } from "lucide-react";
 import { format, isSameDay, isToday, isYesterday } from "date-fns";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useDirectMessages } from "@/hooks/useDirectMessages";
+import { useDirectMessages, type DirectMessageRow } from "@/hooks/useDirectMessages";
 import { ReportSocialTargetDialog } from "@/features/social-safety/components/ReportSocialTargetDialog";
 import { DirectVoiceChat } from "./DirectVoiceChat";
 import { cn } from "@/lib/utils";
@@ -24,14 +24,16 @@ export function DirectMessageThread({
   otherDisplayName,
   compact = false,
 }: Props) {
-  const { channelId, messages, isLoading, sendMessage, markRead, hasOlderMessages, loadOlderMessages, isLoadingOlderMessages, isError, retry, error } = useDirectMessages(
+  const { channelId, conversationId, messages, isLoading, sendMessage, markRead, hasOlderMessages, loadOlderMessages, isLoadingOlderMessages, isError, retry, error } = useDirectMessages(
     myProfileId,
     otherProfileId,
   );
   const [draft, setDraft] = useState("");
+  const [reply, setReply] = useState<DirectMessageRow | null>(null);
+  const selectedReply = reply && conversationId && reply.conversation_id === conversationId ? reply : null;
   const [voiceOpen, setVoiceOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { setDraft(""); setVoiceOpen(false); }, [myProfileId, otherProfileId]);
+  useEffect(() => { setDraft(""); setVoiceOpen(false); setReply(null); }, [myProfileId, otherProfileId]);
 
   useEffect(() => {
     const viewport = scrollRef.current?.querySelector(
@@ -47,7 +49,7 @@ export function DirectMessageThread({
 
   const handleSend = () => {
     if (!draft.trim() || sendMessage.isPending || isLoading) return;
-    sendMessage.mutate(draft, { onSuccess: () => setDraft("") });
+    sendMessage.mutate(selectedReply && conversationId ? { body: draft, replyToMessageId: selectedReply.id, conversationId } : draft, { onSuccess: () => { setDraft(""); setReply(null); } });
   };
 
   return (
@@ -116,6 +118,7 @@ export function DirectMessageThread({
             ) : (
               messages.map((m, index) => {
                 const isSelf = m.sender_profile_id === myProfileId;
+                const quoted = m.reply_to_message_id ? messages.find(q => q.id === m.reply_to_message_id && q.conversation_id === m.conversation_id) : null;
                 const previous = messages[index - 1];
                 const date = new Date(m.created_at);
                 const newDay = !previous || !isSameDay(date, new Date(previous.created_at));
@@ -130,7 +133,9 @@ export function DirectMessageThread({
                         isSelf ? "bg-primary text-primary-foreground" : "bg-muted"
                       }`}
                     >
+                      {m.reply_to_message_id && <div className="mb-1 border-l-2 border-current pl-2 text-xs opacity-80"><span className="block font-semibold">{quoted ? quoted.sender_profile_id === myProfileId ? "You" : quoted.sender_display_name || (otherProfileId.startsWith("group-") ? "Participant" : otherDisplayName) : "Earlier message"}</span><span className="line-clamp-2 break-words">{quoted?.body ?? "Original message not loaded"}</span></div>}
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                      {conversationId && m.conversation_id === conversationId && <button type="button" disabled={sendMessage.isPending} className="mt-1 text-xs underline opacity-80" onClick={()=>setReply(m)}>Reply</button>}
                       <p className="mt-1 text-right text-[10px] opacity-70">
                         {format(date, "HH:mm") }
                       </p>
@@ -155,6 +160,7 @@ export function DirectMessageThread({
         </ScrollArea>
       </CardContent>
       <CardFooter className={cn("flex flex-col gap-2", compact && "shrink-0 px-2 pb-2")}>
+        {selectedReply && <div className="flex w-full items-center gap-2 rounded border p-2 text-xs"><div className="min-w-0 flex-1"><span className="font-semibold">Replying to {selectedReply.sender_profile_id === myProfileId ? "your message" : selectedReply.sender_display_name || "message"}</span><p className="truncate">{selectedReply.body}</p></div><button type="button" aria-label="Cancel reply" disabled={sendMessage.isPending} onClick={()=>setReply(null)}><X className="h-4 w-4"/></button></div>}
         <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
