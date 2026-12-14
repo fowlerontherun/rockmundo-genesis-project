@@ -85,3 +85,17 @@ test("festival callers explicitly select the one-argument membership overload", 
   assert.match(read(files[0]), /FUNCTION public\.is_active_band_member\(p_band_id uuid\)/);
   assert.match(read("20260713193000_band_roles_permissions_responsibilities.sql"), /is_active_band_member\(target_band_id uuid, actor_user_id uuid DEFAULT auth\.uid\(\)\)/);
 });
+
+test("historical currency backfill restores the exact immutability trigger atomically", () => {
+  const sql = readFileSync(new URL("../../supabase/migrations/20260717210000_finance_phase6_multi_currency.sql", import.meta.url), "utf8");
+  const block = sql.match(/DO \$currency_backfill\$[\s\S]*?\$currency_backfill\$;/)?.[0];
+  assert.ok(block);
+  const lock = block.indexOf("LOCK TABLE public.financial_transactions IN ACCESS EXCLUSIVE MODE");
+  const check = block.indexOf("tgenabled='O'");
+  const disable = block.indexOf("DISABLE TRIGGER trg_prevent_completed_financial_transaction_update");
+  const update = block.indexOf("UPDATE public.financial_transactions SET");
+  const enable = block.indexOf("ENABLE TRIGGER trg_prevent_completed_financial_transaction_update");
+  assert.ok(lock >= 0 && lock < check && check < disable && disable < update && update < enable);
+  assert.match(block, /source_currency_code=COALESCE\(source_currency_code,currency_code\), destination_currency_code=COALESCE\(destination_currency_code,currency_code\), source_amount_minor=COALESCE\(source_amount_minor,net_amount_minor\), destination_amount_minor=COALESCE\(destination_amount_minor,net_amount_minor\) WHERE source_currency_code IS NULL OR destination_currency_code IS NULL;/);
+  assert.doesNotMatch(block, /DISABLE TRIGGER (ALL|USER)|session_replication_role|EXCEPTION\s+WHEN/i);
+});
