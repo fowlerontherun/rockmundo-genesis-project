@@ -729,7 +729,10 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                 const barTime = ((t % 8) + 8) % 8;
                 const fill = smoothMotion((barTime - 6.35) / .35) * (1 - smoothMotion((barTime - 7.85) / .15));
                 const stroke = t * Math.PI * 4 + (sign === 1 ? 0 : Math.PI);
-                const hit = Math.pow(Math.max(0, Math.sin(stroke)), .72);
+                const cycle = ((t * 2 + (sign === 1 ? 0 : .5)) % 1 + 1) % 1;
+                // Fast rebound after contact, then a controlled return to the head.
+                const rebound = smoothMotion(cycle / .24) * (1 - smoothMotion((cycle - .24) / .76));
+                const hit = spec.family === 'kit' ? rebound : Math.pow(Math.max(0, Math.sin(stroke)), .72);
                 const accent = spec.family === 'kit' ? .13 + fill * .065 : .06 + fill * .025;
                 grip.position.y = base + hit * accent * e;
                 grip.position.x = (sign === 1 ? l[0] : r[0]) + Math.sin(t * 3.1 + sign) * (spec.family === 'kit' ? .045 : .022) * e;
@@ -739,7 +742,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                     let target: T.Vector3;
                     if (fill > .05) {
                         const fillTargets = sign === 1
-                            ? [new T.Vector3(.29, 1.12, .8), new T.Vector3(0, 1.12, 1), new T.Vector3(.68, .86, .79), new T.Vector3(.7, 1.46, 1)]
+                            ? [new T.Vector3(.29, 1.12, .8), new T.Vector3(id === 'jazz_drums' ? .29 : 0, 1.12, id === 'jazz_drums' ? .8 : 1), new T.Vector3(.68, .86, .79), new T.Vector3(.7, 1.46, 1)]
                             : [new T.Vector3(-.39, .94, .43), new T.Vector3(-.52, 1.04, .38), new T.Vector3(.29, 1.12, .8), new T.Vector3(-.75, 1.3, .65)];
                         target = fillTargets[fillStep % fillTargets.length].clone();
                     } else if (sign === 1) {
@@ -752,7 +755,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                             : new T.Vector3(-.39, .94, .43);
                     }
                     stick.userData.strikeTarget = target;
-                    const lift = .09 + hit * accent * e + (fill > .05 ? .035 : 0);
+                    const lift = .09 + hit * accent * e + (fill > .05 ? .035 * e : 0);
                     grip.position.set(target.x * .72, target.y + lift, target.z - .37);
                 }
             });
