@@ -17,6 +17,8 @@ export interface CompanionGig {
   id: string;
   band_id: string;
   scheduled_date: string;
+  scheduled_end?: string | null;
+  result_ready_at?: string | null;
   status: string | null;
   setlist_id?: string | null;
   tour_id?: string | null;
