@@ -641,7 +641,7 @@ function cropV1BottomGarmentGeometry(mesh: T.SkinnedMesh, materials: T.Material[
   return exposed;
 }
 
-function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], itemId: string) {
+function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], itemId: string, donorFrame: T.Matrix4) {
   const geometry = mesh.geometry;
   const position = geometry.getAttribute('position') as T.BufferAttribute | undefined;
   if (!position) return;
@@ -656,20 +656,34 @@ function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], it
     for (let i = group.start; i < group.start + group.count; i += 1) vertices.add(index ? index.getX(i) : i);
   }
   if (!vertices.size) return;
-  let minX = Infinity, maxX = -Infinity;
+  // Fit around each leg's bind-space axis rather than squeezing both legs
+  // towards the pelvis centre. Preserve the waist and footwear junction.
+  const legJoints = (side: string) => ['UpperLeg', 'LowerLeg', 'Foot'].map(name => {
+    const index = mesh.skeleton.bones.findIndex(bone => cleanBoneName(bone.name) === cleanBoneName(name + side));
+    return index < 0 ? null : new T.Vector3()
+      .setFromMatrixPosition(mesh.skeleton.boneInverses[index].clone().invert())
+      .applyMatrix4(mesh.bindMatrixInverse).applyMatrix4(donorFrame);
+  });
+  const left = legJoints('L'), right = legJoints('R');
+  if ([...left, ...right].some(joint => !joint)) return;
+  const legs = [left, right] as T.Vector3[][];
+  const point = new T.Vector3();
+  const taper = itemId === 'starter.bottom.dark-slim-jeans' ? .12
+    : itemId === 'starter.bottom.black-jeans' ? .035 : .055;
   for (const vertex of vertices) {
-    minX = Math.min(minX, position.getX(vertex));
-    maxX = Math.max(maxX, position.getX(vertex));
-  }
-  const centreX = (minX + maxX) * .5;
-  const widthScale =
-    itemId === 'starter.bottom.dark-slim-jeans' ? .9 :
-    itemId === 'starter.bottom.black-jeans' ? .935 :
-    itemId === 'starter.bottom.wide-leg' ? 1.105 :
-    .955;
-  for (const vertex of vertices) {
-    const x = position.getX(vertex);
-    position.setX(vertex, centreX + (x - centreX) * widthScale);
+    point.fromBufferAttribute(position, vertex);
+    const [hip, knee, ankle] = legs.reduce((a, b) =>
+      Math.abs(point.x - a[1].x) <= Math.abs(point.x - b[1].x) ? a : b);
+    const length = hip.y - ankle.y;
+    if (length <= .001) continue;
+    const lower = point.y < knee.y;
+    const from = lower ? ankle : knee, to = lower ? knee : hip;
+    const t = T.MathUtils.clamp((point.y - from.y) / Math.max(.001, to.y - from.y), 0, 1);
+    const centre = from.clone().lerp(to, t);
+    const waist = 1 - T.MathUtils.smoothstep(point.y, knee.y + length * .12, hip.y - length * .04);
+    const cuff = T.MathUtils.smoothstep(point.y, ankle.y, ankle.y + length * .14);
+    const scale = 1 - taper * waist * cuff;
+    position.setXYZ(vertex, centre.x + (point.x - centre.x) * scale, point.y, centre.z + (point.z - centre.z) * scale);
   }
   position.needsUpdate = true;
   geometry.computeVertexNormals();
@@ -1809,6 +1823,7 @@ export function assemblePlayerModel(
             clonedNode,
             Array.isArray(original.material) ? original.material : [original.material],
             shapedBottomId,
+            original.matrixWorld,
           ));
         }
         if (choice.part === 'legs' && !skirt && !choice.assetKey && shapedBottomId === RIPPED_SKINNY_JEANS) {
