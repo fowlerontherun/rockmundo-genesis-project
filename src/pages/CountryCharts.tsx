@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -76,7 +77,7 @@ const CHART_TYPES: {
     value: "streaming",
     label: "Streaming",
     icon: <Radio className="h-4 w-4" />,
-    description: "Ranked by weekly streams",
+    description: "Ranked by streams for the selected chart period",
     hasAlbumData: true,
   },
   {
@@ -105,8 +106,8 @@ const CHART_TYPES: {
 const TIME_RANGES: { value: ChartTimeRange; label: string }[] = [
   { value: "daily", label: "Latest edition" },
   { value: "weekly", label: "Latest 7 days" },
-  { value: "monthly", label: "This Month" },
-  { value: "yearly", label: "This Year" },
+  { value: "monthly", label: "Last month" },
+  { value: "yearly", label: "Year / last 12 months" },
 ];
 
 const getTrendIcon = (trend: string) => {
@@ -241,7 +242,7 @@ const ChartTable = ({
               </TooltipProvider>
             )}
           </div>
-          <div className="col-span-3 sm:hidden text-right">Sales</div>
+          <div className="col-span-3 sm:hidden text-right">{labels.weekly}</div>
           <div className="col-span-2 text-right hidden sm:block">
             {labels.total}
           </div>
@@ -425,7 +426,7 @@ export default function CountryCharts() {
     return years;
   }, [currentYear]);
 
-  const { data: entries = [], isLoading } = useCountryCharts(
+  const { data: entries = [], isLoading, isError, refetch } = useCountryCharts(
     country,
     genre,
     chartType,
@@ -606,7 +607,7 @@ export default function CountryCharts() {
                 <CardDescription>{type.description}</CardDescription>
               </CardHeader>
               <CardContent>
-                <ChartTable
+                {isError ? <div role="alert" className="space-y-2 py-6 text-center"><p>Chart data unavailable.</p><Button variant="outline" onClick={() => void refetch()}>Retry charts</Button></div> : <ChartTable
                   key={`${country}:${chartType}:${releaseCategory}`}
                   country={country}
                   entries={entries}
@@ -614,7 +615,7 @@ export default function CountryCharts() {
                   chartType={chartType}
                   timeRange={timeRange}
                   releaseCategory={releaseCategory}
-                />
+                />}
               </CardContent>
             </Card>
           </TabsContent>
