@@ -397,7 +397,7 @@ const Rehearsals = () => {
         )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Active & upcoming</CardTitle><Calendar className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{summaryUnavailable ? "—" : upcomingRehearsals.length}</div><p className="text-xs text-muted-foreground">{summaryUnavailable ? "—" : "$" + upcomingCost.toFixed(2)} {t("rehearsals.committed")}</p></CardContent></Card>
         <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{t("rehearsals.completed")}</CardTitle><Music2 className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{summaryUnavailable ? "—" : completedRehearsals.length}</div><p className="text-xs text-muted-foreground">{t("rehearsals.sessionsTotal")}</p></CardContent></Card>
         <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Completed session costs</CardTitle><DollarSign className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{summaryUnavailable ? "—" : "$" + totalSpent.toFixed(2)}</div><p className="text-xs text-muted-foreground">Recorded session costs, not ledger debits</p></CardContent></Card>
@@ -415,11 +415,11 @@ const Rehearsals = () => {
           <CardContent className="space-y-4">
             {familiarityData.slice(0, 5).map((fam: any) => (
               <div key={fam.id} className="space-y-2">
-                <div className="flex items-center justify-between text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <div><span className="font-medium">{fam.songs?.title}</span><span className="text-muted-foreground ml-2">- {fam.bands?.name}</span></div>
                   <span className="font-semibold">{fam.familiarity_percentage}%</span>
                 </div>
-                <Progress value={fam.familiarity_percentage} />
+                <Progress aria-label={`${fam.songs?.title || "Song"} familiarity`} value={fam.familiarity_percentage} />
               </div>
             ))}
           </CardContent>
@@ -427,7 +427,7 @@ const Rehearsals = () => {
       )}
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
-        <TabsList className="grid w-full max-w-md grid-cols-2">
+        <TabsList className="flex h-auto w-full max-w-xl flex-wrap justify-start">
           <TabsTrigger value="upcoming">Active & upcoming ({summaryUnavailable ? "—" : upcomingRehearsals.length})</TabsTrigger>
           <TabsTrigger value="completed">History ({summaryUnavailable ? "—" : history.length})</TabsTrigger>
         </TabsList>
