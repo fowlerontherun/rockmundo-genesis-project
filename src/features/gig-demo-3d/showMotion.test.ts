@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL, featuredCrowdResponse } from './showMotion';
+import { rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL, featuredCrowdResponse, singerCrowdResponse } from './showMotion';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { venueBeamCue, genreLightAccent } from './venueLightShow';
 import { resolveVenueProfile } from './venueProfile';
@@ -107,4 +107,18 @@ it('concentrates soloist reactions near the musician while respecting crowd cues
   }
   expect(featuredCrowdResponse(3, 2, 2, focus, 'cheer', true)).toBe(0);
   expect(featuredCrowdResponse(3, 2, 2, undefined, 'cheer', false)).toBe(0);
+});
+
+it('delays and localizes singer-led responses and preserves explicit crowd cues', () => {
+  const cue = { x: 2, action: 'wave', progress: .5 };
+  expect(singerCrowdResponse(2, 2, 2, .5, cue, 'bounce', false)).toEqual({ mode: 4, strength: 1 });
+  expect(singerCrowdResponse(2, 2, 2, .5, { ...cue, progress: 0 }, 'bounce', false)?.strength).toBe(0);
+  expect(singerCrowdResponse(2, 2, 2, .5, { ...cue, progress: 1 }, 'bounce', false)?.strength).toBe(0);
+  expect(singerCrowdResponse(2, 12, 2, .5, cue, 'bounce', false)?.strength).toBe(0);
+  expect(singerCrowdResponse(2, 2, 2, .5, { ...cue, action: 'singalong' }, 'cheer', false)?.mode).toBe(1);
+  expect(singerCrowdResponse(2, 2, 2, .5, { ...cue, action: 'crowd_interaction' }, 'roar', false)?.mode).toBe(2);
+  for (const reaction of ['phone_lights', 'wave', 'mosh_pit', 'crowd_surf', 'still', 'applause']) {
+    expect(singerCrowdResponse(2, 2, 2, .5, cue, reaction, false)).toBeNull();
+  }
+  expect(singerCrowdResponse(2, 2, 2, .5, cue, 'bounce', true)).toBeNull();
 });
