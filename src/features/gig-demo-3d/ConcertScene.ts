@@ -308,7 +308,8 @@ export class ConcertScene {
       ? this.options?.television
         ? reducedMotion ? 'front' : tvSequence[Math.floor(this.seconds / 6) % tvSequence.length]
         : directGigCamera(this.seconds, this.playback?.section, this.playback?.sectionProgress,
-            this.venueProfile?.size === 'large' || this.venueProfile?.size === 'landmark', reducedMotion, featured?.role)
+            this.venueProfile?.size === 'large' || this.venueProfile?.size === 'landmark', reducedMotion, featured?.role,
+            this.playback && !this.options?.djClub ? { visibleRoles: this.actors.filter(actor => actor.root.visible).map(actor => actor.role), crowdEnergy: this.playback.energy, crowdOccupancy: this.playback.occupancy ?? 0 } : undefined)
       : camera;
     if (camera === 'director' && !reducedMotion && this.options?.television && this.playback?.section === 'release') {
       selected = (this.playback.sectionProgress ?? 0) < .5 ? 'front' : 'tv_audience_reverse';
