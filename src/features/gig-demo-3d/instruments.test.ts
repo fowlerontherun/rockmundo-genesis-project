@@ -8,7 +8,7 @@ import { SKILL_TREE_DEFINITIONS } from '@/data/skillTree';
 import { disposeModel } from '@/features/player-model/model';
 import { STAGE_INSTRUMENTS, stageAssignment, type InstrumentId } from './instrumentCatalog';
 import { Musician } from './performers';
-import { buildInstrument } from './instruments';
+import { buildInstrument, cymbalStrikeMotion } from './instruments';
 // Exercise both body frames in a DOM-enabled test environment.
 const models: T.Object3D[] = [];
 // Node Buffers and jsdom have different ArrayBuffer realms. Copy into the
@@ -190,4 +190,19 @@ describe('complete stage instrument coverage', () => {
         expect(actor.equipment?.children.length).toBeGreaterThan(0);
         expect(actor.instrumentRig?.root.parent).toBe(actor.root);
     });
+});
+
+it('rings only cymbals selected by the strike schedule and settles after contact', () => {
+    expect(Math.abs(cymbalStrikeMotion('rock_drums', .7, .03, 1))).toBeGreaterThan(.01);
+    expect(cymbalStrikeMotion('rock_drums', -.52, .03, 1)).toBe(0);
+    expect(cymbalStrikeMotion('rock_drums', .7, 1, 1)).toBe(0);
+    expect(cymbalStrikeMotion('rock_drums', .7, .03, 0)).toBe(0);
+    expect(Math.abs(cymbalStrikeMotion('electronic_drums', .7, .03, 1))).toBeLessThan(Math.abs(cymbalStrikeMotion('rock_drums', .7, .03, 1)));
+    const rig = buildInstrument('rock_drums');
+    const cymbal = rig.root.children.find(o => o.name === 'playing-cymbal' && o.position.x === .7)!;
+    rig.animate(.03, 1, false);
+    expect(cymbal.rotation.z).toBeCloseTo(cymbalStrikeMotion('rock_drums', .7, .03, 1));
+    rig.animate(.03, 1, true);
+    expect(cymbal.rotation.z).toBe(0);
+    disposeModel(rig.root);
 });
