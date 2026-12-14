@@ -67,21 +67,21 @@ export const CompanyDashboardContent = () => {
   const holdingCompanies =
     companies?.filter((company) => company.company_type === "holding") || [];
   const subsidiaries =
-    companies?.filter((company) => company.company_type !== "holding") || [];
+    companies?.filter((company) => company.parent_company_id != null) || [];
   const hasCompanies = Boolean(companies?.length);
   const hasFestivalCompanies = festivalCompanies.length > 0;
-  const totalCompanyCount = (companies?.length ?? 0) + festivalCompanies.length;
+  const standaloneFestivals = festivalCompanies.filter(festival => !companies?.some(company => company.festival_company_id === festival.festivalCompanyId));
+  const totalCompanyCount = (companies?.length ?? 0) + standaloneFestivals.length;
   const location = useLocation();
   const navigate = useNavigate();
   const requested = new URLSearchParams(location.search).get("tab");
   const activeTab = location.hash === "#festivals" ? "festivals" :
-    !hasCompanies && hasFestivalCompanies ? "festivals" :
-    !hasCompanies ? "all" :
+    !hasCompanies ? (requested === "all" ? "all" : hasFestivalCompanies ? "festivals" : "all") :
     ["all", "holding", "subsidiaries", "synergies", "finances", "reports", "festivals"].includes(requested ?? "") ? requested! :
     !hasCompanies && hasFestivalCompanies ? "festivals" : "all";
   const changeTab = (value: string) => {
     const next = new URLSearchParams(location.search);
-    if (value === "all" || value === "festivals") next.delete("tab"); else next.set("tab", value);
+    if (value === "festivals") next.delete("tab"); else next.set("tab", value);
     navigate({ pathname: location.pathname, search: next.toString(), hash: value === "festivals" ? "#festivals" : "" }, { replace: true });
   };
   const summaryUnavailable = summaryError || !financialSummary;
@@ -341,12 +341,12 @@ export const CompanyDashboardContent = () => {
                   return (
                     <>
                       <div className="text-2xl font-bold">
-                        {daysOfRunway === Infinity ? "∞" : `${daysOfRunway}d`}
+                        {daysOfRunway === Infinity ? "—" : `${daysOfRunway}d`}
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {dailyBurn > 0
                           ? `${formatCurrency(dailyBurn)}/day burn`
-                          : "No expenses yet"}
+                          : "No recorded operating expenses; runway not estimated"}
                       </p>
                     </>
                   );
@@ -391,13 +391,13 @@ export const CompanyDashboardContent = () => {
 
         {hasCompanies && <TabsContent value="finances"><p className="text-sm text-muted-foreground">Select a company from All to review its individual ledger and staffing costs.</p></TabsContent>}
         {hasCompanies && <TabsContent value="reports"><p className="text-sm text-muted-foreground">The summary above reports posted operating results over the last 30 UTC dates. Open individual companies for detailed reports.</p></TabsContent>}
-        {hasCompanies ? (
+        {hasCompanies || hasFestivalCompanies ? (
           <TabsContent value="all" className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {companies?.map((company) => (
                 <CompanyCard key={company.id} company={company} />
               ))}
-              {festivalCompanies.map((festival) => (
+              {standaloneFestivals.map((festival) => (
                 <FestivalCompanyCard
                   key={festival.festivalCompanyId}
                   festival={festival}
