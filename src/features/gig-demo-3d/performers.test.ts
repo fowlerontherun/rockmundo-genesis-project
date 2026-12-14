@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -235,4 +235,17 @@ it('keeps mutual duet gestures bounded by spacing, floor height and chorus energ
     expect(duetInteraction(a, [0, 0, 0], .5, 1)).toBe(0);
     expect(duetInteraction(a, [3, 0, 0], .5, 1)).toBe(0);
     expect(duetInteraction(a, [1, .4, 0], .5, 1)).toBe(0);
+});
+
+it('distinguishes audience gestures with smooth entry and exit', () => {
+    const wave = audienceSingerGesture('wave', .5, 1)!;
+    const singalong = audienceSingerGesture('singalong', .5, 1)!;
+    const story = audienceSingerGesture('storytelling', .5, 1)!;
+    expect(wave.blend).toBe(1);
+    expect(wave.target[1]).toBeGreaterThan(story.target[1]);
+    expect(singalong.target[2]).toBeGreaterThan(wave.target[2]);
+    expect(audienceSingerGesture('wave', .5, 2)!.target).not.toEqual(wave.target);
+    expect(audienceSingerGesture('wave', 0, 1)!.blend).toBe(0);
+    expect(audienceSingerGesture('wave', 1, 1)!.blend).toBe(0);
+    expect(audienceSingerGesture('wave', NaN, 1)).toBeNull();
 });

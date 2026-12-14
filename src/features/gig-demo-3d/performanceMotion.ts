@@ -102,3 +102,16 @@ export function duetInteraction(subject: readonly number[], partner: readonly nu
   if (!Number.isFinite(distance) || distance < 1.4 || distance > 3.5 || Math.abs(partner[1] - subject[1]) > .2) return 0;
   return .7 * smoothMotion(progress / .18) * (1 - smoothMotion((progress - .78) / .22)) * smoothMotion((energy - .35) / .65);
 }
+
+/** Free-arm audience gestures blend in and out of the current hand pose. */
+export function audienceSingerGesture(action: string, progress: number, seconds: number) {
+  if (!Number.isFinite(progress) || !Number.isFinite(seconds)) return null;
+  const blend = smoothMotion(progress / .18) * (1 - smoothMotion((progress - .78) / .22));
+  const wave = .5 + .5 * Math.sin(seconds * 5);
+  const target: [number, number, number] = /wave/.test(action) ? [.36 + .16 * wave, 1.76 + .09 * wave, .24]
+    : /singalong/.test(action) ? [.36, 1.52, .55]
+    : /crowd_interaction/.test(action) ? [.44, 1.44, .48]
+    : /storytelling/.test(action) ? [.32, 1.25, .38]
+    : [.32, 1.68, .25];
+  return { target, blend };
+}
