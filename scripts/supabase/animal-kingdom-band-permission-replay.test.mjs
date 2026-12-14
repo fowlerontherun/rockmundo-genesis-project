@@ -73,3 +73,15 @@ test("July festival migration extends the existing September festival table befo
   assert.match(edition, /WHEN f\.status IN \('upcoming','draft'\) THEN 'planning'/);
   assert.match(edition, /sf\.description/);
 });
+
+test("festival callers explicitly select the one-argument membership overload", () => {
+  const read = file => readFileSync(new URL("../../supabase/migrations/" + file, import.meta.url), "utf8");
+  const files = ["20260717182938_b312514b-4a45-46c9-80a3-247768fbafd1.sql","20260717184549_97466ef9-b650-49c8-9de6-5ad61d117656.sql","20260717185203_d1f92719-a339-44ff-ae12-b5a56d7d2486.sql","20291206090000_festival_booking_contracts.sql","20291209090000_festival_performance_sessions.sql","20291210090000_festival_audience_and_outcomes.sql","20291219000000_close_canonical_festival_performance_sessions.sql","20291219010000_festival_performance_readiness_authority.sql","20291219020000_festival_performance_resolution_authority.sql"];
+  for (const file of files) {
+    const sql = read(file);
+    assert.match(sql, /public\.is_active_band_member\(p_band_id => /, file);
+    assert.doesNotMatch(sql, /public\.is_active_band_member\(((?:[a-z_][a-z_0-9]*\.)?band_id|p_band_id)\)/, file);
+  }
+  assert.match(read(files[0]), /FUNCTION public\.is_active_band_member\(p_band_id uuid\)/);
+  assert.match(read("20260713193000_band_roles_permissions_responsibilities.sql"), /is_active_band_member\(target_band_id uuid, actor_user_id uuid DEFAULT auth\.uid\(\)\)/);
+});
