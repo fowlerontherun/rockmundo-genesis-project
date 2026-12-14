@@ -104,9 +104,12 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
         style={{ paddingBottom: "calc(var(--m-nav-h) + var(--m-safe-b) + 120px)" }}
       >
         <div className="px-3 pt-3 pb-6 space-y-3">
-          <div role="note" className="rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+          <details className="rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+            <summary className="cursor-pointer font-semibold text-foreground">About the mobile companion</summary>
+            <div className="mt-2">
             <strong className="text-foreground">RockMundo Mobile Companion</strong> — manage your day, education, messages and festival plans here. The full RockMundo game is designed for desktop; play on a computer at <a href="https://rockmundo.uk" className="font-semibold text-primary underline underline-offset-2">rockmundo.uk</a>.
-          </div>
+            </div>
+          </details>
           {children ?? <Outlet />}
         </div>
       </main>
