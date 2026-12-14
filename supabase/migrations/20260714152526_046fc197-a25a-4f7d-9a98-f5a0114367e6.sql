@@ -22,6 +22,18 @@ CREATE TABLE IF NOT EXISTS public.festivals (
   CHECK (end_date >= start_date)
 );
 
+-- Historical replay compatibility: the September 2025 migration already
+-- creates public.festivals. CREATE TABLE IF NOT EXISTS above does not add
+-- columns to that older table. Restore the July schema's intended columns
+-- before ownership and canonical edition migrations consume them.
+-- Defaults match the original July table definition; existing values remain
+-- untouched, and no publication/completion status is inferred from dates.
+ALTER TABLE public.festivals
+  ADD COLUMN IF NOT EXISTS scale text NOT NULL DEFAULT 'small',
+  ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'upcoming',
+  ADD COLUMN IF NOT EXISTS genre text,
+  ADD COLUMN IF NOT EXISTS description text;
+
 CREATE INDEX IF NOT EXISTS festivals_city_id_idx ON public.festivals (city_id);
 CREATE INDEX IF NOT EXISTS festivals_start_date_idx ON public.festivals (start_date);
 
