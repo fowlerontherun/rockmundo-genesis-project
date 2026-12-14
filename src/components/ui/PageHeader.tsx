@@ -28,9 +28,9 @@ export const PageHeader = ({
   const navigate = useNavigate();
 
   return (
-    <div className={cn("rm-page-heading flex flex-col gap-2 border-b border-fm-border pb-3", className)}>
+    <header className={cn("rm-page-heading flex flex-col gap-2 border-b border-fm-border pb-3", className)}>
       {/* Breadcrumb row (spec §2.1) — back · section · description */}
-      <div className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] text-fm-fg-muted">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-fm-fg-muted">
         {backTo && (
           <Button
             variant="ghost"
@@ -38,7 +38,7 @@ export const PageHeader = ({
             onClick={() => navigate(backTo)}
             className="h-6 px-1.5 gap-1 text-fm-fg-muted hover:text-fm-fg -ml-1.5"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="text-xs">{backLabel || "Back"}</span>
           </Button>
         )}
@@ -56,15 +56,15 @@ export const PageHeader = ({
             <div
               className="h-10 w-10 grid place-items-center rounded-md border border-fm-accent/30 bg-fm-accent/10 text-fm-accent shrink-0"
             >
-              <Icon className="h-[18px] w-[18px]" />
+              <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
             </div>
           )}
-          <h1 className="text-[22px] font-semibold tracking-normal text-fm-fg break-words leading-tight font-display">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-normal text-fm-fg break-words leading-tight font-display">
             {title}
           </h1>
         </div>
-        {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+        {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
       </div>
-    </div>
+    </header>
   );
 };

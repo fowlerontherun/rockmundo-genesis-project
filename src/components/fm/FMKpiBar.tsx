@@ -19,26 +19,27 @@ const toneClass = {
 export const FMKpiBar = ({ items, className }: { items: KpiItem[]; className?: string }) => (
   <div
     className={cn(
-      "grid gap-3",
+      "grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]",
       className,
     )}
-    style={{ gridTemplateColumns: `repeat(${Math.min(Math.max(items.length, 1), 4)}, minmax(0, 1fr))` }}
+    role="list"
   >
     {items.map((it, i) => {
       const Icon = it.icon;
       return (
         <div
           key={i}
-          className="rounded-[10px] border border-fm-border bg-fm-panel px-3.5 py-3 flex flex-col justify-center"
+          role="listitem"
+          className="rounded-[10px] border border-fm-border bg-fm-panel px-3.5 py-3 min-w-0 flex flex-col justify-center"
         >
           <div className="flex items-center gap-1.5 text-[11px] text-fm-fg-muted">
-            {Icon && <Icon className="h-3 w-3" />}
-            <span className="truncate">{it.label}</span>
+            {Icon && <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />}
+            <span className="break-words min-w-0">{it.label}</span>
           </div>
-          <div className="flex items-baseline gap-1.5 mt-1">
+          <div className="flex flex-wrap items-baseline gap-1.5 mt-1 min-w-0">
             <span
               className={cn(
-                "text-[20px] font-medium tabular-nums leading-none tracking-tight",
+                "text-[20px] font-medium tabular-nums leading-tight tracking-tight break-words min-w-0",
                 toneClass[it.tone ?? "neutral"],
               )}
             >
