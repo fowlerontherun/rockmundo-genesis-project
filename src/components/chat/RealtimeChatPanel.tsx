@@ -1,3 +1,4 @@
+import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { ChatRecruitmentCards, useChatRecruitmentPreviews } from "@/components/chat/ChatRecruitmentShare";
 import { ChatAchievementCards, useChatAchievementPreviews } from "@/components/chat/ChatAchievementShare";
 import { ChatFestivalCards, ChatShareMenu } from "@/components/chat/ChatFestivalShare";
@@ -206,7 +207,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
       await fetchMessages();
     } catch (error) {
       console.error('Error sending message:', error);
-      toast.error('Failed to send message');
+      toast.error(chatErrorMessage(error, 'Failed to send message. Try again.'));
     }
   }, [channelKey, fetchMessages, message, profileId, userId, selectedReply]);
 
