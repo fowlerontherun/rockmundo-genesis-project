@@ -1,4 +1,4 @@
-import { stageExpression } from './performanceMotion';
+import { stageExpression , vocalPhrase } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -181,4 +181,12 @@ it('distinguishes genre intensity while keeping missing genres backward compatib
     expect(pose('Acoustic').stanceWidth).toBeLessThan(pose('Indie Rock').stanceWidth);
     expect(pose()).toEqual(pose('Rock'));
     expect(pose('unrecognised')).toEqual(pose());
+});
+
+it('varies vocal mouth width and opening with deterministic breath breaks', () => {
+    const poses = Array.from({ length: 100 }, (_, i) => vocalPhrase(i / 20 + .3, 0));
+    expect(Math.max(...poses.map(p => p.width)) - Math.min(...poses.map(p => p.width))).toBeGreaterThan(.25);
+    expect(poses.every(p => p.opening >= 0 && p.opening <= 1)).toBe(true);
+    expect(vocalPhrase(6.3, 0)).toMatchObject({ opening: 0, width: 1, breath: 1 });
+    expect(vocalPhrase(2, 0)).toEqual(vocalPhrase(2, 0));
 });

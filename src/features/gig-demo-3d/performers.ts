@@ -414,10 +414,11 @@ export class Musician {
         }
         if (this.mouth) {
             const restScale = this.mouth.userData.restScale as T.Vector3;
-            this.mouth.visible = vocalActive && !reduced && vocals.opening > .04;
+            const opening = vocals.opening * (.65 + .35 * T.MathUtils.clamp(energy, 0, 1));
+            this.mouth.visible = vocalActive && !reduced && opening > .025;
             this.mouth.scale.copy(restScale);
-            this.mouth.scale.y *= .35 + vocals.opening * 2.4;
-            this.mouth.scale.x *= 1 - vocals.opening * .22;
+            this.mouth.scale.y *= .18 + opening * 2.5;
+            this.mouth.scale.x *= vocals.width * (1 - opening * .10);
         }
         const hips = this.bones.get('Hips');
         if (hips && this.role !== 'fan' && this.role !== 'drums' && !this.walking && !reduced) {
