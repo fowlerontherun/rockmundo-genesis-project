@@ -4,7 +4,8 @@ export type PetCareStatus = "approved_home" | "temporary_care_required" | "tempo
 export type PetCareAction = "feed" | "play" | "wellness_check";
 export type PetHealth = {health:number; energy:number; wellness_check_ready:boolean; last_wellness_check_at:string|null};
 export type PetWelfare = {nutrition:number; happiness:number; bond:number; feed_ready:boolean; play_ready:boolean};
-export type OwnedPet = {id:string; profile_id:string; breed_id:string; name:string; adopted_at:string; care_status?:PetCareStatus; welfare?:PetWelfare; health?:PetHealth};
+export type PetLifeStage = {age_game_days:number|null; life_stage:"young"|"adult"|"senior"|"memorial"|"calendar_review_required"; birthday_game_month:number; birthday_game_day:number; lifespan_min_game_days:number; lifespan_max_game_days:number; calendar_aligned:boolean};
+export type OwnedPet = {id:string; profile_id:string; breed_id:string; name:string; adopted_at:string; care_status?:PetCareStatus; welfare?:PetWelfare; health?:PetHealth; memorialized_at?:string|null; memorial_age_game_days?:number|null; life?:PetLifeStage};
 export type AdoptionRequest = {breedId:string; name:string; requestId:string};
 
 /** Match the SQL candidate's ASCII-space trim and character limit. */
@@ -40,7 +41,7 @@ export function parsePetWelfare(value:unknown):PetWelfare|undefined {
 }
 
 export function canPerformPetCare(pet:OwnedPet,action:PetCareAction):boolean {
-  if(pet.breed_id!=="hamster:syrian" || pet.care_status!=="approved_home") return false;
+  if(isPetMemorial(pet) || pet.breed_id!=="hamster:syrian" || pet.care_status!=="approved_home") return false;
   if(action==="wellness_check") return pet.health?.wellness_check_ready===true;
   return (action==="feed"?pet.welfare?.feed_ready:pet.welfare?.play_ready)===true;
 }
@@ -52,4 +53,25 @@ export function parsePetHealth(value:unknown):PetHealth|undefined {
   if(!score(health)||!score(energy)||typeof wellness_check_ready!=="boolean") return undefined;
   if(last_wellness_check_at!==null&&(typeof last_wellness_check_at!=="string"||!Number.isFinite(Date.parse(last_wellness_check_at)))) return undefined;
   return {health,energy,wellness_check_ready,last_wellness_check_at};
+}
+
+export function isPetMemorial(pet:OwnedPet):boolean {
+  return pet.memorialized_at!=null || pet.life?.life_stage==="memorial";
+}
+
+export function parsePetLifeStage(value:unknown):PetLifeStage|undefined {
+  if(!value || typeof value!=="object") return undefined;
+  const {age_game_days,life_stage,birthday_game_month,birthday_game_day,lifespan_min_game_days,lifespan_max_game_days,calendar_aligned}=value as Record<string,unknown>;
+  const int=(n:unknown,min:number,max=Number.MAX_SAFE_INTEGER):n is number=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=min&&n<=max;
+  if(life_stage!=="young"&&life_stage!=="adult"&&life_stage!=="senior"&&life_stage!=="memorial"&&life_stage!=="calendar_review_required") return undefined;
+  if(!int(birthday_game_month,1,12)||!int(birthday_game_day,1,30)||!int(lifespan_min_game_days,1)||!int(lifespan_max_game_days,lifespan_min_game_days)||typeof calendar_aligned!=="boolean") return undefined;
+  if(life_stage==="calendar_review_required"){
+    if(age_game_days!==null||calendar_aligned) return undefined;
+  }else if(!int(age_game_days,0)||!calendar_aligned) return undefined;
+  return {age_game_days:age_game_days as number|null,life_stage,birthday_game_month,birthday_game_day,lifespan_min_game_days,lifespan_max_game_days,calendar_aligned};
+}
+
+export function formatPetGameAge(days:number):string {
+  const years=Math.floor(days/360), months=Math.floor(days%360/30), rest=days%30;
+  return [years?years+" game year"+(years===1?"":"s"):"",months?months+" month"+(months===1?"":"s"):"",rest?rest+" day"+(rest===1?"":"s"):""].filter(Boolean).join(", ") || "0 game days";
 }
