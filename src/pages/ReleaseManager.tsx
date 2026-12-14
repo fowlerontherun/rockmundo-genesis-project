@@ -69,7 +69,7 @@ export default function ReleaseManager() {
         </TabsList>
 
         <TabsContent value="releases" className="mt-6">
-          <MyReleasesTab userId={userId} authUserId={authUserId} />
+          <MyReleasesTab userId={userId} authUserId={authUserId} onCreateRelease={() => setShowCreateDialog(true)} />
         </TabsContent>
 
         <TabsContent value="sales" className="mt-6">
