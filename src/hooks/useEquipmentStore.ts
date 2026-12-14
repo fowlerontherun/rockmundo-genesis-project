@@ -53,7 +53,7 @@ export const useEquipmentStore = (_profileId?: string) => {
   const { userId, profileId } = useActiveProfile();
   const queryClient = useQueryClient();
 
-  const { data: catalog = [], isLoading: catalogLoading } = useQuery({
+  const { data: catalog = [], isLoading: catalogLoading, isError: catalogError, refetch: retryCatalog } = useQuery({
     queryKey: ["equipment-catalog"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -66,7 +66,7 @@ export const useEquipmentStore = (_profileId?: string) => {
     },
   });
 
-  const { data: inventory = [], isLoading: inventoryLoading } = useQuery({
+  const { data: inventory = [], isLoading: inventoryLoading, isError: inventoryError, refetch: retryInventory } = useQuery({
     queryKey: ["player-equipment", profileId],
     queryFn: async () => {
       if (!profileId) return [];
@@ -183,5 +183,5 @@ export const useEquipmentStore = (_profileId?: string) => {
     onError: (error: any) => toast.error("Failed to maintain equipment", { description: error.message }),
   });
 
-  return { catalog, inventory, isLoading: catalogLoading || inventoryLoading, purchaseEquipment: purchaseEquipment.mutate, maintainEquipment: maintainEquipment.mutate, isPurchasing: purchaseEquipment.isPending, isMaintaining: maintainEquipment.isPending };
+  return { catalog, inventory, catalogLoading, inventoryLoading, catalogError, inventoryError, retryCatalog, retryInventory, isLoading: catalogLoading || inventoryLoading, purchaseEquipment: purchaseEquipment.mutate, maintainEquipment: maintainEquipment.mutate, isPurchasing: purchaseEquipment.isPending, isMaintaining: maintainEquipment.isPending };
 };

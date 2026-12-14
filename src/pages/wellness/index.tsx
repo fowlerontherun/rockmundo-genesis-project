@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Activity, AlertTriangle, Dumbbell, Heart, Sparkles, Wine } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { CharacterDevelopmentNav } from "@/components/character/CharacterDevelopmentNav";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,7 +39,7 @@ const CATEGORIES: {
 const WellnessPage = () => {
   const { profile } = useGameData();
   const profileId = profile?.id ?? null;
-  const { catalog, cooldowns, ailments, blocks, vitals, loading, error, perform } = useWellnessState(profileId);
+  const { catalog, cooldowns, ailments, blocks, vitals, loading, error, catalogError, supplementalError, refresh, perform } = useWellnessState(profileId);
   const [performing, setPerforming] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<WellnessCategory>("recovery");
 
@@ -53,6 +55,7 @@ const WellnessPage = () => {
   }, [catalog]);
 
   const handlePerform = async (slug: string) => {
+    if (error || catalogError || supplementalError) { toast.error("Refresh wellness before performing an activity."); return; }
     setPerforming(slug);
     try {
       const res = await perform(slug);
@@ -95,7 +98,7 @@ const WellnessPage = () => {
       <div className="space-y-4 p-6">
         <Alert>
           <AlertTitle>Wellness data unavailable</AlertTitle>
-          <AlertDescription>Vitals couldn't load. Try refreshing in a moment.</AlertDescription>
+          <AlertDescription>Vitals couldn't load. <Button variant="outline" size="sm" onClick={() => void refresh()}>Retry</Button></AlertDescription>
         </Alert>
       </div>
     );
@@ -128,6 +131,8 @@ const WellnessPage = () => {
         </Alert>
       )}
 
+      <CharacterDevelopmentNav current="wellness" />
+      {(catalogError || supplementalError) && <Alert variant="destructive"><AlertTitle>Some wellness information is unavailable</AlertTitle><AlertDescription>Activities, cooldowns or restrictions could not be verified. <Button size="sm" variant="outline" onClick={() => void refresh()}>Retry</Button></AlertDescription></Alert>}
       <WellnessVitalsPanel vitals={vitals} fame={profile?.fame ?? 0} />
       <LifestylePickerPanel />
       <HabitsPanel profileId={profileId} />
@@ -173,11 +178,11 @@ const WellnessPage = () => {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as WellnessCategory)}>
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
               {CATEGORIES.map((c) => (
                 <TabsTrigger key={c.key} value={c.key} className="gap-1.5 text-xs">
                   {c.icon}
-                  <span className="hidden sm:inline">{c.label}</span>
+                  <span>{c.label}</span>
                 </TabsTrigger>
               ))}
             </TabsList>
