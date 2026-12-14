@@ -309,7 +309,7 @@ const Travel = () => {
           {currentCity ? (
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div>
-                <h2 className="text-2xl font-bold">{currentCity.name}</h2>
+                <h2 className="text-2xl font-semibold break-words">{currentCity.name}</h2>
                 <p className="text-muted-foreground">{currentCity.country}</p>
                 <div className="flex flex-wrap gap-2 mt-2">
                   <Badge variant="secondary">🎵 {t("nav.music", "Music Scene")}: {currentCity.music_scene}%</Badge>
@@ -339,7 +339,7 @@ const Travel = () => {
       </Card>
 
       <Tabs value={tab} onValueChange={(value) => { const next = new URLSearchParams(searchParams); if (value === "book") next.delete("tab"); else next.set("tab", value); next.delete("destination"); setSearchParams(next, { replace: true }); }} className="w-full">
-        <TabsList className="grid w-full grid-cols-3 mb-6">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start mb-4">
           <TabsTrigger value="book" className="flex items-center gap-2">
             <Plane className="h-4 w-4" />
             <span className="hidden sm:inline">Book Travel</span>
