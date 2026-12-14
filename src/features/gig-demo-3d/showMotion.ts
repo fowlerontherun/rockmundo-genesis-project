@@ -11,10 +11,19 @@ export interface CrowdTransition { previousReaction?: string; reactionElapsed?: 
 export function reactionBlend(elapsed: number | undefined, personality: number): number {
   return elapsed === undefined ? 1 : ease((elapsed - personality * .22) / .65);
 }
+/** Shared CPU/GPU wave timing; both crowd layers use world-space X. */
+export const CROWD_WAVE = { travel: 3, period: 6, rise: .4, hold: .85, fall: .6 } as const;
+export const CROWD_WAVE_GLSL = `
+float crowdWave(float seconds, float x, float width) {
+  float phase = mod(seconds - (x/max(1.,width)+.5)*${CROWD_WAVE.travel.toFixed(1)}, ${CROWD_WAVE.period.toFixed(1)});
+  return smoothstep(0.,${CROWD_WAVE.rise},phase)*(1.-smoothstep(${CROWD_WAVE.hold},${CROWD_WAVE.hold + CROWD_WAVE.fall},phase));
+}
+`;
 /** A raised-arm pocket travels left to right; nobody changes position. */
 export function waveAmount(seconds: number, x: number, width: number): number {
-  const phase = ((seconds - (x / Math.max(1, width) + .5) * 3) % 6 + 6) % 6;
-  return ease(phase / .4) * (1 - ease((phase - .85) / .6));
+  const { travel, period, rise, hold, fall } = CROWD_WAVE;
+  const phase = ((seconds - (x / Math.max(1, width) + .5) * travel) % period + period) % period;
+  return ease(phase / rise) * (1 - ease((phase - hold) / fall));
 }
 export function sectionLight(section: PerformanceSection | undefined, progress = 0) {
   switch (section) {

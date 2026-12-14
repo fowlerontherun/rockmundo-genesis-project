@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rhythmSeconds, reactionBlend, waveAmount, sectionLight } from './showMotion';
+import { rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL } from './showMotion';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { venueBeamCue, genreLightAccent } from './venueLightShow';
 import { resolveVenueProfile } from './venueProfile';
@@ -82,4 +82,16 @@ it('keeps tracking offsets bounded, continuous and replay deterministic', () => 
   }
   expect(gigTrackingOffset('front', 10, false)).toEqual([0, 0, 0]);
   expect(gigTrackingOffset('crane', NaN, false)).toEqual([0, 0, 0]);
+});
+
+it('aligns foreground and distant wave phases across a stadium width', () => {
+  const width = 80;
+  for (const x of [-40, -6, 0, 6, 40]) {
+    const arrival = (x / width + .5) * CROWD_WAVE.travel;
+    expect(waveAmount(arrival + CROWD_WAVE.rise, x, width)).toBeCloseTo(1);
+    expect(waveAmount(arrival + CROWD_WAVE.hold + CROWD_WAVE.fall, x, width)).toBeCloseTo(0);
+    expect(waveAmount(arrival + CROWD_WAVE.rise + CROWD_WAVE.period, x, width)).toBeCloseTo(1);
+  }
+  expect(CROWD_WAVE_GLSL).toContain('float crowdWave');
+  expect(CROWD_WAVE_GLSL).toContain('3.0, 6.0');
 });
