@@ -122,8 +122,8 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
   const [milestoneMoment, setMilestoneMoment] = useState<ShareMoment | null>(null);
   const [promoMoment, setPromoMoment] = useState<ShareMoment | null>(null);
 
-  const { data: releases, isLoading, error } = useQuery({
-    queryKey: ["releases", userId],
+  const { data: releases, isLoading, error, refetch: retryReleases } = useQuery({
+    queryKey: ["releases", userId, authUserId],
     queryFn: async () => {
       // First get user's band IDs
       const membership = await resolveActiveBandMembership(userId, authUserId);
@@ -255,14 +255,14 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
   };
 
   const financeHealth = useQuery({queryKey:["release-finance-health"],queryFn:async()=>{const {data,error}=await (supabase as any).rpc("get_release_finance_health");if(error)throw error;if(!data?.ready||Number(data.contract_version)<2)throw new Error("Incomplete release finance backend");return data;},retry:false});
-  const { data: salesFinancials, error: financeError, isLoading: financeLoading } = useQuery({
+  const { data: salesFinancials, error: financeError, isLoading: financeLoading, refetch: retryFinancials } = useQuery({
     queryKey: ["release-sales-financials", releaseIds.join(",")],
     queryFn: async () => {
       const result: Record<string, any> = {};
       await Promise.all(releaseIds.map(async (releaseId) => {
         const { data, error } = await (supabase as any).rpc("get_release_financial_summary", { p_release_id: releaseId, p_band_id: null });
         if (error) throw error;
-        const row = data?.[0]; if (!row) return;
+        const row = data?.[0]; if (!row) throw new Error("Financial summary missing for release " + releaseId);
         result[releaseId] = { grossRevenue: minorToMajor(Number(row.gross_cents)), taxPaid: minorToMajor(Number(row.tax_cents)),
           distributionFees: minorToMajor(Number(row.dist_cents)), manufacturerShare: minorToMajor(Number(row.manufacturer_cents)),
           netRevenue: minorToMajor(Number(row.net_before_label_cents)), labelShare: minorToMajor(Number(row.label_cents)),
@@ -272,6 +272,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
     }, enabled: releaseIds.length > 0 && financeHealth.isSuccess, retry:false,
   });
 
+  const financeReady = financeHealth.isSuccess && !financeHealth.error && !financeError && !financeLoading && !!salesFinancials && releaseIds.every(id => Boolean(salesFinancials[id]));
   const filteredReleases = releases?.filter(r => {
     // Status filter
     if (statusFilter === "all" && r.release_status === "cancelled") return false;
@@ -403,7 +404,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
         <CardContent className="p-8 text-center">
           <AlertCircle className="h-12 w-12 mx-auto mb-4 text-destructive" />
           <h3 className="text-lg font-semibold mb-2">Error Loading Releases</h3>
-          <p className="text-muted-foreground">{(error as Error).message}</p>
+          <p className="text-muted-foreground">{(error as Error).message}</p><Button className="mt-3" variant="outline" onClick={() => void retryReleases()}>Retry releases</Button>
         </CardContent>
       </Card>
     );
@@ -431,7 +432,8 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
       {creatingReleasePoster && <Card className="border-primary/30 bg-primary/5"><CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Share2 className="h-4 w-4 text-primary" />Choose a release for your poster</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground">Choose <strong>Poster</strong> on any non-cancelled release. Planned releases become COMING SOON artwork; live releases become OUT NOW artwork.</p></CardContent></Card>}
       {milestoneMoment && <AvatarShareStudio moment={milestoneMoment} open={true} onOpenChange={(open) => { if (!open) setMilestoneMoment(null); }} />}
       {promoMoment && <AvatarShareStudio moment={promoMoment} open={true} onOpenChange={(open) => { if (!open) setPromoMoment(null); }} />}
-      {(financeHealth.error || financeError) && <Card className="border-amber-500"><CardContent className="p-4 flex gap-2"><AlertCircle className="h-5 w-5 text-amber-500"/><div><strong>Release financial data is temporarily unavailable.</strong><p className="text-sm text-muted-foreground">Your releases are still shown below; financial values are hidden until the finance service recovers.</p></div></CardContent></Card>}
+      {(financeHealth.error || financeError) && <Card className="border-amber-500"><CardContent className="p-4 flex gap-2"><AlertCircle className="h-5 w-5 text-amber-500"/><div><strong>Release financial data is temporarily unavailable.</strong><p className="text-sm text-muted-foreground">Your releases are still shown below; financial values are hidden until the finance service recovers.</p><Button size="sm" variant="outline" className="mt-2" onClick={async () => { const result = await financeHealth.refetch(); if (result.isSuccess) await retryFinancials(); }}>Retry finances</Button></div></CardContent></Card>}
+      {!financeReady && !financeHealth.error && !financeError && <p role="status" className="text-sm text-muted-foreground">Checking release financial summaries…</p>}
       {/* Stats Overview */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
         <Card>
@@ -452,7 +454,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
             <p className="text-2xl font-bold">{stats.released}</p>
           </CardContent>
         </Card>
-        {!financeHealth.error && !financeError && !financeLoading && <Card>
+        {financeReady && <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <DollarSign className="h-4 w-4" />
@@ -461,7 +463,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
             <p className="text-2xl font-bold">${stats.totalRevenue.toLocaleString()}</p>
           </CardContent>
         </Card>}
-        {!financeHealth.error && !financeError && !financeLoading && <Card>
+        {financeReady && <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <DollarSign className="h-4 w-4" />
@@ -471,7 +473,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
             <p className="text-[10px] text-muted-foreground mt-0.5">Tax ${totalTaxPaid.toLocaleString(undefined, { maximumFractionDigits: 0 })} · Dist ${totalDistFees.toLocaleString(undefined, { maximumFractionDigits: 0 })} · Mfr ${totalManufacturerShare.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
           </CardContent>
         </Card>}
-        {!financeHealth.error && !financeError && !financeLoading && <Card>
+        {financeReady && <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <Users className="h-4 w-4" />
@@ -481,7 +483,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
             <p className="text-[10px] text-muted-foreground mt-0.5">Paid to record labels</p>
           </CardContent>
         </Card>}
-        {!financeHealth.error && !financeError && !financeLoading && <Card>
+        {financeReady && <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <TrendingUp className="h-4 w-4" />
@@ -553,7 +555,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
             key={release.id} 
             release={release} 
             financials={salesFinancials?.[release.id]}
-            financeAvailable={financeHealth.isSuccess && !financeError && !financeLoading}
+            financeAvailable={financeReady}
             labelCutPct={getEffectiveLabelCutPct(release)}
             onEdit={() => setEditingRelease(release)}
             onCancel={() => setCancellingRelease(release)}
