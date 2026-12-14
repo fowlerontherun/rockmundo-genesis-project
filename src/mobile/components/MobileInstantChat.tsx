@@ -22,7 +22,7 @@ const rooms = [
 
 export function MobileInstantChat() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { profileId } = useActiveProfile();
   const { friendships, loading } = useFriendships(profileId);
   const { data: primaryBand } = usePrimaryBand();
@@ -34,7 +34,7 @@ export function MobileInstantChat() {
 
   const requestedRoom = params.get("room");
   useEffect(() => {
-    setActiveRoom(requestedRoom === "friends" ? "friends" : "world");
+    setActiveRoom(rooms.find((room) => room.id === requestedRoom)?.id ?? "world");
   }, [profileId, requestedRoom]);
 
   const accepted = useMemo(
@@ -42,9 +42,12 @@ export function MobileInstantChat() {
     [friendships],
   );
 
+  const selectedRoom = rooms.find((room) => room.id === activeRoom)!;
+  const RoomIcon = selectedRoom.icon;
+
   return (
-    <div className="min-h-[62vh] overflow-hidden rounded-xl border border-fm-border bg-fm-panel shadow-sm">
-      <div className="flex overflow-x-auto border-b border-fm-border bg-fm-panel-2/60 scrollbar-hide">
+    <div className="flex h-[max(320px,calc(100dvh-13rem))] min-h-0 flex-col overflow-hidden rounded-xl border border-fm-border bg-fm-panel shadow-sm">
+      <div className="grid shrink-0 grid-cols-5 gap-1 border-b border-fm-border bg-fm-panel-2/60 p-1.5">
         {rooms.map((room) => {
           const Icon = room.icon;
           const active = activeRoom === room.id;
@@ -52,21 +55,26 @@ export function MobileInstantChat() {
             <button
               key={room.id}
               type="button"
-              onClick={() => setActiveRoom(room.id)}
+              aria-pressed={active}
+              onClick={() => {
+                setActiveRoom(room.id);
+                setParams((current) => { const next = new URLSearchParams(current); next.set("room", room.id); return next; }, { replace: true });
+              }}
               className={cn(
-                "rm-tap flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-xs font-medium text-fm-fg-muted",
-                active && "border-b-2 border-fm-accent bg-fm-panel text-fm-accent",
+                "rm-tap relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[10px] font-medium text-fm-fg-muted",
+                active && "bg-fm-panel text-fm-accent ring-1 ring-inset ring-fm-accent",
               )}
             >
               <Icon className="h-4 w-4" />
               {room.label}
-              {room.id === "friends" && unreadDirectMessages > 0 ? ` (${unreadDirectMessages > 99 ? "99+" : unreadDirectMessages})` : ""}
+              {room.id === "friends" && unreadDirectMessages > 0 && <span aria-label={`${unreadDirectMessages} unread direct messages`} className="absolute right-0 top-0 rounded-full bg-fm-accent px-1 text-[9px] text-fm-panel">{unreadDirectMessages > 99 ? "99+" : unreadDirectMessages}</span>}
             </button>
           );
         })}
       </div>
 
-      <div className="flex h-[56vh] min-h-[360px] flex-col">
+      <div className="flex shrink-0 items-center gap-2 border-b border-fm-border px-3 py-2 text-sm font-semibold text-fm-fg"><RoomIcon className="h-4 w-4 text-fm-accent" />{activeRoom === "band" ? bandName : selectedRoom.label}</div>
+      <div className="flex min-h-0 flex-1 flex-col">
         {activeRoom === "world" && (
           <ChatRoomView
             channelKey="world"
