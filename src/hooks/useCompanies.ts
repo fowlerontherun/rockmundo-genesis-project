@@ -237,7 +237,8 @@ export const useCompanyFinancialSummary = () => {
         const { data: workforce, error: workforceError } = await (supabase as any)
           .rpc("get_company_workforce_counts", { _owner_id: userId });
 
-        if (!workforceError && Array.isArray(workforce)) {
+        if (workforceError) throw workforceError;
+        if (Array.isArray(workforce)) {
           employeeCount = workforce.reduce(
             (sum: number, row: { employee_count: number | string }) =>
               sum + Number(row.employee_count ?? 0),
@@ -261,12 +262,13 @@ export const useCompanyFinancialSummary = () => {
 
       let pendingTaxes = 0;
       if (companyIds.length > 0) {
-        const { data: taxRecords } = await supabase
+        const { data: taxRecords, error: taxError } = await supabase
           .from("company_tax_records")
           .select("tax_amount, penalty_amount")
           .in("company_id", companyIds)
           .in("status", ["pending", "overdue"]);
 
+        if (taxError) throw taxError;
         pendingTaxes = (taxRecords || []).reduce(
           (sum, t) => sum + Number(t.tax_amount) + (Number(t.penalty_amount) || 0), 0
         );

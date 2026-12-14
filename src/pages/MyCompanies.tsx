@@ -1,5 +1,6 @@
 import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
-import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { FinanceScopeNav } from "@/components/finance/FinanceScopeNav";
 import {
   AlertTriangle,
   Banknote,
@@ -41,9 +42,6 @@ import { cn } from "@/lib/utils";
 
 const formatCurrency = formatCompanyMoney;
 
-const festivalHashSelected = () =>
-  typeof window !== "undefined" && window.location.hash === "#festivals";
-
 export const CompanyDashboardContent = () => {
   const { loading: authLoading } = useAuth();
   const { isLoading: profileLoading } = useActiveProfile();
@@ -61,10 +59,10 @@ export const CompanyDashboardContent = () => {
     error: festivalCompaniesQueryError,
     refetch: refetchFestivalCompanies,
   } = useOwnedFestivalCompanies();
-  const { data: financialSummary, isLoading: summaryLoading } =
+  const { data: financialSummary, isLoading: summaryLoading, isError: summaryError, refetch: retrySummary } =
     useCompanyFinancialSummary();
   const companyIds = companies?.map((company) => company.id) || [];
-  const { data: pendingTaxes = [] } = useAllCompanyTaxRecords(companyIds);
+  const { data: pendingTaxes = [], isLoading: taxesLoading, isError: taxesError, refetch: retryTaxes } = useAllCompanyTaxRecords(companyIds);
 
   const holdingCompanies =
     companies?.filter((company) => company.company_type === "holding") || [];
@@ -73,35 +71,21 @@ export const CompanyDashboardContent = () => {
   const hasCompanies = Boolean(companies?.length);
   const hasFestivalCompanies = festivalCompanies.length > 0;
   const totalCompanyCount = (companies?.length ?? 0) + festivalCompanies.length;
-  const [activeTab, setActiveTab] = useState(() =>
-    festivalHashSelected() ? "festivals" : "all",
-  );
-
-  useEffect(() => {
-    if (festivalHashSelected() || (!hasCompanies && hasFestivalCompanies)) {
-      setActiveTab("festivals");
-    }
-  }, [hasCompanies, hasFestivalCompanies]);
-
+  const location = useLocation();
+  const navigate = useNavigate();
+  const requested = new URLSearchParams(location.search).get("tab");
+  const activeTab = location.hash === "#festivals" ? "festivals" :
+    !hasCompanies && hasFestivalCompanies ? "festivals" :
+    !hasCompanies ? "all" :
+    ["all", "holding", "subsidiaries", "synergies", "finances", "reports", "festivals"].includes(requested ?? "") ? requested! :
+    !hasCompanies && hasFestivalCompanies ? "festivals" : "all";
   const changeTab = (value: string) => {
-    setActiveTab(value);
-    if (typeof window === "undefined") return;
-
-    if (value === "festivals") {
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}${window.location.search}#festivals`,
-      );
-    } else if (window.location.hash === "#festivals") {
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}${window.location.search}`,
-      );
-    }
+    const next = new URLSearchParams(location.search);
+    if (value === "all" || value === "festivals") next.delete("tab"); else next.set("tab", value);
+    navigate({ pathname: location.pathname, search: next.toString(), hash: value === "festivals" ? "#festivals" : "" }, { replace: true });
   };
-
+  const summaryUnavailable = summaryError || !financialSummary;
+  const showSummary = activeTab === "finances" || activeTab === "reports";
   const totalPendingTax = pendingTaxes.reduce(
     (sum, tax) =>
       sum + Number(tax.tax_amount) + (Number(tax.penalty_amount) || 0),
@@ -130,6 +114,7 @@ export const CompanyDashboardContent = () => {
 
   return (
     <div className="space-y-6">
+      <FinanceScopeNav current="company" />
       {companiesError ? (
         <Card className="border-destructive/50">
           <CardHeader>
@@ -175,8 +160,10 @@ export const CompanyDashboardContent = () => {
         </Card>
       ) : null}
 
-      {hasCompanies ? (
+      {hasCompanies && showSummary ? (
         <>
+          {summaryError && <p role="alert" className="text-sm">Company financial summary unavailable. <Button variant="outline" size="sm" onClick={() => void retrySummary()}>Retry</Button></p>}
+          {taxesError && <p role="alert" className="text-sm">Company taxes unavailable. <Button variant="outline" size="sm" onClick={() => void retryTaxes()}>Retry</Button></p>}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -194,11 +181,11 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    formatCurrency(financialSummary?.total_balance || 0)
+                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.total_balance ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Across {companies?.length || 0} owned companies (including festival companies)
+                  Sum of recorded company balances, not personal cash
                 </p>
               </CardContent>
             </Card>
@@ -206,7 +193,7 @@ export const CompanyDashboardContent = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Monthly Revenue
+                  30-day revenue
                 </CardTitle>
                 <TrendingUp className="h-4 w-4 text-emerald-500" />
               </CardHeader>
@@ -215,7 +202,7 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    formatCurrency(financialSummary?.monthly_income || 0)
+                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.monthly_income ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -227,7 +214,7 @@ export const CompanyDashboardContent = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Monthly Expenses
+                  30-day expenses
                 </CardTitle>
                 <TrendingDown className="h-4 w-4 text-destructive" />
               </CardHeader>
@@ -236,7 +223,7 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    formatCurrency(financialSummary?.monthly_expenses || 0)
+                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.monthly_expenses ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -254,7 +241,7 @@ export const CompanyDashboardContent = () => {
             >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Operating Profit/Loss
+                  30-day operating profit/loss
                 </CardTitle>
                 <PieChart className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
@@ -270,11 +257,11 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    formatCurrency(financialSummary?.monthly_net || 0)
+                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.monthly_net ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {(financialSummary?.monthly_net || 0) >= 0
+                  {summaryUnavailable ? "Summary not verified" : (financialSummary?.monthly_net || 0) >= 0
                     ? "Profitable"
                     : "Losing money"}
                 </p>
@@ -290,10 +277,10 @@ export const CompanyDashboardContent = () => {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {financialSummary?.total_employees || 0}
+                  {summaryLoading ? "…" : summaryUnavailable ? "Unavailable" : financialSummary?.total_employees ?? 0}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {financialSummary?.total_subsidiaries || 0} subsidiaries
+                  {summaryUnavailable ? "—" : financialSummary?.total_subsidiaries ?? 0} subsidiaries
                 </p>
               </CardContent>
             </Card>
@@ -318,11 +305,11 @@ export const CompanyDashboardContent = () => {
                       : "text-muted-foreground",
                   )}
                 >
-                  {formatCurrency(totalPendingTax)}
+                  {taxesLoading ? "…" : taxesError ? "Unavailable" : formatCurrency(totalPendingTax)}
                 </div>
                 <div className="flex items-center gap-2">
                   <p className="text-xs text-muted-foreground">
-                    {pendingTaxes.length} pending
+                    {taxesError || taxesLoading ? "—" : pendingTaxes.length} pending
                   </p>
                   {overdueTaxCount > 0 ? (
                     <Badge
@@ -344,13 +331,12 @@ export const CompanyDashboardContent = () => {
               </CardHeader>
               <CardContent>
                 {(() => {
+                  if (summaryLoading || summaryUnavailable) return <p className="text-sm text-muted-foreground">Runway unavailable</p>;
                   const dailyBurn =
                     (financialSummary?.monthly_expenses || 0) / 30;
                   const daysOfRunway =
                     dailyBurn > 0
-                      ? Math.floor(
-                          (financialSummary?.total_balance || 0) / dailyBurn,
-                        )
+                      ? Math.max(0, Math.floor((financialSummary?.total_balance || 0) / dailyBurn))
                       : Infinity;
                   return (
                     <>
@@ -374,9 +360,12 @@ export const CompanyDashboardContent = () => {
       <Tabs value={activeTab} onValueChange={changeTab} className="space-y-4">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <TabsList className="h-auto flex-wrap justify-start">
+            {!hasCompanies && <TabsTrigger value="all">All companies</TabsTrigger>}
             {hasCompanies ? (
               <>
                 <TabsTrigger value="all">All ({totalCompanyCount})</TabsTrigger>
+                <TabsTrigger value="finances">Finances</TabsTrigger>
+                <TabsTrigger value="reports">Reports</TabsTrigger>
                 <TabsTrigger value="holding">
                   Holding ({holdingCompanies.length})
                 </TabsTrigger>
@@ -400,6 +389,8 @@ export const CompanyDashboardContent = () => {
           ) : null}
         </div>
 
+        {hasCompanies && <TabsContent value="finances"><p className="text-sm text-muted-foreground">Select a company from All to review its individual ledger and staffing costs.</p></TabsContent>}
+        {hasCompanies && <TabsContent value="reports"><p className="text-sm text-muted-foreground">The summary above reports posted operating results over the last 30 UTC dates. Open individual companies for detailed reports.</p></TabsContent>}
         {hasCompanies ? (
           <TabsContent value="all" className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
