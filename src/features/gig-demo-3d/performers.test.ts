@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -199,4 +199,16 @@ it('uses brief, deterministic, independently phased blinks', () => {
     expect(stageBlink(1.575, 0, true)).toBe(0);
     expect(stageBlink(1.575, 0, false)).toBeGreaterThan(.95);
     expect(stageBlink(1.575, 2, false)).not.toBe(stageBlink(1.575, 0, false));
+});
+
+it('coordinates opposite string-player turns only within safe spacing and energetic chorus windows', () => {
+    const left = [-1, 0, 0], right = [1, 0, 0];
+    expect(pairedStringYaw(left, right, .5, 1)).toBeCloseTo(-.42);
+    expect(pairedStringYaw(right, left, .5, 1)).toBeCloseTo(.42);
+    expect(pairedStringYaw(left, right, 0, 1)).toBe(0);
+    expect(pairedStringYaw(left, right, 1, 1)).toBe(0);
+    expect(pairedStringYaw(left, right, .5, .2)).toBe(0);
+    expect(pairedStringYaw(left, [0, 0, 0], .5, 1)).toBe(0);
+    expect(pairedStringYaw(left, [4, 0, 0], .5, 1)).toBe(0);
+    expect(pairedStringYaw(left, [-1, 0, 2], .5, 1)).toBe(0);
 });
