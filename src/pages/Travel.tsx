@@ -1,5 +1,6 @@
 import { useState, useEffect, useContext } from "react";
 import { MapPin, Plane, Globe, ArrowRight, Calendar } from "lucide-react";
+import { WorldDiscoveryNav } from "@/components/world/WorldDiscoveryNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Link, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,6 +51,9 @@ const Travel = () => {
   const [currentCity, setCurrentCity] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+  const tab = searchParams.has("destination") ? "book" : ["upcoming", "history"].includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "book";
   const [selectedDestination, setSelectedDestination] = useState<SelectedDestination | null>(null);
   const [selectedMode, setSelectedMode] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
@@ -62,6 +66,7 @@ const Travel = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setLoadError(false);
     setSelectedDestination(null);
     setSelectedMode(null);
     setDepartureDate(null);
@@ -93,7 +98,7 @@ const Travel = () => {
           if (profileData.cities) setCurrentCity(profileData.cities);
         }
       } catch (error) {
-        if (!cancelled) console.error("Error loading travel data:", error);
+        if (!cancelled) { setLoadError(true); console.error("Error loading travel data:", error); }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -101,7 +106,7 @@ const Travel = () => {
 
     void loadTravelData();
     return () => { cancelled = true; };
-  }, [profileId]);
+  }, [profileId, retryKey]);
 
   const handleSelectDestination = (destination: SelectedDestination) => {
     setSelectedDestination(destination);
@@ -152,17 +157,22 @@ const Travel = () => {
     if (!destId || !currentCity || selectedDestination) return;
     if (destId === currentCity.id) {
       toast.info("You're already in this city.");
-      searchParams.delete("destination");
-      setSearchParams(searchParams, { replace: true });
+      const next = new URLSearchParams(searchParams);
+      next.delete("destination");
+      next.delete("tab");
+      setSearchParams(next, { replace: true });
       return;
     }
 
+    let cancelled = false;
     void (async () => {
       const dest = await fetchCityWithCoords(destId);
+      if (cancelled) return;
       if (!dest || dest.latitude == null || dest.longitude == null || currentCity.latitude == null || currentCity.longitude == null) {
         toast.error("Destination not found");
         const nextParams = new URLSearchParams(searchParams);
         nextParams.delete("destination");
+        nextParams.delete("tab");
         setSearchParams(nextParams, { replace: true });
         return;
       }
@@ -181,14 +191,18 @@ const Travel = () => {
         cheapestOption: null,
         fastestOption: null,
       }]);
+      if (cancelled) return;
       const options = adjusted?.options ?? baseOptions;
       const available = options.filter((option) => option.available);
       const cheapest = available.length ? available.reduce((best, option) => option.cost < best.cost ? option : best) : null;
       const fastest = available.length ? available.reduce((best, option) => option.durationHours < best.durationHours ? option : best) : null;
       handleSelectDestination({ city: dest, distanceKm, options, cheapestOption: cheapest, fastestOption: fastest });
-      searchParams.delete("destination");
-      setSearchParams(searchParams, { replace: true });
-    })();
+      const next = new URLSearchParams(searchParams);
+      next.delete("destination");
+      next.delete("tab");
+      setSearchParams(next, { replace: true });
+    })().catch(() => { if (!cancelled) { toast.error("Could not load travel options. Choose a destination again."); const next = new URLSearchParams(searchParams); next.delete("destination"); next.delete("tab"); setSearchParams(next, { replace: true }); } });
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, currentCity]);
 
@@ -265,7 +279,7 @@ const Travel = () => {
 
   if (loading) {
     return (
-      <FMPageScaffold title={t("travel.title")} icon={Globe} backTo="/hub/world-social" backLabel="Back to World & Social">
+      <FMPageScaffold title={t("travel.title")} icon={Globe} backTo="/world-map" backLabel="Back to World">
         <div className="animate-pulse space-y-4">
           <div className="h-8 bg-muted rounded w-1/3" />
           <div className="h-48 bg-muted rounded" />
@@ -279,9 +293,11 @@ const Travel = () => {
       title={t("travel.title")}
       subtitle={t("travel.destination", "Explore the world and travel to new cities for gigs, recording, and more.")}
       icon={Globe}
-      backTo="/hub/world-social"
-      backLabel="Back to World & Social"
+      backTo="/world-map"
+      backLabel="Back to World"
     >
+      <WorldDiscoveryNav current="travel" />
+      {loadError && <Alert role="alert"><AlertTitle>Location and travel balance unavailable</AlertTitle><AlertDescription>We could not verify your character. <Button variant="outline" size="sm" onClick={() => setRetryKey(key => key + 1)}>Retry</Button></AlertDescription></Alert>}
       <Card className="border-primary/20 bg-gradient-to-r from-primary/5 to-transparent">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -310,19 +326,19 @@ const Travel = () => {
                 </Badge>
               </div>
             </div>
-          ) : (
+          ) : !loadError ? (
             <Alert>
               <MapPin className="h-4 w-4" />
               <AlertTitle>{t("common.noData", "No Location Set")}</AlertTitle>
               <AlertDescription>
-                {t("travel.inTransit", "You haven't set your current location yet. All players start in London by default.")}
+                {t("travel.inTransit", "Your character has no confirmed current city. Travel requires a verified location.")}
               </AlertDescription>
             </Alert>
-          )}
+          ) : null}
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="book" className="w-full">
+      <Tabs value={tab} onValueChange={(value) => { const next = new URLSearchParams(searchParams); if (value === "book") next.delete("tab"); else next.set("tab", value); next.delete("destination"); setSearchParams(next, { replace: true }); }} className="w-full">
         <TabsList className="grid w-full grid-cols-3 mb-6">
           <TabsTrigger value="book" className="flex items-center gap-2">
             <Plane className="h-4 w-4" />

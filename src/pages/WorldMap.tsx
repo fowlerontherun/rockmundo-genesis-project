@@ -1,3 +1,4 @@
+import { WorldDiscoveryNav } from "@/components/world/WorldDiscoveryNav";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Globe2, MapPin } from "lucide-react";
@@ -138,6 +139,7 @@ const WorldMap = () => {
       icon={Globe2}
       backTo="/hub/world-social"
     >
+      <WorldDiscoveryNav current="map" />
       {renderMap()}
     </FMPageScaffold>
   );
