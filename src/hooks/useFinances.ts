@@ -237,7 +237,7 @@ export const useFinances = () => {
   } = useActiveProfile();
   const query = useQuery({
     queryKey: ["finance-command-center", profileId],
-    queryFn: () => fetchFinanceCommandCenter(250),
+    queryFn: () => fetchFinanceCommandCenter(250, profileId ?? undefined),
     enabled: !!profileId,
     staleTime: 0,
     refetchOnMount: "always",
@@ -263,7 +263,7 @@ export const useFinances = () => {
     banking: query.data?.banking ?? null,
     otherCurrencyBalances: query.data?.otherCurrencyBalances ?? [],
     isLoading: isProfileLoading || (!!profileId && query.isLoading),
-    error: profileError ?? query.error,
+    error: profileError ?? query.error ?? (!isProfileLoading && !profileId ? new Error("Select an active character to view finances.") : null),
     refetch: query.refetch,
   };
 };
