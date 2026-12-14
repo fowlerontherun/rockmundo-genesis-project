@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useCurrentMayorOffice } from "@/hooks/useCurrentMayorOffice";
-import { FMQuickActions } from "./FMQuickActions";
+import { useUnifiedInboxUnreadCount } from "@/hooks/useUnifiedInbox";
+import { version } from "@/components/VersionHeader";
 import { findModuleForPath, partitionFMModules, mostSpecificNavigationPath } from "@/config/fmNavigation";
 import {
   buildMayorOfficePath,
@@ -41,6 +42,7 @@ export const FMSidebar = () => {
   const { language } = useTranslation();
   const mod = findModuleForPath(pathname);
   const { isAdmin } = useUserRole();
+  const unread = useUnifiedInboxUnreadCount();
   const { data: mayor } = useCurrentMayorOffice();
   const { primary, overflow } = partitionFMModules(isAdmin());
   const modules = [...primary, ...overflow];
@@ -232,7 +234,7 @@ export const FMSidebar = () => {
                           : "text-fm-fg-muted hover:text-fm-fg hover:bg-fm-panel-2",
                       )}
                     >
-                      {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
+                      {Icon ? <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <span aria-hidden className="h-3.5 w-3.5 shrink-0 text-center">{translatedItemLabel.slice(0,1)}</span>}
                       {!collapsed && <span className="truncate">{translatedItemLabel}</span>}
                     </button>
                   );
@@ -244,8 +246,8 @@ export const FMSidebar = () => {
         </nav>
       </div>
       <div className="border-t border-fm-border/60 p-2 space-y-1">
-        {[{path:"/schedule",label:"Schedule",Icon:Calendar},{path:"/inbox",label:"Inbox",Icon:Bell},{path:"/version-history",label:"Version history",Icon:History}].map(({path,label,Icon}) => <button key={path} onClick={() => navigate(path)} title={translateFMLabel(language,label)} aria-label={translateFMLabel(language,label)} className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg"><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && translateFMLabel(language,label)}</button>)}
-        <FMQuickActions />
+        {[{path:"/schedule",label:"Schedule",Icon:Calendar},{path:"/inbox",label:"Inbox",Icon:Bell},{path:"/version-history",label:`Version history · v${version}`,Icon:History}].map(({path,label,Icon}) => <button key={path} onClick={() => navigate(path)} title={translateFMLabel(language,label)} aria-label={path === "/inbox" && unread && unread > 0 ? `${translateFMLabel(language,label)}: ${unread}` : translateFMLabel(language,label)} className="relative flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg"><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && <span className="truncate">{translateFMLabel(language,label)}</span>}{path === "/inbox" && unread && unread > 0 ? <span className={cn("rounded-full bg-fm-bad px-1 text-[10px] text-white", collapsed ? "absolute right-0 top-0" : "ml-auto")}>{unread}</span> : null}</button>)}
+
       </div>
     </aside>
   );
