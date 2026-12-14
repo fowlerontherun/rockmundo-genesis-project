@@ -277,3 +277,19 @@ describe('procedural garment stage rig anchors', () => {
     expect(result.every(anchor => anchor === 'Head')).toBe(true);
   });
 });
+
+it('gives procedural leather jackets shaped lapels and torso-bound hardware', () => {
+  const clothing = item('jacket', 'top', { templateKey: 'jacket', sleeve: 'long', closure: 'zip' });
+  clothing.material_config = { fabric: 'leather', primaryColor: '#20232b', secondaryColor: '#aaaaaa' };
+  const garment = buildProceduralGarment(clothing);
+  for (const side of ['left', 'right']) {
+    const lapel = garment.getObjectByName(`garment-jacket-lapel-${side}`) as T.Mesh;
+    expect(lapel.geometry.type).toBe('ExtrudeGeometry');
+    for (const name of [`garment-jacket-lapel-${side}`, `garment-jacket-lapel-snap-${side}`, `garment-jacket-pocket-zip-${side}`]) {
+      const mesh = garment.getObjectByName(name) as T.Mesh;
+      expect(mesh.userData.rigAnchor).toBe('Torso');
+      expect(Array.from(mesh.geometry.attributes.position.array).every(Number.isFinite)).toBe(true);
+    }
+  }
+  disposeProceduralGarment(garment);
+});

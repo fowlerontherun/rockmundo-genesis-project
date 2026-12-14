@@ -344,7 +344,33 @@ function addTemplateConstructionFeatures(
 
   if (templateKey === 'jacket' || templateKey === 'coat') {
     for (const side of [-1, 1]) {
-      const lapel = new T.Mesh(new T.BoxGeometry(halfShoulder * .34, bodyHeight * .28, .022), detailMaterial.clone());
+      const leather = templateKey === 'jacket' && /leather/i.test(spec.material);
+      const lapelShape = new T.Shape();
+      lapelShape.moveTo(-halfShoulder * .14, bodyHeight * .16);
+      lapelShape.lineTo(halfShoulder * .18, bodyHeight * .12);
+      lapelShape.lineTo(halfShoulder * .08, bodyHeight * .035);
+      lapelShape.lineTo(halfShoulder * .14, 0);
+      lapelShape.lineTo(-halfShoulder * .07, -bodyHeight * .18);
+      lapelShape.closePath();
+      const lapelGeometry = leather
+        ? new T.ExtrudeGeometry(lapelShape, { depth: .008, bevelEnabled: true, bevelSize: .003, bevelThickness: .002, bevelSegments: 1, steps: 1 })
+        : new T.BoxGeometry(halfShoulder * .34, bodyHeight * .28, .022);
+      if (leather && side < 0) {
+        lapelGeometry.scale(-1, 1, 1);
+        // Mirroring reverses triangle winding; restore front faces and normals.
+        const position = lapelGeometry.getAttribute('position');
+        const uv = lapelGeometry.getAttribute('uv');
+        for (let i = 0; i < position.count; i += 3) {
+          const x = position.getX(i + 1), y = position.getY(i + 1), z = position.getZ(i + 1);
+          position.setXYZ(i + 1, position.getX(i + 2), position.getY(i + 2), position.getZ(i + 2));
+          position.setXYZ(i + 2, x, y, z);
+          const u = uv.getX(i + 1), v = uv.getY(i + 1);
+          uv.setXY(i + 1, uv.getX(i + 2), uv.getY(i + 2));
+          uv.setXY(i + 2, u, v);
+        }
+        lapelGeometry.computeVertexNormals();
+      }
+      const lapel = new T.Mesh(lapelGeometry, leather ? garmentConstructionMaterial(spec) : detailMaterial.clone());
       lapel.name = `garment-${templateKey}-lapel-${side < 0 ? 'left' : 'right'}`;
       lapel.position.set(side * halfShoulder * .2, spec.y + bodyHeight * .24, frontZ);
       lapel.rotation.z = side * .28;
@@ -355,6 +381,20 @@ function addTemplateConstructionFeatures(
       pocket.position.set(side * halfHem * .5, spec.y - bodyHeight * .23, frontZ);
       pocket.rotation.z = side * .05;
       add(pocket, 'Torso');
+      if (leather) {
+        const hardware = new T.MeshStandardMaterial({ color: '#a5a7aa', metalness: .78, roughness: .38 });
+        const snap = new T.Mesh(new T.CylinderGeometry(.009, .009, .004, 12), hardware);
+        snap.name = `garment-jacket-lapel-snap-${side < 0 ? 'left' : 'right'}`;
+        snap.rotation.x = Math.PI / 2;
+        snap.position.set(side * halfShoulder * .20, spec.y + bodyHeight * .29, frontZ + .018);
+        add(snap, 'Torso');
+        const welt = new T.Mesh(new T.BoxGeometry(halfHem * .38, .007, .006), hardware.clone());
+        welt.name = `garment-jacket-pocket-zip-${side < 0 ? 'left' : 'right'}`;
+        welt.position.copy(pocket.position);
+        welt.position.z += .012;
+        welt.rotation.copy(pocket.rotation);
+        add(welt, 'Torso');
+      }
     }
   }
 
