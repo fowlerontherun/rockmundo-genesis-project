@@ -52,6 +52,27 @@ export function addFittedSkirt(root: T.Object3D, bones: Map<string, T.Bone>, id:
   geometry.setAttribute('skinIndex', new T.Uint16BufferAttribute(skinIndices, 4));
   geometry.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4));
   geometry.setIndex(indices); geometry.computeVertexNormals(); geometry.computeBoundingSphere();
+  // Relative outward-only hem morphs maintain the waist and original skinning.
+  const ripple = new Float32Array(positions.length);
+  const opposite = new Float32Array(positions.length);
+  for (let row = 0; row <= rows; row++) {
+    const weight = Math.pow(row / rows, 2);
+    for (let col = 0; col <= segments; col++) {
+      const angle = col / segments * Math.PI * 2;
+      const i = (row * (segments + 1) + col) * 3;
+      const a = weight * (mini ? .009 : .018) * (.5 + .5 * Math.cos(angle * 3));
+      const b = weight * (mini ? .009 : .018) * (.5 - .5 * Math.cos(angle * 3));
+      ripple[i] = Math.cos(angle) * a;
+      ripple[i + 2] = Math.sin(angle) * a;
+      opposite[i] = Math.cos(angle) * b;
+      opposite[i + 2] = Math.sin(angle) * b;
+    }
+  }
+  const first = new T.BufferAttribute(ripple, 3), second = new T.BufferAttribute(opposite, 3);
+  first.name = 'hemRippleA'; second.name = 'hemRippleB';
+  geometry.morphAttributes.position = [first, second];
+  geometry.morphTargetsRelative = true;
+  geometry.computeBoundingSphere();
   const material = new T.MeshStandardMaterial({ color: colour, roughness: .88, side: T.DoubleSide });
   material.name = 'SkirtFabric';
   const skirt = new T.SkinnedMesh(geometry, material);
