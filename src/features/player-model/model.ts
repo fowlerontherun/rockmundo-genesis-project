@@ -347,10 +347,13 @@ function polishV1CrewTeeGeometry(
     // bind-space edits only; no bones, weights or inverse binds are replaced.
     const vintage = itemId === 'starter.top.vintage-charcoal';
     const vNeck = itemId === 'starter.top.v-neck';
-    const torsoXScale = yNorm < .24 ? (vintage ? .90 : .925) : (vintage ? .935 : .95);
-    const topDepthScale = yNorm > .68 ? (vNeck ? .80 : .82) : (vintage ? .87 : .89);
-    const xScale = armWeight > .42 ? (vintage ? .76 : .79) : torsoXScale;
-    const zScale = armWeight > .42 ? .84 : topDepthScale;
+    const torsoXScale = T.MathUtils.lerp(vintage ? .90 : .925, vintage ? .935 : .95, T.MathUtils.smoothstep(yNorm, .12, .36));
+    const topDepthScale = T.MathUtils.lerp(vintage ? .87 : .89, vNeck ? .80 : .82, T.MathUtils.smoothstep(yNorm, .55, .80));
+    // Blend the shoulder transition instead of applying a hard skin-weight cutoff.
+    // Keep sleeve width closer to the donor to avoid pulling it into the arm.
+    const shoulder = T.MathUtils.smoothstep(armWeight, .18, .72);
+    const xScale = T.MathUtils.lerp(torsoXScale, vintage ? .94 : .97, shoulder);
+    const zScale = T.MathUtils.lerp(topDepthScale, .96, shoulder);
     if (armWeight > .42) sleeveVertices += 1;
     position.setXYZ(
       vertex,
@@ -429,20 +432,14 @@ function polishV1OuterwearGeometry(
     const y = position.getY(vertex);
     const z = position.getZ(vertex);
 
-    let xScale = 1;
-    let zScale = 1;
-    if (armWeight > .34) {
-      armVertices += 1;
-      if (longSleeve) { xScale = .92; zScale = .93; }
-      else if (hoodie) { xScale = 1.015; zScale = 1.025; }
-      else if (jacket) { xScale = 1.025; zScale = 1.035; }
-      else if (flannel) { xScale = .985; zScale = .985; }
-    } else {
-      if (longSleeve) { xScale = .955; zScale = .92; }
-      else if (hoodie) { xScale = 1.025; zScale = 1.045; }
-      else if (jacket) { xScale = 1.035; zScale = 1.055; }
-      else if (flannel) { xScale = .99; zScale = .97; }
-    }
+    const shoulder = T.MathUtils.smoothstep(armWeight, .12, .75);
+    if (armWeight > .34) armVertices += 1;
+    // Hoodie fabric has more ease than a shirt, but the sleeve should not
+    // lengthen from the torso centre when the performer raises an arm.
+    const torsoX = longSleeve ? .955 : hoodie ? 1.025 : jacket ? 1.035 : flannel ? .99 : 1;
+    const torsoZ = longSleeve ? .92 : hoodie ? 1.045 : jacket ? 1.055 : flannel ? .97 : 1;
+    const xScale = T.MathUtils.lerp(torsoX, 1, shoulder);
+    const zScale = T.MathUtils.lerp(torsoZ, hoodie || jacket ? 1.025 : .99, shoulder);
     position.setXYZ(
       vertex,
       centreX + (x - centreX) * xScale,
