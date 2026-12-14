@@ -1038,6 +1038,27 @@ export function buildProceduralGarment(item: ClothingItem, variant?: ClothingPre
       const necklace = new T.Mesh(new T.TorusGeometry(.19, .012, 10, 36, Math.PI * 1.55), material);
       necklace.position.set(0, spec.y + .12, .16 + spec.z);
       necklace.rotation.z = Math.PI * .72;
+      necklace.name = 'garment-necklace';
+      if (!/choker/.test(description)) {
+        // Bend only the hanging portion of the chain. The upper arc remains
+        // fixed to its existing neck position, including on a moving torso.
+        const position = necklace.geometry.attributes.position;
+        const delta = new Float32Array(position.count * 3);
+        const angle = necklace.rotation.z;
+        const sin = Math.sin(angle), cos = Math.cos(angle);
+        for (let i = 0; i < position.count; i++) {
+          const y = position.getX(i) * sin + position.getY(i) * cos;
+          const weight = T.MathUtils.smoothstep(-y, .025, .17);
+          delta[i * 3] = cos * .012 * weight;
+          delta[i * 3 + 1] = -sin * .012 * weight;
+        }
+        const sway = new T.BufferAttribute(delta, 3);
+        sway.name = 'necklaceSway';
+        necklace.geometry.morphAttributes.position = [sway];
+        necklace.geometry.morphTargetsRelative = true;
+        necklace.geometry.computeBoundingSphere();
+        necklace.updateMorphTargets();
+      }
       add(necklace, 'Torso');
     } else {
       const accessory = new T.Mesh(new T.TorusGeometry(.18, .018, 10, 32), material);
