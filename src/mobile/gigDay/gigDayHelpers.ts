@@ -1,7 +1,10 @@
+import { gigDisplayStatus } from '@/utils/gigDisplayStatus';
 import type { CompanionGig } from "../band/mobileBandSnapshot";
 
-export function countdownToGig(gig: Pick<CompanionGig, "scheduled_date" | "status">, now: Date): string {
-  if (gig.status === "in_progress") return "Show in progress";
+export function countdownToGig(gig: Pick<CompanionGig, "scheduled_date" | "status" | "scheduled_end" | "result_ready_at">, now: Date): string {
+  const status = gigDisplayStatus(gig, now.getTime());
+  if (status === "processing_outcome") return "Processing results";
+  if (status === "in_progress") return "Show in progress";
   const minutes = Math.ceil((Date.parse(gig.scheduled_date) - now.getTime()) / 60_000);
   if (!Number.isFinite(minutes)) return "Start time unavailable";
   if (minutes <= 0) return "Scheduled start has passed";
