@@ -416,12 +416,12 @@ const Dashboard = () => {
 
         {/* Today — snapshot, briefing and what to do next */}
         <TabsContent value="profile" className="space-y-4">
-          <DashboardHero profile={profile} userId={user?.id} />
           <GettingStartedPanel profile={profile} userId={user?.id} accountCreatedAt={user?.created_at} />
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
-            <TodaysBriefing profile={profile} userId={user?.id} />
             <UpcomingSchedulePanel currentDate={new Date()} userId={user?.id} />
+            <TodaysBriefing profile={profile} userId={user?.id} />
           </div>
+          <DashboardHero profile={profile} userId={user?.id} />
           <DashboardQuickActions />
           <details className="rounded-lg border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Current activity scene</summary><div className="mt-3"><ActivityScene userId={user?.id} /></div></details>
           <details className="rounded-lg border bg-card p-4"><summary className="cursor-pointer text-sm font-medium">Community, rewards and extras</summary><div className="mt-4 space-y-4">
@@ -531,13 +531,13 @@ const Dashboard = () => {
             <CardContent>
               <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
                 <div className="flex items-center gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setCurrentDate(addDays(currentDate, viewMode === 'day' ? -1 : -7))}>
+                  <Button size="sm" variant="outline" aria-label={viewMode === "day" ? "Previous day" : "Previous week"} onClick={() => setCurrentDate(addDays(currentDate, viewMode === 'day' ? -1 : -7))}>
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setCurrentDate(new Date())}>
                     {t('common.today')}
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => setCurrentDate(addDays(currentDate, viewMode === 'day' ? 1 : 7))}>
+                  <Button size="sm" variant="outline" aria-label={viewMode === "day" ? "Next day" : "Next week"} onClick={() => setCurrentDate(addDays(currentDate, viewMode === 'day' ? 1 : 7))}>
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </div>
@@ -554,9 +554,9 @@ const Dashboard = () => {
                 </div>
               </div>
 
-              {viewMode === 'day' ? <DaySchedule date={currentDate} userId={user?.id} /> : <Tabs defaultValue={formatDate(weekDays[0], 'yyyy-MM-dd')} className="w-full">
+              {viewMode === 'day' ? <DaySchedule date={currentDate} userId={user?.id} /> : <Tabs value={formatDate(currentDate, 'yyyy-MM-dd')} onValueChange={(value) => { const selected = weekDays.find(day => formatDate(day, 'yyyy-MM-dd') === value); if (selected) setCurrentDate(selected); }} className="w-full">
                   <TabsList className="w-full grid grid-cols-7 h-auto">
-                    {weekDays.map(day => <TabsTrigger key={day.toISOString()} value={formatDate(day, 'yyyy-MM-dd')} className="flex flex-col py-2">
+                    {weekDays.map(day => <TabsTrigger key={day.toISOString()} value={formatDate(day, 'yyyy-MM-dd')} className="flex min-w-0 flex-col px-1 py-2">
                         <span className="text-xs">{formatDate(day, 'EEE')}</span>
                         <span className="text-lg font-bold">{formatDate(day, 'd')}</span>
                       </TabsTrigger>)}
