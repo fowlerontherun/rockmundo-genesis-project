@@ -293,3 +293,23 @@ it('gives procedural leather jackets shaped lapels and torso-bound hardware', ()
   }
   disposeProceduralGarment(garment);
 });
+
+it('adds denim-specific pocket construction without changing other jacket fabrics', () => {
+  const denim = item('jacket', 'top', { templateKey: 'jacket', sleeve: 'long', closure: 'button' });
+  denim.material_config = { fabric: 'denim', primaryColor: '#263f61', secondaryColor: '#c7a77b' };
+  const model = buildProceduralGarment(denim);
+  const cotton = buildProceduralGarment(item('jacket', 'top', { templateKey: 'jacket', sleeve: 'long' }));
+  for (const side of ['left', 'right']) {
+    for (const part of ['chest-pocket', 'pocket-flap', 'pocket-button', 'pocket-stitching']) {
+      const name = `garment-denim-${part}-${side}`;
+      const mesh = model.getObjectByName(name) as T.Mesh;
+      expect(mesh.userData.rigAnchor).toBe('Torso');
+      expect(Array.from(mesh.geometry.attributes.position.array).every(Number.isFinite)).toBe(true);
+      expect(cotton.getObjectByName(name)).toBeUndefined();
+    }
+    const stitch = model.getObjectByName(`garment-denim-pocket-stitching-${side}`) as T.Mesh;
+    expect(stitch.geometry.attributes.position.count).toBeGreaterThan(24);
+  }
+  disposeProceduralGarment(model);
+  disposeProceduralGarment(cotton);
+});

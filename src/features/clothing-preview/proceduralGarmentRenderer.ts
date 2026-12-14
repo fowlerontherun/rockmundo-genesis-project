@@ -398,6 +398,66 @@ function addTemplateConstructionFeatures(
     }
   }
 
+  if (templateKey === 'jacket' && /denim/i.test(spec.material)) {
+    const pocketMaterial = garmentConstructionMaterial(spec);
+    const thread = new T.Color(spec.primaryColor).lerp(new T.Color('#c7a77b'), .38);
+    const threadMaterial = new T.MeshStandardMaterial({ color: thread, roughness: .95 });
+    const hardware = new T.MeshStandardMaterial({ color: '#a9a29a', metalness: .7, roughness: .43 });
+    for (const side of [-1, 1]) {
+      const suffix = side < 0 ? 'left' : 'right';
+      const width = halfShoulder * .40, height = bodyHeight * .16;
+      const x = side * halfShoulder * .52, y = spec.y + bodyHeight * .12;
+      const outline = new T.Shape();
+      outline.moveTo(-width / 2, height / 2);
+      outline.lineTo(width / 2, height / 2);
+      outline.lineTo(width / 2, -height * .30);
+      outline.lineTo(0, -height / 2);
+      outline.lineTo(-width / 2, -height * .30);
+      outline.closePath();
+      const pocket = new T.Mesh(new T.ExtrudeGeometry(outline, { depth: .006, bevelEnabled: false, steps: 1 }), pocketMaterial.clone());
+      pocket.name = `garment-denim-chest-pocket-${suffix}`;
+      pocket.position.set(x, y, frontZ + .002);
+      add(pocket, 'Torso');
+      const flap = new T.Mesh(new T.BoxGeometry(width * 1.04, height * .28, .008), pocketMaterial.clone());
+      flap.name = `garment-denim-pocket-flap-${suffix}`;
+      flap.position.set(x, y + height * .44, frontZ + .011);
+      add(flap, 'Torso');
+      const button = new T.Mesh(new T.CylinderGeometry(.008, .008, .004, 12), hardware.clone());
+      button.name = `garment-denim-pocket-button-${suffix}`;
+      button.rotation.x = Math.PI / 2;
+      button.position.set(x, y + height * .42, frontZ + .017);
+      add(button, 'Torso');
+      // One mesh per pocket for both rows of stitching; keep the stitch lines
+      // inside the panel rather than hanging over the silhouette.
+      const stitches: number[] = [];
+      const dash = (ax: number, ay: number, bx: number, by: number) => {
+        const dx = bx - ax, dy = by - ay, length = Math.hypot(dx, dy);
+        const count = Math.max(1, Math.floor(length / .009));
+        const nx = -dy / length * .0008, ny = dx / length * .0008;
+        for (let i = 0; i < count; i++) {
+          const t = i / count, u = (i + .58) / count;
+          const p = [ax + dx * t, ay + dy * t], q = [ax + dx * u, ay + dy * u];
+          for (const [px, py] of [[p[0]-nx,p[1]-ny],[q[0]-nx,q[1]-ny],[q[0]+nx,q[1]+ny],[p[0]-nx,p[1]-ny],[q[0]+nx,q[1]+ny],[p[0]+nx,p[1]+ny]]) stitches.push(px, py, 0);
+        }
+      };
+      for (const edge of [.40, .46]) {
+        const w = width * edge;
+        dash(-w, height * .30, -w, -height * .26);
+        dash(-w, -height * .26, 0, -height * edge);
+        dash(0, -height * edge, w, -height * .26);
+        dash(w, -height * .26, w, height * .30);
+      }
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute('position', new T.Float32BufferAttribute(stitches, 3));
+      geometry.computeVertexNormals();
+      const stitch = new T.Mesh(geometry, threadMaterial.clone());
+      stitch.name = `garment-denim-pocket-stitching-${suffix}`;
+      stitch.position.set(x, y, frontZ + .009);
+      add(stitch, 'Torso');
+    }
+    pocketMaterial.dispose(); threadMaterial.dispose(); hardware.dispose();
+  }
+
   if (templateKey === 'vest') {
     for (const side of [-1, 1]) {
       const armholeTrim = new T.Mesh(new T.TorusGeometry(Math.max(.075, halfShoulder * .22), .01, 8, 24, Math.PI * 1.25), detailMaterial.clone());
