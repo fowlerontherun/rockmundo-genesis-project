@@ -1,3 +1,4 @@
+import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
 import { ChatOnlinePlayers, useChatPresenceHeartbeat } from "@/components/chat/ChatOnlinePlayers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -482,7 +483,9 @@ export function FMChatDock() {
               />
             )}
             {!showOnline && activeRoom === "friends" && (
-              <div className="flex flex-1 min-h-0 flex-col">
+              <div className="flex flex-1 min-h-0 flex-col overflow-y-auto">
+                <ChatRecentConversations key={myProfileId} profileId={myProfileId} onOpen={openThread} />
+                <p className="px-2 py-1 text-xs font-semibold">Friends</p>
                 {loading ? (
                   <div className="flex-1 flex items-center justify-center text-xs text-fm-fg-muted">
                     <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> {fmChatText(language, "loading")}
