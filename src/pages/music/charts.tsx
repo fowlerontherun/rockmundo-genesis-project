@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
@@ -128,7 +130,7 @@ const ChartsPage = () => {
     [chartType, country, genre, timeframe],
   );
 
-  const { data, isLoading, isError, error } = useQuery<ChartAggregate[]>({
+  const { data, isLoading, isError, error, refetch } = useQuery<ChartAggregate[]>({
     queryKey: ["chart-aggregates", filters],
     queryFn: () => fetchChartAggregates(filters),
     staleTime: 1000 * 60 * 5,
@@ -242,6 +244,7 @@ const ChartsPage = () => {
         </div>
       </header>
 
+      <nav aria-label="Chart navigation" className="flex flex-wrap gap-2"><Button asChild><Link to="/country-charts">Official rankings</Link></Button><Button asChild variant="outline"><Link to="/competitive-charts">Competitive charts</Link></Button><Button asChild variant="outline"><Link to="/christmas-charts">Christmas race</Link></Button><Button asChild variant="outline"><Link to="/release-manager?tab=sales">My release sales</Link></Button></nav>
       <Card>
         <CardHeader>
           <CardTitle>Filters</CardTitle>
@@ -320,7 +323,7 @@ const ChartsPage = () => {
         <Card className="border-destructive/50 bg-destructive/5">
           <CardHeader>
             <CardTitle className="text-destructive">Unable to load charts</CardTitle>
-            <CardDescription>{error instanceof Error ? error.message : "Unknown error."}</CardDescription>
+            <CardDescription>{error instanceof Error ? error.message : "Unknown error."}</CardDescription><Button variant="outline" onClick={() => void refetch()}>Retry</Button>
           </CardHeader>
         </Card>
       )}
