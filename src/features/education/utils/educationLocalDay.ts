@@ -13,3 +13,20 @@ export function educationLocalDay(date: Date, timezone?: string | null): string 
   }
   return date.toISOString().slice(0, 10);
 }
+
+/** UTC instant of the first minute of a local calendar day, including DST changes. */
+export function educationDayStart(day: string, timezone?: string | null): Date {
+  const anchor = Date.parse(day + "T00:00:00Z");
+  if (!Number.isFinite(anchor)) throw new Error("Invalid education date");
+  let low = Math.floor((anchor - 36 * 3600000) / 60000);
+  let high = Math.ceil((anchor + 36 * 3600000) / 60000);
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (educationLocalDay(new Date(mid * 60000), timezone) < day) low = mid + 1;
+    else high = mid;
+  }
+  return new Date(low * 60000);
+}
+export function previousEducationDay(day: string): string {
+  return new Date(Date.parse(day + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
+}

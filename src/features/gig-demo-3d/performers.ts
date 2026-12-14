@@ -299,9 +299,10 @@ export class Musician {
         const t = reduced ? 0 : rhythm, beat = t * Math.PI * 4;
         const performing = this.performing && !this.walking;
         const motionEnergy = reduced ? 0 : energy;
+        const playingEnergy = performing ? motionEnergy : 0;
         const performanceScale = this.role === 'fan' ? 1 : this.role === 'drums' ? .7 : this.role === 'vocals' ? 1.5 : this.role === 'guitar' || this.role === 'bass' ? 1.2 : 1.1;
         const swayRate = this.role === 'vocals' ? 1.05 : this.role === 'drums' ? .92 : 1.35;
-        const sway = (Math.sin(t * swayRate + this.phase) * .019 + Math.sin(t * .41 + this.phase * 1.7) * .009) * energy * performanceScale;
+        const sway = (Math.sin(t * swayRate + this.phase) * .019 + Math.sin(t * .41 + this.phase * 1.7) * .009) * playingEnergy * performanceScale;
         this.rest.forEach(({ bone, quaternion, position }) => { bone.quaternion.copy(quaternion); bone.position.copy(position); });
         const vocalActive = this.hasVocals() && performing;
         const vocals = vocalPhrase(t, this.phase);
@@ -346,8 +347,9 @@ export class Musician {
             const flourish = smoothMotion((flourishClock - 9.7) / .35) * (1 - smoothMotion((flourishClock - 11.15) / .45));
             if (this.interactionTarget && this.interactionStrength > 0) {
                 const localTarget = this.root.worldToLocal(this.interactionTarget.clone());
-                const interactionTurn = T.MathUtils.clamp(Math.atan2(localTarget.x, Math.max(.001, localTarget.z)), -.36, .36);
-                torso.rotation.y += interactionTurn * this.interactionStrength * .42;
+                const interactionTurn = T.MathUtils.clamp(Math.atan2(localTarget.x, Math.max(.001, localTarget.z)), -.48, .48);
+                torso.rotation.y += interactionTurn * this.interactionStrength * .65;
+                torso.rotation.z -= interactionTurn * this.interactionStrength * .055;
             }
             if (this.role === 'guitar' || this.role === 'bass') {
                 torso.rotation.x += flourish * (this.role === 'bass' ? -.035 : -.055) * motionEnergy;
@@ -383,7 +385,7 @@ export class Musician {
             let interactionPitch = 0;
             if (this.interactionTarget && this.interactionStrength > 0 && performing && !reduced) {
                 const localTarget = this.root.worldToLocal(this.interactionTarget.clone());
-                interactionYaw = T.MathUtils.clamp(Math.atan2(localTarget.x, Math.max(.001, localTarget.z)), -.48, .48) * this.interactionStrength;
+                interactionYaw = T.MathUtils.clamp(Math.atan2(localTarget.x, Math.max(.001, localTarget.z)), -.65, .65) * this.interactionStrength;
                 const horizontal = Math.max(.001, Math.hypot(localTarget.x, localTarget.z));
                 interactionPitch = T.MathUtils.clamp(-Math.atan2(localTarget.y - 1.42, horizontal), -.14, .14) * this.interactionStrength;
             }
@@ -574,8 +576,10 @@ export class Musician {
             }
             if (rig.family === 'voice' && !reduced && performing) {
                 if (this.performanceSection === 'chorus') {
-                    const sign = Math.sin(t * .7 + this.phase) >= 0 ? 1 : -1;
-                    this.hand('L', this.point(.38 * sign, 1.62, .34), this.point(.66 * sign, 1.36, .24));
+                    // Keep the free left arm on its own side; smoothly vary the
+                    // gesture instead of snapping it across the microphone arm.
+                    const gesture = .5 + .5 * Math.sin(t * .7 + this.phase);
+                    this.hand('L', this.point(.28 + gesture * .22, 1.46 + gesture * .19, .34), this.point(.66, 1.36, .24));
                 } else if (this.performanceSection === 'outro' && this.sectionProgress > .74) {
                     const finish = smoothMotion((this.sectionProgress - .74) / .26);
                     this.hand('L', this.point(.34, 1.36 + finish * .52, .22), this.point(.68, 1.38, .18));
