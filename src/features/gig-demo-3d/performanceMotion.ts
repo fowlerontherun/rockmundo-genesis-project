@@ -75,3 +75,23 @@ export function pairedStringYaw(subject: readonly number[], partner: readonly nu
   const envelope = smoothMotion(progress / .2) * (1 - smoothMotion((progress - .72) / .28));
   return -Math.sign(dx) * .42 * envelope * smoothMotion((energy - .4) / .6);
 }
+
+/** Presentation-only harmony phrasing. Backing singers join the lead's
+ * common phrase clock in choruses and answer towards the end of verses. */
+export function ensembleVocalPhrase(seconds: number, phase: number, section: string, progress: number, role: 'lead' | 'backing' | null) {
+  if (role === null) return vocalPhrase(seconds, phase);
+  const common = vocalPhrase(seconds, 0);
+  const individual = vocalPhrase(seconds, phase);
+  const edge = smoothMotion(progress / .12) * (1 - smoothMotion((progress - .86) / .14));
+  const chorus = section === 'chorus';
+  if (role === 'lead') {
+    const sync = chorus ? edge : 0;
+    const singing = individual.singing + (common.singing - individual.singing) * sync;
+    return { ...individual, singing, opening: individual.opening + (common.opening - individual.opening) * sync, breath: 1 - singing, width: individual.width + (common.width - individual.width) * sync };
+  }
+  const clock = ((seconds % 6.8) + 6.8) % 6.8;
+  const response = smoothMotion((clock - 3.6) / .3) * (1 - smoothMotion((clock - 5.25) / .5));
+  const amount = chorus ? .85 : section === 'verse' ? response * .65 : section === 'outro' ? .5 : 0;
+  const singing = common.singing * amount * edge;
+  return { singing, opening: common.opening * amount * edge, width: 1 + (individual.width - 1) * amount * edge, breath: 1 - singing };
+}
