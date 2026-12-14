@@ -1,7 +1,9 @@
 import { PET_BREEDS } from "./catalog";
 
 export type PetCareStatus = "approved_home" | "temporary_care_required" | "temporary_boarding" | "return_home_available";
-export type OwnedPet = {id:string; profile_id:string; breed_id:string; name:string; adopted_at:string; care_status?:PetCareStatus};
+export type PetCareAction = "feed" | "play";
+export type PetWelfare = {nutrition:number; happiness:number; bond:number; feed_ready:boolean; play_ready:boolean};
+export type OwnedPet = {id:string; profile_id:string; breed_id:string; name:string; adopted_at:string; care_status?:PetCareStatus; welfare?:PetWelfare};
 export type AdoptionRequest = {breedId:string; name:string; requestId:string};
 
 /** Match the SQL candidate's ASCII-space trim and character limit. */
@@ -24,4 +26,19 @@ export function prepareAdoptionRequest(previous:AdoptionRequest|null,breedId:str
 
 export function petBreedLabel(breedId:string):string {
   return PET_BREEDS.find(b=>b.id===breedId)?.name ?? "Unknown breed";
+}
+
+/** Invalid or missing server scores must never look like healthy pets. */
+export function parsePetWelfare(value:unknown):PetWelfare|undefined {
+  if(!value || typeof value!=="object") return undefined;
+  const row=value as Record<string,unknown>;
+  const {nutrition,happiness,bond,feed_ready,play_ready}=row;
+  const score=(n:unknown):n is number=>typeof n==="number"&&Number.isInteger(n)&&n>=0&&n<=100;
+  if(!score(nutrition)||!score(happiness)||!score(bond)||typeof feed_ready!=="boolean"||typeof play_ready!=="boolean") return undefined;
+  return {nutrition,happiness,bond,feed_ready,play_ready};
+}
+
+export function canPerformPetCare(pet:OwnedPet,action:PetCareAction):boolean {
+  return pet.breed_id==="hamster:syrian" && pet.care_status==="approved_home" &&
+    (action==="feed"?pet.welfare?.feed_ready:pet.welfare?.play_ready)===true;
 }
