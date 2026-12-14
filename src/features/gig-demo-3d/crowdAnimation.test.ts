@@ -47,6 +47,21 @@ describe('individual crowd identity and motion', () => {
             expect(crowdMotion(reaction, .9, .3, 10, 'Acoustic')).toBe(crowdMotion(reaction, .9, .3, 10));
         }
     });
+    it('themes audience clothing without altering their identities or batch count', () => {
+        const mixed = crowdAppearances(872);
+        const metal = crowdAppearances(872, 'Heavy Metal');
+        const jazz = crowdAppearances(872, 'Jazz');
+        expect(metal).toHaveLength(mixed.length);
+        expect(jazz).toHaveLength(mixed.length);
+        expect(metal.map(a => a.body)).toEqual(mixed.map(a => a.body));
+        expect(metal.map(a => a.head)).toEqual(mixed.map(a => a.head));
+        expect(metal.filter(a => /combat-boots|black-boots|\.punk$/.test(a.equipment.footwear.itemId)).length)
+            .toBeGreaterThan(jazz.filter(a => /combat-boots|black-boots|\.punk$/.test(a.equipment.footwear.itemId)).length);
+        expect(metal.slice(12)).toEqual(mixed.slice(12));
+        expect(crowdAppearances(872, 'unknown')).toEqual(mixed);
+        expect(crowdAppearances(872, 'Heavy Metal')).toEqual(metal);
+        for (const appearance of [...metal, ...jazz]) expect(appearanceSchema.safeParse(appearance).success).toBe(true);
+    });
     it('always produces valid initial and backwards-boundary poses', () => {
         for (const time of [-20, -2.731, -.001, 0, .001, 2, NaN, Infinity]) {
             for (let index = 0; index < 100; index++) {
