@@ -860,8 +860,8 @@ export class DemoCrowd {
     private time = { value: 0 };
     private televisionStage: 'main_stage' | 'stage_b' | 'rock_stage' | 'studio_floor' = 'main_stage';
     setTelevisionStage(stage: 'main_stage' | 'stage_b' | 'rock_stage' | 'studio_floor') { this.televisionStage = stage; }
-    constructor(sources: T.Object3D[], scene: T.Scene, seed = 85043, private venue?: VenueProfile, library?: ModelLibrary, merch: ResolvedMerchWearable | null = null, merchSignal: MerchCrowdSignal | null = null) {
-        const random = seededRandom(seed), material = crowdMaterial(this.time), appearances = crowdAppearances(seed);
+    constructor(sources: T.Object3D[], scene: T.Scene, seed = 85043, private venue?: VenueProfile, library?: ModelLibrary, merch: ResolvedMerchWearable | null = null, merchSignal: MerchCrowdSignal | null = null, genre: string | null = null) {
+        const random = seededRandom(seed), material = crowdMaterial(this.time), appearances = crowdAppearances(seed, genre);
         const merchChance = merch ? crowdMerchChance({ fanLoyalty: 0, bandFame: merchSignal?.fameScore ?? 0, merchPopularity: merchSignal?.merchPopularityScore ?? 0, onSale: merchSignal?.onSale ?? false }) : 0;
         if (merch) appearances.forEach((appearance, kind) => { if (fanWearsBandMerch(String(seed), kind, merchChance)) { appearance.equipment.top.itemId = merch.product_type.toLowerCase().includes('hoodie') ? 'starter.top.hoodie' : merch.product_type.toLowerCase().includes('long sleeve') || merch.product_type.toLowerCase().includes('crewneck') ? 'starter.top.long-sleeve' : 'starter.top.casual'; appearance.equipment.top.color = merch.garment_color; } });
         this.transform.rotation.order = 'YXZ';
@@ -1041,6 +1041,7 @@ export async function loadBand(
     venue?: VenueProfile,
     avatarQuality: AvatarVisualQuality = 'high',
     merchCrowdSignal: MerchCrowdSignal | null = null,
+    crowdGenre: string | null = null,
 ) {
     const curatedFiles = lineup?.flatMap(p => requiredCuratedGarmentFiles(p.richClothing ?? [], p.appearance.body.frame)) ?? [];
     const donorFiles = lineup?.flatMap(p => requiredCuratedDonorModelFiles(p.richClothing ?? [], p.appearance.body.frame)) ?? [];
@@ -1049,7 +1050,7 @@ export async function loadBand(
         'casual.glb',
         'punk.glb',
         'suit.glb',
-        ...requiredModelFiles([...lineupAppearances, ...crowdAppearances(seed ?? 85043)]),
+        ...requiredModelFiles([...lineupAppearances, ...crowdAppearances(seed ?? 85043, crowdGenre)]),
         ...donorFiles,
     ], manager);
     await loadOptionalCuratedGarments(library, curatedFiles, manager);
@@ -1078,7 +1079,7 @@ export async function loadBand(
         const crowdMerch = lineup?.find(p => p.merchWearable?.design_id === merchCrowdSignal?.designId)?.merchWearable
             ?? lineup?.find(p => p.merchWearable)?.merchWearable
             ?? null;
-        const crowd = new DemoCrowd([casual, library.get('female-casual.glb') ?? suit, punk], scene, seed, venue, library, crowdMerch, merchCrowdSignal);
+        const crowd = new DemoCrowd([casual, library.get('female-casual.glb') ?? suit, punk], scene, seed, venue, library, crowdMerch, merchCrowdSignal, crowdGenre);
         return { actors, crowd, cymbals };
     }
     finally {
