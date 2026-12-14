@@ -99,6 +99,7 @@ const GigBooking = () => {
     data: allFestivalAppearances = [],
     refetch: refetchFestivalAppearances,
     isError: festivalAppearancesUnavailable,
+    isLoading: festivalAppearancesLoading,
   } = useMyBandFestivalAppearances(profileId);
   const bandFestivalAppearances = allFestivalAppearances.filter((appearance) => appearance.bandId === band?.id);
   // The appearance date, not a prematurely written annual result, determines
@@ -669,7 +670,7 @@ const GigBooking = () => {
           <TabsTrigger value="upcoming">
             <Calendar className="h-4 w-4 mr-1" />
             My bookings
-            {(upcomingGigs.length + upcomingFestivals.length) > 0 && (
+            {!upcomingGigsError && !festivalAppearancesUnavailable && !festivalAppearancesLoading && (upcomingGigs.length + upcomingFestivals.length) > 0 && (
               <Badge variant="secondary" className="ml-2 h-5 min-w-5 rounded-full px-1">
                 {upcomingGigs.length + upcomingFestivals.length}
               </Badge>
@@ -953,7 +954,8 @@ const GigBooking = () => {
               )}
               {band ? (
                 <div className="space-y-4">
-                  {upcomingFestivals.map((appearance) => (
+                  {festivalAppearancesLoading && <p role="status" className="text-sm text-muted-foreground">Checking festival bookings…</p>}
+                  {!festivalAppearancesUnavailable && upcomingFestivals.map((appearance) => (
                     <div
                       key={appearance.bookingId}
                       className={`relative overflow-hidden rounded-xl border p-4 ${FESTIVAL_APPEARANCE_HIGHLIGHT}`}
@@ -993,7 +995,7 @@ const GigBooking = () => {
                     </div>
                   ))}
                   {upcomingGigs.length ? (
-                    upcomingGigs.map((gig) => {
+                    [...upcomingGigs].sort((a, b) => Number(["in_progress", "ready_for_completion", "processing_outcome"].includes(b.status ?? "")) - Number(["in_progress", "ready_for_completion", "processing_outcome"].includes(a.status ?? "")) || Date.parse(a.scheduled_date) - Date.parse(b.scheduled_date)).map((gig) => {
                       const venue = gig.venues;
                       const scheduledDate = new Date(gig.scheduled_date);
                       const status = gig.status ?? 'scheduled';
@@ -1004,8 +1006,8 @@ const GigBooking = () => {
                           key={gig.id}
                           className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-4 sm:flex-row sm:items-start sm:justify-between"
                         >
-                          <div className="space-y-2 flex-1">
-                            <div className="flex items-center gap-2 text-sm font-semibold">
+                          <div className="space-y-2 min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold break-words">
                               <Music className="h-4 w-4 text-primary" />
                               {venue?.name ?? 'Unassigned Venue'}
                               {gig.time_slot && (
@@ -1063,6 +1065,7 @@ const GigBooking = () => {
                                 size="sm"
                                 variant="outline"
                                 className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                disabled={upcomingGigsError}
                                 onClick={() => setCancellingGig(gig)}
                               >
                                 <XCircle className="mr-1 h-3.5 w-3.5" />
@@ -1073,7 +1076,7 @@ const GigBooking = () => {
                         </div>
                       );
                     })
-                  ) : !upcomingFestivals.length && !upcomingGigsError && !festivalAppearancesUnavailable ? (
+                  ) : !upcomingFestivals.length && !upcomingGigsError && !festivalAppearancesUnavailable && !festivalAppearancesLoading ? (
                     <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
                       <CheckCircle className="h-5 w-5 text-primary" />
                       No gigs or festivals scheduled yet. Book a venue or apply to perform at a Festival.
