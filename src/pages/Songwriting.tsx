@@ -1215,7 +1215,7 @@ const Songwriting = () => {
         matchesActive &&
         matchesLocked
       );
-    });
+    }).sort((a, b) => Number(getSongwritingProjectStage(b) === "ready") - Number(getSongwritingProjectStage(a) === "ready"));
   }, [
     deskProjects,
     songView,
@@ -2777,13 +2777,13 @@ const Songwriting = () => {
         setShowLockedOnly(false);
       }}>
         <TabsList aria-label="Songwriting sections" className="mb-3 h-auto flex-wrap justify-start">
-          <TabsTrigger value="desk">Writing desk ({deskProjects.length})</TabsTrigger>
-          <TabsTrigger value="ready">Ready to finish ({completedProjects})</TabsTrigger>
+          <TabsTrigger value="desk">Writing desk ({projectsError ? "—" : deskProjects.length})</TabsTrigger>
+          <TabsTrigger value="ready">Ready to finish ({projectsError ? "—" : completedProjects})</TabsTrigger>
           <TabsTrigger value="catalog">Finished songs ({songsLoadedForProfile === profileId && profileId ? songs.length : "—"})</TabsTrigger>
         </TabsList>
 
         <TabsContent value={songView === "catalog" ? "desk" : songView}>
-          {completedProjects > 0 && songView === "desk" && (
+          {!projectsError && completedProjects > 0 && songView === "desk" && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4" role="status">
               <div>
                 <p className="font-semibold">{completedProjects} song{completedProjects === 1 ? " is" : "s are"} waiting to be finished</p>
@@ -2792,17 +2792,9 @@ const Songwriting = () => {
               <Button variant="outline" onClick={() => { setSongView("ready"); setThemeFilter("all"); setShowActiveOnly(false); setShowLockedOnly(false); }}>Show ready songs</Button>
             </div>
           )}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Filter className="h-4 w-4" />
-            Refine your view
-          </CardTitle>
-          <CardDescription>
-            Optional filters for the writing desk.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <details className="rounded-xl border bg-card p-3" open={themeFilter !== "all" || showActiveOnly || showLockedOnly ? true : undefined}>
+        <summary className="cursor-pointer font-medium text-sm"><Filter className="inline h-4 w-4 mr-2" />Optional filters</summary>
+        <div className="mt-3">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-2">
               <Label>Theme</Label>
@@ -2845,8 +2837,8 @@ const Songwriting = () => {
               </Label>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </details>
 
       {globalActivityLock.locked && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
