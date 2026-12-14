@@ -23,7 +23,30 @@ const CAMERA_LABELS: Record<GigViewerCameraMode, string> = {
   crane_view: "Crane cam",
 };
 
-export function GigViewerControls({ performancePreference = "auto", onPerformancePreference, playing, complete, speed, reducedMotion, pyrotechnics, cameraMode, fullscreen, compact = false, canPreviousSong, canNextSong, canNextHighlight, canResult, onPlay, onPause, onRestart, onSpeed, onPrevious, onNext, onPreviousSong, onNextSong, onNextHighlight, onSkipResult, onResult, onClose, onReducedMotion, onPyrotechnics, onCameraMode, onFullscreen }: { playing: boolean; complete: boolean; speed: PlaybackSpeed; reducedMotion: boolean; pyrotechnics?: boolean; cameraMode: GigViewerCameraMode; fullscreen?: boolean; canPreviousSong?: boolean; canNextSong?: boolean; canNextHighlight?: boolean; canResult?: boolean; onPlay: () => void; onPause: () => void; onRestart: () => void; onSpeed: (speed: PlaybackSpeed) => void; onPrevious: () => void; onNext: () => void; onPreviousSong?: () => void; onNextSong?: () => void; onNextHighlight?: () => void; onSkipResult?: () => void; onResult?: () => void; onClose: () => void; onReducedMotion: (v: boolean) => void; onPyrotechnics?: (v: boolean) => void; onCameraMode: (mode: GigViewerCameraMode) => void; onFullscreen?: () => void; compact?: boolean; performancePreference?: PerformancePreference; onPerformancePreference?: (value: PerformancePreference) => void }) {
+export function GigViewerControls({ performancePreference = "auto", onPerformancePreference, playing, complete, speed, reducedMotion, pyrotechnics, cameraMode, fullscreen, compact = false, player = false, canPreviousSong, canNextSong, canNextHighlight, canResult, onPlay, onPause, onRestart, onSpeed, onPrevious, onNext, onPreviousSong, onNextSong, onNextHighlight, onSkipResult, onResult, onClose, onReducedMotion, onPyrotechnics, onCameraMode, onFullscreen }: { playing: boolean; complete: boolean; speed: PlaybackSpeed; reducedMotion: boolean; pyrotechnics?: boolean; cameraMode: GigViewerCameraMode; fullscreen?: boolean; canPreviousSong?: boolean; canNextSong?: boolean; canNextHighlight?: boolean; canResult?: boolean; onPlay: () => void; onPause: () => void; onRestart: () => void; onSpeed: (speed: PlaybackSpeed) => void; onPrevious: () => void; onNext: () => void; onPreviousSong?: () => void; onNextSong?: () => void; onNextHighlight?: () => void; onSkipResult?: () => void; onResult?: () => void; onClose: () => void; onReducedMotion: (v: boolean) => void; onPyrotechnics?: (v: boolean) => void; onCameraMode: (mode: GigViewerCameraMode) => void; onFullscreen?: () => void; compact?: boolean; player?: boolean; performancePreference?: PerformancePreference; onPerformancePreference?: (value: PerformancePreference) => void }) {
+  if (player) {
+    return <div className="flex flex-wrap items-center gap-2 p-2" aria-label="Concert controls">
+      <Button size="icon" variant="outline" disabled={!canPreviousSong} onClick={onPreviousSong} aria-label="Skip to previous song"><SkipBack /></Button>
+      <Button onClick={playing ? onPause : onPlay} aria-pressed={playing}>{playing ? <Pause /> : <Play />} {playing ? "Pause" : complete ? "Play again" : "Play"}</Button>
+      <Button size="icon" variant="outline" disabled={!canNextSong} onClick={onNextSong} aria-label="Skip to next song"><SkipForward /></Button>
+      <select aria-label="Camera mode" className="min-w-0 max-w-full rounded-md border bg-background p-2 text-sm" value={cameraMode} onChange={e => onCameraMode(e.target.value as GigViewerCameraMode)}>
+        {Object.entries(CAMERA_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+      <details className="relative">
+        <summary className="cursor-pointer rounded-md border px-3 py-2 text-sm">Settings</summary>
+        <div className="mt-2 grid w-56 gap-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-xl">
+          <label className="grid gap-1 text-sm">Playback speed<select className="rounded border bg-background p-2" value={speed} onChange={e => onSpeed(Number(e.target.value) as PlaybackSpeed)}>{[1,2,4].map(s => <option key={s} value={s}>{s}×</option>)}</select></label>
+          {onPerformancePreference && <label className="grid gap-1 text-sm">Graphics quality<select className="rounded border bg-background p-2" value={performancePreference} onChange={e => onPerformancePreference(e.target.value as PerformancePreference)}>{Object.entries(QUALITY_LABELS).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
+          <label className="flex items-center gap-2 text-sm"><Switch checked={reducedMotion} onCheckedChange={onReducedMotion} aria-label="Reduced motion" /> Reduced motion</label>
+          {onPyrotechnics && <label className="flex items-center gap-2 text-sm"><Switch checked={!!pyrotechnics} onCheckedChange={onPyrotechnics} aria-label="Pyrotechnics and fireworks" /> Pyrotechnics</label>}
+          <Button variant="outline" onClick={onRestart}>Restart show</Button>
+          {onResult && <Button variant="outline" onClick={onResult}>View result</Button>}
+        </div>
+      </details>
+      {onFullscreen && <Button size="icon" variant="ghost" onClick={onFullscreen} aria-label={fullscreen ? "Exit browser fullscreen" : "Enter browser fullscreen"}>{fullscreen ? <Minimize2 /> : <Maximize2 />}</Button>}
+      <Button size="icon" variant="ghost" onClick={onClose} aria-label="Close viewer"><X /></Button>
+    </div>;
+  }
   if (compact) {
     return (
       <div className="flex items-center gap-2 overflow-x-auto rounded-lg border bg-card/95 p-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Replay controls">
