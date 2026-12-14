@@ -126,6 +126,22 @@ describe('performance poses using the shipped rigs', () => {
     expect(guitarist.bones.get('Head')!.quaternion.toArray()).toEqual(pose);
   });
 
+  it.each(['guitar', 'bass'] as const)('%s keeps playing contact while walking', role => {
+    const actor = new Musician(models[0], role, [0, 0, 0]);
+    actor.walking = true;
+    actor.performing = true;
+    const rig = actor.instrumentRig!;
+    for (const seconds of [.2, .5, .8, 1.2]) {
+      actor.update(seconds, .8, false);
+      const hand = actor.bones.get('Hand.L')!.getWorldPosition(new T.Vector3());
+      expect(hand.distanceTo(rig.left.getWorldPosition(new T.Vector3()))).toBeLessThan(.15);
+      expect([...actor.bones.values()].every(bone => bone.matrixWorld.elements.every(Number.isFinite))).toBe(true);
+    }
+    const pose = actor.bones.get('Foot.L')!.getWorldPosition(new T.Vector3());
+    actor.update(1.2, .8, false, 10);
+    expect(actor.bones.get('Foot.L')!.getWorldPosition(new T.Vector3()).distanceTo(pose)).toBeLessThan(.01);
+  });
+
   it('bakes correctly sized humans into sixteen crowd batches and changes density independently of energy', () => {
     const scene = new T.Scene(), crowd = new DemoCrowd(models, scene);
     const meshes = scene.children.filter((object): object is T.InstancedMesh => object instanceof T.InstancedMesh && object.name !== 'crowd-phone-screens');
