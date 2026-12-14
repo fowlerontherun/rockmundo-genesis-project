@@ -9,7 +9,7 @@ import { microphone } from './stage';
 import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
-import { circlePitPosition, circlePitSlots, crowdEventPlan } from './crowdChoreography';
+import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
@@ -995,8 +995,8 @@ export class DemoCrowd {
         const surfer = this.allFans.find(fan => fan.rank === event.surferRank);
         const surfBaseX = surfer ? T.MathUtils.clamp(surfer.x * Math.min(1.1, tuning.lateralSpread ?? 1) + Math.sin(surfer.phase) * (tuning.randomness ?? 0) * .2, -7.5, 7.5) * width : 0;
         const surfBaseZ = surfer ? 2.15 + (surfer.z - 2.15) * eventArea.depth / 13 : 0;
-        const surfX = surfBaseX + (eventArea.width * .25 - surfBaseX) * event.surf;
-        const surfZ = surfBaseZ + (area.front + 1.2 + (1 - event.surfProgress) * eventArea.depth * .42 - surfBaseZ) * event.surf;
+        const surfPose = crowdSurfPose({ x: surfBaseX, z: surfBaseZ }, event, eventArea);
+        const surfX = surfPose.x, surfZ = surfPose.z;
         const pivot = new T.Vector3();
         for (const { mesh, motion, fans, handPoses } of this.batches) {
             mesh.count = 0;
@@ -1071,8 +1071,14 @@ export class DemoCrowd {
                     this.transform.position.sub(pivot);
                     mode = 9;
                     amount = event.surf;
-                } else if (event.surf > .1 && Math.hypot(this.transform.position.x - surfX, this.transform.position.z - surfZ) < 1.5 && !pit.running) {
-                    mode = 2;
+                } else if (surfer && surfer.rank < target && !pit.running) {
+                    const support = crowdSurfSupport(this.transform.position.x, this.transform.position.z, surfPose);
+                    if (support > .01) {
+                        previous = mode;
+                        mode = 2;
+                        blend = support;
+                        amount = Math.max(.3, support);
+                    }
                 }
                 this.transform.updateMatrix();
                 mesh.setMatrixAt(mesh.count, this.transform.matrix);
