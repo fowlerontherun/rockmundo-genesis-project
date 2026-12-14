@@ -1,3 +1,4 @@
+import { GigEntryLoading } from "../GigEntryLoading";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { resolveVenueProfile } from '@/features/gig-demo-3d/venueProfile';
@@ -40,7 +41,7 @@ const TOTP_CAMERAS: Record<TotpCameraShot, CameraShot> = {
   instrument_right: 'tv_instrument_right', band_two: 'tv_band_two', orbit: 'tv_orbit',
 };
 
-export default function GigStage3D({ replay, experience, playbackState, reducedMotion, cameraMode, tier, archetype, tuning, pyrotechnics, pyroIntensity, presentationMode = 'gig', totpCameraShot, totpShotProgress = 0, totpStage = 'main_stage', totpPresenterKey = 'alex_rayne', totpShowVariant = 'regular', totpAudienceReaction = 0, totpCueType = 'performance', totpMonitorPrimary = null, totpMonitorSecondary = null, playerModelsSnapshot = null, merchCrowdSignalSnapshot = null }: {
+export default function GigStage3D({ replay, experience, playbackState, reducedMotion, cameraMode, tier, archetype, tuning, pyrotechnics, pyroIntensity, presentationMode = 'gig', totpCameraShot, totpShotProgress = 0, totpStage = 'main_stage', totpPresenterKey = 'alex_rayne', totpShowVariant = 'regular', totpAudienceReaction = 0, totpCueType = 'performance', totpMonitorPrimary = null, totpMonitorSecondary = null, playerModelsSnapshot = null, merchCrowdSignalSnapshot = null, immersive = false }: {
   replay: GigViewerReplay; experience: GigExperienceDTO | null; playbackState: DerivedPlaybackState;
   reducedMotion: boolean; cameraMode: GigViewerCameraMode; tier: PerformanceTier; archetype: string;
   tuning: CrowdTuningOptions; pyrotechnics: boolean; pyroIntensity: number;
@@ -49,6 +50,7 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
   /** Frozen render-only performer models, used by historical broadcasts instead of current player cosmetics. */
   playerModelsSnapshot?: GigPlayerModelsData | null;
   merchCrowdSignalSnapshot?: MerchCrowdSignal | null;
+  immersive?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null), renderer = useRef<ConcertScene | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading'), [message, setMessage] = useState(''), [attempt, setAttempt] = useState(0);
@@ -156,12 +158,12 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
       <span className="rounded bg-black/40 px-3 py-2 backdrop-blur">{venueLabel}</span>
       <span className="rounded bg-black/40 px-3 py-2">{`${venueProfile.label}${options.venue.capacity && options.venue.capacity > 0 ? ` · ${options.venue.capacity.toLocaleString()} capacity` : ''}`}</span>
     </div>}
-    {(status !== 'ready' || waiting) && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/95 p-8 text-center text-slate-100" role={status === 'error' ? 'alert' : 'status'}>
+    {immersive && status !== 'error' && (status !== 'ready' || waiting) ? <GigEntryLoading fullscreen={false} reducedMotion={reducedMotion} venueName={venueLabel} stage={waiting ? 'Preparing performer appearances' : 'Preparing stage graphics'} /> : (status !== 'ready' || waiting) && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/95 p-8 text-center text-slate-100" role={status === 'error' ? 'alert' : 'status'}>
       <strong className="text-lg">{status === 'error' ? 'The stage could not load' : isTotp ? `Preparing ${presenter.displayName}'s television studio` : 'Setting the stage'}</strong>
       <p className="max-w-md text-sm text-slate-300">{status === 'error' ? message : isTotp ? 'Loading the performers, outfits, tattoos, studio lights, cameras and audience…' : 'Loading the performers, outfits, tattoos, lighting and venue materials…'}</p>
       {status === 'error' && <button className="rounded-lg bg-cyan-300 px-5 py-2 font-semibold text-slate-950" onClick={() => setAttempt(n => n + 1)}>Retry 3D stage</button>}
     </div>}
     {!frozenPlayerModels && livePlayerModels.isError && <div role="status" className="absolute bottom-3 left-3 right-3 rounded bg-slate-950/90 p-2 text-xs text-slate-200">Saved character visuals could not load; starter models are shown. <button className="underline" onClick={() => void livePlayerModels.refetch()}>Reload character visuals</button></div>}
-    {status === 'ready' && !livePlayerModels.isError && !isTotp && <Link to="/avatar-designer" className="absolute bottom-3 right-3 rounded bg-black/60 px-3 py-2 text-xs text-white hover:bg-black/80">Edit my stage model</Link>}
+    {status === 'ready' && !livePlayerModels.isError && !isTotp && !immersive && <Link to="/avatar-designer" className="absolute bottom-3 right-3 rounded bg-black/60 px-3 py-2 text-xs text-white hover:bg-black/80">Edit my stage model</Link>}
   </div>;
 }
