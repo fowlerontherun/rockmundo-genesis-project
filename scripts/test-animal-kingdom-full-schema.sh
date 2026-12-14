@@ -59,6 +59,7 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_care_skill_status.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_care_skill_xp_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_enrichment_training.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_enrichment_status.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_enrichment_training_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_university_courses.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_university_courses_harness.sql
