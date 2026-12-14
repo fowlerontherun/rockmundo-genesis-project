@@ -80,7 +80,8 @@ export function TransportComparison({
           return (
             <Card
               key={option.mode}
-              className={`cursor-pointer transition-all ${
+              role="button" tabIndex={canAfford ? 0 : -1} aria-pressed={isSelected} aria-disabled={!canAfford} onKeyDown={(event) => { if (canAfford && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onSelectMode(option.mode); } }}
+              className={`cursor-pointer motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
                 isSelected
                   ? "border-primary ring-2 ring-primary/20"
                   : canAfford
@@ -90,9 +91,9 @@ export function TransportComparison({
               onClick={() => canAfford && onSelectMode(option.mode)}
             >
               <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-wrap items-start justify-between gap-4">
                   {/* Left: Icon and Info */}
-                  <div className="flex gap-3">
+                  <div className="flex min-w-0 flex-1 gap-3">
                     <div
                       className={`p-3 rounded-lg ${
                         isSelected ? "bg-primary text-primary-foreground" : 
@@ -102,7 +103,7 @@ export function TransportComparison({
                       <Icon className="h-5 w-5" />
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <h4 className={`font-semibold ${isPrivateJet ? "text-amber-500" : ""}`}>{label?.name || option.mode}</h4>
                         {isPrivateJet && (
                           <Badge className="text-xs bg-gradient-to-r from-amber-500 to-yellow-500 text-black">
@@ -136,14 +137,14 @@ export function TransportComparison({
                       {/* Comfort bar */}
                       <div className="flex items-center gap-2 mt-2">
                         <span className="text-xs text-muted-foreground">Comfort</span>
-                        <Progress value={option.comfort} className="h-1.5 w-20" />
+                        <Progress aria-label={`${label?.name || option.mode} comfort`} value={option.comfort} className="h-1.5 w-20" />
                         <span className="text-xs">{option.comfort}%</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Right: Price and Duration */}
-                  <div className="text-right">
+                  <div className="ml-auto text-right">
                     <div
                       className={`text-xl font-bold ${
                         !canAfford ? "text-destructive" : ""

@@ -205,7 +205,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   return (
     <main>
       {festivalDataError && <div role="alert" className="mx-auto max-w-6xl rounded-md border border-destructive/40 p-3 text-sm">Your festival wallet, attendance, keepsakes or check-in status could not be verified. Unverified information is hidden. <button type="button" className="underline" onClick={() => { if (walletError) void retryWallet(); if (eligibilityError) void retryEligibility(); if (attendanceError) void retryAttendance(); if (memorabiliaError) void retryMemorabilia(); }}>Retry verification</button></div>}
-      <header className="relative isolate overflow-hidden bg-gradient-to-br from-violet-950 to-fuchsia-900 p-6 text-white md:p-12">
+      <header className="relative isolate overflow-hidden bg-gradient-to-br from-violet-950 to-fuchsia-900 p-4 text-white sm:p-6 xl:p-10">
         <FestivalBrandArtwork festival={f} variant="backdrop" />
         <div className="relative mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-center">
           <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-3 shadow-xl backdrop-blur md:h-36 md:w-36">
@@ -220,7 +220,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
                 Ticket sales: {salesStatus}
               </Badge>
             </div>
-            <h1 className="mt-4 text-4xl font-black md:text-7xl">{f.name}</h1>
+            <h1 className="mt-4 break-words text-3xl font-bold sm:text-5xl xl:text-6xl">{f.name}</h1>
             <p className="mt-3 max-w-3xl text-lg">{f.tagline}</p>
             <p className="mt-5">
               {f.city}, {f.country} · {formatFestivalEditionDate(f.startsAt, f.timezone)}–
@@ -274,7 +274,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div>
                 <p className="text-sm text-muted-foreground">Admission tickets sold</p>
-                <p className="text-2xl font-bold">{f.ticketSales.admissionTicketsSold.toLocaleString("en-GB")}</p>
+                <p className="text-xl sm:text-2xl font-semibold tabular-nums break-words">{f.ticketSales.admissionTicketsSold.toLocaleString("en-GB")}</p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Admission tickets available</p>
@@ -390,7 +390,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
         </section>
 
         <Tabs value={activeFestivalTab} onValueChange={setActiveFestivalTab}>
-          <TabsList aria-label="Festival sections" className="h-auto max-w-full flex-nowrap justify-start overflow-x-auto md:flex-wrap">
+          <TabsList aria-label="Festival sections" className="h-auto max-w-full flex-wrap justify-start gap-1">
             <TabsTrigger data-festival-tab="overview" value="overview">Overview</TabsTrigger>
             <TabsTrigger data-festival-tab="grounds" value="grounds">Stages & grounds</TabsTrigger>
             <TabsTrigger data-festival-tab="lineup" value="lineup">Line-up</TabsTrigger>

@@ -24,7 +24,7 @@ export default function MobileFestivals() {
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 10_000); return () => window.clearInterval(timer); }, []);
   return (
     <section className="min-w-0 space-y-4" aria-label="Festival guide">
-      <MobileSectionHeader eyebrow="Mobile Companion" title="Festivals" description="Festival tickets, line-ups and your wristband" />
+      <MobileSectionHeader eyebrow="Mobile Companion" title="Festivals" description="Discover festivals and published stage times. Booking is available on desktop." />
       {isPending && <p role="status">Loading festivals…</p>}
       {isError && <div role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm">
         Festival information is unavailable. The last published availability cannot be verified.
@@ -38,8 +38,8 @@ export default function MobileFestivals() {
         return <Link to={`/mobile/festivals/${encodeURIComponent(edition.slug)}`} key={edition.id} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           <Card className="overflow-hidden">
             <FestivalBrandArtwork festival={edition} />
-            <CardContent className="space-y-2 p-3">
-              <div className="flex flex-wrap items-center gap-2"><h2 className="min-w-0 font-bold">{edition.name}</h2><Badge variant="secondary">{festivalVisitorEventLabel(phase, edition.launchStatus)}</Badge></div>
+            <CardContent className="space-y-3 p-4">
+              <div className="flex flex-wrap items-center gap-2"><h2 className="min-w-0 break-words text-lg font-semibold">{edition.name}</h2><Badge variant="secondary">{festivalVisitorEventLabel(phase, edition.launchStatus)}</Badge></div>
               <p className="flex items-start gap-2 text-sm"><MapPin className="h-4 w-4 shrink-0" />{edition.city}, {edition.country}</p>
               <p className="flex items-start gap-2 text-sm"><CalendarDays className="h-4 w-4 shrink-0" />{formatFestivalEditionDate(edition.startsAt, edition.timezone)}</p>
               <p className="text-xs text-muted-foreground">{sales} · View festival details</p>
@@ -75,7 +75,7 @@ export function MobileFestivalPublishedGuide() {
       <FestivalBrandArtwork festival={edition} />
       <div className="space-y-2 p-3">
         <Badge>{festivalVisitorEventLabel(phase, edition.launchStatus)}</Badge>
-        <h1 className="text-2xl font-bold">{edition.name}</h1>
+        <h1 className="text-2xl font-semibold break-words">{edition.name}</h1>
         {edition.tagline && <p className="text-sm">{edition.tagline}</p>}
         <p className="text-sm"><MapPin className="mr-1 inline h-4 w-4" />{edition.city}, {edition.country}</p>
         <p className="text-sm"><CalendarDays className="mr-1 inline h-4 w-4" />{formatFestivalEditionDate(edition.startsAt, edition.timezone)} – {formatFestivalEditionDate(edition.endsAt, edition.timezone)}</p>
@@ -91,7 +91,7 @@ export function MobileFestivalPublishedGuide() {
     <section className="space-y-2" aria-labelledby="mobile-festival-lineup">
       <h2 id="mobile-festival-lineup" className="flex items-center gap-2 font-semibold"><Music2 className="h-4 w-4" /> Published stage times</h2>
       {!published.length && <p className="rounded-xl border p-3 text-sm text-muted-foreground">No confirmed performance times have been published yet.</p>}
-      {published.map((act) => <Card key={act.id}><CardContent className="space-y-1 p-3">
+      {published.map((act) => <Card key={act.id}><CardContent className="space-y-1 border-l-2 border-primary/50 p-4">
         <h3 className="font-semibold">{act.artistName}</h3>
         <p className="text-sm text-muted-foreground">{act.stageName}</p>
         <p className="text-sm">{formatFestivalEditionDate(act.startsAt!, edition.timezone)} · {formatFestivalEditionTime(act.startsAt!, edition.timezone)}</p>
