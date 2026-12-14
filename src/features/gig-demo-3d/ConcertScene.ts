@@ -303,11 +303,12 @@ export class ConcertScene {
     // TV broadcasts have their own shot cues. Ordinary gigs use a faster,
     // deterministic grammar with recurring close-ups in large venues.
     const tvSequence = TV_PERFORMANCE_SHOTS;
+    const featured = this.actors.find(actor => actor.id === this.playback?.focusId && actor.root.visible);
     let selected = camera === 'director'
       ? this.options?.television
         ? reducedMotion ? 'front' : tvSequence[Math.floor(this.seconds / 6) % tvSequence.length]
         : directGigCamera(this.seconds, this.playback?.section, this.playback?.sectionProgress,
-            this.venueProfile?.size === 'large' || this.venueProfile?.size === 'landmark', reducedMotion)
+            this.venueProfile?.size === 'large' || this.venueProfile?.size === 'landmark', reducedMotion, featured?.role)
       : camera;
     if (camera === 'director' && !reducedMotion && this.options?.television && this.playback?.section === 'release') {
       selected = (this.playback.sectionProgress ?? 0) < .5 ? 'front' : 'tv_audience_reverse';
@@ -316,7 +317,8 @@ export class ConcertScene {
     let shotFov: number = shot.fov;
     this.cameraPos.fromArray(shot.position); this.targetPos.fromArray(shot.target);
     if (this.options && (selected === 'guitar' || selected === 'drums')) {
-      const actor = selected === 'drums' ? this.actors.find(p => p.role === 'drums' && p.root.visible) : this.actors.find(p => p.id === this.playback?.focusId && p.root.visible) ?? this.actors.find(p => p.role === 'guitar' && p.root.visible) ?? this.actors.find(p => p.id === 'preview-1' && p.root.visible);
+      const soloFocus = camera === 'director' && !this.options?.television && this.playback?.section === 'solo' ? featured : undefined;
+      const actor = selected === 'drums' ? soloFocus ?? this.actors.find(p => p.role === 'drums' && p.root.visible) : featured ?? this.actors.find(p => p.role === 'guitar' && p.root.visible) ?? this.actors.find(p => p.id === 'preview-1' && p.root.visible);
       if (actor) { this.targetPos.copy(actor.root.position).add(new T.Vector3(0, 1.2, .1)); this.cameraPos.copy(this.targetPos).add(selected === 'drums' ? new T.Vector3(2.4, 1.6, -1.5) : new T.Vector3(-1.8, .45, 3.1)); }
       else { selected = 'front'; this.cameraPos.fromArray(CAMERAS.front.position); this.targetPos.fromArray(CAMERAS.front.target); }
     }
@@ -380,14 +382,15 @@ export class ConcertScene {
         ['band_medium', 'lead_close', 'bass_close', 'backline_reverse', 'side_pit', 'side_stage', 'crane'].includes(selected)) {
       const p = this.venueProfile;
       const visible = this.actors.filter(actor => actor.root.visible);
-      const lead = visible.find(actor => actor.hasVocals()) ?? visible.find(actor => actor.role === 'vocals')
+      const soloFocus = camera === 'director' && this.playback?.section === 'solo' ? featured : undefined;
+      const lead = (selected === 'lead_close' ? soloFocus : undefined) ?? visible.find(actor => actor.hasVocals()) ?? visible.find(actor => actor.role === 'vocals')
         ?? visible.find(actor => actor.id === this.playback?.focusId) ?? visible[0];
       // In the opening frames models may not yet be loaded. Aim at the actual
       // authored stage, then move to the performer as soon as one is visible.
       const subject = lead?.root.position ?? new T.Vector3(...stagePosition(p, .5, .62));
       this.targetPos.copy(subject).add(new T.Vector3(0, 1.32, 0));
       if (selected === 'bass_close' || selected === 'backline_reverse') {
-        const bass = visible.find(actor => actor.role === 'bass')
+        const bass = (selected === 'bass_close' ? soloFocus : undefined) ?? visible.find(actor => actor.role === 'bass')
           ?? visible.find(actor => actor.role === 'guitar')
           ?? lead;
         const focus = (selected === 'bass_close' ? bass : lead)?.root.position ?? subject;
