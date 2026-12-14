@@ -33,8 +33,27 @@ describe("pet breed portraits",()=>{
     expect(screen.getAllByRole("img")).toHaveLength(5);
     expect(screen.getAllByText("Not available for adoption")).toHaveLength(5);
   });
+  it("renders distinct rabbit portraits for all seven catalogue breeds",()=>{
+    const breeds=PET_BREEDS.filter(b=>b.species==="rabbit");
+    expect(breeds).toHaveLength(7);
+    const {container}=render(<>{breeds.map(b=><PetBreedPortrait key={b.id} breedId={b.id}/>)}</>);
+    expect(screen.getAllByRole("img")).toHaveLength(7);
+    for(const b of breeds) expect(screen.getByRole("img",{name:b.name+" illustrative breed portrait"})).toBeTruthy();
+    const svgs=Array.from(container.querySelectorAll("svg"));
+    expect(new Set(svgs.map(s=>s.querySelector("path")?.getAttribute("d"))).size).toBe(7);
+    expect(container.querySelector("image")).toBeNull();
+  });
+  it("displays rabbit portraits and keeps adoption unavailable",()=>{
+    render(<PetCataloguePreview housing="unknown"/>);
+    fireEvent.click(screen.getByRole("button",{name:/rabbit/i}));
+    expect(screen.getAllByRole("img")).toHaveLength(7);
+    expect(screen.getAllByText("Not available for adoption")).toHaveLength(7);
+    fireEvent.change(screen.getByLabelText("Find a breed"),{target:{value:"Flemish"}});
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getByRole("img",{name:"Flemish Giant illustrative breed portrait"})).toBeTruthy();
+  });
   it("does not misrepresent unsupported or unknown breeds",()=>{
-    expect(PET_BREEDS.filter(b=>hasPetBreedPortrait(b.id))).toHaveLength(9);
+    expect(PET_BREEDS.filter(b=>hasPetBreedPortrait(b.id))).toHaveLength(16);
     expect(hasPetBreedPortrait("__proto__")).toBe(false);
     render(<><PetBreedPortrait breedId="dog:labrador"/><PetBreedPortrait breedId="not-a-breed"/></>);
     expect(screen.queryAllByRole("img")).toHaveLength(0);
