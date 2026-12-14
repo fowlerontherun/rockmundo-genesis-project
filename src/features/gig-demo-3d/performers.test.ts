@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -270,4 +270,16 @@ it('keeps secondary hair motion bounded and deterministic during walking and per
     expect(stageHairMotion(1.2, .4, .8, false, false, false)).toEqual([0, 0]);
     expect(stageHairMotion(1.2, .4, .8, true, true, true)).toEqual([0, 0]);
     expect(stageHairMotion(1.2, .4, .8, true, false, false)).not.toEqual([0, 0]);
+});
+
+it('keeps skirt hem movement outward, bounded and deterministic', () => {
+    for (let t = 0; t < 10; t += .1) {
+        const pose = skirtHemMotion(t, .4, .8, true, false, false);
+        expect(pose.every(value => value >= 0 && value <= .85)).toBe(true);
+        expect(pose[0] + pose[1]).toBeCloseTo(.85);
+        expect(skirtHemMotion(t, .4, .8, true, false, false)).toEqual(pose);
+    }
+    expect(skirtHemMotion(1, .4, .8, false, false, false)).toEqual([0, 0]);
+    expect(skirtHemMotion(1, .4, .8, true, true, true)).toEqual([0, 0]);
+    expect(skirtHemMotion(1, .4, 0, false, true, false)).toEqual([0, 0]);
 });
