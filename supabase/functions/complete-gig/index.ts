@@ -79,11 +79,17 @@ serve(async (req) => {
         const { error: financeRetryError } = await supabaseClient.rpc('settle_gig_finance_v2', { p_gig_id: gigId });
         if (financeRetryError) throw financeRetryError;
       }
+      if ((outcome.production_breakdown as any)?.band_reward_version === 'atomic_v1') {
+        const { data: rewardRetry, error: rewardRetryError } = await supabaseClient.rpc('settle_gig_band_rewards', { p_gig_id: gigId });
+        if (rewardRetryError) throw rewardRetryError;
+        if (!['applied', 'already_applied'].includes(rewardRetry?.status)) throw new Error('Band reward settlement not ready');
+      }
       if (gig.status !== 'completed') {
-        await supabaseClient
+        const { error: retryStatusError } = await supabaseClient
           .from('gigs')
           .update({ status: 'completed', completed_at: outcome.completed_at || new Date().toISOString(), result_ready_at: gig.result_ready_at || outcome.completed_at || new Date().toISOString() })
           .eq('id', gigId);
+        if (retryStatusError) throw retryStatusError;
       }
 
       await processConsequences(supabaseClient, gigId);
@@ -606,6 +612,7 @@ serve(async (req) => {
           setup_access_minutes: venueSetupAccess, cost: productionCost,
           audience_modifier: audienceProductionBonus, complexity: productionComplexity,
           finance_version: 'arena_stadium_v2',
+          band_reward_version: 'atomic_v1',
           event_security: finance.eventSecurity, event_staffing: finance.eventStaffing,
           insurance: finance.insurance, stage_infrastructure: finance.stageInfrastructure,
           venue_ticket_share: finance.venueShare,
@@ -632,6 +639,9 @@ serve(async (req) => {
       p_gig_id: gigId,
     });
     if (financialSettlementError) throw financialSettlementError;
+    const { data: bandRewardReceipt, error: bandRewardError } = await supabaseClient.rpc('settle_gig_band_rewards', { p_gig_id: gigId });
+    if (bandRewardError) throw bandRewardError;
+    if (!['applied', 'already_applied'].includes(bandRewardReceipt?.status)) throw new Error('Band reward settlement not ready');
     const bandPayout = Number(financeReceipt?.band_payout ?? netProfit);
     const gigIncomeTax = Number(financeReceipt?.city_income_tax ?? 0);
 
@@ -657,11 +667,6 @@ serve(async (req) => {
 
     // Update band stats including total fans
     const newChemistry = Math.max(0, Math.min(100, (gig.bands.chemistry_level || 50) + chemistryChange));
-    const newFame = clampInt4(Math.max(0, (gig.bands.fame || 0) + fameGained));
-    const newTotalFans = clampInt4(Math.max(0, (gig.bands.total_fans || 0) + newFansTotal));
-    const newCasualFans = clampInt4(Math.max(0, (gig.bands.casual_fans || 0) + casualFans));
-    const newDedicatedFans = clampInt4(Math.max(0, (gig.bands.dedicated_fans || 0) + dedicatedFans));
-    const newSuperfans = clampInt4(Math.max(0, (gig.bands.superfans || 0) + superfans));
 
     // === MORALE POST-GIG UPDATE (v1.0.958) ===
     let moraleChange = 0;
@@ -737,12 +742,6 @@ serve(async (req) => {
       .from('bands')
       .update({
         chemistry_level: newChemistry,
-        fame: newFame,
-        performance_count: (gig.bands.performance_count || 0) + 1,
-        total_fans: newTotalFans,
-        casual_fans: newCasualFans,
-        dedicated_fans: newDedicatedFans,
-        superfans: newSuperfans,
         morale: newMorale,
         reputation_score: newRep,
         fan_sentiment_score: newSent,
