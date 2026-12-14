@@ -85,6 +85,21 @@ describe('instrument hand poses', () => {
     expect(firstDelta * secondDelta).toBeLessThan(0);
   });
 
+  it('blends fretting and plucking across timing boundaries', () => {
+    const pose = (seconds: number, role: 'guitar' | 'bass', reduced = false, energy = 1) => {
+      const { bones } = handRig();
+      applyInstrumentFingerPose(bones, { family: 'strum', role, seconds, energy, reduced });
+      return [...bones.values()].map(bone => bone.quaternion.clone());
+    };
+    for (const [role, boundary] of [['guitar', 2.4], ['bass', .25]] as const) {
+      const before = pose(boundary - .0001, role);
+      const after = pose(boundary + .0001, role);
+      before.forEach((q, index) => expect(q.angleTo(after[index])).toBeLessThan(.005));
+      expect(pose(1, role, true)).toEqual(pose(25, role, true));
+      expect(pose(1, role, false, 0)).toEqual(pose(25, role, false, 0));
+    }
+  });
+
   it('uses finger contact points instead of only the wrist centre', () => {
     const { root, bones } = handRig();
     root.updateMatrixWorld(true);

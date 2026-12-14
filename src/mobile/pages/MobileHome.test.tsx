@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import MobileHome from "./MobileHome";
 
 const schedule = vi.hoisted(() => vi.fn());
+const connection = vi.hoisted(() => ({ offline: false, hasSnapshot: true }));
 const gameSnapshot = vi.hoisted(() => ({ profileId: "p", activities: [] as Array<Record<string, unknown>> }));
 vi.mock("@/hooks/useActiveProfile", () => ({ useActiveProfile: () => ({ userId: "u", profileId: "p" }) }));
 vi.mock("@/hooks/useGameData", () => ({ useGameData: () => ({ profile: { id: gameSnapshot.profileId }, xpWallet: null, dailyXpGrant: null, skillProgress: [], activities: gameSnapshot.activities, loading: false, refetch: vi.fn() }) }));
@@ -13,7 +14,7 @@ vi.mock("@/hooks/useUnifiedInbox", () => ({ useUnifiedInbox: () => ({ unreadCoun
 vi.mock("@/mobile/hooks/useMobileDaySchedule", () => ({
   useMobileDaySchedule: (date: Date, userId: string | null, profileId: string | null) => {
     schedule(date, userId, profileId);
-    return { data: [], warnings: [], isLoading: false, isError: false, coreScheduleAvailable: true, refetch: vi.fn() };
+    return { data: [], warnings: [], isLoading: false, isError: false, coreScheduleAvailable: connection.hasSnapshot, offline: connection.offline, hasSnapshot: connection.hasSnapshot, refetch: vi.fn() };
   },
 }));
 
@@ -43,6 +44,26 @@ describe("mobile seven-day companion schedule", () => {
     expect(days[0]).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByText("Recent results & rewards"));
     expect(screen.getByText("Results screen")).toBeInTheDocument();
+  });
+
+  it("distinguishes an uncached offline day from a cached empty schedule", () => {
+    connection.offline = true;
+    connection.hasSnapshot = false;
+    try {
+      const { rerender } = render(<MemoryRouter><MobileHome /></MemoryRouter>);
+      expect(screen.getByText("Schedule unavailable offline")).toBeInTheDocument();
+      expect(screen.queryByText("Open day")).not.toBeInTheDocument();
+      connection.hasSnapshot = true;
+      rerender(<MemoryRouter><MobileHome /></MemoryRouter>);
+      expect(screen.getByText("Schedule not verified")).toBeInTheDocument();
+      expect(screen.getByText(/Showing last loaded schedule/)).toBeInTheDocument();
+      connection.offline = false;
+      rerender(<MemoryRouter><MobileHome /></MemoryRouter>);
+      expect(screen.getByText("Open day")).toBeInTheDocument();
+    } finally {
+      connection.offline = false;
+      connection.hasSnapshot = true;
+    }
   });
 
   it("opens the secondary read-only band snapshot from the home schedule", async () => {

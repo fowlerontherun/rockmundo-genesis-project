@@ -419,6 +419,25 @@ describe('shipped modular stage models', () => {
     }
   });
 
+  it.each(['masculine', 'feminine'] as const)('preserves fitted upper-body skinning on the %s rig', frame => {
+    for (const itemId of ['starter.top.vintage-charcoal', 'starter.top.v-neck', 'starter.top.hoodie', 'starter.top.zip-hoodie']) {
+      const appearance = defaultAppearance('upper-body-fit');
+      appearance.body.frame = frame;
+      appearance.equipment.top.itemId = itemId;
+      const model = assemblePlayerModel(library, appearance);
+      let fitted = 0;
+      model.traverse(node => {
+        if (!(node instanceof T.SkinnedMesh) || !(node.userData.avatarV1CrewTeePolished || node.userData.avatarV1OuterwearPolished)) return;
+        fitted++;
+        const geometry = node.geometry;
+        expect(Array.from(geometry.getAttribute('position').array).every(Number.isFinite)).toBe(true);
+        expect(geometry.getAttribute('position').count).toBe(geometry.getAttribute('skinWeight').count);
+      });
+      expect(fitted).toBeGreaterThan(0);
+      disposeModel(model);
+    }
+  });
+
   it.each(['masculine', 'feminine'] as const)('renders the %s pullover hoodie as a fitted skinned garment', frame => {
     const appearance = defaultAppearance('hoodie-fitted');
     appearance.body.frame = frame;
@@ -464,6 +483,13 @@ describe('shipped modular stage models', () => {
     expect(Number(sleeves?.userData.avatarV1FittedSleeveTriangleCount)).toBeGreaterThan(4);
     expect(model.getObjectByName('avatar-v1-zip-hoodie-hood')).toBeTruthy();
     expect(model.getObjectByName('avatar-v1-zip-hoodie-zip')).toBeTruthy();
+    const zipper = model.getObjectByName('avatar-v1-zip-hoodie-zip') as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+    const texture = zipper.material.map as T.DataTexture;
+    expect(texture.name).toBe('avatar-v1-zipper-teeth-and-pull');
+    expect(texture.image.width).toBe(32);
+    expect(texture.image.height).toBe(256);
+    expect(new Set(Array.from(texture.image.data as Uint8Array)).size).toBeGreaterThan(5);
+    expect(zipper.userData.surfaceBound).toBe(true);
     expect(model.getObjectByName('avatar-v1-zip-hoodie-pocket-left')).toBeTruthy();
     expect(model.getObjectByName('avatar-v1-zip-hoodie-pocket-right')).toBeTruthy();
     expect(model.getObjectByName('Starter_Body_garment-piece')).toBeFalsy();

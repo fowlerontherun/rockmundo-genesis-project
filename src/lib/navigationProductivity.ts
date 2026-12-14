@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { FM_MODULES } from "@/config/fmNavigation";
+import { FM_MODULES, resolveModuleForPath } from "@/config/fmNavigation";
 import type { UserRole } from "@/hooks/useUserRole";
 
 export type NavigationDestinationKind = "hub" | "page" | "action" | "dynamic";
@@ -27,6 +27,9 @@ const STORAGE_PREFIX = "rm-navigation-productivity";
 
 const aliasByPath: Record<string, string[]> = {
   "/wellness": ["health"],
+  "/education": ["learn", "university", "courses", "training"],
+  "/skills": ["abilities", "instrument skills"],
+  "/progression": ["xp", "experience", "level up"],
   "/social/messages": ["mail", "inbox", "dm"],
   "/schedule": ["calendar", "today"],
   "/band/gigs": ["gig prep", "gig preparation", "shows"],
@@ -85,7 +88,14 @@ export const getNavigationDestinations = (role: UserRole | null, flags: Record<s
       const path = sanitizeInternalPath(entry.path);
       if (!path) return;
       if (entry.featureFlag && !flags[entry.featureFlag]) return;
-      if (entries.has(path)) return;
+      const existing = entries.get(path);
+      if (existing) {
+        const owner = resolveModuleForPath(path);
+        const preferIncoming = owner?.id === mod.id && existing.hubLabel !== mod.label;
+        const keywords = Array.from(new Set([...(existing.keywords ?? []), existing.label, existing.hubLabel ?? "", entry.label, entry.hubLabel ?? "", ...(entry.keywords ?? [])].filter(Boolean)));
+        entries.set(path, preferIncoming ? { ...existing, ...entry, path, kind: entry.kind ?? existing.kind, keywords } : { ...existing, keywords });
+        return;
+      }
       entries.set(path, {
         ...entry,
         path,

@@ -34,7 +34,7 @@ const DEFAULTS: Prefs = {
 
 export const TravelNotificationPreferences = () => {
   const { profileId, userId } = useActiveProfile();
-  const { data: vipStatus, isLoading: vipStatusLoading } = useVipStatus();
+  const { data: vipStatus } = useVipStatus();
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
@@ -65,21 +65,6 @@ export const TravelNotificationPreferences = () => {
       return Boolean(data?.auto_travel_for_gigs);
     },
     enabled: !!profileId,
-  });
-
-  const { data: vipConcierge = true, isLoading: vipConciergeLoading } = useQuery({
-    queryKey: ["vip-gig-concierge", profileId],
-    queryFn: async (): Promise<boolean> => {
-      if (!profileId) return true;
-      const { data, error } = await (supabase as any)
-        .from("profiles")
-        .select("vip_gig_concierge_enabled")
-        .eq("id", profileId)
-        .maybeSingle();
-      if (error) throw error;
-      return data?.vip_gig_concierge_enabled !== false;
-    },
-    enabled: !!profileId && Boolean(vipStatus?.isVip),
   });
 
   const [prefs, setPrefs] = useState<Prefs>(DEFAULTS);
@@ -119,33 +104,10 @@ export const TravelNotificationPreferences = () => {
       toast.success(enabled ? "Automatic gig travel enabled" : "Automatic gig travel disabled", {
         description: enabled
           ? "RockMundo will arrange travel when an upcoming show is in another city. Normal travel costs still apply."
-          : "You'll need to arrange travel to shows yourself.",
+          : "We'll remind you if travel is missing and link you to the destination booking screen.",
       });
     },
     onError: (err: Error) => toast.error(err.message || "Failed to update automatic travel"),
-  });
-
-  const saveVipConcierge = useMutation({
-    mutationFn: async (enabled: boolean) => {
-      if (!profileId) throw new Error("No active profile");
-      if (!vipStatus?.isVip) throw new Error("VIP Travel Concierge requires an active VIP membership");
-      const { error } = await (supabase as any)
-        .from("profiles")
-        .update({ vip_gig_concierge_enabled: enabled })
-        .eq("id", profileId);
-      if (error) throw error;
-      return enabled;
-    },
-    onSuccess: (enabled) => {
-      queryClient.setQueryData(["vip-gig-concierge", profileId], enabled);
-      queryClient.invalidateQueries({ queryKey: ["profile"] });
-      toast.success(enabled ? "VIP Travel Concierge enabled" : "VIP Travel Concierge disabled", {
-        description: enabled
-          ? "Your concierge will automatically dispatch a chauffeur or private jet for booked gigs and accepted Top of the Pops appearances."
-          : "You can still travel manually, but the VIP safety net will not move you automatically.",
-      });
-    },
-    onError: (err: Error) => toast.error(err.message || "Failed to update VIP Travel Concierge"),
   });
 
   const update = (patch: Partial<Prefs>) => setPrefs((p) => ({ ...p, ...patch }));
@@ -170,19 +132,10 @@ export const TravelNotificationPreferences = () => {
               <div>
                 <Label className="text-sm">Never miss a show or studio call</Label>
                 <p className="text-[11px] text-muted-foreground mt-1">
-                  Enabled by default for VIPs. The concierge chooses the fastest sensible service, books close to departure so your location stays accurate, and covers both gigs and accepted Top of the Pops studio calls. For TOTP it targets arrival before check-in.
+                  Always included for active VIPs. The concierge chooses the fastest sensible service, books close to departure so your location stays accurate, and covers both gigs and accepted Top of the Pops studio calls. For TOTP it targets arrival before check-in.
                 </p>
               </div>
-              {vipStatusLoading || vipConciergeLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-              ) : (
-                <Switch
-                  checked={vipConcierge}
-                  onCheckedChange={(value) => saveVipConcierge.mutate(value)}
-                  disabled={!profileId || saveVipConcierge.isPending}
-                  aria-label="VIP Travel Concierge"
-                />
-              )}
+              <Badge variant="outline">Always on</Badge>
             </div>
 
             <div className="grid gap-2 sm:grid-cols-2">
@@ -224,7 +177,7 @@ export const TravelNotificationPreferences = () => {
               <div>
                 <Label className="text-sm">Travel automatically for shows</Label>
                 <p className="text-[11px] text-muted-foreground mt-1">
-                  Travel is booked shortly before it is needed, aims to get you there around two hours before showtime, and uses your normal game cash. If travel cannot be booked, the show will not start remotely.
+                  Travel is booked shortly before it is needed, aims to get you there around two hours before showtime, and uses your normal game cash. If travel cannot be booked, you'll receive a reminder with a link to choose and confirm travel to the gig city.
                 </p>
               </div>
               {autoGigTravelLoading ? (

@@ -5,6 +5,8 @@ import type { HubNavigationItem } from "@/components/hub/HubLayout";
 export const characterHubNavigation: HubNavigationItem[] = [
   { id: "overview", label: "Overview", path: "/character", icon: Users, matchPaths: ["/character/overview", "/hub/character"] },
   { id: "skills", label: "Skills", path: "/skills", icon: Sparkles },
+  { id: "education", label: "Education", path: "/education", icon: GraduationCap },
+  { id: "progression", label: "Progression", path: "/progression", icon: Star },
   { id: "wellness", label: "Wellness", path: "/wellness", icon: Heart },
   { id: "inventory", label: "Inventory", path: "/inventory", icon: Backpack },
   { id: "wardrobe", label: "Wardrobe", path: "/clothing-shop", icon: Palette, matchPaths: ["/skin-store", "/tattoo-parlour", "/avatar-designer", "/my-character"] },

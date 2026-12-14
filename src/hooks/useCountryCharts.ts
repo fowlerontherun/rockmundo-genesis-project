@@ -57,7 +57,7 @@ const COUNTRIES = ["Global", ...Object.keys(countryData).sort()];
 
 // Helper to get the correct label for the metric based on chart type
 export const getMetricLabels = (chartType: ChartType, timeRange: ChartTimeRange = "weekly"): { weekly: string; total: string } => {
-  const timeLabel = timeRange === "daily" ? "Today" :
+  const timeLabel = timeRange === "daily" ? "Latest 7 days" :
                     timeRange === "weekly" ? "This Week" :
                     timeRange === "monthly" ? "This Month" : "This Year";
   
@@ -69,16 +69,24 @@ export const getMetricLabels = (chartType: ChartType, timeRange: ChartTimeRange 
     case "radio_airplay":
       return { weekly: "Listeners", total: `${timeLabel} Plays` };
     case "digital_sales":
-      return { weekly: timeLabel, total: "All-Time Sales" };
+      return { weekly: timeLabel, total: "Recorded sales" };
     case "cd_sales":
     case "vinyl_sales":
     case "cassette_sales":
     case "record_sales":
     case "physical_sales":
-      return { weekly: timeLabel, total: "All-Time Sales" };
+      return { weekly: timeLabel, total: "Recorded sales" };
     default:
       return { weekly: timeLabel, total: timeLabel };
   }
+};
+
+export const resolveChartEditionType = (chartType: ChartType, category: ReleaseCategory, country: string): string => {
+  // The worldwide generator publishes record_sales and album_physical.
+  if (chartType === "physical_sales" && country === "Global") {
+    return category === "album" ? "album_physical" : category === "all" ? "record_sales" : `record_sales_${category}`;
+  }
+  return category === "all" ? chartType : `${chartType}_${category}`;
 };
 
 export const useCountryCharts = (
@@ -130,57 +138,21 @@ export const useCountryCharts = (
 
       // Build chart_type values to query - use STRICT scoped types only
       // FIX: No longer merge base type with scoped types to prevent category contamination
-      let chartTypeFilter: string[] = [];
+
       
-      // Handle physical_sales as a special combined type
-      if (chartType === "physical_sales" as any) {
-        if (releaseCategory === "all") {
-          chartTypeFilter = [
-            "cd_sales", "vinyl_sales", "cassette_sales", "record_sales",
-            "cd_sales_single", "cd_sales_album", "cd_sales_ep",
-            "vinyl_sales_single", "vinyl_sales_album", "vinyl_sales_ep",
-            "cassette_sales_single", "cassette_sales_album", "cassette_sales_ep",
-            "record_sales_single", "record_sales_album", "record_sales_ep"
-          ];
-        } else if (releaseCategory === "single") {
-          chartTypeFilter = [
-            "cd_sales_single",
-            "vinyl_sales_single",
-            "cassette_sales_single",
-            "record_sales_single"
-          ];
-        } else {
-          chartTypeFilter = [
-            `cd_sales_${releaseCategory}`,
-            `vinyl_sales_${releaseCategory}`,
-            `cassette_sales_${releaseCategory}`,
-            `record_sales_${releaseCategory}`
-          ];
-        }
-      } else if (releaseCategory === "all") {
-        // Query ALL variants plus base type for full data
-        chartTypeFilter = [
-          chartType,
-          `${chartType}_single`,
-          `${chartType}_ep`,
-          `${chartType}_album`
-        ];
-      } else if (releaseCategory === "single") {
-        // FIX: Only query the scoped single type — base type contains all songs and contaminates
-        chartTypeFilter = [`${chartType}_single`, chartType];
-      } else {
-        // FIX: Only query scoped type for ep/album — no base type fallback
-        chartTypeFilter = [`${chartType}_${releaseCategory}`];
-      }
+      const chartTypeFilter = [resolveChartEditionType(chartType, releaseCategory, country)];
+
+      // Never substitute a worldwide chart for a national chart.
+      const scopeCountry = country === "Global" ? "all" : country;
 
       console.log("[useCountryCharts] Querying chart_types:", chartTypeFilter, "from:", startDateStr, "to:", endDateStr, "timeRange:", timeRange, "year:", selectedYear);
 
       // For daily, get just the latest date. For other ranges, aggregate across dates.
-      if (timeRange === "daily") {
+      if (timeRange === "daily" || timeRange === "weekly") {
         // Resolve the most recent edition for this chart, country and genre.
         let latestQuery = supabase.from("chart_entries").select("chart_date")
           .in("chart_type", chartTypeFilter);
-        if (country !== "Global") latestQuery = latestQuery.or(`country.eq.${country},country.eq.all`);
+        latestQuery = latestQuery.eq("country", scopeCountry);
         if (genre !== "All") latestQuery = latestQuery.eq("genre", genre);
         const { data: latestDateData, error: latestError } = await latestQuery
           .order("chart_date", { ascending: false }).limit(1).maybeSingle();
@@ -213,10 +185,8 @@ export const useCountryCharts = (
           .eq("chart_date", latestChartDate)
           .limit(100);
 
-        // Handle country filter
-        if (country !== "Global") {
-          query = query.or(`country.eq.${country},country.eq.all`);
-        }
+        // A country chart only ever contains that country's own entries
+        query = query.eq("country", scopeCountry);
 
         if (genre !== "All") {
           query = query.eq("genre", genre);
@@ -228,7 +198,7 @@ export const useCountryCharts = (
         } else if (chartType === "streaming") {
           query = query.order("weekly_plays", { ascending: false });
         } else {
-          query = query.order("plays_count", { ascending: false });
+          query = query.order("weekly_plays", { ascending: false });
         }
 
         const { data, error } = await query;
@@ -239,13 +209,13 @@ export const useCountryCharts = (
         }
 
         // FIX: For daily view, estimate daily values from the 7-day rolling weekly_plays
-        return transformAndDeduplicateEntries(data || [], chartType, releaseCategory, true);
+        return transformAndDeduplicateEntries(data || [], chartType, releaseCategory, false);
       }
 
-      // For weekly/monthly/yearly, aggregate across multiple dates
-      let query = supabase
-        .from("chart_entries")
-        .select(`
+      // For weekly/monthly/yearly, aggregate across multiple dates.
+      // Paged: the API returns at most 1000 rows per request, and a silent cut-off
+      // used to drop songs and their chart history.
+      const CHART_SELECT = `
           *,
           songs(
             title,
@@ -258,24 +228,33 @@ export const useCountryCharts = (
             title,
             bands(name, artist_name)
           )
-        `)
-        .in("chart_type", chartTypeFilter)
-        .gte("chart_date", startDateStr)
-        .lte("chart_date", endDateStr)
-        .limit(5000); // FIX: Increased from 1000 to prevent truncation for monthly/yearly
+        `;
+      const fetchRange = async (from: string, to: string) => {
+        const rows: any[] = [];
+        for (let offset = 0; offset < 20000; offset += 1000) {
+          let pageQuery = supabase
+            .from("chart_entries")
+            .select(CHART_SELECT)
+            .in("chart_type", chartTypeFilter)
+            .eq("country", scopeCountry)
+            .gte("chart_date", from)
+            .lte("chart_date", to)
+            .order("chart_date", { ascending: false })
+            .order("id", { ascending: true })
+            .range(offset, offset + 999);
+          if (genre !== "All") pageQuery = pageQuery.eq("genre", genre);
+          const { data: page, error: pageError } = await pageQuery;
+          if (pageError) throw pageError;
+          rows.push(...(page ?? []));
+          if (!page || page.length < 1000) break;
+        }
+        return rows;
+      };
 
-      // Handle country filter
-      if (country !== "Global") {
-        query = query.or(`country.eq.${country},country.eq.all`);
-      }
-
-      if (genre !== "All") {
-        query = query.eq("genre", genre);
-      }
-
-      let { data, error } = await query;
-
-      if (error) {
+      let data: any[] | null;
+      try {
+        data = await fetchRange(startDateStr, endDateStr);
+      } catch (error) {
         console.error("[useCountryCharts] Error fetching chart entries:", error);
         throw error;
       }
@@ -289,6 +268,7 @@ export const useCountryCharts = (
           .from("chart_entries")
           .select("chart_date")
           .in("chart_type", chartTypeFilter)
+          .eq("country", scopeCountry)
           .order("chart_date", { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -311,40 +291,12 @@ export const useCountryCharts = (
           const fallbackStartStr = fallbackStart.toISOString().split("T")[0];
           const fallbackEndStr = latestDateData.chart_date;
           
-          let fallbackQuery = supabase
-            .from("chart_entries")
-            .select(`
-              *,
-              songs(
-                title,
-                genre,
-                audio_url,
-                audio_generation_status,
-                bands(name, artist_name)
-              ),
-              releases(
-                title,
-                bands(name, artist_name)
-              )
-            `)
-            .in("chart_type", chartTypeFilter)
-            .gte("chart_date", fallbackStartStr)
-            .lte("chart_date", fallbackEndStr)
-            .limit(1000);
-
-          if (country !== "Global") {
-            fallbackQuery = fallbackQuery.or(`country.eq.${country},country.eq.all`);
-          }
-          if (genre !== "All") {
-            fallbackQuery = fallbackQuery.eq("genre", genre);
-          }
-
-          const fallbackResult = await fallbackQuery;
-          if (fallbackResult.error) {
-            console.error("[useCountryCharts] Fallback query error:", fallbackResult.error);
+          try {
+            data = await fetchRange(fallbackStartStr, fallbackEndStr);
+          } catch (fallbackError) {
+            console.error("[useCountryCharts] Fallback query error:", fallbackError);
             return [];
           }
-          data = fallbackResult.data;
           console.log("[useCountryCharts] Fallback found entries:", data?.length || 0);
         }
       }
@@ -609,15 +561,17 @@ function transformAndDeduplicateEntries(data: any[], chartType: ChartType, relea
 }
 
 // Hook to fetch chart history for a specific song
-export const useChartHistory = (songId: string, chartType: ChartType) => {
+export const useChartHistory = (songId: string, chartType: ChartType, country = "Global", category: ReleaseCategory = "all", releaseId?: string) => {
   return useQuery({
-    queryKey: ["chart-history", songId, chartType],
+    queryKey: ["chart-history", songId, chartType, country, category, releaseId],
     queryFn: async (): Promise<ChartHistoryPoint[]> => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("chart_entries")
         .select("chart_date, rank, plays_count")
-        .eq("song_id", songId)
-        .eq("chart_type", chartType)
+        .eq("chart_type", resolveChartEditionType(chartType, category, country))
+        .eq("country", country === "Global" ? "all" : country);
+      query = releaseId ? query.eq("release_id", releaseId) : query.eq("song_id", songId);
+      const { data, error } = await query
         .order("chart_date", { ascending: false })
         .limit(90); // Fetch newest 90 dates, then display oldest to newest
 
@@ -694,7 +648,9 @@ export const useAvailableCountries = () => {
   return useQuery({
     queryKey: ["chart-countries"],
     queryFn: async () => {
-      return COUNTRIES;
+      const { data, error } = await supabase.from("cities").select("country").order("country");
+      if (error) throw error;
+      return ["Global", ...Array.from(new Set((data ?? []).map(row => row.country).filter((value): value is string => Boolean(value)))).sort()];
     },
     staleTime: 10 * 60 * 1000,
   });

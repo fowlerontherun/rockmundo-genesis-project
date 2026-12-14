@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as T from 'three';
-import { fabricNormalTexture, fabricTexture, fabricUVs } from './fabrics';
+import { fabricNormalTexture, fabricRoughnessTexture, fabricTexture, fabricUVs } from './fabrics';
 
 describe('starter fabric visual quality', () => {
   it('scales starter fabric albedo with avatar quality', () => {
@@ -45,4 +45,17 @@ it.each([false, true])('matches pattern scale across metre/Y-up and scaled/Z-up 
   }
   expect(Array.from(exported.getAttribute('position').array)).toEqual(positions);
   body.dispose(); exported.dispose();
+});
+
+ it('generates deterministic bounded non-colour reflectance maps', () => {
+  const denim = fabricRoughnessTexture('denim', 'high');
+  const repeat = fabricRoughnessTexture('denim', 'high');
+  const patent = fabricRoughnessTexture('patent', 'high');
+  expect(denim.image.width).toBe(256);
+  expect(denim.colorSpace).toBe(T.NoColorSpace);
+  expect(denim.image.data).toEqual(repeat.image.data);
+  const values = (texture: T.DataTexture) => Array.from(texture.image.data as Uint8Array).filter((_, i) => i % 4 === 1);
+  expect(new Set(values(denim)).size).toBeGreaterThan(1);
+  expect(values(denim).reduce((a,b) => a+b, 0)).toBeGreaterThan(values(patent).reduce((a,b) => a+b, 0));
+  denim.dispose(); repeat.dispose(); patent.dispose();
 });

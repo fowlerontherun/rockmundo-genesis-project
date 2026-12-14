@@ -29,6 +29,25 @@ function texture(name: string, pixels: Uint8Array, size: number, anisotropy: num
   return result;
 }
 
+/** Continuous periodic variation avoids square patches and texture seams. */
+function softVariation(x: number, y: number, size: number, seed: number, cells: number) {
+  const u = x / size * cells, v = y / size * cells;
+  const ix = Math.floor(u), iy = Math.floor(v);
+  const fx = u - ix, fy = v - iy;
+  const tx = fx * fx * (3 - 2 * fx), ty = fy * fy * (3 - 2 * fy);
+  const at = (a: number, b: number) => noise(a % cells, b % cells, seed);
+  return T.MathUtils.lerp(T.MathUtils.lerp(at(ix, iy), at(ix + 1, iy), tx),
+    T.MathUtils.lerp(at(ix, iy + 1), at(ix + 1, iy + 1), tx), ty);
+}
+
+/** Shared strand direction for normal and roughness maps. */
+function hairStrand(x: number, y: number, size: number) {
+  const u = x / size, v = y / size;
+  const bend = .018 * Math.sin(v * Math.PI * 2) + .009 * Math.sin(v * Math.PI * 6);
+  return Math.sin((u + bend) * Math.PI * 54) * .7
+    + Math.sin((u + bend) * Math.PI * 126) * .3;
+}
+
 function skinHeight(appearance: PlayerAppearance, size: number) {
   const seed = seedFor(appearance);
   const detail = appearance.head.skinDetail ?? 'smooth';
@@ -38,7 +57,7 @@ function skinHeight(appearance: PlayerAppearance, size: number) {
     for (let x = 0; x < size; x++) {
       const pore = noise(Math.floor(x / 2), Math.floor(y / 2), seed);
       const fine = noise(x, y, seed + 71);
-      const broad = noise(Math.floor(x / 18), Math.floor(y / 18), seed + 131);
+      const broad = softVariation(x, y, size, seed + 131, 12);
       let value = .5 + (pore - .5) * .12 * amplitude + (fine - .5) * .035 * amplitude;
       if (detail === 'weathered') value += (broad - .5) * .075;
       values[y * size + x] = value;
@@ -85,7 +104,7 @@ export function avatarSkinRoughnessTexture(appearance: PlayerAppearance, quality
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const pore = noise(x, y, seed);
-      const zone = noise(Math.floor(x / 24), Math.floor(y / 24), seed + 19);
+      const zone = softVariation(x, y, size, seed + 19, 9);
       const base = detail === 'weathered' ? 205 : detail === 'smooth' ? 174 : 188;
       const value = T.MathUtils.clamp(base + (pore - .5) * 24 + (zone - .5) * 18, 120, 240);
       const offset = (y * size + x) * 4;
@@ -149,9 +168,9 @@ export function avatarHairNormalTexture(quality: AvatarVisualQuality) {
   const normal = new T.Vector3();
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const strand = Math.sin((x / size) * Math.PI * 54) * .035;
+      const strand = hairStrand(x, y, size) * .045;
       const broken = (noise(x, Math.floor(y / 3), 991) - .5) * .018;
-      normal.set(-(strand + broken), 0, 1).normalize();
+      normal.set(-(strand + broken), -strand * .12, 1).normalize();
       const offset = (y * size + x) * 4;
       pixels[offset] = Math.round((normal.x * .5 + .5) * 255);
       pixels[offset + 1] = Math.round((normal.y * .5 + .5) * 255);
@@ -169,7 +188,7 @@ export function avatarHairRoughnessTexture(quality: AvatarVisualQuality) {
   const pixels = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const strand = (Math.sin((x / size) * Math.PI * 42) * .5 + .5) * 22;
+      const strand = (hairStrand(x, y, size) * .5 + .5) * 22;
       const flyaway = noise(x, y, 1771) * 18;
       const value = T.MathUtils.clamp(150 + strand + flyaway, 120, 205);
       const offset = (y * size + x) * 4;

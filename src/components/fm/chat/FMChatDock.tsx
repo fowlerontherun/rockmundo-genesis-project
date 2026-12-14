@@ -1,3 +1,5 @@
+import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
+import { ChatOnlinePlayers, useChatPresenceHeartbeat } from "@/components/chat/ChatOnlinePlayers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocation } from "react-router-dom";
@@ -34,6 +36,8 @@ type RoomId = "world" | "help" | "recruit" | "band" | "friends";
 export function FMChatDock() {
   const { pathname } = useLocation();
   const { profileId: myProfileId, userId: authUserId } = useActiveProfile();
+  useChatPresenceHeartbeat(myProfileId);
+  const [showOnline, setShowOnline] = useState(false);
   const { language } = useTranslation();
   const { open, setOpen, threads, openThread, closeThread, reset } = useChatDock();
   const { friendships, loading } = useFriendships(myProfileId);
@@ -72,6 +76,7 @@ export function FMChatDock() {
       setUnreadWorld(0);
       setWorldActivity(false);
       setShowChatSettings(false);
+      setShowOnline(false);
     }
     previousProfileId.current = myProfileId;
   }, [myProfileId, reset]);
@@ -354,13 +359,14 @@ export function FMChatDock() {
         </div>
       ))}
 
-      <div className="pointer-events-auto w-[300px] bg-fm-panel border border-fm-border border-b-0 rounded-t-sm shadow-lg flex flex-col">
+      <div className="pointer-events-auto w-[min(440px,calc(100vw-1.5rem))] bg-fm-panel border border-fm-border border-b-0 rounded-t-xl shadow-2xl flex flex-col overflow-hidden">
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="h-8 flex items-center justify-between px-2 bg-fm-panel-2 border-b border-fm-border hover:bg-fm-panel-2/80"
+          aria-expanded={open}
+          className="h-11 flex items-center justify-between px-3 bg-fm-panel-2 border-b border-fm-border hover:bg-fm-panel-2/80"
         >
-          <span className="flex items-center gap-1.5 text-[11px] tracking-tight text-fm-fg font-medium">
+          <span className="flex items-center gap-2 text-sm tracking-tight text-fm-fg font-semibold">
             <MessageSquare className="h-3.5 w-3.5 text-fm-accent" />
             {fmChatText(language, "chat")}
             {totalUnread > 0 && (
@@ -378,8 +384,9 @@ export function FMChatDock() {
           {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
         </button>
         {open && (
-          <div className="h-[340px] flex flex-col">
-            <div className="flex items-center justify-end border-b border-fm-border px-2 py-1">
+          <div className="h-[min(480px,65dvh)] min-h-0 flex flex-col">
+            <div className="flex items-center justify-between border-b border-fm-border px-2 py-1">
+              <button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="flex items-center gap-1 text-xs text-fm-fg-muted"><Users className="h-3 w-3"/> {showOnline?"Back to chat":"Online players"}</button>
               <button type="button" onClick={() => setShowChatSettings((value) => !value)}
                 className="flex items-center gap-1 text-[10px] text-fm-fg-muted hover:text-fm-fg"
                 aria-label="World Chat notification settings" aria-expanded={showChatSettings}>
@@ -398,7 +405,7 @@ export function FMChatDock() {
                 </select>
               </div>
             )}
-            <div className="flex overflow-x-auto scrollbar-hide border-b border-fm-border bg-fm-panel-2/60">
+            <div className="flex flex-wrap gap-1 border-b border-fm-border bg-fm-panel-2/60 p-2">
               {rooms.map((room) => {
                 const Icon = room.icon;
                 const isActive = activeRoom === room.id;
@@ -416,6 +423,7 @@ export function FMChatDock() {
                   <button
                     key={room.id}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => {
                       setActiveRoom(room.id);
                       if (room.id === "world") {
@@ -428,8 +436,8 @@ export function FMChatDock() {
                       }
                     }}
                     className={cn(
-                      "flex shrink-0 items-center gap-1 px-2 py-1.5 text-[10px] font-medium text-fm-fg-muted hover:text-fm-fg",
-                      isActive && "bg-fm-panel text-fm-accent border-b-2 border-fm-accent",
+                      "flex shrink-0 items-center gap-1.5 rounded-md px-2 py-2 text-xs font-medium text-fm-fg-muted hover:text-fm-fg hover:bg-fm-panel",
+                      isActive && "bg-fm-panel text-fm-accent ring-1 ring-inset ring-fm-accent",
                     )}
                   >
                     <Icon className="h-3 w-3" />
@@ -444,28 +452,29 @@ export function FMChatDock() {
               })}
             </div>
 
-            {activeRoom === "world" && (
+            {showOnline && <ChatOnlinePlayers key={myProfileId} profileId={myProfileId} onMessage={openThread} />}
+            {!showOnline && activeRoom === "world" && (
               <ChatRoomView
                 channelKey="world"
                 emptyMessage={fmChatText(language, "worldQuiet")}
                 placeholder={fmChatText(language, "worldPlaceholder")}
               />
             )}
-            {activeRoom === "help" && (
+            {!showOnline && activeRoom === "help" && (
               <ChatRoomView
                 channelKey="help"
                 emptyMessage={fmChatText(language, "helpEmpty")}
                 placeholder={fmChatText(language, "helpPlaceholder")}
               />
             )}
-            {activeRoom === "recruit" && (
+            {!showOnline && activeRoom === "recruit" && (
               <ChatRoomView
                 channelKey="recruit"
                 emptyMessage={fmChatText(language, "recruitEmpty")}
                 placeholder={fmChatText(language, "recruitPlaceholder")}
               />
             )}
-            {activeRoom === "band" && (
+            {!showOnline && activeRoom === "band" && (
               <ChatRoomView
                 channelKey={bandId ? `band:${bandId}` : null}
                 lockedMessage={bandId ? null : fmChatText(language, "bandLocked")}
@@ -473,8 +482,10 @@ export function FMChatDock() {
                 placeholder={fmChatText(language, "bandPlaceholder", { band: bandName })}
               />
             )}
-            {activeRoom === "friends" && (
-              <div className="flex flex-1 min-h-0 flex-col">
+            {!showOnline && activeRoom === "friends" && (
+              <div className="flex flex-1 min-h-0 flex-col overflow-y-auto">
+                <ChatRecentConversations key={myProfileId} profileId={myProfileId} onOpen={openThread} />
+                <p className="px-2 py-1 text-xs font-semibold">Friends</p>
                 {loading ? (
                   <div className="flex-1 flex items-center justify-center text-xs text-fm-fg-muted">
                     <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> {fmChatText(language, "loading")}

@@ -15,6 +15,7 @@ export const FMPageScaffold = ({
   kpis,
   children,
   className,
+  nextAction,
 }: {
   title: string;
   subtitle?: string;
@@ -26,8 +27,9 @@ export const FMPageScaffold = ({
   kpis?: KpiItem[];
   children: ReactNode;
   className?: string;
+  nextAction?: ReactNode;
 }) => (
-  <div className={cn("flex flex-col gap-3", className)}>
+  <div className={cn("flex min-w-0 flex-col gap-4", className)}>
     <PageHeader
       title={title}
       subtitle={subtitle}
@@ -38,7 +40,8 @@ export const FMPageScaffold = ({
       actions={headerActions}
     />
     {kpis && kpis.length > 0 && <FMKpiBar items={kpis} />}
-    <div className="flex flex-col gap-3">{children}</div>
+    {nextAction}
+    <div className="flex min-w-0 flex-col gap-4">{children}</div>
   </div>
 );
 

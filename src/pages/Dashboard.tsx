@@ -18,6 +18,7 @@ import { User, Trophy, Calendar, ChevronLeft, ChevronRight, CalendarDays, Star, 
 import { StandardPageLayout } from "@/components/ui/StandardPageLayout";
 import { PageEmptyState, PageErrorState, PageLoadingState } from "@/components/ui/page-state";
 
+import { DashboardQuickActions } from "@/components/dashboard/DashboardQuickActions";
 import { DashboardHero } from "@/components/dashboard/DashboardHero";
 import { RecentActivitySection } from "@/components/dashboard/RecentActivitySection";
 import { DaySchedule } from "@/components/schedule/DaySchedule";
@@ -226,7 +227,7 @@ const UpcomingSchedulePanel = ({ currentDate, userId }: { currentDate: Date; use
       <div>
         <CardTitle className="flex items-center gap-2 text-base">
           <Calendar className="h-4 w-4 text-primary" />
-          Upcoming Schedule
+          Today’s Schedule
         </CardTitle>
       </div>
       <Button asChild size="sm" variant="outline"><Link to="/schedule">Open full schedule</Link></Button>
@@ -346,10 +347,10 @@ const Dashboard = () => {
       bareContent
       secondaryActions={
         <>
-          <Link to="/social/share-studio"><Button size="sm"><Share2 className="mr-1 h-4 w-4" />Share</Button></Link>
-          <Link to="/schedule"><Button variant="outline" size="sm">Schedule</Button></Link>
-          <Link to="/statistics"><Button variant="outline" size="sm">Statistics</Button></Link>
-          <Link to="/inbox"><Button variant="outline" size="sm">Inbox</Button></Link>
+          <Button asChild size="sm" variant="outline"><Link to="/social/share-studio"><Share2 className="mr-1 h-4 w-4" />Share</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/schedule">Schedule</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/statistics">Statistics</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/inbox">Inbox</Link></Button>
         </>
       }
     >
@@ -373,51 +374,57 @@ const Dashboard = () => {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-          <TabsList className="inline-flex w-max lg:grid lg:w-full lg:grid-cols-9 gap-1">
+          <TabsList className="inline-flex w-max  gap-1">
             <TabsTrigger value="profile" className="flex-shrink-0">
               <Sparkles className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Today</span>
+              <span className="inline">Today</span>
             </TabsTrigger>
             <TabsTrigger value="goals" className="flex-shrink-0">
               <Target className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Goals</span>
+              <span className="inline">Goals</span>
             </TabsTrigger>
             <TabsTrigger value="character" className="flex-shrink-0">
               <User className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">{t('common.profile')}</span>
+              <span className="inline">{t('common.profile')}</span>
             </TabsTrigger>
             <TabsTrigger value="stats" className="flex-shrink-0">
               <BarChart3 className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Stats</span>
+              <span className="inline">Stats</span>
             </TabsTrigger>
             <TabsTrigger value="fame" className="flex-shrink-0">
               <Star className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">{t('dashboard.fame')}</span>
+              <span className="inline">{t('dashboard.fame')}</span>
             </TabsTrigger>
             <TabsTrigger value="behavior" className="flex-shrink-0">
               <Flame className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Lifestyle</span>
+              <span className="inline">Lifestyle</span>
             </TabsTrigger>
             <TabsTrigger value="schedule" className="flex-shrink-0">
               <Calendar className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">{t('nav.schedule')}</span>
+              <span className="inline">{t('nav.schedule')}</span>
             </TabsTrigger>
             <TabsTrigger value="alerts" className="flex-shrink-0">
               <Bell className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Alerts</span>
+              <span className="inline">Alerts</span>
             </TabsTrigger>
             <TabsTrigger value="activity" className="flex-shrink-0">
               <ActivityIcon className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Activity</span>
+              <span className="inline">Activity</span>
             </TabsTrigger>
           </TabsList>
         </div>
 
         {/* Today — snapshot, briefing and what to do next */}
         <TabsContent value="profile" className="space-y-4">
-          <ActivityScene userId={user?.id} />
           <DashboardHero profile={profile} userId={user?.id} />
           <GettingStartedPanel profile={profile} userId={user?.id} accountCreatedAt={user?.created_at} />
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
+            <TodaysBriefing profile={profile} userId={user?.id} />
+            <UpcomingSchedulePanel currentDate={new Date()} userId={user?.id} />
+          </div>
+          <DashboardQuickActions />
+          <details className="rounded-lg border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Current activity scene</summary><div className="mt-3"><ActivityScene userId={user?.id} /></div></details>
+          <details className="rounded-lg border bg-card p-4"><summary className="cursor-pointer text-sm font-medium">Community, rewards and extras</summary><div className="mt-4 space-y-4">
           <VipTrialPrompt />
           <CareerResumeCard userId={user?.id} profileId={profile?.id} />
           <ReferralWelcomeCard profileId={profile?.id} />
@@ -457,10 +464,8 @@ const Dashboard = () => {
             </Card>
           )}
           <InviteFriendsCard profileId={profile?.id} />
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
-            <TodaysBriefing profile={profile} userId={user?.id} />
-            <UpcomingSchedulePanel currentDate={currentDate} userId={user?.id} />
-          </div>
+          </div></details>
+
         </TabsContent>
 
         {/* Goals — objectives and manager advice */}
@@ -472,6 +477,7 @@ const Dashboard = () => {
         {/* Character — identity, reputation and membership */}
         <TabsContent value="character" className="space-y-4">
           <CharacterIdentityCard />
+          <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/my-character">Manage character</Link></Button><Button asChild variant="outline"><Link to="/character/skills">Skills & progression</Link></Button></div>
           <div className="grid gap-4 xl:grid-cols-2">
             <ReputationCard />
             <VipStatusCard />

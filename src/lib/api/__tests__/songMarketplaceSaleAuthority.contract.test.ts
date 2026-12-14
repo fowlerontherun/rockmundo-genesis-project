@@ -44,13 +44,13 @@ describe("authoritative song marketplace sale (#4229)", () => {
     expect(sql).toContain("IF NOT FOUND THEN RAISE EXCEPTION 'MARKETPLACE_LISTING_CHANGED'");
   });
 
-  it("blocks unsafe, unescrowed seller-accepted auction bids until #4230 is fixed", () => {
+  it("keeps legacy buyout separate from funded seller acceptance", () => {
     expect(sql).toContain("Auction winning-bid settlement requires verified bidder escrow");
     expect(sql).toContain("v_listing.listing_type='auction'");
     expect(sql).toContain("v_listing.buyout_price IS NOT NULL");
-    expect(hooks).not.toContain("const acceptBid = useMutation");
-    expect(listings).toContain("Auction bid acceptance is temporarily unavailable");
-    expect(listings).not.toContain("acceptBid.mutate");
+    expect(hooks).toContain("const acceptBid = useMutation");
+    expect(listings).toContain("listing.has_funded_bid");
+    expect(listings).toContain("acceptBid.mutate");
   });
 
   it("attributes new listings to a character and hides band-owned songs", () => {

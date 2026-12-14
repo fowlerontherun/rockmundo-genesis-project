@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,10 +50,10 @@ const statusConfig = {
 };
 
 const PRSubmissionsHistory = () => {
-  const { data: userBand, isLoading: bandLoading } = useUserBand();
+  const { data: userBand, isLoading: bandLoading, isError: bandError, refetch: retryBand } = useUserBand();
   const [activeTab, setActiveTab] = useState("newspapers");
 
-  const { data: newspaperSubs, isLoading: newsLoading } = useQuery({
+  const { data: newspaperSubs, isLoading: newsLoading, isError: newsError, refetch: retryNews } = useQuery({
     queryKey: ["newspaper-submissions-history", userBand?.id],
     queryFn: async () => {
       if (!userBand?.id) return [];
@@ -66,7 +68,7 @@ const PRSubmissionsHistory = () => {
     enabled: !!userBand?.id,
   });
 
-  const { data: magazineSubs, isLoading: magLoading } = useQuery({
+  const { data: magazineSubs, isLoading: magLoading, isError: magError, refetch: retryMag } = useQuery({
     queryKey: ["magazine-submissions-history", userBand?.id],
     queryFn: async () => {
       if (!userBand?.id) return [];
@@ -81,7 +83,7 @@ const PRSubmissionsHistory = () => {
     enabled: !!userBand?.id,
   });
 
-  const { data: podcastSubs, isLoading: podLoading } = useQuery({
+  const { data: podcastSubs, isLoading: podLoading, isError: podError, refetch: retryPod } = useQuery({
     queryKey: ["podcast-submissions-history", userBand?.id],
     queryFn: async () => {
       if (!userBand?.id) return [];
@@ -97,7 +99,7 @@ const PRSubmissionsHistory = () => {
   });
 
   const renderStatus = (status: string) => {
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
+    const config = statusConfig[status as keyof typeof statusConfig] || { icon: Clock, color: "", label: status.replace(/_/g, " ") || "Unknown" };
     const Icon = config.icon;
     return (
       <Badge variant="outline" className={config.color}>
@@ -111,6 +113,7 @@ const PRSubmissionsHistory = () => {
     if (sub.status !== "approved" && sub.status !== "completed") return null;
     return (
       <div className="flex flex-wrap gap-2 text-xs mt-2">
+        <span className="text-muted-foreground">{sub.status === "completed" ? "Recorded rewards:" : "Approved rewards (not yet confirmed as earned):"}</span>
         {sub.fame_boost && (
           <span className="flex items-center gap-1 text-primary">
             <TrendingUp className="h-3 w-3" />+{sub.fame_boost} fame
@@ -139,6 +142,7 @@ const PRSubmissionsHistory = () => {
     );
   }
 
+  if (bandError) return <div role="alert" className="p-6">Band membership unavailable. <Button variant="outline" onClick={() => void retryBand()}>Retry</Button></div>;
   if (!userBand) {
     return (
       <div className="container mx-auto p-6">
@@ -151,49 +155,54 @@ const PRSubmissionsHistory = () => {
     );
   }
 
+  const historyReady = !(newsLoading || magLoading || podLoading || newsError || magError || podError);
   const totalPending = (newspaperSubs?.filter(s => s.status === "pending").length || 0) +
     (magazineSubs?.filter(s => s.status === "pending").length || 0) +
     (podcastSubs?.filter(s => s.status === "pending").length || 0);
 
-  const totalApproved = (newspaperSubs?.filter(s => s.status === "approved" || s.status === "completed").length || 0) +
+  const totalApproved = (newspaperSubs?.filter(s => ["approved", "scheduled", "completed"].includes(s.status)).length || 0) +
     (magazineSubs?.filter(s => s.status === "approved" || s.status === "completed").length || 0) +
     (podcastSubs?.filter(s => s.status === "approved" || s.status === "completed").length || 0);
 
+  const totalRejected = [...(newspaperSubs ?? []), ...(magazineSubs ?? []), ...(podcastSubs ?? [])].filter(s => s.status === "rejected").length;
+  const decided = totalApproved + totalRejected;
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex flex-col gap-4">
         <h1 className="text-3xl font-bold">PR Submissions History</h1>
         <p className="text-muted-foreground">
-          Track all your media submission requests for {userBand.name}
+          Track newspaper, magazine and podcast requests for {userBand.name}
         </p>
       </div>
 
+      <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/media">Media hub</Link></Button><Button asChild variant="outline"><Link to="/media/self-promotion">Self-promotion</Link></Button></div>
+      {(newsError || magError || podError) && <p role="alert">Some submission history is unavailable. <Button variant="outline" size="sm" onClick={() => { void retryNews(); void retryMag(); void retryPod(); }}>Retry</Button></p>}
       {/* Stats cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold">{(newspaperSubs?.length || 0) + (magazineSubs?.length || 0) + (podcastSubs?.length || 0)}</p>
+            <p className="text-2xl font-bold">{historyReady ? (newspaperSubs?.length || 0) + (magazineSubs?.length || 0) + (podcastSubs?.length || 0) : "—"}</p>
             <p className="text-sm text-muted-foreground">Total Submissions</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-yellow-500">{totalPending}</p>
+            <p className="text-2xl font-bold text-yellow-500">{historyReady ? totalPending : "—"}</p>
             <p className="text-sm text-muted-foreground">Pending</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-green-500">{totalApproved}</p>
+            <p className="text-2xl font-bold text-green-500">{historyReady ? totalApproved : "—"}</p>
             <p className="text-sm text-muted-foreground">Approved</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
             <p className="text-2xl font-bold text-primary">
-              {((totalApproved / ((newspaperSubs?.length || 0) + (magazineSubs?.length || 0) + (podcastSubs?.length || 0))) * 100 || 0).toFixed(0)}%
+              {historyReady && decided > 0 ? `${Math.round(totalApproved / decided * 100)}%` : "—"}
             </p>
-            <p className="text-sm text-muted-foreground">Success Rate</p>
+            <p className="text-sm text-muted-foreground">Approval rate (decided requests)</p>
           </CardContent>
         </Card>
       </div>
@@ -225,7 +234,7 @@ const PRSubmissionsHistory = () => {
             <CardContent>
               {newsLoading ? (
                 <Skeleton className="h-48 w-full" />
-              ) : !newspaperSubs?.length ? (
+              ) : newsError ? (<p role="alert">History unavailable. <Button variant="outline" size="sm" onClick={() => void retryNews()}>Retry</Button></p>) : !newspaperSubs?.length ? (
                 <p className="text-center text-muted-foreground py-8">No newspaper submissions yet</p>
               ) : (
                 <ScrollArea className="h-[400px]">
@@ -268,7 +277,7 @@ const PRSubmissionsHistory = () => {
             <CardContent>
               {magLoading ? (
                 <Skeleton className="h-48 w-full" />
-              ) : !magazineSubs?.length ? (
+              ) : magError ? (<p role="alert">History unavailable. <Button variant="outline" size="sm" onClick={() => void retryMag()}>Retry</Button></p>) : !magazineSubs?.length ? (
                 <p className="text-center text-muted-foreground py-8">No magazine submissions yet</p>
               ) : (
                 <ScrollArea className="h-[400px]">
@@ -311,7 +320,7 @@ const PRSubmissionsHistory = () => {
             <CardContent>
               {podLoading ? (
                 <Skeleton className="h-48 w-full" />
-              ) : !podcastSubs?.length ? (
+              ) : podError ? (<p role="alert">History unavailable. <Button variant="outline" size="sm" onClick={() => void retryPod()}>Retry</Button></p>) : !podcastSubs?.length ? (
                 <p className="text-center text-muted-foreground py-8">No podcast submissions yet</p>
               ) : (
                 <ScrollArea className="h-[400px]">

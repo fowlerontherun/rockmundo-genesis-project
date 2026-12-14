@@ -21,6 +21,11 @@ export interface DirectMessageRow {
   sender_profile_id: string;
   recipient_profile_id: string | null;
   body: string;
+  conversation_id?: string | null;
+  reply_to_message_id?: string | null;
+  sender_display_name?: string;
+  sender_avatar_url?: string | null;
+  unread_for_viewer?: boolean;
   read_at: string | null;
   created_at: string;
 }
@@ -62,12 +67,20 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
       if (!isCurrentCharacter) throw new Error("Active character changed during message loading.");
       if (groupConversationId) {
         const messages = await getConversationMessages(groupConversationId, { limit: 100, cursor: pageParam });
+        const {data:membership,error:membershipError}=await (supabase as any).from("conversation_participants").select("last_read_at").eq("conversation_id",groupConversationId).eq("profile_id",myProfileId).is("left_at",null).maybeSingle();
+        if(membershipError)throw membershipError;
+        if(!membership)throw new Error("Conversation membership unavailable");
         return messages.map((message) => ({
           id: message.id,
           channel_id: `group:${groupConversationId}`,
           sender_profile_id: message.sender_profile_id,
           recipient_profile_id: null,
           body: message.body,
+          conversation_id: groupConversationId,
+          reply_to_message_id: message.reply_to_message_id,
+          sender_display_name: message.sender_display_name,
+          sender_avatar_url: message.sender_avatar_url,
+          unread_for_viewer: message.sender_profile_id !== myProfileId && (!membership.last_read_at || Date.parse(message.created_at)>Date.parse(membership.last_read_at)),
           read_at: message.read_at,
           created_at: message.created_at,
         }));
@@ -94,7 +107,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
   useEffect(() => {
     if (!channelId || !isCurrentCharacter) return;
     const targets = groupConversationId
-      ? [{ name: "group", filter: `conversation_id=eq.${groupConversationId}`, fallback: false }]
+      ? [] // Group rows are private; use notification hints and authorized history polling.
       : conversationId
         ? [
             { name: "canonical", filter: `conversation_id=eq.${conversationId}`, fallback: false },
@@ -133,9 +146,24 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
         }
       }));
 
+    const groupHints = groupConversationId && myProfileId
+      ? supabase.channel(`group-chat-hints-${myProfileId}-${groupConversationId}-${crypto.randomUUID()}`)
+          .on("postgres_changes", {
+            event: "INSERT", schema: "public", table: "notifications",
+            filter: `profile_id=eq.${myProfileId}`,
+          }, (payload) => {
+            const row = payload.new as { type?: string; metadata?: { conversation_id?: string } };
+            if (row.type === "direct_message" && row.metadata?.conversation_id === groupConversationId) {
+              void queryClient.invalidateQueries({ queryKey: ["direct-messages", myProfileId, groupConversationId] });
+              void queryClient.invalidateQueries({ queryKey: ["dm-unread", myProfileId] });
+              void queryClient.invalidateQueries({ queryKey: ["mobile-conversations", myProfileId] });
+            }
+          }).subscribe()
+      : null;
     const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
       void queryClient.invalidateQueries({ queryKey: ["direct-messages", myProfileId, conversationId ?? channelId] });
-    }, 15000);
+    }, groupConversationId ? 10000 : 15000);
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         void queryClient.invalidateQueries({ queryKey: ["direct-messages", myProfileId, conversationId ?? channelId] });
@@ -147,11 +175,15 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       channels.forEach((channel) => void supabase.removeChannel(channel));
+      if (groupHints) void supabase.removeChannel(groupHints);
     };
   }, [channelId, conversationId, directChannelId, directOtherProfileId, groupConversationId, queryClient, myProfileId, isCurrentCharacter]);
 
   const sendMessage = useMutation({
-    mutationFn: async (body: string) => {
+    mutationFn: async (input: string | { body: string; replyToMessageId: string; conversationId: string }) => {
+      const body = typeof input === "string" ? input : input.body;
+      const replyId = typeof input === "string" ? null : input.replyToMessageId;
+      if (typeof input !== "string" && (!conversationId || input.conversationId !== conversationId)) throw new Error("Reply conversation changed. Select the message again.");
       if (!isCurrentCharacter || !myProfileId) {
         throw new Error("Active character changed. Reopen this conversation before sending.");
       }
@@ -163,9 +195,9 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
       const trimmed = body.trim();
       let identity: string;
       if (conversationId) {
-        identity = `canonical:${myProfileId}:${conversationId}:${trimmed}`;
+        identity = `canonical:${myProfileId}:${conversationId}:${trimmed}${replyId ? ':reply:' + replyId : ''}`;
         const messageId = retryIdentities.current.getOrCreate(identity, () => crypto.randomUUID());
-        await sendConversationMessage(conversationId, body, messageId);
+        await sendConversationMessage(conversationId, body, messageId, replyId);
         return { identity, messageId };
       }
       if (directOtherProfileId && conversationQuery.isError) {
@@ -209,7 +241,8 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
 
   return {
     channelId,
-    messages: isCurrentCharacter ? mergeMessagePages(messagesQuery.data?.pages ?? []) : [],
+    otherAvatarUrl: isCurrentCharacter && !groupConversationId ? conversationQuery.data?.other_avatar_url ?? null : null,
+    messages: isCurrentCharacter && !(groupConversationId && messagesQuery.isError) ? mergeMessagePages(messagesQuery.data?.pages ?? []) : [],
     hasOlderMessages: isCurrentCharacter && Boolean(messagesQuery.hasNextPage),
     isLoadingOlderMessages: messagesQuery.isFetchingNextPage,
     loadOlderMessages: () => isCurrentCharacter

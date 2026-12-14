@@ -1,11 +1,15 @@
+import { ChatPlayerSafety } from "@/components/chat/ChatPlayerSafety";
+import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
+import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Phone, SendHorizontal, X } from "lucide-react";
-import { format } from "date-fns";
-import { useDirectMessages } from "@/hooks/useDirectMessages";
+import { Loader2, Phone, SendHorizontal, X, Check, CheckCheck } from "lucide-react";
+import { format, isSameDay, isToday, isYesterday } from "date-fns";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useDirectMessages, type DirectMessageRow } from "@/hooks/useDirectMessages";
 import { ReportSocialTargetDialog } from "@/features/social-safety/components/ReportSocialTargetDialog";
 import { DirectVoiceChat } from "./DirectVoiceChat";
 import { cn } from "@/lib/utils";
@@ -23,30 +27,59 @@ export function DirectMessageThread({
   otherDisplayName,
   compact = false,
 }: Props) {
-  const { channelId, messages, isLoading, sendMessage, markRead, hasOlderMessages, loadOlderMessages, isLoadingOlderMessages, isError, retry, error } = useDirectMessages(
+  const { channelId, conversationId, otherAvatarUrl, isGroupConversation, messages, isLoading, sendMessage, markRead, hasOlderMessages, loadOlderMessages, isLoadingOlderMessages, isError, retry, error } = useDirectMessages(
     myProfileId,
     otherProfileId,
   );
+  const reactionState = useChatReactions(messages.filter(m => isGroupConversation ? !!conversationId && m.conversation_id === conversationId : m.recipient_profile_id && (m.sender_profile_id === myProfileId || m.recipient_profile_id === myProfileId)), myProfileId, "direct_message_reactions", isGroupConversation ? conversationId : null);
   const [draft, setDraft] = useState("");
+  const [reply, setReply] = useState<DirectMessageRow | null>(null);
+  const selectedReply = reply && conversationId && reply.conversation_id === conversationId ? reply : null;
   const [voiceOpen, setVoiceOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { setDraft(""); setVoiceOpen(false); }, [myProfileId, otherProfileId]);
+  useEffect(() => { setDraft(""); setVoiceOpen(false); setReply(null); }, [myProfileId, otherProfileId]);
+
+  const scope = JSON.stringify([myProfileId, otherProfileId]);
+  const [unreadBoundary, setUnreadBoundary] = useState<{scope:string;id:string|null} | null>(null);
+  const firstUnread = messages.find(m => m.sender_profile_id !== myProfileId && (isGroupConversation ? m.unread_for_viewer === true : m.recipient_profile_id === myProfileId && !m.read_at))?.id ?? null;
+  const unreadId = unreadBoundary?.scope === scope ? unreadBoundary.id : firstUnread;
+  const initialScrollScope = useRef<string | null>(null);
+  const unreadRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isLoading || isError || !messages.length || unreadBoundary?.scope === scope) return;
+    setUnreadBoundary({scope,id:firstUnread});
+  }, [scope, isLoading, isError, firstUnread, unreadBoundary?.scope, messages.length]);
 
   useEffect(() => {
-    const viewport = scrollRef.current?.querySelector(
-      "[data-radix-scroll-area-viewport]",
-    ) as HTMLDivElement | null;
-    if (viewport) viewport.scrollTop = viewport.scrollHeight;
-  }, [messages[messages.length - 1]?.id]);
+    if (isLoading || isError || !messages.length) return;
+    const viewport = scrollRef.current?.querySelector("[data-radix-scroll-area-viewport]") as HTMLDivElement | null;
+    if (!viewport) return;
+    if (initialScrollScope.current !== scope) {
+      initialScrollScope.current = scope;
+      if (unreadId && unreadRef.current) {
+        viewport.scrollTop += unreadRef.current.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+        return;
+      }
+      viewport.scrollTop = viewport.scrollHeight;
+    } else if (viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 160) {
+      viewport.scrollTop = viewport.scrollHeight;
+    }
+  }, [scope, isLoading, isError, unreadId, messages[messages.length - 1]?.id]);
 
   useEffect(() => {
-    if (messages.length) markRead.mutate();
+    const markVisible = () => {
+      const el = scrollRef.current;
+      if (!isError && !isLoading && messages.length && document.visibilityState === "visible" && el && el.getClientRects().length > 0) markRead.mutate();
+    };
+    markVisible();
+    document.addEventListener("visibilitychange", markVisible);
+    return () => document.removeEventListener("visibilitychange", markVisible);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages[messages.length - 1]?.id, messages[messages.length - 1]?.read_at]);
+  }, [myProfileId, otherProfileId, isError, isLoading, messages[messages.length - 1]?.id]);
 
   const handleSend = () => {
     if (!draft.trim() || sendMessage.isPending || isLoading) return;
-    sendMessage.mutate(draft, { onSuccess: () => setDraft("") });
+    sendMessage.mutate(selectedReply && conversationId ? { body: draft, replyToMessageId: selectedReply.id, conversationId } : draft, { onSuccess: () => { setDraft(""); setReply(null); } });
   };
 
   return (
@@ -58,7 +91,7 @@ export function DirectMessageThread({
         )}
       >
         <CardTitle className={compact ? "text-xs" : "text-base"}>
-          Chat with {otherDisplayName}
+          <span className="flex items-center gap-2"><Avatar className="h-8 w-8 shrink-0"><AvatarImage src={otherAvatarUrl ?? undefined}/><AvatarFallback>{otherDisplayName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar><span className="min-w-0"><span className="block truncate">{otherDisplayName}</span><span className="block text-[10px] font-normal text-muted-foreground">{isGroupConversation ? "Group conversation" : "Private conversation"}</span></span></span>
         </CardTitle>
         <Button
           variant={voiceOpen ? "destructive" : "outline"}
@@ -87,17 +120,13 @@ export function DirectMessageThread({
           compact && "flex min-h-0 flex-col px-2 pb-2",
         )}
       >
-        {sendMessage.isSuccess && (
-          <p className="mb-2 rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700" role="status">
-            Message sent.
-          </p>
-        )}
+        <span className="sr-only" role="status">{sendMessage.isSuccess ? "Message sent." : ""}</span>
         {sendMessage.isError && (
           <p className="mb-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
-            {sendMessage.error instanceof Error ? sendMessage.error.message : "We couldn't send that message."}
+            {chatErrorMessage(sendMessage.error, "We couldn't send that message. Try again.")}
           </p>
         )}
-        {isError && <div role="alert" className="mb-2 text-xs text-destructive">{error instanceof Error ? error.message : "Could not load this conversation."} <Button size="sm" variant="outline" onClick={() => void retry()}>Retry</Button></div>}
+        {isError && <div role="alert" className="mb-2 text-xs text-destructive">{chatErrorMessage(error, "Could not load this conversation.")} <Button size="sm" variant="outline" onClick={() => void retry()}>Retry</Button></div>}
         <ScrollArea className={compact ? "min-h-0 flex-1" : "h-[360px]"} ref={scrollRef}>
           <div className="space-y-2 pr-3">
             {hasOlderMessages && (
@@ -117,21 +146,38 @@ export function DirectMessageThread({
                 Start the conversation with {otherDisplayName}.
               </p>
             ) : (
-              messages.map((m) => {
+              messages.map((m, index) => {
                 const isSelf = m.sender_profile_id === myProfileId;
+                const quoted = m.reply_to_message_id ? messages.find(q => q.id === m.reply_to_message_id && q.conversation_id === m.conversation_id) : null;
+                const senderName = isSelf ? "You" : m.sender_display_name || (isGroupConversation ? "Participant" : otherDisplayName);
+                const senderAvatar = m.sender_avatar_url ?? (!isGroupConversation && !isSelf ? otherAvatarUrl : null);
+                const previous = messages[index - 1];
+                const date = new Date(m.created_at);
+                const newDay = !previous || !isSameDay(date, new Date(previous.created_at));
+                const grouped = !newDay && previous.sender_profile_id === m.sender_profile_id && date.getTime() - new Date(previous.created_at).getTime() < 300000;
                 return (
-                  <div key={m.id} className={`flex ${isSelf ? "justify-end" : "justify-start"}`}>
+                  <div key={m.id}>
+                  {newDay && <div className="my-3 flex items-center gap-2 text-[10px] text-muted-foreground"><span className="h-px flex-1 bg-border"/><time dateTime={m.created_at}>{isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" : format(date,"EEE, d MMM yyyy")}</time><span className="h-px flex-1 bg-border"/></div>}
+                  {m.id === unreadId && <div ref={unreadRef} className="my-3 flex items-center gap-2 text-xs font-semibold text-primary" role="separator" aria-label="New messages"><span className="h-px flex-1 bg-primary/50"/>New messages<span className="h-px flex-1 bg-primary/50"/></div>}
+                  <div className={cn("flex",isSelf?"justify-end":"justify-start",grouped?"-mt-1":"mt-2")}>
+                    {!isSelf && <div className="mr-1.5 w-6 shrink-0">{!grouped && <Avatar className="h-6 w-6"><AvatarImage src={senderAvatar ?? undefined}/><AvatarFallback className="text-[9px]">{senderName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}</div>}
                     <div
                       className={`max-w-[78%] rounded-lg px-3 py-2 text-sm shadow-sm ${
                         isSelf ? "bg-primary text-primary-foreground" : "bg-muted"
                       }`}
                     >
+                      {isGroupConversation && !grouped && !isSelf && <p className="mb-1 break-words text-xs font-semibold">{senderName}</p>}
+                      {m.reply_to_message_id && <div className="mb-1 border-l-2 border-current pl-2 text-xs opacity-80"><span className="block font-semibold">{quoted ? quoted.sender_profile_id === myProfileId ? "You" : quoted.sender_display_name || (otherProfileId.startsWith("group-") ? "Participant" : otherDisplayName) : "Earlier message"}</span><span className="line-clamp-2 break-words">{quoted?.body ?? "Original message not loaded"}</span></div>}
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                      <p className="mt-1 text-right text-[10px] opacity-70">
-                        {format(new Date(m.created_at), "MMM d, HH:mm")}
-                      </p>
+                      {(m.recipient_profile_id || (isGroupConversation && conversationId && m.conversation_id === conversationId)) && <ChatReactions messageId={m.id} state={reactionState} />}
+                      {conversationId && m.conversation_id === conversationId && <button type="button" disabled={sendMessage.isPending} className="mt-1 text-xs underline opacity-80" onClick={()=>setReply(m)}>Reply</button>}
+                      <div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-80">
+                        <time dateTime={m.created_at}>{format(date, "HH:mm")}</time>
+                        {isSelf && (!isGroupConversation && m.recipient_profile_id && m.read_at ? <span className="inline-flex items-center gap-1" aria-label="Read" title="Marked read by recipient"><CheckCheck className="h-3 w-3" aria-hidden="true"/>Read</span> : <span className="inline-flex items-center gap-1" aria-label="Sent" title="Saved to conversation"><Check className="h-3 w-3" aria-hidden="true"/>Sent</span>)}
+                      </div>
                       {!isSelf && (
                         <div className="mt-1 flex justify-end">
+                          <ChatPlayerSafety targetProfileId={m.sender_profile_id} displayName={senderName}/>
                           <ReportSocialTargetDialog
                             reportedProfileId={m.sender_profile_id}
                             targetType="direct_message"
@@ -143,6 +189,7 @@ export function DirectMessageThread({
                       )}
                     </div>
                   </div>
+                  </div>
                 );
               })
             )}
@@ -150,6 +197,7 @@ export function DirectMessageThread({
         </ScrollArea>
       </CardContent>
       <CardFooter className={cn("flex flex-col gap-2", compact && "shrink-0 px-2 pb-2")}>
+        {selectedReply && <div className="flex w-full items-center gap-2 rounded border p-2 text-xs"><div className="min-w-0 flex-1"><span className="font-semibold">Replying to {selectedReply.sender_profile_id === myProfileId ? "your message" : selectedReply.sender_display_name || (isGroupConversation ? "participant" : otherDisplayName)}</span><p className="truncate">{selectedReply.body}</p></div><button type="button" aria-label="Cancel reply" disabled={sendMessage.isPending} onClick={()=>setReply(null)}><X className="h-4 w-4"/></button></div>}
         <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -159,7 +207,7 @@ export function DirectMessageThread({
           disabled={sendMessage.isPending}
           className={compact ? "min-h-[44px] max-h-[64px] resize-none" : "min-h-[72px]"}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSend();
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); handleSend(); }
           }}
         />
         <div className="flex w-full justify-between text-xs text-muted-foreground">
@@ -168,7 +216,7 @@ export function DirectMessageThread({
           </span>
           <Button onClick={handleSend} disabled={sendMessage.isPending || isLoading || !draft.trim()} size="sm" aria-label={`Send message to ${otherDisplayName}`}>
             {sendMessage.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            <SendHorizontal className="mr-1 h-4 w-4" /> Send
+            <SendHorizontal className="mr-1 h-4 w-4" /> {sendMessage.isPending ? "Sending…" : "Send"}
           </Button>
         </div>
       </CardFooter>

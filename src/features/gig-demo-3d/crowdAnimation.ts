@@ -1,27 +1,70 @@
 import * as T from 'three';
-import { defaultAppearance, STARTER_ITEMS, HAIR_COLORS, CLOTHING_COLORS, type PlayerAppearance } from '@/features/player-model/appearance';
+import { defaultAppearance, HAIR_COLORS, FACE_SHAPES, SKIN_DETAILS, EYEBROW_STYLES, type PlayerAppearance } from '@/features/player-model/appearance';
 import { seededRandom } from './config';
 export const CROWD_VARIANTS = 16;
 export const CROWD_LIMIT = 160;
-const CROWD_HAIR_STYLES = ['original', 'original', 'buzz', 'quiff', 'bob', 'ponytail', 'bun', 'curls', 'long', 'bald'] as const;
-const CROWD_FEMININE_HAIR_STYLES = ['original', 'bob', 'shoulder', 'layered_long', 'long_waves', 'ponytail', 'high_ponytail', 'side_braid', 'twin_ponytails', 'bun', 'curls', 'long', 'buzz'] as const;
-const CROWD_HAIR_COLORS = HAIR_COLORS.slice(0, 7);
-/** Reproducible identities; both body frames and a spread across the starter wardrobe appear in every full crowd. */
-export function crowdAppearances(seed: number): PlayerAppearance[] {
+const CROWD_HAIR_STYLES = ['buzz', 'quiff', 'undercut', 'mohawk', 'curtain', 'mullet', 'curls', 'long', 'bald', 'locs_short', 'side_part', 'original'] as const;
+const CROWD_FEMININE_HAIR_STYLES = ['bob', 'shoulder', 'layered_long', 'long_waves', 'ponytail', 'high_ponytail', 'side_braid', 'box_braids', 'bun', 'curls', 'pixie', 'undercut'] as const;
+// Coordinated outfits rather than independent random colours and garment types.
+// Only use supported starter silhouettes; no new assets or inventory entries.
+const CROWD_OUTFITS = [
+    ['plain-black', 'black-ripped-skinny-jeans', 'combat-boots', '#20232b', '#282830', '#20232b'],
+    ['stripe', 'blue-jeans', 'canvas', '#eee8db', '#426baa', '#20232b'],
+    ['vintage-charcoal', 'dark-slim-jeans', 'black-boots', '#44464e', '#283954', '#20232b'],
+    ['vest', 'denim-shorts', 'canvas-trainers', '#bd3548', '#426baa', '#eee8db'],
+    ['plaid', 'black-jeans', 'punk', '#722f46', '#20232b', '#20232b'],
+    ['hoodie', 'denim', 'canvas-trainers', '#657386', '#283954', '#eee8db'],
+    ['punk', 'punk', 'combat-boots', '#20232b', '#44464e', '#20232b'],
+    ['long-sleeve', 'chinos', 'brown-boots', '#3d795b', '#cbb38b', '#54372a'],
+    ['plain-white', 'blue-jeans', 'canvas', '#ffffff', '#426baa', '#20232b'],
+    ['v-neck', 'black-jeans', 'black-boots', '#722f46', '#20232b', '#20232b'],
+    ['zip-hoodie', 'dark-slim-jeans', 'canvas-trainers', '#283954', '#44464e', '#eee8db'],
+    ['tank', 'denim-shorts', 'punk', '#8055a2', '#283954', '#20232b'],
+    ['casual', 'casual', 'casual', '#338b8d', '#44464e', '#20232b'],
+    ['striped-vest', 'mini-skirt', 'black-boots', '#eee8db', '#20232b', '#20232b'],
+    ['suit', 'suit', 'suit', '#283954', '#283954', '#20232b'],
+    ['pinstripe', 'pleated-skirt', 'two-tone', '#44464e', '#722f46', '#20232b'],
+] as const;
+/** Bias the wardrobe without making every fan wear a uniform. The final
+ * four variants retain the mixed wardrobe regardless of the headline style. */
+const GENRE_OUTFITS: Record<string, number[]> = {
+    heavy: [0, 2, 4, 6, 9, 13, 10, 11],
+    indie: [1, 2, 5, 7, 8, 9, 13, 12],
+    pop: [3, 8, 11, 12, 13, 1, 5, 9],
+    electronic: [3, 5, 8, 10, 11, 12, 13, 1],
+    quiet: [7, 14, 15, 9, 1, 8, 12, 5],
+};
+function audienceOutfit(index: number, genre?: string | null) {
+    const label = (genre ?? '').toLowerCase();
+    const key = /metal|hardcore|punk/.test(label) ? 'heavy'
+        : /indie|alternative/.test(label) ? 'indie'
+        : /electronic|dance|techno|house|trance/.test(label) ? 'electronic'
+        : /pop/.test(label) ? 'pop'
+        : /jazz|acoustic|folk|classical/.test(label) ? 'quiet' : '';
+    const preferred = GENRE_OUTFITS[key];
+    return CROWD_OUTFITS[preferred && index < 12 ? preferred[index % preferred.length] : index];
+}
+/** Reproducible, coordinated concert outfits within the existing batch budget. */
+export function crowdAppearances(seed: number, genre?: string | null): PlayerAppearance[] {
     const random = seededRandom(seed), skins = ['#edc7a5', '#d4a373', '#ba8258', '#a96f46', '#8d5524', '#754832', '#593a2d', '#3e2c26'];
     return Array.from({ length: CROWD_VARIANTS }, (_, i) => {
         const a = defaultAppearance(`audience-${seed}-${i}`);
         a.body.frame = i % 2 ? 'feminine' : 'masculine';
         a.body.skin = skins[i % skins.length];
-        a.body.height = .91 + random() * .18;
-        a.body.build = .87 + random() * .26;
+        a.body.height = .9 + random() * .2;
+        a.body.build = .85 + random() * .3;
+        a.body.muscle = (['natural', 'natural', 'toned', 'athletic'] as const)[i % 4];
         const hairStyles = a.body.frame === 'feminine' ? CROWD_FEMININE_HAIR_STYLES : CROWD_HAIR_STYLES;
-        a.head.hairStyle = hairStyles[Math.floor(random() * hairStyles.length)];
-        a.head.hair = CROWD_HAIR_COLORS[(i + Math.floor(random() * 4)) % CROWD_HAIR_COLORS.length][1];
+        a.head.hairStyle = hairStyles[(Math.floor(i / 2) + Math.abs(seed % hairStyles.length)) % hairStyles.length];
+        a.head.hair = HAIR_COLORS[(i + Math.floor(random() * 4)) % HAIR_COLORS.length][1];
         a.head.facialHair = i % 2 ? 'none' : (['none', 'none', 'stubble', 'moustache', 'goatee', 'short_beard', 'full_beard', 'sideburns'] as const)[Math.floor(random() * 8)];
+        a.head.faceShape = FACE_SHAPES[i % FACE_SHAPES.length];
+        a.head.skinDetail = SKIN_DETAILS[Math.floor(i / 3) % SKIN_DETAILS.length];
+        a.head.eyebrowStyle = EYEBROW_STYLES[(i + 2) % EYEBROW_STYLES.length];
+        const outfit = audienceOutfit(i, genre);
         for (const [index, slot] of (['top', 'bottom', 'footwear'] as const).entries()) {
-            a.equipment[slot].itemId = STARTER_ITEMS[slot][(Math.floor(i * STARTER_ITEMS[slot].length / CROWD_VARIANTS) + index * 2) % STARTER_ITEMS[slot].length].id;
-            a.equipment[slot].color = CLOTHING_COLORS[(i * 5 + index * 3) % CLOTHING_COLORS.length][1];
+            a.equipment[slot].itemId = `starter.${slot}.${outfit[index]}`;
+            a.equipment[slot].color = outfit[index + 3];
         }
         return a;
     });
@@ -47,8 +90,17 @@ function televisionCrowdMotion(reaction: string, personality: number, seconds: n
     }
 }
 
+/** Front rows respond more strongly; individual temperament keeps the back
+ * from becoming a uniformly passive block. No random state or frame history. */
+export function localCrowdEnergy(energy: number, depth: number, personality: number) {
+    const base = T.MathUtils.clamp(energy, 0, 1);
+    const row = T.MathUtils.clamp(depth, 0, 1);
+    const temperament = T.MathUtils.clamp(personality, 0, 1);
+    return T.MathUtils.clamp(base * (.98 - row * .28 + temperament * .32), 0, 1);
+}
+
 /** Motion choice is derived from time and identity, never accumulated between frames. */
-export function crowdMotion(reaction: string, energy: number, personality: number, seconds: number): CrowdMotion {
+export function crowdMotion(reaction: string, energy: number, personality: number, seconds: number, genre?: string | null): CrowdMotion {
     const time = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
     const television = televisionCrowdMotion(reaction, personality, time);
     if (television !== null) return television;
@@ -69,6 +121,19 @@ export function crowdMotion(reaction: string, energy: number, personality: numbe
     const activity = (Math.floor(time / 7 + personality * 13) + Math.floor(personality * 17)) % 7;
     if (energy < .25)
         return personality < .65 ? 0 : 1;
+    // Only ordinary movement is styled by genre. Explicit recorded reactions
+    // (including television cues, applause and phone lights) take precedence.
+    const label = (genre ?? '').toLowerCase();
+    if (/metal|hardcore|punk/.test(label))
+        return ([7, 6, 2, 7, 1, 6, 3] as const)[energy > .6 ? activity : activity % 3];
+    if (/jazz|acoustic|folk|classical/.test(label))
+        return ([0, 1, 1, 3, 0, 1, 3] as const)[activity];
+    if (/electronic|dance|techno|house|trance/.test(label))
+        return ([1, 7, 1, 6, 7, 1, 2] as const)[energy > .6 ? activity : activity % 3];
+    if (/pop/.test(label))
+        return ([1, 4, 1, 3, 2, 1, 6] as const)[energy > .6 ? activity : activity % 3];
+    if (/indie|alternative/.test(label))
+        return ([1, 1, 3, 4, 1, 2, 7] as const)[energy > .6 ? activity : activity % 3];
     return ([1, 1, 3, 2, 7, 1, 6] as const)[energy > .6 ? activity : activity % 3];
 }
 /** Seven baked pose keyframes interpolate on the GPU. Flat shading computes the

@@ -1,3 +1,4 @@
+import { CareerLevelIndicator } from "@/features/progression/CareerLevelIndicator";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth-context";
 import { useGameData } from "@/hooks/useGameData";
@@ -13,6 +14,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { HowToPlayDialog } from "@/components/HowToPlayDialog";
 import { ActivityStatusIndicator } from "@/components/ActivityStatusIndicator";
 import { PrisonStatusIndicator } from "@/components/prison/PrisonStatusIndicator";
+import { FestiveToggle } from "@/features/seasonal/FestiveToggle";
 import { Button } from "@/components/ui/button";
 import { DollarSign, Flame, Heart, Zap, LogOut, Search, MapPin, MoreHorizontal } from "lucide-react";
 import {
@@ -62,10 +64,10 @@ export const TopStatusBar = () => {
   const { language } = useTranslation();
   const statusCopy = getFMStatusCopy(language);
 
-  const cash = Number((profile as any)?.cash ?? (profile as any)?.money ?? 0);
-  const fame = Number((profile as any)?.fame ?? 0);
-  const health = Number((profile as any)?.health ?? 100);
-  const energy = Number((profile as any)?.energy ?? 100);
+  const cash = (profile as any)?.cash ?? (profile as any)?.money ?? null;
+  const fame = (profile as any)?.fame ?? null;
+  const health = (profile as any)?.health ?? null;
+  const energy = (profile as any)?.energy ?? null;
   const dateStr = calendar ? `${calendar.gameDay} ${calendar.monthName} · Y${calendar.gameYear}` : "—";
 
   const handleLogout = async () => {
@@ -74,16 +76,16 @@ export const TopStatusBar = () => {
   };
 
   return (
-    <header className="h-14 flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 bg-fm-panel border-b border-fm-border relative">
+    <header className="min-h-14 shrink-0 flex flex-wrap items-center gap-1.5 sm:gap-2 px-2 sm:px-3 bg-fm-panel border-b border-fm-border relative">
       {/* World context: brand, date and city only. Character identity lives on the right. */}
       <button
-        onClick={() => navigate("/")}
+        onClick={() => navigate("/home")}
         className="group flex shrink-0 items-center gap-2 pr-1 py-1 rounded-md hover:bg-fm-panel-2 transition-colors"
         title={translateFMText(language, "rockmundoHome")}
         aria-label={translateFMText(language, "goHome")}
       >
         <img src={logo} alt="Rockmundo" className="h-9 w-auto object-contain drop-shadow-[0_0_8px_hsl(var(--fm-accent)/0.35)]" />
-        <div className="hidden lg:flex flex-col leading-none text-left">
+        <div className="hidden 2xl:flex flex-col leading-none text-left">
           <span className="font-bebas text-[22px] tracking-[0.08em] text-fm-fg group-hover:text-fm-accent transition-colors">ROCKMUNDO</span>
           <span className="text-[9px] tracking-[0.25em] text-fm-fg-muted uppercase mt-0.5" data-fm-keep-caps>{translateFMText(language, "liveTheDream")}</span>
         </div>
@@ -110,10 +112,10 @@ export const TopStatusBar = () => {
 
       {/* Glanceable status: flat values, no competing bordered pills. */}
       <div className="hidden sm:flex items-center gap-0.5" role="group" aria-label={translateFMText(language, "characterStatus")}>
-        <CompactStat icon={DollarSign} label={statusCopy.cash} value={`$${abbreviate(cash)}`} tone="good" className="hidden xl:flex" />
-        <CompactStat icon={Flame} label={statusCopy.fame} value={abbreviate(fame)} tone="warn" className="hidden lg:flex" />
-        <CompactStat icon={Heart} label={statusCopy.health} value={`${health}%`} tone={health >= 70 ? "good" : health >= 40 ? "warn" : "bad"} />
-        <CompactStat icon={Zap} label={statusCopy.energy} value={`${energy}%`} tone={energy >= 70 ? "good" : energy >= 40 ? "warn" : "bad"} />
+        <CompactStat icon={DollarSign} label={statusCopy.cash} value={cash === null || !Number.isFinite(Number(cash)) ? "—" : `${abbreviate(Number(cash))}`} tone={cash === null ? "neutral" : Number(cash) < 0 ? "bad" : "good"} className="hidden xl:flex" />
+        <CompactStat icon={Flame} label={statusCopy.fame} value={fame === null || !Number.isFinite(Number(fame)) ? "—" : abbreviate(Number(fame))} tone="warn" className="hidden lg:flex" />
+        <CompactStat icon={Heart} label={statusCopy.health} value={health === null || !Number.isFinite(Number(health)) ? "—" : `${health}%`} tone={health === null ? "neutral" : health >= 70 ? "good" : health >= 40 ? "warn" : "bad"} />
+        <CompactStat icon={Zap} label={statusCopy.energy} value={energy === null || !Number.isFinite(Number(energy)) ? "—" : `${energy}%`} tone={energy === null ? "neutral" : energy >= 70 ? "good" : energy >= 40 ? "warn" : "bad"} />
       </div>
 
       <div className="hidden sm:block h-6 w-px bg-fm-border mx-1" />
@@ -123,20 +125,23 @@ export const TopStatusBar = () => {
       <VipBadge size="sm" />
       <PrisonStatusIndicator />
       <ActivityStatusIndicator />
+      <FestiveToggle className="h-8 w-8" />
 
       <Button
         variant="ghost"
-        size="icon"
-        className="hidden md:inline-flex h-8 w-8"
+        size="sm"
+        className="inline-flex h-8 gap-1.5 px-2"
         onClick={() => window.dispatchEvent(new Event("fm:open-command"))}
         aria-label={translateFMText(language, "openNavigationSearch")}
         title={`${translateFMLabel(language, "Search")} · ${translateFMText(language, "searchNavigationShortcut")}`}
       >
         <Search className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden xl:inline">{translateFMLabel(language, "Search")}</span>
       </Button>
 
       <div className="hidden sm:block"><RMRadioButton /></div>
       <NotificationBell />
+      <CareerLevelIndicator />
       <CharacterSwitcher />
 
       {/* Secondary utilities no longer compete with gameplay status. */}

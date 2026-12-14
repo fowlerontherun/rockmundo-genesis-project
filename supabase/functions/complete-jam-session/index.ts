@@ -181,7 +181,7 @@ Deno.serve(async (req) => {
     }
 
     // Include host in participants if not already
-    const participantIds = participants?.map(p => p.profile_id) || [];
+    const participantIds = [...new Set(participants?.map(p => p.profile_id) || [])];
     if (!participantIds.includes(session.host_id)) {
       participantIds.push(session.host_id);
     }
@@ -374,49 +374,20 @@ Deno.serve(async (req) => {
       // Is this participant the gifted song recipient?
       const isGiftedRecipient = giftedSongId && participantId === giftedSongRecipientId;
 
-      // Insert outcome
-      const { data: outcome, error: outcomeError } = await supabase
-        .from('jam_session_outcomes')
-        .insert({
-          session_id: session_id,
-          participant_id: participantId,
-          xp_earned: totalXpPerPlayer,
-          chemistry_gained: chemistryGained,
-          skill_slug: instrumentSkillSlug,
-          skill_xp_gained: skillXpGained,
-          gifted_song_id: isGiftedRecipient ? giftedSongId : null,
-          performance_rating: performanceRating,
-        })
-        .select()
-        .single();
-
-      if (outcomeError) {
-        console.error(`Error inserting outcome for ${participantId}:`, outcomeError);
-      } else {
-        outcomes.push(outcome);
-      }
-
-      // Award XP to profile
-      const { error: rpcError } = await supabase.rpc('increment_profile_xp', { 
-        profile_id_param: participantId, 
-        xp_amount: totalXpPerPlayer 
+      // Commit the outcome and lifetime wallet reward in one transaction.
+      const { data: outcome, error: outcomeError } = await supabase.rpc('award_jam_outcome_xp', {
+        p_session_id: session_id,
+        p_profile_id: participantId,
+        p_xp: totalXpPerPlayer,
+        p_chemistry: chemistryGained,
+        p_skill_slug: instrumentSkillSlug,
+        p_skill_xp: skillXpGained,
+        p_gifted_song_id: isGiftedRecipient ? giftedSongId : null,
+        p_rating: performanceRating,
       });
-      
-      if (rpcError) {
-        // Fallback: direct update
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('experience')
-          .eq('id', participantId)
-          .single();
-        
-        if (profile) {
-          await supabase
-            .from('profiles')
-            .update({ experience: (profile.experience || 0) + totalXpPerPlayer })
-            .eq('id', participantId);
-        }
-      }
+      if (outcomeError) throw outcomeError;
+      if (!outcome) continue; // Already awarded; never repeat the payout.
+      outcomes.push(outcome);
 
       // Award skill XP
       await supabase
@@ -476,8 +447,14 @@ Deno.serve(async (req) => {
       console.error('Error updating jam session health stats:', moraleErr);
     }
 
+    // Reconcile persisted outcomes rather than counting only this attempt.
+    const { data: persistedOutcomes, error: persistedError } = await supabase.from('jam_session_outcomes').select('*').eq('session_id', session_id);
+    if (persistedError) throw persistedError;
+    totalXpAwarded = (persistedOutcomes || []).reduce((sum, row) => sum + row.xp_earned, 0);
+    outcomes.splice(0, outcomes.length, ...(persistedOutcomes || []));
+
     // Update session status
-    await supabase
+    const { error: completionError } = await supabase
       .from('jam_sessions')
       .update({
         status: 'completed',
@@ -493,6 +470,7 @@ Deno.serve(async (req) => {
       })
       .eq('id', session_id);
 
+    if (completionError) throw completionError;
     console.log(`Session ${session_id} completed. Total XP awarded: ${totalXpAwarded}`);
 
     return new Response(JSON.stringify({

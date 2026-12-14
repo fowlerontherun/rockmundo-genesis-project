@@ -11,12 +11,13 @@ import { MobileEntityCard, MobileErrorState, MobileLoadingSkeleton, MobileSectio
 
 export default function MobileProgression() {
   const { profileId } = useActiveProfile();
-  const { skillProgress, xpWallet, refetch } = useGameData();
+  const { skillProgress, xpWallet, refetch, loading, error } = useGameData();
   const attributes = usePlayerAttributesQuery(profileId);
   const catalogue = useSkillCatalogue();
   const [spendSkill, setSpendSkill] = useState<any | null>(null);
   const skillXp = Number(xpWallet?.skill_xp_balance ?? xpWallet?.xp_balance ?? 0);
   const ap = Number(xpWallet?.attribute_points_balance ?? 0);
+  const walletReady = !!xpWallet && !loading && !error && Number.isFinite(skillXp) && Number.isFinite(ap);
 
   const skills = useMemo(() => {
     const names = new Map((catalogue.data ?? []).map((item: any) => [item.slug, item]));
@@ -40,18 +41,19 @@ export default function MobileProgression() {
   return <div className="space-y-4">
     <MobileSectionHeader eyebrow="Progression" title="Spend XP & AP" description="Use Skill XP on unlocked skills and Attribute Points on core attributes." />
     <div className="grid grid-cols-2 gap-2">
-      <MobileSectionCard title="Skill XP"><div className="text-2xl font-bold">{skillXp.toLocaleString()}</div><p className="text-xs text-muted-foreground">Available to spend</p></MobileSectionCard>
-      <MobileSectionCard title="Attribute Points"><div className="text-2xl font-bold">{ap.toLocaleString()}</div><p className="text-xs text-muted-foreground">Available to spend</p></MobileSectionCard>
+      <MobileSectionCard title="Skill XP"><div className="text-2xl font-bold">{loading ? "…" : walletReady ? skillXp.toLocaleString() : "Unavailable"}</div><p className="text-xs text-muted-foreground">Available to spend</p></MobileSectionCard>
+      <MobileSectionCard title="Attribute Points"><div className="text-2xl font-bold">{loading ? "…" : walletReady ? ap.toLocaleString() : "Unavailable"}</div><p className="text-xs text-muted-foreground">Available to spend</p></MobileSectionCard>
     </div>
 
+    {!loading && !walletReady && <MobileErrorState message="XP and AP balances could not be verified." onRetry={refresh} />}
     <MobileSectionCard title="Skills" subtitle="Spend Skill XP on skills already unlocked for this character.">
-      {catalogue.isLoading ? <MobileLoadingSkeleton /> : catalogue.isError ? <MobileErrorState message="Skill data could not be loaded." onRetry={() => catalogue.refetch()} /> : <div className="space-y-2">{skills.map((skill: any) => <MobileEntityCard key={skill.slug} title={skill.name} subtitle={`Level ${skill.currentLevel} • ${skill.xpIntoLevel}/${skill.xpRequiredForNextLevel ?? "Max"} XP`} icon={<Zap className="h-5 w-5" />} meta={<Button size="sm" disabled={skillXp <= 0 || skill.currentLevel >= skill.maxLevel} onClick={(event) => { event.stopPropagation(); setSpendSkill(skill); }}>Spend XP</Button>} />)}</div>}
+      {loading || catalogue.isLoading ? <MobileLoadingSkeleton /> : catalogue.isError || error ? <MobileErrorState message="Skill data could not be loaded." onRetry={refresh} /> : <div className="space-y-2">{skills.map((skill: any) => <MobileEntityCard key={skill.slug} title={skill.name} subtitle={`Level ${skill.currentLevel} • ${skill.xpIntoLevel}/${skill.xpRequiredForNextLevel ?? "Max"} XP`} icon={<Zap className="h-5 w-5" />} meta={<Button size="sm" disabled={!walletReady || !skill.active || skillXp <= 0 || skill.currentLevel >= skill.maxLevel} onClick={(event) => { event.stopPropagation(); setSpendSkill(skill); }}>Spend XP</Button>} />)}</div>}
     </MobileSectionCard>
 
-    <MobileSectionCard title="Attributes" subtitle="Spend AP on your core character attributes." action={<MobileStatusBadge tone={ap > 0 ? "success" : "neutral"}>{ap} AP</MobileStatusBadge>}>
-      {attributes.isLoading ? <MobileLoadingSkeleton /> : attributes.isError ? <MobileErrorState message="Attributes could not be loaded." onRetry={() => attributes.refetch()} /> : <AttributePanel attributes={attributes.data ?? null} xpBalance={ap} onXpSpent={refresh} />}
+    <MobileSectionCard title="Attributes" subtitle="Spend AP on your core character attributes." action={<MobileStatusBadge tone={ap > 0 ? "success" : "neutral"}>{walletReady ? ap + " AP" : "— AP"}</MobileStatusBadge>}>
+      {attributes.isLoading ? <MobileLoadingSkeleton /> : attributes.isError ? <MobileErrorState message="Attributes could not be loaded." onRetry={() => attributes.refetch()} /> : !walletReady ? <p className="text-sm text-muted-foreground">Verify your AP balance before spending.</p> : <AttributePanel attributes={attributes.data ?? null} xpBalance={ap} onXpSpent={refresh} />}
     </MobileSectionCard>
 
-    {spendSkill && <SkillXpSpendDialog open={!!spendSkill} onOpenChange={(open) => !open && setSpendSkill(null)} skill={spendSkill} availableSkillXp={skillXp} onSpent={refresh} />}
+    {spendSkill && walletReady && <SkillXpSpendDialog open={!!spendSkill} onOpenChange={(open) => !open && setSpendSkill(null)} skill={spendSkill} availableSkillXp={skillXp} onSpent={refresh} />}
   </div>;
 }

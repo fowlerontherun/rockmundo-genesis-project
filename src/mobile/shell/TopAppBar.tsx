@@ -1,8 +1,10 @@
+import { CareerLevelIndicator } from "@/features/progression/CareerLevelIndicator";
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Bell, Inbox as InboxIcon, LogOut, Menu } from "lucide-react";
 import { CharacterSwitcher } from "@/components/character/CharacterSwitcher";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { FestiveToggle } from "@/features/seasonal/FestiveToggle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
@@ -63,9 +65,9 @@ export const TopAppBar = () => {
         <CharacterSwitcher mobile />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[10px] uppercase leading-none tracking-wider text-muted-foreground">RockMundo · Companion</div>
-          <div className="truncate text-[16px] font-bold leading-tight">{titleFor(location.pathname, location.search, t)}</div>
+          <div className="truncate text-[16px] font-semibold leading-tight">{titleFor(location.pathname, location.search, t)}</div>
         </div>
-        <LanguageSwitcher />
+        <CareerLevelIndicator />
         <Button variant="ghost" size="icon" onClick={() => navigate("/mobile/inbox")} className="rm-tap relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label={`${t("nav.inbox")}${unreadCount ? `, ${unreadCount} ${t("playerControls.unread")}` : ""}`}>
           <InboxIcon className="h-5 w-5" />
           {unreadCount > 0 && <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">{unreadCount > 9 ? "9+" : unreadCount}</span>}
@@ -78,6 +80,8 @@ export const TopAppBar = () => {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>RockMundo Mobile Companion</DropdownMenuLabel>
+            <div className="flex min-h-11 items-center justify-between px-2"><span>Language</span><LanguageSwitcher /></div>
+            <div className="flex min-h-11 items-center justify-between px-2"><span>Seasonal theme</span><FestiveToggle className="h-9 w-9" /></div>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => navigate("/mobile/alerts")} className="min-h-11 cursor-pointer">
               <Bell className="mr-2 h-4 w-4" />Notifications

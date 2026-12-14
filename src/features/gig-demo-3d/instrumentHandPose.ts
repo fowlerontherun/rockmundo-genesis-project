@@ -64,9 +64,12 @@ export function applyInstrumentFingerPose(
     reduced,
     phase = 0,
   } = options;
-  const motion = reduced ? 0 : energy;
+  const motion = reduced ? 0 : T.MathUtils.clamp(energy, 0, 1);
+  const clock = reduced ? 0 : Math.max(0, seconds);
   const bass = role === 'bass' || instrumentId === 'bass_guitar';
-  const chord = Math.floor(Math.max(0, seconds) / (bass ? 1.8 : 2.4)) % 4;
+  const chordClock = clock / (bass ? 1.8 : 2.4);
+  const chord = Math.floor(chordClock) % 4;
+  const blend = T.MathUtils.smoothstep(chordClock % 1, .86, 1);
   const chordShapes = [
     { Index: .72, Middle: .62, Ring: .80, Pinky: .52 },
     { Index: .82, Middle: .70, Ring: .58, Pinky: .76 },
@@ -81,18 +84,17 @@ export function applyInstrumentFingerPose(
       let twist = 0;
 
       if (family === 'strum' && side === 'L') {
-        curl = chordShapes[chord][digit];
+        curl = T.MathUtils.lerp(chordShapes[0][digit], T.MathUtils.lerp(chordShapes[chord][digit], chordShapes[(chord + 1) % 4][digit], blend), motion);
         const spread = digit === 'Index' ? -.055 : digit === 'Middle' ? -.018 : digit === 'Ring' ? .024 : .055;
         splay = spread * (side === 'L' ? 1 : -1);
         twist = (digit === 'Index' ? -.025 : digit === 'Pinky' ? .028 : 0);
       } else if (family === 'strum' && side === 'R') {
         if (bass) {
-          const alternate = Math.sin(seconds * Math.PI * 4 + phase);
-          const indexActive = alternate >= 0;
+          const alternate = Math.sin(clock * Math.PI * 4 + phase) * motion;
           curl = digit === 'Index'
-            ? (indexActive ? .62 : .34)
+            ? .48 + .14 * alternate
             : digit === 'Middle'
-              ? (indexActive ? .34 : .64)
+              ? .49 - .15 * alternate
               : .24;
         } else {
           curl = digit === 'Index' ? .42 : digit === 'Middle' ? .24 : digit === 'Ring' ? .18 : .14;
@@ -108,8 +110,8 @@ export function applyInstrumentFingerPose(
         curl = digit === 'Index' ? .64 : digit === 'Middle' ? .72 : digit === 'Ring' ? .75 : .66;
         splay = (digit === 'Index' ? -.02 : digit === 'Pinky' ? .018 : 0) * -1;
       } else if (family === 'keys') {
-        const offset = digit.charCodeAt(0) * .17 + (side === 'L' ? 0 : 1.1);
-        curl = .12 + Math.max(0, Math.sin(seconds * 10.5 + offset)) * .22 * motion;
+        const offset = FINGERS.indexOf(digit) * 1.35 + (side === 'L' ? 0 : 1.1);
+        curl = .12 + Math.pow(Math.max(0, Math.sin(clock * 10.5 + offset)), 2) * .32 * motion;
       }
 
       rotateFinger(bones, digit, side, curl, splay, twist);

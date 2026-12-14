@@ -39,7 +39,7 @@ export const useUnderworldInventory = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: inventoryItems = [], isLoading: inventoryLoading } = useQuery({
+  const { data: inventoryItems = [], isLoading: inventoryLoading, isError: inventoryError, refetch: retryInventory } = useQuery({
     queryKey: ["underworld-inventory", profileId],
     queryFn: async () => {
       if (!profileId) return [];
@@ -105,5 +105,5 @@ export const useUnderworldInventory = () => {
     },
   });
 
-  return { inventoryItems, inventoryLoading, useItem };
+  return { inventoryItems, inventoryLoading, inventoryError, retryInventory, useItem };
 };

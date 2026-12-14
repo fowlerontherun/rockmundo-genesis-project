@@ -1,3 +1,4 @@
+import { gigDisplayStatus } from "@/utils/gigDisplayStatus";
 import { TourSupportInviteShortcut } from '@/components/tours/TourSupportInviteShortcut';
 import { BookedTourSupportDialog } from '@/components/tours/BookedTourSupportDialog';
 import { SupportMarketplacePanel } from '@/features/support-bands/SupportMarketplacePanel';
@@ -79,6 +80,7 @@ import { useBandTourTotals } from "@/hooks/useTourStats";
 import { useTourTravelRepair } from "@/hooks/useTourTravelRepair";
 import { useTourCatchUp } from "@/hooks/useTourCatchUp";
 import { useTourCancellation } from "@/hooks/useTourCancellation";
+import { BandLiveWorkflowNav } from "@/components/band/BandLiveWorkflowNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { shouldOfferSharePrompt } from "@/features/shareable-moments/prompts";
 import { referralAwareDestination } from "@/features/shareable-moments/referralDestination";
@@ -151,7 +153,7 @@ interface TourVenue {
 const OTHER_TOURS_PER_PAGE = 10;
 
 const TourManager = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const requestedCityId = searchParams.get("cityId");
   const inviteBandId = searchParams.get("inviteBand");
   const inviteTourId = searchParams.get("tour") ?? undefined;
@@ -159,7 +161,7 @@ const TourManager = () => {
   const { profileId } = useActiveProfile();
   const { data: primaryBand, isLoading: loadingPrimaryBand } = usePrimaryBand();
   const currentBandId = primaryBand?.band_id ?? primaryBand?.bands?.id;
-  const { data: bandTotals } = useBandTourTotals(currentBandId);
+  const { data: bandTotals, isLoading: totalsLoading, isError: totalsError } = useBandTourTotals(currentBandId);
   const [selectedTour, setSelectedTour] = useState<Tour | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [shareMoment, setShareMoment] = useState<CharacterProfileShareMoment | null>(null);
@@ -221,7 +223,7 @@ const TourManager = () => {
   const now = new Date();
   const terminalTourStatuses = new Set(["completed", "cancelled"]);
   const localTourDate = (value: string | null | undefined) => value && /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? new Date(`${value}T12:00:00`) : value ? new Date(value) : new Date(NaN);
+    ? new Date(`${value}T00:00:00`) : value ? new Date(value) : new Date(NaN);
   const safeTourDateLabel = (value: string | null | undefined, pattern: string) => {
     const date = localTourDate(value);
     return Number.isNaN(date.getTime()) ? "Date to be confirmed" : format(date, pattern);
@@ -410,7 +412,9 @@ const TourManager = () => {
  setlist_id,
  tickets_sold,
  payment,
- status
+ status,
+ scheduled_end,
+ result_ready_at
  `,
           )
           .eq("tour_id", selectedTour.id),
@@ -521,7 +525,7 @@ const TourManager = () => {
             setlist_song_count: g.setlist_id ? (setlistsMap[g.setlist_id]?.setlist_songs?.[0]?.count ?? null) : null,
             tickets_sold: g.tickets_sold ?? null,
             payment: g.payment ?? null,
-            status: g.status ?? null,
+            status: gigDisplayStatus(g),
           };
         }
       });
@@ -567,7 +571,7 @@ const TourManager = () => {
           gig_id: gig?.id || null,
           gig_status: gig?.status || null,
           gig_tickets_sold: gig?.tickets_sold ?? null,
-          gig_revenue: outcome?.ticket_revenue ?? gig?.payment ?? null,
+          gig_revenue: outcome?.ticket_revenue ?? null,
           overall_rating: outcome?.overall_rating ?? null,
           performance_grade: outcome?.performance_grade || null,
           setlist_id: gig?.setlist_id || null,
@@ -579,16 +583,10 @@ const TourManager = () => {
     enabled: !!selectedTour?.id,
   });
 
-  const activeTourCount = myTours.filter(
-    (t) => t.status === "active" && new Date(`${t.start_date}T12:00:00`).getTime() <= Date.now() && new Date(`${t.end_date}T23:59:59`).getTime() >= Date.now(),
-  ).length;
-  const totalRevenue =
-    bandTotals?.totalRevenue ??
-    myTours.reduce((sum, t) => sum + (t.total_revenue || 0), 0);
-  const totalFame = bandTotals?.totalFame ?? 0;
-  const upcomingShows = myTours.filter(
-    (t) => !["cancelled", "completed"].includes(t.status) && localTourDate(t.start_date) > new Date(),
-  ).length;
+  const activeTourCount = currentTours.filter(t => t.status === "active").length;
+  const totalRevenue = bandTotals?.totalRevenue;
+  const totalFame = bandTotals?.totalFame;
+  const upcomingTourCount = upcomingTours.length;
 
   const getStatusBadge = (status: string) => {
     if (status === "cancelled") {
@@ -803,6 +801,7 @@ const TourManager = () => {
         </Button>
       }
     >
+      <BandLiveWorkflowNav current="tours" />
       {inviteBandId && (
         <div className="mb-4">
           {loadingPrimaryBand || loadingMyTours ? (
@@ -844,11 +843,11 @@ const TourManager = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{activeTourCount}</div>
+            <div className="text-2xl font-bold">{loadingMyTours || loadingPrimaryBand ? "…" : myToursError ? "Unavailable" : activeTourCount}</div>
             <p className="text-xs text-muted-foreground">
-              {activeTourCount === 0
+              {loadingMyTours || loadingPrimaryBand || myToursError ? "Status unavailable" : activeTourCount === 0
                 ? "No tours scheduled"
-                : "In progress or planned"}
+                : "Currently active"}
             </p>
           </CardContent>
         </Card>
@@ -861,9 +860,9 @@ const TourManager = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{upcomingShows}</div>
+            <div className="text-2xl font-bold">{loadingMyTours || loadingPrimaryBand ? "…" : myToursError ? "Unavailable" : upcomingTourCount}</div>
             <p className="text-xs text-muted-foreground">
-              {upcomingShows === 0
+              {loadingMyTours || loadingPrimaryBand || myToursError ? "Status unavailable" : upcomingTourCount === 0
                 ? "Plan your first tour"
                 : "Tours starting soon"}
             </p>
@@ -878,10 +877,10 @@ const TourManager = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-black tabular-nums tracking-tight text-green-500">
-              ${totalRevenue.toLocaleString()}
+            <div className="text-xl sm:text-2xl font-semibold break-words tabular-nums tracking-tight text-green-500">
+              {totalsLoading ? "…" : totalsError || totalRevenue == null ? "Unavailable" : "$" + totalRevenue.toLocaleString()}
             </div>
-            <p className="text-xs text-muted-foreground">Lifetime earnings</p>
+            <p className="text-xs text-muted-foreground">Reported tour revenue</p>
           </CardContent>
         </Card>
 
@@ -894,15 +893,15 @@ const TourManager = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-black tabular-nums tracking-tight text-primary">
-              +{totalFame.toLocaleString()}
+              {totalsLoading ? "…" : totalsError || totalFame == null ? "Unavailable" : "+" + totalFame.toLocaleString()}
             </div>
             <p className="text-xs text-muted-foreground">From all tours</p>
           </CardContent>
         </Card>
       </div>
 
-      <Tabs defaultValue={searchParams.get('tab') === 'play-together' ? 'play-together' : 'my-tours'} className="space-y-4">
-        <TabsList className="grid h-auto w-full grid-cols-3">
+      <Tabs value={["explore", "play-together"].includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "my-tours"} onValueChange={(tab) => { const next = new URLSearchParams(searchParams); if (tab === "my-tours") next.delete("tab"); else next.set("tab", tab); setSearchParams(next); }} className="space-y-4">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="my-tours">My Tours</TabsTrigger>
           <TabsTrigger value="explore">Explore</TabsTrigger>
           <TabsTrigger value="play-together">Play Together</TabsTrigger>
@@ -915,12 +914,12 @@ const TourManager = () => {
             <div role="alert" className="p-4 text-destructive">Your tours could not be loaded. <Button variant="outline" size="sm" onClick={() => void retryMyTours()}>Retry</Button></div>
           ) : currentTours.length === 0 && upcomingTours.length === 0 && historicTours.length === 0 ? (
             <EmptyState icon={MapPin} title="No tours yet" description="Create your first tour or explore destinations to get started."
-              action={<Button onClick={() => { setDraftRouteCityIds([]); setWizardOpen(true); }}><Plus className="mr-2 h-4 w-4" />Create Tour</Button>} />
+              action={<Button disabled={!currentBandId} onClick={() => { setDraftRouteCityIds([]); setWizardOpen(true); }}><Plus className="mr-2 h-4 w-4" />Create Tour</Button>} />
           ) : (
             <>
               {currentTours.length > 0 && <section className="space-y-3" aria-label="Active tours">
                 <h2 className="text-lg font-semibold">Active tours ({currentTours.length})</h2>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{currentTours.map(tour => <TourCard key={tour.id} tour={tour} />)}</div>
+                <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">{currentTours.map(tour => <TourCard key={tour.id} tour={tour} />)}</div>
               </section>}
               {upcomingTours.length > 0 && <section className="space-y-3" aria-label="Upcoming tours">
                 <h2 className="text-lg font-semibold">Upcoming tours ({upcomingTours.length})</h2>
@@ -1207,8 +1206,8 @@ const TourManager = () => {
                     <div className="space-y-2">
                       {tourVenues.map((tv: TourVenue, index: number) => {
                         const ticketsSold =
-                          tv.gig_tickets_sold ?? tv.tickets_sold ?? 0;
-                        const revenue = tv.gig_revenue ?? tv.revenue ?? 0;
+                          tv.gig_id ? tv.gig_tickets_sold : tv.tickets_sold;
+                        const revenue = tv.gig_revenue;
                         const isCompleted = tv.gig_status === "completed";
 
                         return (
@@ -1248,7 +1247,7 @@ const TourManager = () => {
                                       }
                                       className="text-[10px] shrink-0"
                                     >
-                                      {tv.gig_status}
+                                      {tv.gig_status === "processing_outcome" ? "Processing results" : tv.gig_status.replaceAll("_", " ")}
                                     </Badge>
                                   )}
                                 </div>
@@ -1274,12 +1273,12 @@ const TourManager = () => {
                               <div className="flex items-center gap-1 text-xs">
                                 <Ticket className="h-3 w-3" />
                                 <span>
-                                  {ticketsSold.toLocaleString()}/
+                                  {ticketsSold?.toLocaleString() ?? "—"}/
                                   {tv.venue?.capacity?.toLocaleString() || "?"}
                                 </span>
                               </div>
                               <p className="text-sm font-bold tabular-nums text-green-500">
-                                ${revenue.toLocaleString()}
+                                {revenue == null ? "Revenue pending" : "$" + revenue.toLocaleString()}
                               </p>
                             </div>
                           </div>

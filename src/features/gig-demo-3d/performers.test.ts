@@ -1,3 +1,4 @@
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -104,6 +105,44 @@ describe('performance poses using the shipped rigs', () => {
     expect(guitarist.bones.get('Hand.L')!.getWorldPosition(new T.Vector3()).distanceTo(guitarist.instrumentRig!.left.getWorldPosition(new T.Vector3()))).toBeLessThan(.08);
   });
 
+  it('keeps chorus gestures continuous when the singer changes emphasis', () => {
+    const singer = new Musician(models[1], 'vocals', [0, 0, 0]);
+    singer.performanceSection = 'chorus';
+    const boundary = Math.PI / .7;
+    singer.update(boundary - .001, .9, false);
+    const before = singer.bones.get('Hand.L')!.getWorldPosition(new T.Vector3());
+    singer.update(boundary + .001, .9, false);
+    const after = singer.bones.get('Hand.L')!.getWorldPosition(new T.Vector3());
+    expect(after.distanceTo(before)).toBeLessThan(.025);
+  });
+
+  it('reconstructs the same interaction pose after seeking', () => {
+    const guitarist = new Musician(models[0], 'guitar', [0, 0, 0]);
+    guitarist.interactionTarget = new T.Vector3(2.5, 1.4, 1.5);
+    guitarist.interactionStrength = .8;
+    guitarist.update(8, .9, false);
+    const pose = guitarist.bones.get('Head')!.quaternion.toArray();
+    guitarist.update(42, .9, false);
+    guitarist.update(8, .9, false);
+    expect(guitarist.bones.get('Head')!.quaternion.toArray()).toEqual(pose);
+  });
+
+  it.each(['guitar', 'bass'] as const)('%s keeps playing contact while walking', role => {
+    const actor = new Musician(models[0], role, [0, 0, 0]);
+    actor.walking = true;
+    actor.performing = true;
+    const rig = actor.instrumentRig!;
+    for (const seconds of [.2, .5, .8, 1.2]) {
+      actor.update(seconds, .8, false);
+      const hand = actor.bones.get('Hand.L')!.getWorldPosition(new T.Vector3());
+      expect(hand.distanceTo(rig.left.getWorldPosition(new T.Vector3()))).toBeLessThan(.15);
+      expect([...actor.bones.values()].every(bone => bone.matrixWorld.elements.every(Number.isFinite))).toBe(true);
+    }
+    const pose = actor.bones.get('Foot.L')!.getWorldPosition(new T.Vector3());
+    actor.update(1.2, .8, false, 10);
+    expect(actor.bones.get('Foot.L')!.getWorldPosition(new T.Vector3()).distanceTo(pose)).toBeLessThan(.01);
+  });
+
   it('bakes correctly sized humans into sixteen crowd batches and changes density independently of energy', () => {
     const scene = new T.Scene(), crowd = new DemoCrowd(models, scene);
     const meshes = scene.children.filter((object): object is T.InstancedMesh => object instanceof T.InstancedMesh && object.name !== 'crowd-phone-screens');
@@ -119,4 +158,104 @@ describe('performance poses using the shipped rigs', () => {
     const still = meshes.map(mesh => Array.from(mesh.instanceMatrix.array));
     crowd.update(50, 0.5, 1, true); expect(meshes.map(mesh => Array.from(mesh.instanceMatrix.array))).toEqual(still);
   });
+});
+
+describe('section-aware stage expression', () => {
+  it('adds bounded movement during energetic breakdowns and returns to neutral at boundaries', () => {
+    const pose = stageExpression('breakdown', .5, 1.25, 0, 1, true);
+    expect(pose.headPitch).toBeGreaterThan(.15);
+    expect(pose.stanceWidth).toBeCloseTo(.08);
+    for (const args of [
+      ['breakdown', 0, 1.25, 0, 1, true],
+      ['breakdown', 1, 1.25, 0, 1, true],
+      ['verse', .5, 1.25, 0, 1, true],
+      ['breakdown', .5, 1.25, 0, 1, false],
+      ['breakdown', .5, 1.25, 0, .2, true],
+    ] as const) expect(stageExpression(...args)).toEqual({ headPitch: 0, torsoPitch: 0, stanceWidth: 0 });
+  });
+});
+
+it('distinguishes genre intensity while keeping missing genres backward compatible', () => {
+    const pose = (genre?: string) => stageExpression('breakdown', .5, 1.25, 0, 1, true, genre);
+    expect(pose('Heavy Metal').headPitch).toBeGreaterThan(pose('Rock').headPitch);
+    expect(pose('Acoustic').stanceWidth).toBeLessThan(pose('Indie Rock').stanceWidth);
+    expect(pose()).toEqual(pose('Rock'));
+    expect(pose('unrecognised')).toEqual(pose());
+});
+
+it('varies vocal mouth width and opening with deterministic breath breaks', () => {
+    const poses = Array.from({ length: 100 }, (_, i) => vocalPhrase(i / 20 + .3, 0));
+    expect(Math.max(...poses.map(p => p.width)) - Math.min(...poses.map(p => p.width))).toBeGreaterThan(.25);
+    expect(poses.every(p => p.opening >= 0 && p.opening <= 1)).toBe(true);
+    expect(vocalPhrase(6.3, 0)).toMatchObject({ opening: 0, width: 1, breath: 1 });
+    expect(vocalPhrase(2, 0)).toEqual(vocalPhrase(2, 0));
+});
+
+it('uses brief, deterministic, independently phased blinks', () => {
+    const samples = Array.from({ length: 460 }, (_, i) => stageBlink(i / 100, 0, false));
+    expect(Math.max(...samples)).toBeGreaterThan(.95);
+    expect(samples.filter(value => value > 0).length).toBeLessThan(25);
+    expect(samples.every(value => value >= 0 && value <= 1)).toBe(true);
+    expect(stageBlink(1.575, 0, true)).toBe(0);
+    expect(stageBlink(1.575, 0, false)).toBeGreaterThan(.95);
+    expect(stageBlink(1.575, 2, false)).not.toBe(stageBlink(1.575, 0, false));
+});
+
+it('coordinates opposite string-player turns only within safe spacing and energetic chorus windows', () => {
+    const left = [-1, 0, 0], right = [1, 0, 0];
+    expect(pairedStringYaw(left, right, .5, 1)).toBeCloseTo(-.42);
+    expect(pairedStringYaw(right, left, .5, 1)).toBeCloseTo(.42);
+    expect(pairedStringYaw(left, right, 0, 1)).toBe(0);
+    expect(pairedStringYaw(left, right, 1, 1)).toBe(0);
+    expect(pairedStringYaw(left, right, .5, .2)).toBe(0);
+    expect(pairedStringYaw(left, [0, 0, 0], .5, 1)).toBe(0);
+    expect(pairedStringYaw(left, [4, 0, 0], .5, 1)).toBe(0);
+    expect(pairedStringYaw(left, [-1, 0, 2], .5, 1)).toBe(0);
+});
+
+it('coordinates chorus harmonies and leaves backing singers quiet during solos', () => {
+    const lead = ensembleVocalPhrase(2, 2, 'chorus', .5, 'lead');
+    const backing = ensembleVocalPhrase(2, 4, 'chorus', .5, 'backing');
+    expect(backing.opening).toBeCloseTo(lead.opening * .85);
+    expect(backing.singing).toBeCloseTo(lead.singing * .85);
+    expect(ensembleVocalPhrase(2, 4, 'solo', .5, 'backing').opening).toBe(0);
+    expect(ensembleVocalPhrase(1, 4, 'verse', .5, 'backing').opening).toBe(0);
+    expect(ensembleVocalPhrase(4.5, 4, 'verse', .5, 'backing').opening).toBeGreaterThan(0);
+    expect(ensembleVocalPhrase(2, 4, 'chorus', 0, 'backing').opening).toBe(0);
+    expect(ensembleVocalPhrase(2, 4, 'chorus', 1, 'backing').opening).toBe(0);
+});
+
+it('keeps mutual duet gestures bounded by spacing, floor height and chorus energy', () => {
+    const a = [-1, 0, 0], b = [1, 0, 0];
+    expect(duetInteraction(a, b, .5, 1)).toBeCloseTo(.7);
+    expect(duetInteraction(b, a, .5, 1)).toEqual(duetInteraction(a, b, .5, 1));
+    expect(duetInteraction(a, b, 0, 1)).toBe(0);
+    expect(duetInteraction(a, b, 1, 1)).toBe(0);
+    expect(duetInteraction(a, b, .5, .2)).toBe(0);
+    expect(duetInteraction(a, [0, 0, 0], .5, 1)).toBe(0);
+    expect(duetInteraction(a, [3, 0, 0], .5, 1)).toBe(0);
+    expect(duetInteraction(a, [1, .4, 0], .5, 1)).toBe(0);
+});
+
+it('distinguishes audience gestures with smooth entry and exit', () => {
+    const wave = audienceSingerGesture('wave', .5, 1)!;
+    const singalong = audienceSingerGesture('singalong', .5, 1)!;
+    const story = audienceSingerGesture('storytelling', .5, 1)!;
+    expect(wave.blend).toBe(1);
+    expect(wave.target[1]).toBeGreaterThan(story.target[1]);
+    expect(singalong.target[2]).toBeGreaterThan(wave.target[2]);
+    expect(audienceSingerGesture('wave', .5, 2)!.target).not.toEqual(wave.target);
+    expect(audienceSingerGesture('wave', 0, 1)!.blend).toBe(0);
+    expect(audienceSingerGesture('wave', 1, 1)!.blend).toBe(0);
+    expect(audienceSingerGesture('wave', NaN, 1)).toBeNull();
+});
+
+it('keeps secondary hair motion bounded and deterministic during walking and performance', () => {
+    const pose = stageHairMotion(1.2, .4, .8, false, true, false);
+    expect(pose.some(value => Math.abs(value) > .01)).toBe(true);
+    expect(pose.every(value => Math.abs(value) <= .6)).toBe(true);
+    expect(stageHairMotion(1.2, .4, .8, false, true, false)).toEqual(pose);
+    expect(stageHairMotion(1.2, .4, .8, false, false, false)).toEqual([0, 0]);
+    expect(stageHairMotion(1.2, .4, .8, true, true, true)).toEqual([0, 0]);
+    expect(stageHairMotion(1.2, .4, .8, true, false, false)).not.toEqual([0, 0]);
 });

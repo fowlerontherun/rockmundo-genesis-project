@@ -1,3 +1,5 @@
+import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
+import { ChatOnlinePlayers, useChatPresenceHeartbeat } from "@/components/chat/ChatOnlinePlayers";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Globe, HelpCircle, Loader2, MessageSquare, UserPlus, Users } from "lucide-react";
@@ -22,8 +24,11 @@ const rooms = [
 
 export function MobileInstantChat() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { profileId } = useActiveProfile();
+  useChatPresenceHeartbeat(profileId);
+  const [showOnline,setShowOnline] = useState(false);
+  useEffect(()=>setShowOnline(false),[profileId]);
   const { friendships, loading } = useFriendships(profileId);
   const { data: primaryBand } = usePrimaryBand();
   const { data: unreadDirectMessages = 0 } = useUnreadDirectMessageCount(profileId);
@@ -34,7 +39,7 @@ export function MobileInstantChat() {
 
   const requestedRoom = params.get("room");
   useEffect(() => {
-    setActiveRoom(requestedRoom === "friends" ? "friends" : "world");
+    setActiveRoom(rooms.find((room) => room.id === requestedRoom)?.id ?? "world");
   }, [profileId, requestedRoom]);
 
   const accepted = useMemo(
@@ -42,9 +47,12 @@ export function MobileInstantChat() {
     [friendships],
   );
 
+  const selectedRoom = rooms.find((room) => room.id === activeRoom)!;
+  const RoomIcon = selectedRoom.icon;
+
   return (
-    <div className="min-h-[62vh] overflow-hidden rounded-xl border border-fm-border bg-fm-panel shadow-sm">
-      <div className="flex overflow-x-auto border-b border-fm-border bg-fm-panel-2/60 scrollbar-hide">
+    <div className="flex h-[max(320px,calc(100dvh-13rem))] min-h-0 flex-col overflow-hidden rounded-xl border border-fm-border bg-fm-panel shadow-sm">
+      <div className="grid shrink-0 grid-cols-5 gap-1 border-b border-fm-border bg-fm-panel-2/60 p-1.5">
         {rooms.map((room) => {
           const Icon = room.icon;
           const active = activeRoom === room.id;
@@ -52,43 +60,50 @@ export function MobileInstantChat() {
             <button
               key={room.id}
               type="button"
-              onClick={() => setActiveRoom(room.id)}
+              aria-pressed={active}
+              onClick={() => {
+                setShowOnline(false);
+                setActiveRoom(room.id);
+                setParams((current) => { const next = new URLSearchParams(current); next.set("room", room.id); return next; }, { replace: true });
+              }}
               className={cn(
-                "rm-tap flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-xs font-medium text-fm-fg-muted",
-                active && "border-b-2 border-fm-accent bg-fm-panel text-fm-accent",
+                "rm-tap relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[10px] font-medium text-fm-fg-muted",
+                active && "bg-fm-panel text-fm-accent ring-1 ring-inset ring-fm-accent",
               )}
             >
               <Icon className="h-4 w-4" />
               {room.label}
-              {room.id === "friends" && unreadDirectMessages > 0 ? ` (${unreadDirectMessages > 99 ? "99+" : unreadDirectMessages})` : ""}
+              {room.id === "friends" && unreadDirectMessages > 0 && <span aria-label={`${unreadDirectMessages} unread direct messages`} className="absolute right-0 top-0 rounded-full bg-fm-accent px-1 text-[9px] text-fm-panel">{unreadDirectMessages > 99 ? "99+" : unreadDirectMessages}</span>}
             </button>
           );
         })}
       </div>
 
-      <div className="flex h-[56vh] min-h-[360px] flex-col">
-        {activeRoom === "world" && (
+      <div className="flex shrink-0 items-center gap-2 border-b border-fm-border px-3 py-2 text-sm font-semibold text-fm-fg"><RoomIcon className="h-4 w-4 text-fm-accent" />{showOnline ? "Online players" : activeRoom === "band" ? bandName : selectedRoom.label}<button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="ml-auto min-h-11 rounded border px-2 text-xs font-medium">{showOnline?"Back to chat":"Online players"}</button></div>
+      <div className="flex min-h-0 flex-1 flex-col">
+        {showOnline && profileId && <ChatOnlinePlayers key={profileId} profileId={profileId} onMessage={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
+        {!showOnline && activeRoom === "world" && (
           <ChatRoomView
             channelKey="world"
             emptyMessage="World Chat is quiet — start the conversation."
             placeholder="Message World Chat…"
           />
         )}
-        {activeRoom === "help" && (
+        {!showOnline && activeRoom === "help" && (
           <ChatRoomView
             channelKey="help"
             emptyMessage="Ask anything — players and staff answer here."
             placeholder="Ask for help…"
           />
         )}
-        {activeRoom === "recruit" && (
+        {!showOnline && activeRoom === "recruit" && (
           <ChatRoomView
             channelKey="recruit"
             emptyMessage="Post what you play and which band you're looking for."
             placeholder="Looking for a band / member…"
           />
         )}
-        {activeRoom === "band" && (
+        {!showOnline && activeRoom === "band" && (
           <ChatRoomView
             channelKey={bandId ? `band:${bandId}` : null}
             lockedMessage={bandId ? null : "Join or form a band to unlock band chat."}
@@ -96,8 +111,10 @@ export function MobileInstantChat() {
             placeholder={`Message ${bandName}…`}
           />
         )}
-        {activeRoom === "friends" && (
+        {!showOnline && activeRoom === "friends" && (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2">
+            {profileId && <ChatRecentConversations key={profileId} profileId={profileId} onOpen={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
+            <p className="px-2 py-1 text-xs font-semibold">Friends</p>
             {loading ? (
               <div className="flex flex-1 items-center justify-center text-xs text-fm-fg-muted">
                 <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Loading…

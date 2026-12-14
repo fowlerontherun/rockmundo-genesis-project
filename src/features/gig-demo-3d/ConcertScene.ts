@@ -1,7 +1,7 @@
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
 import { productionLayout, stageLightPositions } from './venueProduction';
 import { crowdMerchChance } from '@/features/player-model/merchWearables';
-import { planVenueLighting, venueBeamCue } from './venueLightShow';
+import { planVenueLighting, venueBeamCue, genreLightAccent } from './venueLightShow';
 import { aimMotorizedHead } from './venueProductionQuality';
 import { updateTvStudioMonitors } from './tvStudioProduction';
 import { resolveTotpStudioStageGeometry, totpStudioStageCenter } from './totpStudioGeometry';
@@ -14,7 +14,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildVenue, cylinder, rod, matte } from './stage';
 import { loadBand, type Musician, type DemoCrowd } from './performers';
-import { smoothMotion } from './performanceMotion';
+import { smoothMotion, pairedStringYaw, duetInteraction } from './performanceMotion';
 import type { CrowdTuningOptions } from '@/features/gig-experience/viewer/engine/CrowdTuning';
 import { resolveVenueProfile, stagePosition, stageTransform, type VenueProfile } from './venueProfile';
 import { djClubCameraPose, type DjClubCameraShot } from './djClubCamera';
@@ -22,7 +22,7 @@ import type { ConcertOptions, ConcertFrame } from './liveTypes';
 import type { AvatarVisualQuality } from '@/features/player-model/avatarVisualQuality';
 import { DEFAULT_SETTINGS, LOOKS, seededRandom, type DemoSettings, type DemoStats, type CameraShot } from './config';
 import { sectionLight } from './showMotion';
-import { directGigCamera } from './gigCameraSequence';
+import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { frameVenueBand, frameVenuePerformer } from './venueCameraAngles';
 import { frameTvPerformance, studioPerformerMotion, TV_PERFORMANCE_SHOTS } from './tvPerformanceDirection';
 import { buildFestivalOutdoorAtmosphere } from './festivalOutdoorAtmosphere';
@@ -174,6 +174,7 @@ export class ConcertScene {
         this.venueProfile ?? undefined,
         avatarQuality,
         this.options?.merchCrowdSignal ?? null,
+        television ? null : this.options?.crowdGenre ?? null,
       ), this.assetsReady]);
       if (this.disposed) { this.disposeScene(); return; }
       if (this.assetsFailed) throw new Error('Missing demo material');
@@ -302,11 +303,12 @@ export class ConcertScene {
     // TV broadcasts have their own shot cues. Ordinary gigs use a faster,
     // deterministic grammar with recurring close-ups in large venues.
     const tvSequence = TV_PERFORMANCE_SHOTS;
+    const featured = this.actors.find(actor => actor.id === this.playback?.focusId && actor.root.visible);
     let selected = camera === 'director'
       ? this.options?.television
         ? reducedMotion ? 'front' : tvSequence[Math.floor(this.seconds / 6) % tvSequence.length]
         : directGigCamera(this.seconds, this.playback?.section, this.playback?.sectionProgress,
-            this.venueProfile?.size === 'large' || this.venueProfile?.size === 'landmark', reducedMotion)
+            this.venueProfile?.size === 'large' || this.venueProfile?.size === 'landmark', reducedMotion, featured?.role)
       : camera;
     if (camera === 'director' && !reducedMotion && this.options?.television && this.playback?.section === 'release') {
       selected = (this.playback.sectionProgress ?? 0) < .5 ? 'front' : 'tv_audience_reverse';
@@ -315,11 +317,12 @@ export class ConcertScene {
     let shotFov: number = shot.fov;
     this.cameraPos.fromArray(shot.position); this.targetPos.fromArray(shot.target);
     if (this.options && (selected === 'guitar' || selected === 'drums')) {
-      const actor = selected === 'drums' ? this.actors.find(p => p.role === 'drums' && p.root.visible) : this.actors.find(p => p.id === this.playback?.focusId && p.root.visible) ?? this.actors.find(p => p.role === 'guitar' && p.root.visible) ?? this.actors.find(p => p.id === 'preview-1' && p.root.visible);
+      const soloFocus = camera === 'director' && !this.options?.television && this.playback?.section === 'solo' ? featured : undefined;
+      const actor = selected === 'drums' ? soloFocus ?? this.actors.find(p => p.role === 'drums' && p.root.visible) : featured ?? this.actors.find(p => p.role === 'guitar' && p.root.visible) ?? this.actors.find(p => p.id === 'preview-1' && p.root.visible);
       if (actor) { this.targetPos.copy(actor.root.position).add(new T.Vector3(0, 1.2, .1)); this.cameraPos.copy(this.targetPos).add(selected === 'drums' ? new T.Vector3(2.4, 1.6, -1.5) : new T.Vector3(-1.8, .45, 3.1)); }
       else { selected = 'front'; this.cameraPos.fromArray(CAMERAS.front.position); this.targetPos.fromArray(CAMERAS.front.target); }
     }
-    if (!reducedMotion) {
+    if (!reducedMotion && (this.options?.television || !this.venueProfile)) {
       const drift = TV_CAMERA_SHOTS.has(selected) ? 0.055 : 0.16;
       this.cameraPos.x += Math.sin(this.seconds * 0.15) * drift;
       this.cameraPos.y += Math.sin(this.seconds * 0.13) * (TV_CAMERA_SHOTS.has(selected) ? 0.018 : 0.035);
@@ -379,14 +382,15 @@ export class ConcertScene {
         ['band_medium', 'lead_close', 'bass_close', 'backline_reverse', 'side_pit', 'side_stage', 'crane'].includes(selected)) {
       const p = this.venueProfile;
       const visible = this.actors.filter(actor => actor.root.visible);
-      const lead = visible.find(actor => actor.hasVocals()) ?? visible.find(actor => actor.role === 'vocals')
+      const soloFocus = camera === 'director' && this.playback?.section === 'solo' ? featured : undefined;
+      const lead = (selected === 'lead_close' ? soloFocus : undefined) ?? visible.find(actor => actor.hasVocals()) ?? visible.find(actor => actor.role === 'vocals')
         ?? visible.find(actor => actor.id === this.playback?.focusId) ?? visible[0];
       // In the opening frames models may not yet be loaded. Aim at the actual
       // authored stage, then move to the performer as soon as one is visible.
       const subject = lead?.root.position ?? new T.Vector3(...stagePosition(p, .5, .62));
       this.targetPos.copy(subject).add(new T.Vector3(0, 1.32, 0));
       if (selected === 'bass_close' || selected === 'backline_reverse') {
-        const bass = visible.find(actor => actor.role === 'bass')
+        const bass = (selected === 'bass_close' ? soloFocus : undefined) ?? visible.find(actor => actor.role === 'bass')
           ?? visible.find(actor => actor.role === 'guitar')
           ?? lead;
         const focus = (selected === 'bass_close' ? bass : lead)?.root.position ?? subject;
@@ -526,6 +530,10 @@ export class ConcertScene {
       }
     }
 
+    if (this.venueProfile && !this.options?.television && !this.options?.djClub && camera === 'director') {
+      this.cameraPos.add(new T.Vector3(...gigTrackingOffset(selected, this.seconds, reducedMotion)));
+    }
+
     // Guard the extra stage-level gig lenses against passing through performers.
     // This is presentation-only; performer positions and replay state do not change.
     if (this.options && !this.options.television &&
@@ -600,41 +608,74 @@ export class ConcertScene {
       : section === 'outro' ? 1.12
       : section === 'release' ? .24
       : 1;
-    const visibleActors = this.actors.filter(actor => actor.root.visible);
+    // Resolve blocking from the same playback frame for every actor. Reading
+    // previously rendered transforms here made interactions depend on iteration
+    // order and replay seeking, and could select a singer as their own partner.
+    const states = new Map(this.playback?.performers.map(p => [p.id, p]) ?? []);
+    const visibleActors = this.actors.filter(actor => {
+      const state = states.get(actor.id);
+      return state ? state.visible && !state.walking : actor.root.visible && !actor.walking;
+    });
     const singer = visibleActors.find(actor => actor.hasVocals()) ?? visibleActors.find(actor => actor.role === 'vocals');
     const drummer = visibleActors.find(actor => actor.role === 'drums');
     const stringPlayers = visibleActors.filter(actor => actor.role === 'guitar' || actor.role === 'bass');
     const interactionClock = ((t % 24) + 24) % 24;
-    const interactionWindow = this.settings.reducedMotion || section === 'breakdown' || section === 'intro' ? 0
+    const active = !this.settings.reducedMotion && (this.playback?.performing ?? true)
+      && section !== 'release' && section !== 'intro';
+    const interactionWindow = !active || section === 'breakdown' ? 0
       : smoothMotion((interactionClock - 7.5) / .6) * (1 - smoothMotion((interactionClock - 10.5) / .7));
-    const fillWindow = this.settings.reducedMotion || section === 'verse' ? 0
+    const soloProgress = this.playback?.sectionProgress ?? 0;
+    const soloWindow = active && section === 'solo'
+      ? smoothMotion(soloProgress / .15) * (1 - smoothMotion((soloProgress - .82) / .18)) : 0;
+    const fillWindow = !active || section === 'verse' ? 0
       : smoothMotion((interactionClock - 15.2) / .45) * (1 - smoothMotion((interactionClock - 17.5) / .55));
-
+    const targetPosition = (actor: Musician, height: number) => {
+      const state = states.get(actor.id);
+      const position = state ? new T.Vector3(...state.position) : actor.root.getWorldPosition(new T.Vector3());
+      return position.add(new T.Vector3(0, height, 0));
+    };
+    const soloist = visibleActors.find(actor => actor.id === this.playback?.focusId);
+    const paired = !this.options?.television && active && section === 'chorus'
+      ? stringPlayers.filter(actor => actor.instrumentRig?.family === 'strum' && !actor.equipment && !actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action)
+      : [];
+    const pair = paired.length >= 2 ? paired.slice(0, 2) : [];
+    const pairProgress = this.playback?.sectionProgress ?? 0;
+    const duet = !this.options?.television && active && section === 'chorus'
+      ? visibleActors.filter(actor => actor.hasVocals() && actor.instrumentRig?.family === 'voice' && !actor.equipment && states.has(actor.id) && !states.get(actor.id)?.action).slice(0, 2)
+      : [];
     this.actors.forEach(actor => {
       actor.interactionTarget = null;
       actor.interactionStrength = 0;
-      if (actor.root.visible && !actor.walking) {
-        if (interactionWindow > 0) {
-          if (actor === singer && stringPlayers.length) {
-            const featured = stringPlayers[Math.floor(t / 24) % stringPlayers.length];
-            actor.interactionTarget = featured.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 1.25, 0));
-            actor.interactionStrength = interactionWindow;
+      if (visibleActors.includes(actor)) {
+        let partner: Musician | undefined;
+        let strength = 0;
+        const duetPartner = duet.length === 2 && duet.includes(actor) ? duet.find(other => other !== actor) : undefined;
+        const duetStrength = duetPartner ? duetInteraction(states.get(actor.id)!.position, states.get(duetPartner.id)!.position, this.playback?.sectionProgress ?? 0, energy) : 0;
+        if (duetPartner && duetStrength > 0) {
+          partner = duetPartner;
+          strength = duetStrength;
+        } else if (soloWindow > 0 && soloist && actor !== soloist) {
+          partner = soloist;
+          strength = soloWindow * .85;
+        } else if (interactionWindow > 0 && !pair.includes(actor)) {
+          const others = stringPlayers.filter(other => other !== actor);
+          if (actor === singer && others.length) {
+            partner = others[Math.floor(t / 24) % others.length];
+            strength = interactionWindow;
           } else if (stringPlayers.includes(actor)) {
-            const partner = stringPlayers.find(other => other !== actor) ?? singer;
-            if (partner) {
-              actor.interactionTarget = partner.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 1.2, 0));
-              actor.interactionStrength = interactionWindow * .78;
-            }
+            partner = others[0] ?? (singer !== actor ? singer : undefined);
+            strength = interactionWindow * .78;
           }
-        } else if (fillWindow > 0 && drummer && actor !== drummer) {
-          actor.interactionTarget = drummer.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 1.15, 0));
-          actor.interactionStrength = fillWindow * (actor === singer ? .9 : .7);
-        } else if (fillWindow > 0 && actor === drummer && singer) {
-          actor.interactionTarget = singer.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 1.35, 0));
-          actor.interactionStrength = fillWindow * .55;
+        } else if (fillWindow > 0) {
+          partner = actor === drummer ? singer : drummer;
+          strength = fillWindow * (actor === singer ? .9 : .7);
+        }
+        if (partner && partner !== actor) {
+          actor.interactionTarget = targetPosition(partner, partner.role === 'drums' ? 1.15 : 1.35);
+          actor.interactionStrength = strength;
         }
       }
-      const state = this.playback?.performers.find(p => p.id === actor.id);
+      const state = states.get(actor.id);
       if (state) {
         const previousPosition = actor.root.position.clone();
         const nextPosition = new T.Vector3(...state.position);
@@ -665,6 +706,7 @@ export class ConcertScene {
       actor.restoreEquipmentAnchor();
       actor.performing = this.playback?.performing ?? true;
       actor.performanceSection = section;
+      actor.performanceGenre = this.playback?.genre ?? null;
       actor.sectionProgress = this.playback?.sectionProgress ?? 0;
       const focused = !!this.playback?.focusId && actor.id === this.playback.focusId;
 
@@ -676,6 +718,10 @@ export class ConcertScene {
         } else if (section === 'chorus') {
           const crowdOpen = Math.sin(t * .72 + actor.phase) * .045;
           actor.root.rotation.y += crowdOpen;
+          if (pair.includes(actor)) {
+            const other = pair.find(candidate => candidate !== actor)!;
+            actor.root.rotation.y += pairedStringYaw(states.get(actor.id)!.position, states.get(other.id)!.position, pairProgress, energy);
+          }
         } else if (section === 'breakdown' && actor.role !== 'drums') {
           actor.root.position.y -= .018 * Math.sin(Math.PI * (this.playback?.sectionProgress ?? 0));
         } else if (section === 'release') {
@@ -711,6 +757,7 @@ export class ConcertScene {
       ? 'applause'
       : this.playback?.crowdReaction ?? (this.previewCrowdReaction === 'auto' ? 'bounce' : this.previewCrowdReaction);
     this.crowd?.update(t, this.playback?.crowd ?? this.settings.crowd, crowdEnergy, this.settings.reducedMotion, this.crowdTuning, crowdReaction, this.playback?.crowdCueProgress, {
+      genre: this.options?.television ? null : this.playback?.genre ?? null,
       rhythmSeconds: rhythm, previousReaction: this.options?.television ? crowdReaction : this.playback?.crowdPreviousReaction, reactionElapsed: this.options?.television ? undefined : this.playback?.crowdReactionElapsed,
     });
     if (this.distantAudience) {
@@ -726,6 +773,23 @@ export class ConcertScene {
     const baseBeamCount = Math.min(4, this.lights.length);
     const lightingSection = this.options?.television ? undefined : section;
     const lightingShape = lightingSection ? sectionLight(lightingSection, this.playback?.sectionProgress) : { intensity: 1 };
+    const accent = genreLightAccent(this.options?.television ? null : this.playback?.genre, lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion);
+    const look = LOOKS[this.settings.look];
+    const leftAccent = new T.Color(look.left), rightAccent = new T.Color(look.right);
+    if (accent) {
+      leftAccent.lerp(new T.Color(accent.left), accent.mix);
+      rightAccent.lerp(new T.Color(accent.right), accent.mix);
+    }
+    // Preserve neutral front lights, and keep each physical beam matched to its lamp.
+    this.lights.forEach((light, i) => {
+      if (i >= 4) return;
+      light.color.copy(i % 2 === 0 ? leftAccent : rightAccent);
+      this.lenses[i]?.emissive.copy(light.color);
+    });
+    this.beams.forEach((beam, i) => {
+      const color = i < baseBeamCount ? this.lights[i].color : beam.position.x <= 0 ? leftAccent : rightAccent;
+      (beam.material as T.ShaderMaterial).uniforms.color.value.copy(color);
+    });
     const focus = visibleActors.find(actor => actor.id === this.playback?.focusId)?.root.position.toArray() as [number, number, number] | undefined;
     this.lights.forEach((light, i) => {
       const releaseLight = section === 'release' ? T.MathUtils.lerp(1, .72, smoothMotion(releaseProgress)) : 1;

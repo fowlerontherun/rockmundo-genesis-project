@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it, vi } from 'vitest';
 import { appearanceSchema, STARTER_ITEMS } from '@/features/player-model/appearance';
 import { disposeModel, requiredModelFiles, type ModelLibrary } from '@/features/player-model/model';
-import { crowdAppearances, crowdMotion } from './crowdAnimation';
+import { crowdAppearances, crowdMotion, localCrowdEnergy } from './crowdAnimation';
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 import { DemoCrowd } from './performers';
 describe('individual crowd identity and motion', () => {
@@ -18,12 +18,49 @@ describe('individual crowd identity and motion', () => {
         expect(new Set(appearances.map(a => a.body.frame)).size).toBe(2);
         expect(new Set(appearances.map(a => a.body.skin)).size).toBe(8);
         expect(new Set(appearances.map(a => a.head.hairStyle)).size).toBeGreaterThanOrEqual(6);
+        expect(new Set(appearances.map(a => a.head.faceShape)).size).toBe(5);
+        expect(new Set(appearances.map(a => a.head.skinDetail)).size).toBe(4);
+        expect(new Set(appearances.map(a => a.body.muscle)).size).toBe(3);
+        expect(appearances.every(a => !/topless|boxer-briefs|\.briefs$/.test(a.equipment.top.itemId + ' ' + a.equipment.bottom.itemId))).toBe(true);
+        expect(appearances.some(a => a.equipment.bottom.itemId === 'starter.bottom.black-ripped-skinny-jeans')).toBe(true);
         for (const slot of ['top', 'bottom', 'footwear'] as const) {
             const ids = new Set(appearances.map(a => a.equipment[slot].itemId));
-            expect(ids.size).toBe(Math.min(16, STARTER_ITEMS[slot].length));
+            expect(ids.size).toBeGreaterThanOrEqual(slot === 'top' ? 16 : slot === 'bottom' ? 10 : 7);
             expect([...ids].every(id => STARTER_ITEMS[slot].some(item => item.id === id))).toBe(true);
         }
         expect(new Set(Array.from({ length: 100 }, (_, i) => crowdMotion('bounce', .9, i / 100, 10))).size).toBeGreaterThanOrEqual(5);
+    });
+    it('varies local enthusiasm without changing attendance or inventing energy in silence', () => {
+        expect(localCrowdEnergy(.7, 0, .5)).toBeGreaterThan(localCrowdEnergy(.7, 1, .5));
+        expect(localCrowdEnergy(.7, .5, .9)).toBeGreaterThan(localCrowdEnergy(.7, .5, .1));
+        expect(localCrowdEnergy(0, 0, 1)).toBe(0);
+        expect(localCrowdEnergy(1, 0, 1)).toBe(1);
+        expect(localCrowdEnergy(.7, .4, .8)).toBe(localCrowdEnergy(.7, .4, .8));
+    });
+    it('styles ordinary crowd motion by genre without replacing explicit cues', () => {
+        const sample = (genre?: string) => Array.from({ length: 100 }, (_, i) => crowdMotion('bounce', .9, i / 100, 10, genre));
+        const metal = sample('Heavy Metal'), acoustic = sample('Acoustic');
+        expect(metal.some(mode => mode === 6 || mode === 7)).toBe(true);
+        expect(acoustic.every(mode => [0, 1, 3].includes(mode))).toBe(true);
+        expect(sample('unknown')).toEqual(sample());
+        for (const reaction of ['still', 'phone_lights', 'wave', 'applause', 'mosh', 'tv_roaring']) {
+            expect(crowdMotion(reaction, .9, .3, 10, 'Acoustic')).toBe(crowdMotion(reaction, .9, .3, 10));
+        }
+    });
+    it('themes audience clothing without altering their identities or batch count', () => {
+        const mixed = crowdAppearances(872);
+        const metal = crowdAppearances(872, 'Heavy Metal');
+        const jazz = crowdAppearances(872, 'Jazz');
+        expect(metal).toHaveLength(mixed.length);
+        expect(jazz).toHaveLength(mixed.length);
+        expect(metal.map(a => a.body)).toEqual(mixed.map(a => a.body));
+        expect(metal.map(a => a.head)).toEqual(mixed.map(a => a.head));
+        expect(metal.filter(a => /combat-boots|black-boots|\.punk$/.test(a.equipment.footwear.itemId)).length)
+            .toBeGreaterThan(jazz.filter(a => /combat-boots|black-boots|\.punk$/.test(a.equipment.footwear.itemId)).length);
+        expect(metal.slice(12)).toEqual(mixed.slice(12));
+        expect(crowdAppearances(872, 'unknown')).toEqual(mixed);
+        expect(crowdAppearances(872, 'Heavy Metal')).toEqual(metal);
+        for (const appearance of [...metal, ...jazz]) expect(appearanceSchema.safeParse(appearance).success).toBe(true);
     });
     it('always produces valid initial and backwards-boundary poses', () => {
         for (const time of [-20, -2.731, -.001, 0, .001, 2, NaN, Infinity]) {

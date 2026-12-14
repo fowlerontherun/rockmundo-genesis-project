@@ -9,6 +9,7 @@ import { nextWholeHour, readLastPractice, rememberPractice, tomorrowMorning } fr
 const mock = vi.hoisted(() => ({
   profileId: "character-a",
   loading: false,
+  online: true,
   skills: [
     { skill_slug: "guitar", current_level: 10 },
     { skill_slug: "bass", current_level: 2 },
@@ -21,6 +22,7 @@ const mock = vi.hoisted(() => ({
   recovery: vi.fn(),
 }));
 
+vi.mock("../hooks/useMobileOnline", () => ({ useMobileOnline: () => mock.online, isMobileOnline: () => mock.online }));
 vi.mock("@/hooks/useGameData", () => ({
   useGameData: () => ({ profile: { id: mock.profileId }, skillProgress: mock.skills, loading: mock.loading }),
 }));
@@ -48,6 +50,7 @@ describe("mobile practice shortcuts", () => {
     localStorage.clear();
     mock.profileId = "character-a";
     mock.loading = false;
+    mock.online = true;
     mock.canPractice = true;
     mock.restrictionsError = false;
     mock.restrictionsFetching = false;
@@ -122,6 +125,31 @@ describe("mobile practice shortcuts", () => {
     openBook("character-a", true);
     expect(screen.getByRole("button", { name: "Book recovery time" })).toBeDisabled();
     expect(mock.recovery).not.toHaveBeenCalled();
+  });
+
+  it("does not submit practice or recovery while offline", async () => {
+    mock.online = false;
+    const user = userEvent.setup();
+    openBook();
+    expect(screen.getByText(/No booking is queued/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Book practice" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Book recovery time" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Book practice" }));
+    await user.click(screen.getByRole("button", { name: "Book recovery time" }));
+    expect(mock.mutate).not.toHaveBeenCalled();
+    expect(mock.recovery).not.toHaveBeenCalled();
+  });
+
+  it("requires a schedule review after an unconfirmed recovery booking", async () => {
+    mock.recovery.mockRejectedValue(new Error("Connection interrupted"));
+    const user = userEvent.setup();
+    openBook("character-a", true);
+    await user.click(screen.getByRole("button", { name: "Book recovery time" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The booking was not confirmed");
+    expect(screen.getByRole("button", { name: "Review schedule" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Book recovery time" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Book recovery time" }));
+    expect(mock.recovery).toHaveBeenCalledTimes(1);
   });
 
   it("uses local calendar time for quick choices, including midnight rollover", () => {

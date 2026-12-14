@@ -1,10 +1,8 @@
 import { ReactNode, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { TopStatusBar } from "./TopStatusBar";
-import { ModuleTabs } from "./ModuleTabs";
-import { SubTabs } from "./SubTabs";
+import { FMQuickActions } from "./FMQuickActions";
 import { FMSidebar } from "./FMSidebar";
-import { BottomActionBar } from "./BottomActionBar";
 import { ChatDockProvider } from "./chat/ChatDockContext";
 import { FMChatDock } from "./chat/FMChatDock";
 import { FMCommandPalette } from "./FMCommandPalette";
@@ -38,11 +36,11 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
           {translateFMText(language, "skipToMain")}
         </a>
         <TopStatusBar />
-        <ModuleTabs />
-        <SubTabs />
         <div className="flex-1 flex min-h-0">
           <FMSidebar />
-          <main id="main-content" tabIndex={-1} className="relative flex-1 overflow-auto bg-fm-bg">
+          <div className="flex min-w-0 flex-1 flex-col min-h-0">
+            <div className="flex shrink-0 min-w-0 items-center justify-end border-b border-fm-border/60 bg-fm-panel px-3 py-1.5 overflow-x-auto"><FMQuickActions /></div>
+          <main id="main-content" tabIndex={-1} className="relative min-w-0 flex-1 overflow-auto bg-fm-bg">
             {/* Themed background layer — module-specific, low opacity */}
             <div aria-hidden className="fm-module-bg pointer-events-none absolute inset-0" />
             {/* Brand watermark — barely-there Rockmundo wordmark */}
@@ -53,10 +51,10 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
             >
               ROCKMUNDO
             </div>
-            <div className="relative px-4 py-3 max-w-[1800px] mx-auto w-full">{children}</div>
+            <div className="relative px-4 py-4 lg:px-6 max-w-[1800px] mx-auto w-full">{children}</div>
           </main>
+          </div>
         </div>
-        <BottomActionBar />
         <FMChatDock />
         <FMCommandPalette />
         <BugReportButton />

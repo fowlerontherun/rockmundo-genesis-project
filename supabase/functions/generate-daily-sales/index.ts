@@ -216,7 +216,7 @@ serve(async (req) => {
     type SalesBand = {
       id: string; fame: number | null; popularity: number | null;
       total_fans: number | null; chemistry_level: number | null;
-      home_city_id: string | null;
+      home_city_id: string | null; primary_genre: string | null; genre: string | null;
     };
     type SalesRelease = {
       id: string; band_id: string | null; user_id: string | null;
@@ -261,7 +261,7 @@ serve(async (req) => {
         label_revenue_share_pct,
         revenue_share_enabled,
         revenue_share_percentage,
-        bands(id, fame, popularity, total_fans, chemistry_level, home_city_id),
+        bands(id, fame, popularity, total_fans, chemistry_level, home_city_id, primary_genre, genre),
         release_formats(id, format_type, retail_price, quantity, stockout_demand, distribution_fee_percentage),
         release_songs!release_songs_release_id_fkey(song_id, song:songs(id, quality_score))
       `)
@@ -424,6 +424,85 @@ serve(async (req) => {
       }
     }
 
+    // Regional profiles use the simulated population and musical tastes of game cities.
+    // This is a relative demand weight, never an additional global audience budget.
+    const marketCities: Array<{country:string;population:number|null;dominant_genre:string|null}> = [];
+    for (let offset = 0; ; offset += 500) {
+      const {data, error} = await supabaseClient.from("cities")
+        .select("country,population,dominant_genre").order("id").range(offset,offset+499);
+      if (error) throw error;
+      marketCities.push(...(data ?? []));
+      if (!data || data.length < 500) break;
+    }
+    const marketProfiles = new Map<string,{population:number;genres:Map<string,number>}>();
+    const normalizeMarket = (s:string) => s.trim().toLowerCase().replace(/^united states( of america)?$/, "usa");
+    for (const city of marketCities) {
+      if (!city.country) continue;
+      const key = normalizeMarket(city.country);
+      const profile = marketProfiles.get(key) ?? {population:0,genres:new Map<string,number>()};
+      const population = Math.max(0,Number(city.population)||0);
+      profile.population += population;
+      const genre = (city.dominant_genre ?? "").trim().toLowerCase();
+      if (genre) profile.genres.set(genre,(profile.genres.get(genre) ?? 0)+Math.max(1,population));
+      marketProfiles.set(key,profile);
+    }
+    // FNV-1a: stable by release, country and UTC day/week, independent of row order.
+    const marketRandom = (key:string) => {
+      let h = 2166136261;
+      for (let i=0;i<key.length;i++) h=Math.imul(h ^ key.charCodeAt(i),16777619);
+      return (h>>>0)/4294967296;
+    };
+    const formatPreferences: Record<string,Record<string,number>> = {
+      japan:{cd:1.55,digital:0.9,vinyl:0.95,cassette:0.9},
+      germany:{cd:1.25,digital:0.95,vinyl:1.15},
+      "united kingdom":{vinyl:1.2,cd:0.9,digital:1.05},
+      usa:{vinyl:1.2,cd:0.85,digital:1.1},
+      sweden:{digital:1.25,cd:0.65,vinyl:0.95},
+      brazil:{digital:1.2,cd:0.8,vinyl:0.7}
+    };
+    const weekSeed = Math.floor(Date.parse(saleDate)/604800000);
+
+    // Recent gigs and radio exposure shift existing demand between territories.
+    const activityCutoff = new Date(Date.parse(saleDate)-14*86400000).toISOString();
+    const activityEnd = new Date(Date.parse(saleDate)+86400000).toISOString();
+    const recentGig = new Map<string,number>();
+    if (saleBandIds.length) {
+      for (let offset=0;;offset+=500) {
+        const {data,error}=await supabaseClient.from("band_city_fans")
+          .select("band_id,country,last_gig_date").in("band_id",saleBandIds)
+          .gte("last_gig_date",activityCutoff).lt("last_gig_date",activityEnd)
+          .order("id").range(offset,offset+499);
+        if(error){console.warn("Regional gig demand unavailable",error.message);break;}
+        for(const row of data??[]){
+          if(!row.country||!row.last_gig_date)continue;
+          const age=Math.max(0,(Date.parse(saleDate)-Date.parse(row.last_gig_date))/86400000);
+          const key=row.band_id+":"+normalizeMarket(row.country);
+          recentGig.set(key,Math.max(recentGig.get(key)??0,0.35*Math.max(0,1-age/14)));
+        }
+        if(!data||data.length<500)break;
+      }
+    }
+    const songIds=[...new Set((releases??[]).flatMap(r=>(r.release_songs??[]).map(t=>t.song_id)).filter((id):id is string=>!!id))];
+    const radioBySongMarket=new Map<string,number>();
+    for(let start=0;start<songIds.length;start+=100){
+      for(let offset=0;;offset+=500){
+        const {data,error}=await supabaseClient.from("radio_plays")
+          .select("song_id,played_at,radio_stations!radio_plays_station_id_fkey(country)")
+          .in("song_id",songIds.slice(start,start+100)).gte("played_at",activityCutoff)
+          .lt("played_at",activityEnd).order("id").range(offset,offset+499);
+        if(error){console.warn("Regional radio demand unavailable",error.message);break;}
+        for(const row of data??[]){
+          const station=row.radio_stations as unknown as {country:string|null}|{country:string|null}[]|null;
+          const country=(Array.isArray(station)?station[0]:station)?.country;
+          if(!country||!row.song_id)continue;
+          const age=Math.max(0,(Date.parse(saleDate)-Date.parse(row.played_at))/86400000);
+          const key=row.song_id+":"+normalizeMarket(country);
+          radioBySongMarket.set(key,(radioBySongMarket.get(key)??0)+Math.max(0,1-age/14));
+        }
+        if(!data||data.length<500)break;
+      }
+    }
+
     for (const release of releases || []) {
       try {
         releasesProcessed += 1;
@@ -576,9 +655,27 @@ serve(async (req) => {
                 countryData?.fame || 0, countryData?.has_performed || false, globalFame,
               ) / Math.sqrt(Math.max(0.1, Number(territory.cost_multiplier || 1)));
             }
+            const marketKey = territory.country ? normalizeMarket(territory.country) : "";
+            const market = marketProfiles.get(marketKey);
+            const artistGenre = (band?.primary_genre || band?.genre || "").toLowerCase().trim();
+            const genreFit = market && artistGenre ? [...market.genres.entries()].reduce((sum,[g,n]) =>
+              sum + (g===artistGenre || g.includes(artistGenre) || artistGenre.includes(g) ? n : 0),0) / Math.max(1,market.population) : 0;
+            const populationWeight = market ? Math.max(0.2,Math.min(2.5,Math.sqrt(market.population/5000000))) : 1;
+            const preference = formatPreferences[marketKey]?.[format.format_type] ?? 1;
+            const targeted = (release.label_marketing_regions ?? []).some(r=>normalizeMarket(r)===marketKey);
+            const weekly = marketRandom(release.id+":"+marketKey+":"+weekSeed);
+            const daily = marketRandom(release.id+":"+marketKey+":"+saleDate);
+            const breakout = weekly > 0.97 ? 1.5 : 1;
+            const gigBoost = release.band_id ? recentGig.get(release.band_id+":"+marketKey)??0 : 0;
+            const radioExposure = [...new Set((release.release_songs??[]).map(t=>t.song_id).filter(Boolean))].reduce((sum,id)=>sum+(radioBySongMarket.get(id+":"+marketKey)??0),0);
+            const radioBoost = Math.min(0.5,0.1*Math.log2(1+radioExposure));
+            const activityMultiplier = (1+gigBoost)*(1+radioBoost);
+            const marketWeight = territory.country ? Math.max(0.12, Math.min(4,
+              populationWeight * (0.85+0.5*Math.min(1,genreFit)) * preference *
+              (targeted ? 1.2 : 1) * (0.8+weekly*0.4) * (0.9+daily*0.2) * breakout * activityMultiplier)) : 1;
             const rawOrganicDemand = Math.max(0, Math.floor(
               baseSales * fameMultiplier * popularityMultiplier * qualityMultiplier * fansMultiplier
-              * marketMultiplier * territoryRegionalMult * hypeMultiplier * ageDecay
+              * marketMultiplier * territoryRegionalMult * marketWeight * hypeMultiplier * ageDecay
               * christmasMultiplier * labelMarketingBonus * paidLabelMarketingMultiplier
               * saturationEfficiency * focusSalesMultiplier * publicRelationsMultiplier * salesSentMod
               / (hasTerritories ? Math.max(1, releaseTerritories.length * 0.5) : 1),
@@ -592,9 +689,9 @@ serve(async (req) => {
               ? 0.05 + Math.min(2, territoryRegionalMult) * 0.4 + Math.min(1, localFanShare) * 3.5
               : 1;
             demandPlans.push({
-              key: `${format.id}:${territoryIndex}`, format, territory, isDigital, retailPrice,
+              key: `${format.id}:${territory.country ?? territoryIndex}`, format, territory, isDigital, retailPrice,
               rawOrganicDemand, requestedUnits: rawOrganicDemand + backlogDemand,
-              weight: formatWeight * territoryWeight,
+              weight: formatWeight * territoryWeight * marketWeight,
             });
           }
         }

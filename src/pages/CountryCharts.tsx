@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -76,7 +77,7 @@ const CHART_TYPES: {
     value: "streaming",
     label: "Streaming",
     icon: <Radio className="h-4 w-4" />,
-    description: "Ranked by weekly streams",
+    description: "Ranked by streams for the selected chart period",
     hasAlbumData: true,
   },
   {
@@ -103,10 +104,10 @@ const CHART_TYPES: {
 ];
 
 const TIME_RANGES: { value: ChartTimeRange; label: string }[] = [
-  { value: "daily", label: "Today" },
-  { value: "weekly", label: "This Week" },
-  { value: "monthly", label: "This Month" },
-  { value: "yearly", label: "This Year" },
+  { value: "daily", label: "Latest edition" },
+  { value: "weekly", label: "Latest 7 days" },
+  { value: "monthly", label: "Last month" },
+  { value: "yearly", label: "Year / last 12 months" },
 ];
 
 const getTrendIcon = (trend: string) => {
@@ -133,6 +134,7 @@ const formatNumber = (num: number): string => {
 };
 
 interface ChartTableProps {
+  country: string;
   entries: ChartEntry[];
   isLoading: boolean;
   chartType: ChartType;
@@ -141,6 +143,7 @@ interface ChartTableProps {
 }
 
 const ChartTable = ({
+  country,
   entries,
   isLoading,
   chartType,
@@ -149,6 +152,7 @@ const ChartTable = ({
 }: ChartTableProps) => {
   const labels = getMetricLabels(chartType, timeRange);
   const [selectedSongId, setSelectedSongId] = useState<string | null>(null);
+  const [selectedReleaseId, setSelectedReleaseId] = useState<string | undefined>(undefined);
   const isAlbumView = releaseCategory === "album" || releaseCategory === "ep";
 
   if (isLoading) {
@@ -238,7 +242,7 @@ const ChartTable = ({
               </TooltipProvider>
             )}
           </div>
-          <div className="col-span-3 sm:hidden text-right">Sales</div>
+          <div className="col-span-3 sm:hidden text-right">{labels.weekly}</div>
           <div className="col-span-2 text-right hidden sm:block">
             {labels.total}
           </div>
@@ -258,7 +262,7 @@ const ChartTable = ({
                 entry.rank <= 3 && "bg-accent/30",
                 entry.is_fake && "opacity-70",
               )}
-              onClick={() => setSelectedSongId(entry.song_id)}
+              onClick={() => (setSelectedReleaseId(entry.release_id ?? undefined), setSelectedSongId(entry.song_id))}
             >
               {/* Rank */}
               <div className="col-span-1">
@@ -389,6 +393,9 @@ const ChartTable = ({
       {selectedSongId && (
         <ChartHistoryDialog
           songId={selectedSongId}
+          country={country}
+          category={releaseCategory}
+          releaseId={selectedReleaseId}
           chartType={chartType}
           isOpen={!!selectedSongId}
           onClose={() => setSelectedSongId(null)}
@@ -419,7 +426,7 @@ export default function CountryCharts() {
     return years;
   }, [currentYear]);
 
-  const { data: entries = [], isLoading } = useCountryCharts(
+  const { data: entries = [], isLoading, isError, refetch } = useCountryCharts(
     country,
     genre,
     chartType,
@@ -600,13 +607,15 @@ export default function CountryCharts() {
                 <CardDescription>{type.description}</CardDescription>
               </CardHeader>
               <CardContent>
-                <ChartTable
+                {isError ? <div role="alert" className="space-y-2 py-6 text-center"><p>Chart data unavailable.</p><Button variant="outline" onClick={() => void refetch()}>Retry charts</Button></div> : <ChartTable
+                  key={`${country}:${chartType}:${releaseCategory}`}
+                  country={country}
                   entries={entries}
                   isLoading={isLoading}
                   chartType={chartType}
                   timeRange={timeRange}
                   releaseCategory={releaseCategory}
-                />
+                />}
               </CardContent>
             </Card>
           </TabsContent>

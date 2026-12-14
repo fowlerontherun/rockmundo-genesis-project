@@ -44,7 +44,8 @@ describe("marketplace sale authority (#4229)", () => {
 
   it("derives the buyer character and sale price, and settles under a lock", () => {
     // The new RPC is additive and is used only where server-authorised.
-    // Unescrowed seller-side acceptance is deliberately unavailable in UI.
+    // The new funded acceptance RPC requires the seller's displayed price.
+    expect(client).toContain('rpc("accept_funded_song_auction_bid"');
     expect(client).not.toContain('p_action: "accept_bid"');
     expect(migration).toContain("settle_song_marketplace_sale_atomic");
     expect(migration).toContain("v_account uuid:=auth.uid()");
@@ -68,7 +69,7 @@ describe("marketplace sale authority (#4229)", () => {
     expect(guard).toContain("song_sale_bid_escrow_required");
     expect(songGuard).toContain("v_song.band_id is not null");
     expect(songGuard).toContain("coalesce(v_song.archived,false)");
-    expect(client).toContain("No cash has been reserved");
+    expect(client).toContain("result.escrowed");
 
   });
 

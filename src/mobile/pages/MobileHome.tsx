@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { addDays, format, startOfDay } from "date-fns";
-import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock, Disc3, Share2 } from "lucide-react";
+import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock, Disc3, Share2, GraduationCap, Bell } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { scheduleStatusLabel, filterScheduleActivities, type ScheduleViewFilter } from "@/lib/schedulePresentation";
 import { Button } from "@/components/ui/button";
 import { useGameData } from "@/hooks/useGameData";
 import { DailyStipendCard } from "@/components/attributes/DailyStipendCard";
@@ -35,14 +36,19 @@ function ScheduleWarnings({ schedule }: { schedule: MobileDayQuery }) {
   return <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm"><div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><div className="min-w-0 flex-1"><div className="font-semibold">Schedule may be incomplete</div><div className="mt-1 text-xs text-muted-foreground">Could not refresh: {schedule.warnings.join(", ")}.</div><button className="mt-2 text-xs font-semibold text-primary" onClick={() => schedule.refetch()}>Retry schedule</button></div></div></div>;
 }
 
-function ScheduleList({ schedule, isToday }: { schedule: MobileDayQuery; isToday: boolean }) {
+function ScheduleList({ schedule, isToday, now, filter }: { schedule: MobileDayQuery; isToday: boolean; now: number; filter: ScheduleViewFilter }) {
+  const uncertain = schedule.offline || schedule.isError || schedule.warnings.length > 0 || (schedule.isFetching && schedule.hasSnapshot);
+  if (schedule.offline && !schedule.hasSnapshot) return <EmptyState title="Schedule unavailable offline" message="Reconnect to load this day. Do not assume it is free." />;
   if (schedule.isLoading) return <SkeletonCard />;
-  if (schedule.isError) return <MobileErrorState message="Your schedule could not be loaded." onRetry={() => schedule.refetch()} />;
+  if (schedule.isError && !schedule.hasSnapshot) return <MobileErrorState message="Your schedule could not be loaded." onRetry={() => schedule.refetch()} />;
+  if (!schedule.data.length && uncertain) return <EmptyState title="Schedule not verified" message="No saved activities for this day. Reconnect and refresh before assuming it is free." />;
   if (!schedule.data.length) return schedule.coreScheduleAvailable ? <EmptyState title="Open day" message={isToday ? "You have no scheduled activities for today." : "No activities are scheduled for this day."} /> : <EmptyState title="Schedule unavailable" message="Retry before assuming the day is free." />;
-  return <div className="space-y-2">{schedule.data.map((activity) => {
+  const visible = filterScheduleActivities(schedule.data, filter, now);
+  if (!visible.length) return <EmptyState title="No matching activities" message="Choose another filter or day. This does not mean the day is free." />;
+  return <div className="space-y-2">{visible.map((activity) => {
     const festival = activity.activity_type === "festival_performance";
     const clock = festival ? `${formatFestivalInstant(activity.scheduled_start, activity.metadata?.festival_timezone ?? null)}–${formatFestivalInstant(activity.scheduled_end, activity.metadata?.festival_timezone ?? null)}` : `${formatTime(activity.scheduled_start)}–${formatTime(activity.scheduled_end)}`;
-    return <MobileEntityCard key={`${activity.activity_type}-${activity.id}`} className={festival ? `rm-mcard--festival ${FESTIVAL_APPEARANCE_HIGHLIGHT}` : undefined} title={activity.title} subtitle={`${activity.metadata?.date_only ? "Set time TBA" : clock}${activity.location ? ` • ${activity.location}` : ""}`} icon={festival ? <Sparkles className="h-5 w-5" /> : <Clock3 className="h-5 w-5" />} meta={<MobileStatusBadge tone={activity.status === "completed" ? "success" : activity.status === "in_progress" ? "info" : "neutral"}>{activity.status.replace("_", " ")}</MobileStatusBadge>} />;
+    return <MobileEntityCard key={`${activity.activity_type}-${activity.id}`} className={festival ? `rm-mcard--festival ${FESTIVAL_APPEARANCE_HIGHLIGHT}` : undefined} title={activity.title} subtitle={`${activity.metadata?.date_only ? "Set time TBA" : clock}${activity.location ? ` • ${activity.location}` : ""}`} icon={festival ? <Sparkles className="h-5 w-5" /> : <Clock3 className="h-5 w-5" />} meta={<MobileStatusBadge tone={activity.status === "completed" ? "success" : activity.status === "in_progress" && Date.parse(activity.scheduled_end) > now ? "info" : "neutral"}>{scheduleStatusLabel(activity, now)}</MobileStatusBadge>} />;
   })}</div>;
 }
 
@@ -51,6 +57,7 @@ export default function MobileHome() {
   const { userId, profileId } = useActiveProfile();
   const [params, setParams] = useSearchParams();
   const [dayOffset, setDayOffset] = useState(0);
+  const [filter, setFilter] = useState<ScheduleViewFilter>("all");
   const now = useMobileVisibleClock(60_000);
   const todayStart = startOfDay(now);
   const chosenDate = addDays(todayStart, dayOffset);
@@ -70,7 +77,7 @@ export default function MobileHome() {
   if (mode === "book") return <MobileBook key={`${profileId ?? "no-character"}:${recoveryOnly}`} profileId={profileId} recoveryOnly={recoveryOnly} onBack={() => setParams({}, { replace: true })} />;
 
   return <div className="space-y-4">
-    <MobileSectionHeader eyebrow="Mobile Companion" title="Schedule" description="Check the next seven days and book activities." />
+    <MobileSectionHeader eyebrow="Mobile Companion" title="Today" description={format(todayStart, "EEEE, d MMMM")} />
     <div className="grid grid-cols-2 gap-2">
       <Button variant="outline" className="min-h-14 justify-start gap-2" onClick={() => { setDayOffset(0); setParams({}, { replace: true }); }}><CalendarDays className="h-5 w-5" />My Schedule</Button>
       <Button className="min-h-14 justify-start gap-2" onClick={() => setParams({ view: "book" })}><CalendarPlus className="h-5 w-5" />Book Activity</Button>
@@ -80,7 +87,6 @@ export default function MobileHome() {
       activities={hasActiveGameData ? activities : []}
       gameDataLoading={loading || !hasActiveGameData}
       onShowToday={() => { setDayOffset(0); setParams({}, { replace: true }); }} />
-    <MobileWellnessOverview profile={profile} profileId={profileId} loading={loading} onRecovery={() => setParams({ view: "book", activity: "recovery" })} />
     {hasActiveGameData && xpWallet ? <DailyStipendCard lastClaimDate={xpWallet.last_stipend_claim_date ?? dailyXpGrant?.created_at} streak={xpWallet.stipend_claim_streak ?? 0} lifetimeSxp={xpWallet.skill_xp_lifetime ?? xpWallet.lifetime_xp ?? 0} onClaimed={async () => { await refetch(); }} /> : null}
     <MobileSectionCard title="Upcoming week" subtitle="Your character's gigs, travel, learning and other activities." action={<Button size="sm" onClick={() => setParams({ view: "book" })}>Book</Button>}>
       <div className="space-y-3">
@@ -95,10 +101,15 @@ export default function MobileHome() {
           </button>)}
         </div>
         <p className="text-sm font-semibold">{dayOffset === 0 ? "Today" : format(chosenDate, "EEEE, d MMMM")}</p>
+        {(schedule.offline || schedule.isError || schedule.isFetching) && schedule.hasSnapshot && <p role="status" className="rounded-xl border border-amber-500/30 p-3 text-xs text-muted-foreground">Showing last loaded schedule{schedule.dataUpdatedAt ? ` (${new Date(schedule.dataUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})` : ""}. It may be outdated.</p>}
         <ScheduleWarnings schedule={schedule} />
-        <ScheduleList schedule={schedule} isToday={dayOffset === 0} />
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Filter activities">{(["all", "upcoming", "current", "history"] as const).map(value => <Button key={value} size="sm" className="min-h-11 capitalize" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</Button>)}</div>
+        <ScheduleList schedule={schedule} isToday={dayOffset === 0} now={now.getTime()} filter={filter} />
       </div>
     </MobileSectionCard>
+    <MobileWellnessOverview profile={profile} profileId={profileId} loading={loading} onRecovery={() => setParams({ view: "book", activity: "recovery" })} />
+    <MobileSectionCard title="Learning & alerts" subtitle="Keep learning and choose your reminders."><div className="grid grid-cols-2 gap-2"><CompanionShortcut title="Education" description="Courses and skills" icon={<GraduationCap className="h-5 w-5" />} onClick={() => navigate("/mobile/education")} /><CompanionShortcut title="Notifications" description="Manage activity reminders" icon={<Bell className="h-5 w-5" />} onClick={() => navigate("/mobile/alerts")} /></div></MobileSectionCard>
+    <details className="rounded-xl border border-border/60 bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Explore more companion features</summary><div className="space-y-3">
     <MobileSectionCard title="Music & career" subtitle="Quick check-ins for shows, songs and milestones. Manage your career on desktop.">
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Music companion shortcuts">
         <CompanionShortcut title="Gig day" description="Next show countdown and setlist" icon={<CalendarClock className="h-5 w-5" />} onClick={() => navigate("/mobile/gig-day")} />
@@ -113,5 +124,6 @@ export default function MobileHome() {
         <CompanionShortcut title="Share" description="Share your RockMundo progress" icon={<Share2 className="h-5 w-5" />} onClick={() => navigate("/mobile/share")} />
       </div>
     </MobileSectionCard>
+    </div></details>
   </div>;
 }

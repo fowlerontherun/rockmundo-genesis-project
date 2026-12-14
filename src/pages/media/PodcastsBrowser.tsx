@@ -42,7 +42,7 @@ interface PodcastShow {
 
 const PodcastsBrowser = () => {
   const { currentCity } = useGameData();
-  const { data: userBandReal } = useUserBand();
+  const { data: userBandReal, isError: bandError, isLoading: bandLoading, refetch: retryBand } = useUserBand();
   const userBand = userBandReal ?? (import.meta.env.DEV ? DEV_GUEST_BAND : undefined);
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -51,7 +51,7 @@ const PodcastsBrowser = () => {
   const [selectedPodcast, setSelectedPodcast] = useState<PodcastShow | null>(null);
   const [showOutOfReach, setShowOutOfReach] = useState(false);
 
-  const { data: podcasts, isLoading } = useQuery({
+  const { data: podcasts, isLoading, isError, refetch } = useQuery({
     queryKey: ['podcasts-browser'],
     queryFn: () =>
       withDevPodcastFallback(
@@ -69,15 +69,16 @@ const PodcastsBrowser = () => {
 
   // Auto-set country filter only if podcasts exist in that country
   useEffect(() => {
-    if (currentCity?.country && countryFilter === "all" && podcasts) {
+    if (currentCity?.country && podcasts) {
       const hasPodsInCountry = podcasts.some(p => p.country === currentCity.country);
       if (hasPodsInCountry) {
         setCountryFilter(currentCity.country);
       }
     }
-  }, [currentCity, podcasts, countryFilter]);
+  }, [currentCity?.country, podcasts]);
+  useEffect(() => { setSelectedPodcast(null); }, [userBandReal?.id]);
 
-  const { data: existingSubmissions = [] } = useQuery({
+  const { data: existingSubmissions = [], isError: submissionsError, isLoading: submissionsLoading, refetch: retrySubmissions } = useQuery({
     queryKey: ['podcast-submissions', userBand?.id],
     queryFn: async () => {
       if (!userBand?.id) return [];
@@ -151,7 +152,7 @@ const PodcastsBrowser = () => {
   };
 
   const isEligible = (pod: PodcastShow) => {
-    if (!userBand) return false;
+    if (!userBand || bandError || submissionsError || submissionsLoading || bandLoading) return false;
     return !pod.min_fame_required || userBand.fame >= pod.min_fame_required;
   };
 
@@ -172,6 +173,7 @@ const PodcastsBrowser = () => {
       icon={Podcast}
     >
 
+      {(isError || bandError || submissionsError) && <div role="alert" className="space-y-2">Podcast listings or eligibility could not be verified. <Button variant="outline" size="sm" onClick={() => { void refetch(); void retryBand(); if (userBandReal?.id) void retrySubmissions(); }}>Retry</Button></div>}
       {/* Filters */}
       <div className="flex flex-col md:flex-row gap-4">
         <div className="relative flex-1">
@@ -238,7 +240,7 @@ const PodcastsBrowser = () => {
         Showing {filteredPodcasts.length} of {podcasts?.length || 0} podcasts
       </p>
 
-      {filteredPodcasts.length === 0 ? (
+      {isError ? null : filteredPodcasts.length === 0 ? (
         <Card>
           <CardContent className="p-12 text-center text-muted-foreground">
             No podcasts match your criteria
@@ -352,7 +354,7 @@ const PodcastsBrowser = () => {
                   <Button
                     variant={isEligible(pod) ? "default" : "outline"}
                     className="w-full"
-                    disabled={!userBand}
+                    disabled={!userBand || bandError || submissionsError || submissionsLoading || bandLoading || isError}
                     onClick={() => setSelectedPodcast(pod)}
                   >
                     <Send className="mr-2 h-4 w-4" />
@@ -366,7 +368,7 @@ const PodcastsBrowser = () => {
       )}
 
 
-      {selectedPodcast && userBand && (
+      {selectedPodcast && userBand && !bandError && !submissionsError && !submissionsLoading && !isError && (
         <MediaSubmissionDialog
           open={!!selectedPodcast}
           onOpenChange={(open) => !open && setSelectedPodcast(null)}

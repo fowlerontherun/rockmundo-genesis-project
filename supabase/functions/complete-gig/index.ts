@@ -79,11 +79,33 @@ serve(async (req) => {
         const { error: financeRetryError } = await supabaseClient.rpc('settle_gig_finance_v2', { p_gig_id: gigId });
         if (financeRetryError) throw financeRetryError;
       }
+      if ((outcome.production_breakdown as any)?.band_reward_version === 'atomic_v1') {
+        const { data: rewardRetry, error: rewardRetryError } = await supabaseClient.rpc('settle_gig_band_rewards', { p_gig_id: gigId });
+        if (rewardRetryError) throw rewardRetryError;
+        if (!['applied', 'already_applied'].includes(rewardRetry?.status)) throw new Error('Band reward settlement not ready');
+      }
+      if ((outcome.production_breakdown as any)?.health_reward_version === 'atomic_v1') {
+        const { data: healthRetry, error: healthRetryError } = await supabaseClient.rpc('settle_gig_band_health', { p_gig_id: gigId });
+        if (healthRetryError) throw healthRetryError;
+        if (!['applied', 'already_applied'].includes(healthRetry?.status)) throw new Error('Band health settlement not ready');
+      }
+      if ((outcome.production_breakdown as any)?.regional_reward_version === 'atomic_v1') {
+        const { data: regionalRetry, error: regionalRetryError } = await supabaseClient.rpc('settle_gig_regional_rewards', { p_gig_id: gigId });
+        if (regionalRetryError) throw regionalRetryError;
+        if (!['applied', 'already_applied', 'no_location'].includes(regionalRetry?.status)) throw new Error('Regional reward settlement not ready');
+        if (regionalRetry?.status === 'no_location') console.warn('[complete-gig] Regional reward location missing:', gigId);
+      }
+      if ((outcome.production_breakdown as any)?.personal_reward_version === 'atomic_v1') {
+        const { data: personalRetry, error: personalRetryError } = await supabaseClient.rpc('settle_gig_personal_rewards', { p_gig_id: gigId });
+        if (personalRetryError) throw personalRetryError;
+        if (!['applied', 'already_applied'].includes(personalRetry?.status)) throw new Error('Personal reward settlement not ready');
+      }
       if (gig.status !== 'completed') {
-        await supabaseClient
+        const { error: retryStatusError } = await supabaseClient
           .from('gigs')
           .update({ status: 'completed', completed_at: outcome.completed_at || new Date().toISOString(), result_ready_at: gig.result_ready_at || outcome.completed_at || new Date().toISOString() })
           .eq('id', gigId);
+        if (retryStatusError) throw retryStatusError;
       }
 
       await processConsequences(supabaseClient, gigId);
@@ -495,7 +517,6 @@ serve(async (req) => {
     console.log(`Progression modifiers: slot=${slotKey} ${slotProgressionMultiplier.toFixed(2)}x, fame=${fameDiminishingMultiplier.toFixed(2)}x, fans=${fanbaseDiminishingMultiplier.toFixed(2)}x`);
     
     // Calculate individual member XP (higher for good performances)
-    const memberXpBase = Math.floor(fameGained * 1.5);
 
     // Calculate chemistry impact (-2 to +3 based on performance)
     let chemistryChange = 0;
@@ -576,92 +597,39 @@ serve(async (req) => {
 
     console.log(`Fan conversion: ${newFansTotal} new fans (${casualFans} casual, ${dedicatedFans} dedicated, ${superfans} super)${toutAttendanceReduction > 0 ? ` [tout reduction: ${toutAttendanceReduction}]` : ''}`);
 
-    // Update outcome with final calculations including fan conversion and tout impact
-    const { error: updateError } = await supabaseClient
-      .from('gig_outcomes')
-      .update({
-        overall_rating: avgRating,
-        performance_grade: performanceGrade,
-        merch_revenue: merchRevenue,
-        merch_items_sold: merchItemsSold,
-        total_revenue: totalRevenue,
-        venue_cost: finance.venueShare,
-        crew_cost: crewCost,
-        equipment_cost: equipmentCost,
-        total_costs: totalCosts,
-        net_profit: netProfit,
-        fame_gained: fameGained,
-        chemistry_change: chemistryChange,
-        equipment_quality_avg: Math.round(avgEquipment),
-        crew_skill_avg: Math.round(avgCrew),
-        band_chemistry_level: Math.round(avgChemistry),
-        member_skill_avg: Math.round(avgMemberSkill * 100) / 100,
-        new_followers: newFansTotal,
-        casual_fans_gained: casualFans,
-        dedicated_fans_gained: dedicatedFans,
-        superfans_gained: superfans,
-        tout_attendance_reduction: toutAttendanceReduction,
-        production_breakdown: {
-          score: Math.round(productionScore), setup_minutes: productionSetupMinutes,
-          setup_access_minutes: venueSetupAccess, cost: productionCost,
-          audience_modifier: audienceProductionBonus, complexity: productionComplexity,
-          finance_version: 'arena_stadium_v2',
-          event_security: finance.eventSecurity, event_staffing: finance.eventStaffing,
-          insurance: finance.insurance, stage_infrastructure: finance.stageInfrastructure,
-          venue_ticket_share: finance.venueShare,
-          effective_band_ticket_share: finance.effectiveBandShare,
-          booking_fee_already_charged: Number(gig.booking_fee || 0),
-        },
-        soundcheck_breakdown: { type: soundcheckType, cost: soundcheckCost, sound_modifier: soundcheckBonus, fatigue_penalty: fatiguePenalty },
-        production_incidents: productionIncidents,
-        xp_breakdown: {
-          ...(((outcome as any).xp_breakdown && typeof (outcome as any).xp_breakdown === 'object') ? (outcome as any).xp_breakdown : {}),
-          clothing_performance: clothingPerformanceAudit,
-          halloween_2026: halloweenPerformanceAudit,
-        },
-        completed_at: new Date().toISOString()
-      })
-      .eq('id', outcome.id);
-
-    if (updateError) throw updateError;
-
-    // Settles the band payout, city income tax and 360-deal label share in one
-    // database transaction. A unique gig receipt prevents double payouts and
-    // a retried Edge invocation can safely finish a previously saved outcome.
-    const { data: financeReceipt, error: financialSettlementError } = await supabaseClient.rpc('settle_gig_finance_v2', {
-      p_gig_id: gigId,
-    });
-    if (financialSettlementError) throw financialSettlementError;
-    const bandPayout = Number(financeReceipt?.band_payout ?? netProfit);
-    const gigIncomeTax = Number(financeReceipt?.city_income_tax ?? 0);
-
-    // Preserve the latest player-visible pre-gig forecast once for later forecast-vs-actual analytics.
-    try {
-      const { data: latestForecast } = await supabaseClient
-        .from('gig_forecast_snapshots')
-        .select('forecast, calculation_version')
-        .eq('gig_id', gigId)
-        .order('generated_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (latestForecast?.forecast) {
-        await supabaseClient.rpc('preserve_final_gig_forecast_snapshot', {
-          p_gig_id: gigId,
-          p_forecast: latestForecast.forecast,
-          p_version: latestForecast.calculation_version || 1,
-        });
-      }
-    } catch (forecastError) {
-      console.warn('Could not preserve final gig forecast snapshot', forecastError);
+    // Freeze eligible recipients before publishing the immutable outcome.
+    // Finalised lineups use performed characters; legacy lineups use active members.
+    const { data: rewardMembers, error: rewardMembersError } = await supabaseClient
+      .from('band_members').select('profile_id,user_id,is_touring_member,member_status')
+      .eq('band_id', gig.band_id);
+    if (rewardMembersError) throw rewardMembersError;
+    const { data: rewardLineup, error: rewardLineupError } = await supabaseClient
+      .from('gig_lineup_state').select('status').eq('gig_id', gigId).maybeSingle();
+    if (rewardLineupError) throw rewardLineupError;
+    let performedIds: Set<string> | null = null;
+    if (rewardLineup?.status === 'finalised') {
+      const { data: performers, error: performersError } = await supabaseClient
+        .from('gig_performers').select('profile_id').eq('gig_id', gigId)
+        .eq('lineup_status', 'performed').not('performed_at', 'is', null);
+      if (performersError) throw performersError;
+      performedIds = new Set((performers ?? []).map((p: any) => p.profile_id));
     }
-
-    // Update band stats including total fans
-    const newChemistry = Math.max(0, Math.min(100, (gig.bands.chemistry_level || 50) + chemistryChange));
-    const newFame = clampInt4(Math.max(0, (gig.bands.fame || 0) + fameGained));
-    const newTotalFans = clampInt4(Math.max(0, (gig.bands.total_fans || 0) + newFansTotal));
-    const newCasualFans = clampInt4(Math.max(0, (gig.bands.casual_fans || 0) + casualFans));
-    const newDedicatedFans = clampInt4(Math.max(0, (gig.bands.dedicated_fans || 0) + dedicatedFans));
-    const newSuperfans = clampInt4(Math.max(0, (gig.bands.superfans || 0) + superfans));
+    const personalRewardRecipients: { profile_id: string; user_id: string; touring: boolean }[] = [];
+    const seenRewardProfiles = new Set<string>();
+    for (const member of rewardMembers ?? []) {
+      if (!member.profile_id || seenRewardProfiles.has(member.profile_id)) continue;
+      if (performedIds ? !performedIds.has(member.profile_id) : (member.member_status ?? 'active') !== 'active') continue;
+      const { data: rewardProfile, error: rewardProfileError } = await supabaseClient
+        .from('profiles').select('user_id').eq('id', member.profile_id).maybeSingle();
+      if (rewardProfileError) throw rewardProfileError;
+      if (!rewardProfile?.user_id || (member.user_id && member.user_id !== rewardProfile.user_id)) {
+        console.warn('[complete-gig] Unverified personal reward recipient:', gigId, member.profile_id);
+        continue;
+      }
+      seenRewardProfiles.add(member.profile_id);
+      personalRewardRecipients.push({ profile_id: member.profile_id, user_id: rewardProfile.user_id, touring: Boolean(member.is_touring_member) });
+    }
+    // Calculate immutable band health deltas before saving the outcome
 
     // === MORALE POST-GIG UPDATE (v1.0.958) ===
     let moraleChange = 0;
@@ -703,7 +671,6 @@ serve(async (req) => {
     }
 
     moraleChange += riderMoraleChange;
-    const newMorale = Math.max(0, Math.min(100, bandMorale + moraleChange));
 
     // === GIG PERFORMANCE → REPUTATION (v1.0.981) ===
     // Great gigs build public image; terrible gigs damage it
@@ -716,8 +683,6 @@ serve(async (req) => {
     // Large attendance amplifies reputation effect
     if (outcome.actual_attendance >= 5000) repChange = Math.round(repChange * 1.5);
     else if (outcome.actual_attendance >= 1000) repChange = Math.round(repChange * 1.2);
-    const bandRep = (gig.bands as any)?.reputation_score ?? 0;
-    const newRep = Math.max(-100, Math.min(100, bandRep + repChange));
 
     // === GIG PERFORMANCE → FAN SENTIMENT (v1.0.983) ===
     // Live shows are the most direct fan interaction — sentiment swings hard
@@ -730,232 +695,121 @@ serve(async (req) => {
     // Oversold/undersold affects sentiment
     const capacityRatio = outcome.actual_attendance / Math.max(1, gig.venues?.capacity || 100);
     if (capacityRatio > 1.1) sentChange -= 3;    // Oversold/overcrowded
-    const bandSent = (gig.bands as any)?.fan_sentiment_score ?? 0;
-    const newSent = Math.max(-100, Math.min(100, bandSent + sentChange));
 
-    const { error: bandError } = await supabaseClient
-      .from('bands')
+
+    // Update outcome with final calculations including fan conversion and tout impact
+    const { error: updateError } = await supabaseClient
+      .from('gig_outcomes')
       .update({
-        chemistry_level: newChemistry,
-        fame: newFame,
-        performance_count: (gig.bands.performance_count || 0) + 1,
-        total_fans: newTotalFans,
-        casual_fans: newCasualFans,
-        dedicated_fans: newDedicatedFans,
-        superfans: newSuperfans,
-        morale: newMorale,
-        reputation_score: newRep,
-        fan_sentiment_score: newSent,
-      } as any)
-      .eq('id', gig.band_id);
+        overall_rating: avgRating,
+        performance_grade: performanceGrade,
+        merch_revenue: merchRevenue,
+        merch_items_sold: merchItemsSold,
+        total_revenue: totalRevenue,
+        venue_cost: finance.venueShare,
+        crew_cost: crewCost,
+        equipment_cost: equipmentCost,
+        total_costs: totalCosts,
+        net_profit: netProfit,
+        fame_gained: fameGained,
+        chemistry_change: chemistryChange,
+        equipment_quality_avg: Math.round(avgEquipment),
+        crew_skill_avg: Math.round(avgCrew),
+        band_chemistry_level: Math.round(avgChemistry),
+        member_skill_avg: Math.round(avgMemberSkill * 100) / 100,
+        new_followers: newFansTotal,
+        casual_fans_gained: casualFans,
+        dedicated_fans_gained: dedicatedFans,
+        superfans_gained: superfans,
+        tout_attendance_reduction: toutAttendanceReduction,
+        production_breakdown: {
+          score: Math.round(productionScore), setup_minutes: productionSetupMinutes,
+          setup_access_minutes: venueSetupAccess, cost: productionCost,
+          audience_modifier: audienceProductionBonus, complexity: productionComplexity,
+          finance_version: 'arena_stadium_v2',
+          band_reward_version: 'atomic_v1',
+          personal_reward_version: 'atomic_v1',
+          regional_reward_version: 'atomic_v1',
+          health_reward_version: 'atomic_v1',
+          health_reward_deltas: { morale: moraleChange, reputation: repChange, sentiment: sentChange },
+          personal_reward_recipients: personalRewardRecipients,
+          event_security: finance.eventSecurity, event_staffing: finance.eventStaffing,
+          insurance: finance.insurance, stage_infrastructure: finance.stageInfrastructure,
+          venue_ticket_share: finance.venueShare,
+          effective_band_ticket_share: finance.effectiveBandShare,
+          booking_fee_already_charged: Number(gig.booking_fee || 0),
+        },
+        soundcheck_breakdown: { type: soundcheckType, cost: soundcheckCost, sound_modifier: soundcheckBonus, fatigue_penalty: fatiguePenalty },
+        production_incidents: productionIncidents,
+        xp_breakdown: {
+          ...(((outcome as any).xp_breakdown && typeof (outcome as any).xp_breakdown === 'object') ? (outcome as any).xp_breakdown : {}),
+          clothing_performance: clothingPerformanceAudit,
+          halloween_2026: halloweenPerformanceAudit,
+        },
+        completed_at: new Date().toISOString()
+      })
+      .eq('id', outcome.id);
 
-    console.log(`Post-gig: morale ${bandMorale}→${newMorale} (${moraleChange > 0 ? '+' : ''}${moraleChange}), rep ${bandRep}→${newRep} (${repChange > 0 ? '+' : ''}${repChange}), sent ${bandSent}→${newSent} (${sentChange > 0 ? '+' : ''}${sentChange}) [${performanceGrade}-grade, ${outcome.actual_attendance} attendance]`);
+    if (updateError) throw updateError;
 
-    // Log health events for all 3 stats
-    const healthEvents: any[] = [];
-    const gigDesc = `${performanceGrade}-grade gig (${outcome.actual_attendance} attendance)`;
-    if (moraleChange !== 0) healthEvents.push({ band_id: gig.band_id, event_type: 'morale', delta: moraleChange, new_value: newMorale, source: 'gig_completion', description: gigDesc });
-    if (repChange !== 0) healthEvents.push({ band_id: gig.band_id, event_type: 'reputation', delta: repChange, new_value: newRep, source: 'gig_completion', description: gigDesc });
-    if (sentChange !== 0) healthEvents.push({ band_id: gig.band_id, event_type: 'sentiment', delta: sentChange, new_value: newSent, source: 'gig_completion', description: gigDesc });
-    if (healthEvents.length > 0) {
-      await supabaseClient.from('band_health_events').insert(healthEvents);
-    }
+    // Settles the band payout, city income tax and 360-deal label share in one
+    // database transaction. A unique gig receipt prevents double payouts and
+    // a retried Edge invocation can safely finish a previously saved outcome.
+    const { data: financeReceipt, error: financialSettlementError } = await supabaseClient.rpc('settle_gig_finance_v2', {
+      p_gig_id: gigId,
+    });
+    if (financialSettlementError) throw financialSettlementError;
+    const { data: bandRewardReceipt, error: bandRewardError } = await supabaseClient.rpc('settle_gig_band_rewards', { p_gig_id: gigId });
+    if (bandRewardError) throw bandRewardError;
+    if (!['applied', 'already_applied'].includes(bandRewardReceipt?.status)) throw new Error('Band reward settlement not ready');
+    const bandPayout = Number(financeReceipt?.band_payout ?? netProfit);
+    const gigIncomeTax = Number(financeReceipt?.city_income_tax ?? 0);
 
-    if (bandError) throw bandError;
-
-    // Add regional fame for the gig's country and city
-    const venueCity = gig.venues?.cities;
-    const venueCountry = venueCity?.country;
-    const venueCityId = venueCity?.id;
-    const venueCityName = venueCity?.name || 'Unknown City';
-    
-    if (venueCountry && gig.band_id) {
-      try {
-        // Update country-level fame and fans
-        await supabaseClient.rpc("add_band_country_fame", {
-          p_band_id: gig.band_id,
-          p_country: venueCountry,
-          p_fame_amount: fameGained,
-          p_fans_amount: newFansTotal,
-        });
-        console.log(`Added ${fameGained} fame and ${newFansTotal} fans to ${venueCountry} for band`);
-      } catch (e) {
-        console.log('add_band_country_fame RPC may not exist, skipping regional fame:', e);
-      }
-      
-      // Update city-level fans tracking
-      if (venueCityId) {
-        try {
-          // Upsert to band_city_fans
-          const { data: existingCityFans } = await supabaseClient
-            .from('band_city_fans')
-            .select('*')
-            .eq('band_id', gig.band_id)
-            .eq('city_id', venueCityId)
-            .maybeSingle();
-          
-          if (existingCityFans) {
-            await supabaseClient
-              .from('band_city_fans')
-              .update({
-                total_fans: clampInt4((existingCityFans.total_fans || 0) + newFansTotal),
-                casual_fans: clampInt4((existingCityFans.casual_fans || 0) + casualFans),
-                dedicated_fans: clampInt4((existingCityFans.dedicated_fans || 0) + dedicatedFans),
-                superfans: clampInt4((existingCityFans.superfans || 0) + superfans),
-                city_fame: clampInt4((existingCityFans.city_fame || 0) + fameGained),
-                gigs_in_city: (existingCityFans.gigs_in_city || 0) + 1,
-                last_gig_date: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', existingCityFans.id);
-          } else {
-            await supabaseClient
-              .from('band_city_fans')
-              .insert({
-                band_id: gig.band_id,
-                city_id: venueCityId,
-                city_name: venueCityName,
-                country: venueCountry,
-                total_fans: newFansTotal,
-                casual_fans: casualFans,
-                dedicated_fans: dedicatedFans,
-                superfans: superfans,
-                city_fame: fameGained,
-                gigs_in_city: 1,
-                last_gig_date: new Date().toISOString(),
-              });
-          }
-          console.log(`Updated city fans for ${venueCityName}: +${newFansTotal} fans`);
-        } catch (e) {
-          console.log('Error updating city fans:', e);
-        }
-      }
-      
-      // Record fame history for Today's News
-      try {
-        await supabaseClient
-          .from('band_fame_history')
-          .insert({
-            band_id: gig.band_id,
-            city_id: venueCityId,
-            country: venueCountry,
-            scope: 'city',
-            event_type: 'gig',
-            fame_value: clampInt4((gig.bands.fame || 0) + fameGained),
-            fame_change: fameGained,
-          });
-        console.log(`Recorded fame history: +${fameGained} fame in ${venueCityName}`);
-      } catch (e) {
-        console.log('Error recording fame history:', e);
-      }
-      
-      // Distribute fans across demographics
-      try {
-        const { data: demographics } = await supabaseClient
-          .from('age_demographics')
-          .select('id, name, genre_preferences');
-        
-        if (demographics && demographics.length > 0) {
-          const bandGenre = gig.bands.genre || 'rock';
-          
-          for (const demo of demographics) {
-            // Calculate fan allocation based on genre preferences
-            const genrePrefs = demo.genre_preferences as Record<string, number> | null;
-            const genreMatch = genrePrefs?.[bandGenre] || 0.5;
-            const demoFans = Math.floor(newFansTotal * (genreMatch / demographics.length));
-            
-            if (demoFans > 0) {
-              const { data: existingDemo } = await supabaseClient
-                .from('band_demographic_fans')
-                .select('*')
-                .eq('band_id', gig.band_id)
-                .eq('demographic_id', demo.id)
-                .eq('city_id', venueCityId)
-                .maybeSingle();
-              
-              if (existingDemo) {
-                await supabaseClient
-                  .from('band_demographic_fans')
-                  .update({
-                    fan_count: clampInt4((existingDemo.fan_count || 0) + demoFans),
-                    updated_at: new Date().toISOString(),
-                  })
-                  .eq('id', existingDemo.id);
-              } else {
-                await supabaseClient
-                  .from('band_demographic_fans')
-                  .insert({
-                    band_id: gig.band_id,
-                    demographic_id: demo.id,
-                    city_id: venueCityId,
-                    country: venueCountry,
-                    fan_count: demoFans,
-                  });
-              }
-            }
-          }
-          console.log(`Distributed fans across ${demographics.length} demographics`);
-        }
-      } catch (e) {
-        console.log('Error distributing demographic fans:', e);
-      }
-    }
-
-    // Record fan conversion in gig_fan_conversions table if it exists
+    // Preserve the latest player-visible pre-gig forecast once for later forecast-vs-actual analytics.
     try {
-      await supabaseClient
-        .from('gig_fan_conversions')
-        .insert({
-          gig_id: gigId,
-          band_id: gig.band_id,
-          venue_id: gig.venue_id,
-          attendance: outcome.actual_attendance,
-          new_fans: newFansTotal,
-          casual_fans: casualFans,
-          dedicated_fans: dedicatedFans,
-          superfans: superfans,
-          conversion_rate: conversionRate,
-          performance_grade: performanceGrade
+      const { data: latestForecast } = await supabaseClient
+        .from('gig_forecast_snapshots')
+        .select('forecast, calculation_version')
+        .eq('gig_id', gigId)
+        .order('generated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latestForecast?.forecast) {
+        await supabaseClient.rpc('preserve_final_gig_forecast_snapshot', {
+          p_gig_id: gigId,
+          p_forecast: latestForecast.forecast,
+          p_version: latestForecast.calculation_version || 1,
         });
-    } catch (e) {
-      console.log('gig_fan_conversions table may not exist, skipping');
-    }
-
-    // === EQUIPMENT DEGRADATION (v1.0.937) ===
-    try {
-      const { data: stageEquipment } = await supabaseClient
-        .from('band_stage_equipment')
-        .select('id, equipment_type, condition, purchase_cost')
-        .eq('band_id', gig.band_id);
-
-      if (stageEquipment && stageEquipment.length > 0) {
-        let degradedCount = 0;
-        const DEGRADATION_RATES: Record<string, number> = {
-          guitar: 1.5, bass: 1.2, drums: 2.5, keyboard: 0.8,
-          microphone: 1.0, amplifier: 1.8, cables: 2.0, effects_pedal: 0.5,
-          monitors: 1.0, lighting: 1.5, pa_system: 1.2,
-        };
-
-        for (const eq of stageEquipment) {
-          const currentCondition = (eq as any).condition ?? 100;
-          const category = ((eq as any).equipment_type || 'default').toLowerCase();
-          const rate = DEGRADATION_RATES[category] || 1.0;
-          const degradation = rate * (0.8 + Math.random() * 0.4);
-          const newCondition = Math.max(0, parseFloat((currentCondition - degradation).toFixed(1)));
-
-          if (newCondition !== currentCondition) {
-            await supabaseClient
-              .from('band_stage_equipment')
-              .update({ condition: newCondition } as any)
-              .eq('id', eq.id);
-            degradedCount++;
-          }
-        }
-        console.log(`Equipment degradation: ${degradedCount}/${stageEquipment.length} items degraded`);
       }
-    } catch (eqErr) {
-      console.log('Equipment degradation skipped (column may not exist):', eqErr);
+    } catch (forecastError) {
+      console.warn('Could not preserve final gig forecast snapshot', forecastError);
     }
+
+    const { data: healthReceipt, error: healthError } = await supabaseClient.rpc('settle_gig_band_health', { p_gig_id: gigId });
+    if (healthError) throw healthError;
+    if (!['applied', 'already_applied'].includes(healthReceipt?.status)) throw new Error('Band health settlement not ready');
+
+    // Atomically settle city, country, demographic rewards and fame history.
+    const { data: regionalReceipt, error: regionalError } = await supabaseClient.rpc('settle_gig_regional_rewards', { p_gig_id: gigId });
+    if (regionalError) throw regionalError;
+    if (!['applied', 'already_applied', 'no_location'].includes(regionalReceipt?.status)) throw new Error('Regional reward settlement not ready');
+    if (regionalReceipt?.status === 'no_location') console.warn('[complete-gig] Regional reward location missing:', gigId);
+
+    // Record conversion using canonical schema; never overwrite an existing receipt.
+    const { error: conversionError } = await supabaseClient
+      .from('gig_fan_conversions')
+      .upsert({
+        gig_id: gigId,
+        band_id: gig.band_id,
+        attendance_count: outcome.actual_attendance,
+        new_fans_gained: newFansTotal,
+        superfans_converted: superfans,
+        conversion_rate: conversionRate,
+        fan_demographics: { casual_fans: casualFans, dedicated_fans: dedicatedFans, performance_grade: performanceGrade }
+      }, { onConflict: 'gig_id', ignoreDuplicates: true });
+    if (conversionError) console.error('[complete-gig] Fan conversion record failed:', conversionError);
+
+    // Equipment wear is settled once by the completed-status database trigger.
 
     // === MEDIA INTENSITY BOOST (v1.0.937) ===
     try {
@@ -975,84 +829,10 @@ serve(async (req) => {
       console.log('Media cycle update skipped:', mediaErr);
     }
 
-    // Distribute XP, personal fame, and personal fans to band members
-    const { data: members } = await supabaseClient
-      .from('band_members')
-      .select('user_id, profile_id, is_touring_member')
-      .eq('band_id', gig.band_id);
-
-    if (members && members.length > 0) {
-      // Only non-touring members get XP and personal fame/fans
-      const coreMembers = members.filter((m: any) => !m.is_touring_member);
-      const touringMembers = members.filter((m: any) => m.is_touring_member);
-      const xpPerMember = coreMembers.length > 0 ? Math.floor(memberXpBase / coreMembers.length) : 0;
-
-      // Personal fame: each core member gets 60% of the band's fame gain (it's a shared accomplishment)
-      // Personal fans: each core member gets a 30% share of new fans, split across the lineup
-      const personalFamePerCore = Math.max(0, Math.round(fameGained * 0.6));
-      const personalFansPerCore = coreMembers.length > 0
-        ? Math.max(0, Math.round((newFansTotal * 0.3) / coreMembers.length))
-        : 0;
-      // Touring members get a token slice (10% fame, no personal fans) — they passed through
-      const personalFameTouring = Math.max(0, Math.round(fameGained * 0.1));
-
-      for (const member of coreMembers) {
-        // XP ledger (existing behaviour)
-        await supabaseClient
-          .from('experience_ledger')
-          .insert({
-            user_id: member.user_id,
-            activity_type: 'gig_performance',
-            xp_amount: xpPerMember,
-            metadata: {
-              gig_id: gigId,
-              band_id: gig.band_id,
-              rating: avgRating.toFixed(1),
-              attendance: outcome.actual_attendance,
-              personal_fame_gained: personalFamePerCore,
-              personal_fans_gained: personalFansPerCore,
-              clothing_performance_pct: clothingPerformancePct,
-            }
-          });
-
-        // Personal fame + fans on the member's profile
-        if (member.profile_id && (personalFamePerCore > 0 || personalFansPerCore > 0)) {
-          const { data: memberProfile } = await supabaseClient
-            .from('profiles')
-            .select('fame, fans')
-            .eq('id', member.profile_id)
-            .maybeSingle();
-          if (memberProfile) {
-            await supabaseClient
-              .from('profiles')
-              .update({
-                fame: clampInt4((memberProfile.fame || 0) + personalFamePerCore),
-                fans: clampInt4((memberProfile.fans || 0) + personalFansPerCore),
-              })
-              .eq('id', member.profile_id);
-          }
-        }
-      }
-
-      // Touring members: small personal fame slice, no fans
-      for (const member of touringMembers) {
-        if (member.profile_id && personalFameTouring > 0) {
-          const { data: memberProfile } = await supabaseClient
-            .from('profiles')
-            .select('fame')
-            .eq('id', member.profile_id)
-            .maybeSingle();
-          if (memberProfile) {
-            await supabaseClient
-              .from('profiles')
-              .update({ fame: clampInt4((memberProfile.fame || 0) + personalFameTouring) })
-              .eq('id', member.profile_id);
-          }
-        }
-      }
-
-      console.log(`Member rewards: ${coreMembers.length} core got +${personalFamePerCore} fame / +${personalFansPerCore} fans each, ${touringMembers.length} touring got +${personalFameTouring} fame each`);
-    }
+    // Settle character XP, fame and fans together, using the saved recipient snapshot.
+    const { data: personalReceipt, error: personalError } = await supabaseClient.rpc('settle_gig_personal_rewards', { p_gig_id: gigId });
+    if (personalError) throw personalError;
+    if (!['applied', 'already_applied'].includes(personalReceipt?.status)) throw new Error('Personal reward settlement not ready');
 
     // Mark gig as completed
     const { error: gigUpdateError } = await supabaseClient
@@ -1065,6 +845,9 @@ serve(async (req) => {
       .eq('id', gigId);
 
     if (gigUpdateError) throw gigUpdateError;
+
+    const { error: xpTotalError } = await supabaseClient.rpc('sync_gig_xp_totals');
+    if (xpTotalError) console.error('[complete-gig] XP totals sync failed:', gigId, xpTotalError);
 
     await processConsequences(supabaseClient, gigId);
 

@@ -7,7 +7,7 @@ export function rhythmSeconds(seconds: number, songStart = 0, bpm: unknown = 120
   const tempo = typeof bpm === 'number' && Number.isFinite(bpm) && bpm >= 40 && bpm <= 240 ? bpm : 120;
   return Math.max(0, Number.isFinite(seconds) ? seconds - songStart : 0) * tempo / 120;
 }
-export interface CrowdTransition { previousReaction?: string; reactionElapsed?: number; rhythmSeconds?: number }
+export interface CrowdTransition { previousReaction?: string; reactionElapsed?: number; rhythmSeconds?: number; genre?: string | null }
 export function reactionBlend(elapsed: number | undefined, personality: number): number {
   return elapsed === undefined ? 1 : ease((elapsed - personality * .22) / .65);
 }

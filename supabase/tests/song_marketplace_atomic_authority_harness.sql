@@ -59,7 +59,7 @@ begin
    perform public.settle_song_marketplace_sale_atomic(listing_two,buyer_profile,'accept_bid');
    raise exception 'non_seller_accepted_bid';
  exception when others then
-   if sqlerrm<>'song_sale_bid_escrow_required' then raise; end if;
+   if sqlerrm<>'song_sale_only_seller_accepts_bid' then raise; end if;
  end;
 
  -- Another October migration independently hardened the legacy sale RPC
@@ -118,7 +118,7 @@ begin
  perform set_config('request.jwt.claim.sub',seller_uid::text,true);
  begin
    perform public.settle_song_marketplace_sale_atomic(listing_two,seller_profile,'accept_bid');
-   raise exception 'auction_accepted_without_bid';
+   raise exception 'unescrowed_seller_acceptance';
  exception when others then
    if sqlerrm<>'song_sale_bid_escrow_required' then raise; end if;
  end;
@@ -138,16 +138,14 @@ begin
  end;
  result:=public.place_song_bid_authorized(listing_two,buyer_profile,120);
  if result->>'success'<>'true' then raise exception 'valid_bid_failed'; end if;
- -- Even after a verified bid, seller acceptance without escrow is blocked.
- perform set_config('request.jwt.claim.sub',seller_uid::text,true);
- begin
-   perform public.settle_song_marketplace_sale_atomic(listing_two,seller_profile,'accept_bid');
-   raise exception 'unescrowed_seller_acceptance';
- exception when others then
-   if sqlerrm<>'song_sale_bid_escrow_required' then raise; end if;
- end;
- -- The bidder must initiate any buyout; its price is fixed by the listing,
- -- not client claims. This commits neither a winning-bid charge nor escrow.
+ if result->>'escrowed'<>'true'
+    or (select cash from public.profiles where id=buyer_profile)<>680
+ then raise exception 'bid_not_funded'; end if;
+ result:=public.place_song_bid_authorized(listing_two,buyer_profile,120);
+ if result->>'replayed'<>'true' or (select cash from public.profiles where id=buyer_profile)<>680
+ then raise exception 'bid_retry_charged_twice'; end if;
+ -- Buyout initiated by the funded bidder releases the hold and pays the
+ -- canonical price once; the legacy fixed-price path remains separate.
  perform set_config('request.jwt.claim.sub',buyer_uid::text,true);
  result:=public.settle_song_marketplace_sale_atomic(listing_two,buyer_profile,'buy');
  if result->>'success'<>'true' or (result->>'sale_price')::integer<>300

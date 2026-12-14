@@ -25,9 +25,9 @@ export const EducationOverviewTab = () => {
   const educationBase = isMobile ? "/mobile/education" : "/education";
   const universityBase = isMobile ? "/mobile/university/" : "/university/";
   const { profileId } = useActiveProfile();
-  const { skillProgress: rawSkills, loading: skillsLoading } = useGameData();
+  const { skillProgress: rawSkills, loading: skillsLoading, error: skillsError, refetch: retrySkills } = useGameData();
   const definitions = useEducationSkillDefinitions();
-  const { activeBooks, activeEnrollments, completedEnrollments, yesterdayProgress, todayAttendance, todayAttendanceVerified, isLoading, hasError } = useEducationSummary();
+  const { activeBooks, activeEnrollments, completedEnrollments, yesterdayProgress, todayAttendance, todayAttendanceVerified, isLoading, hasError, retry } = useEducationSummary();
   const { processAttendance: recordReading, isProcessing: recordingReading } = useBookReading();
   // Progress rows alone do not include unstarted course/book skills. Query every
   // referenced skill before displaying any catalogue or legacy learning activity.
@@ -61,14 +61,15 @@ export const EducationOverviewTab = () => {
     .slice(0, 5), [skills]);
 
   const loading = isLoading || skillsLoading || tierAccess.isLoading || definitions.isLoading;
+  const incomplete = Boolean(hasError || tierAccess.isError || definitions.isError || skillsError);
   if (loading) return <p className="py-12 text-center text-sm text-muted-foreground">Loading your learning dashboard...</p>;
 
   return (
     <div className="space-y-6">
-      {(hasError || tierAccess.isError || definitions.isError) && (
+      {incomplete && (
         <Alert variant="destructive" role="alert">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>Some education or skill eligibility records could not be verified. Refresh to see an accurate learning overview.</AlertDescription>
+          <AlertDescription>Some education or skill eligibility records could not be verified. Refresh to see an accurate learning overview. <Button size="sm" variant="outline" onClick={() => { void retry(); void retrySkills(); void tierAccess.refetch(); void definitions.refetch(); }}>Retry</Button></AlertDescription>
         </Alert>
       )}
 
@@ -76,10 +77,10 @@ export const EducationOverviewTab = () => {
         <Alert role="status"><AlertDescription>Some legacy learning activities need additional skill prerequisites before they can continue. You can manage existing reading or courses from Find Learning.</AlertDescription></Alert>
       )}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{skills.length}</p><p className="text-xs text-muted-foreground">Skills learned</p></CardContent></Card>
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{visibleBooks.length + visibleEnrollments.length}</p><p className="text-xs text-muted-foreground">In progress</p></CardContent></Card>
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{visibleCompleted.length}</p><p className="text-xs text-muted-foreground">Course certificates</p></CardContent></Card>
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="break-words text-xl sm:text-2xl font-bold">+{yesterdayProgress.totalXp.toLocaleString()}</p><p className="text-xs text-muted-foreground">XP yesterday</p></CardContent></Card>
+        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : skills.length}</p><p className="text-xs text-muted-foreground">Skills learned</p></CardContent></Card>
+        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : visibleBooks.length + visibleEnrollments.length}</p><p className="text-xs text-muted-foreground">In progress</p></CardContent></Card>
+        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : visibleCompleted.length}</p><p className="text-xs text-muted-foreground">Course certificates</p></CardContent></Card>
+        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="break-words text-xl sm:text-2xl font-bold">{incomplete ? "—" : "+" + yesterdayProgress.totalXp.toLocaleString()}</p><p className="text-xs text-muted-foreground">Education XP yesterday (city time)</p></CardContent></Card>
       </div>
 
       <section className="space-y-3" aria-label="Current learning">
@@ -87,7 +88,7 @@ export const EducationOverviewTab = () => {
           <h2 className="font-semibold text-lg">Continue learning</h2>
           <Button asChild size="sm" variant="outline"><Link to={`${educationBase}?tab=find`}>Find learning <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link></Button>
         </div>
-        {visibleBooks.length === 0 && visibleEnrollments.length === 0 && (
+        {!incomplete && visibleBooks.length === 0 && visibleEnrollments.length === 0 && (
           <Card className="border-dashed"><CardContent className="py-6">
             <p className="font-medium">No learning activities underway</p>
             <p className="mt-1 text-sm text-muted-foreground">Choose a skill to find a book, university course, video or mentor.</p>
@@ -100,18 +101,18 @@ export const EducationOverviewTab = () => {
           const progress = percentComplete(book.days_read, targetDays);
           return (
             <Card key={book.id}><CardContent className="p-4 space-y-3">
-              <div className="flex items-start gap-3">
+              <div className="flex flex-wrap items-start gap-3">
                 <BookOpen className="h-5 w-5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{book.skill_books?.title ?? "Current book"}</p>
                   <p className="text-xs text-muted-foreground">Book · {formatEducationSkillName(book.skill_books?.skill_slug)} · Day {book.days_read} of {targetDays}</p>
                 </div>
                 <Badge variant={recordedToday ? "default" : "secondary"}>
-                  {!todayAttendanceVerified ? "Checking today" : recordedToday ? "Recorded today" : book.auto_read ? "Auto-reading scheduled" : "Ready to read"}
+                  {!todayAttendanceVerified ? "Attendance unverified" : recordedToday ? "Recorded today" : book.auto_read ? "Auto-reading scheduled" : "Ready to read"}
                 </Badge>
               </div>
               <Progress value={progress} aria-label={"Book reading " + progress + "% complete"} />
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>+{book.total_skill_xp_earned} skill XP earned</span>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {!book.auto_read && (
@@ -157,13 +158,13 @@ export const EducationOverviewTab = () => {
 
       <section className="space-y-3" aria-label="Skill progress">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-lg">My skills</h2>
+          <h2 className="font-semibold text-lg">Closest to your next skill level</h2>
           <Button variant="link" size="sm" asChild><Link to={`${educationBase}?tab=skills`}>View all skills</Link></Button>
         </div>
         <Card><CardContent className="p-4 space-y-4">
           {closest.length === 0 ? <p className="text-sm text-muted-foreground">Learn a skill to start tracking progress towards the next level.</p> : closest.map((skill) => (
             <div key={skill.slug} className="space-y-1.5">
-              <div className="flex justify-between text-sm gap-2">
+              <div className="flex flex-wrap justify-between text-sm gap-2">
                 <span className="font-medium">{formatEducationSkillName(skill.slug)}</span>
                 <span className="text-muted-foreground">Level {skill.current_level} · {Math.round(skill.progress_percent)}%</span>
               </div>

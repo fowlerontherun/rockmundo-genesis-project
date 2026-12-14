@@ -8,7 +8,7 @@ import { SKILL_TREE_DEFINITIONS } from '@/data/skillTree';
 import { disposeModel } from '@/features/player-model/model';
 import { STAGE_INSTRUMENTS, stageAssignment, type InstrumentId } from './instrumentCatalog';
 import { Musician } from './performers';
-import { buildInstrument } from './instruments';
+import { buildInstrument, cymbalStrikeMotion, stringResonance } from './instruments';
 // Exercise both body frames in a DOM-enabled test environment.
 const models: T.Object3D[] = [];
 // Node Buffers and jsdom have different ArrayBuffer realms. Copy into the
@@ -125,6 +125,32 @@ describe('complete stage instrument coverage', () => {
         disposeModel(rig.root);
     });
 
+    it('rebounds promptly after a drum stroke and returns towards the head', () => {
+        const rig = buildInstrument('rock_drums');
+        const height = (t: number) => { rig.animate(t, 1, false); return rig.right.position.y; };
+        // Right hand contacts at .25s, rebounds after .12s, then returns.
+        const contact = height(.25);
+        expect(height(.37)).toBeGreaterThan(contact + .08);
+        expect(height(.749)).toBeCloseTo(contact, 2);
+        rig.animate(20, 1, true);
+        const still = rig.right.position.clone();
+        rig.animate(50, 1, true);
+        expect(rig.right.position).toEqual(still);
+        disposeModel(rig.root);
+    });
+    it('never targets the absent centre tom on a jazz kit during fills', () => {
+        const rig = buildInstrument('jazz_drums');
+        for (let t = 6.4; t < 8; t += .025) {
+            rig.animate(t, 1, false);
+            for (const stick of rig.tools) {
+                const target = stick.userData.strikeTarget as T.Vector3;
+                expect(target).toBeTruthy();
+                expect(Math.abs(target.x)).toBeGreaterThan(.1);
+            }
+        }
+        disposeModel(rig.root);
+    });
+
     it.each(['rock_drums', 'jazz_drums', 'electronic_drums'] as const)('%s always has two visible sticks outside the palms', id => {
         const actor = new Musician(models[0], 'drums', [0, 0, 0], 0, undefined, undefined, id);
         actor.update(8, .9, false);
@@ -164,4 +190,39 @@ describe('complete stage instrument coverage', () => {
         expect(actor.equipment?.children.length).toBeGreaterThan(0);
         expect(actor.instrumentRig?.root.parent).toBe(actor.root);
     });
+});
+
+it('rings only cymbals selected by the strike schedule and settles after contact', () => {
+    expect(Math.abs(cymbalStrikeMotion('rock_drums', .7, .03, 1))).toBeGreaterThan(.01);
+    expect(cymbalStrikeMotion('rock_drums', -.52, .03, 1)).toBe(0);
+    expect(cymbalStrikeMotion('rock_drums', .7, 1, 1)).toBe(0);
+    expect(cymbalStrikeMotion('rock_drums', .7, .03, 0)).toBe(0);
+    expect(Math.abs(cymbalStrikeMotion('electronic_drums', .7, .03, 1))).toBeLessThan(Math.abs(cymbalStrikeMotion('rock_drums', .7, .03, 1)));
+    const rig = buildInstrument('rock_drums');
+    const cymbal = rig.root.children.find(o => o.name === 'playing-cymbal' && o.position.x === .7)!;
+    rig.animate(.03, 1, false);
+    expect(cymbal.rotation.z).toBeCloseTo(cymbalStrikeMotion('rock_drums', .7, .03, 1));
+    rig.animate(.03, 1, true);
+    expect(cymbal.rotation.z).toBe(0);
+    disposeModel(rig.root);
+});
+
+it('animates anchored electric strings only during active picking', () => {
+    expect(stringResonance(.04, false, 0, 0)).toBe(0);
+    expect(stringResonance(3.2 / 8, false, 0, 1)).toBe(0);
+    expect(stringResonance(.04, true, 1, 1)).toBe(0);
+    const rig = buildInstrument('electric_guitar');
+    const string = rig.root.getObjectByName('instrument-string-0') as T.Mesh;
+    const rest = Array.from(string.geometry.attributes.position.array);
+    rig.animate(.04, 1, false);
+    const playing = Array.from(string.geometry.attributes.position.array);
+    expect(playing).not.toEqual(rest);
+    const positions = string.geometry.attributes.position;
+    const maxY = Math.max(...rest.filter((_, i) => i % 3 === 1));
+    for (let i = 0; i < positions.count; i++) {
+        if (Math.abs(Math.abs(rest[i * 3 + 1]) - maxY) < .00001) expect(positions.getX(i)).toBeCloseTo(rest[i * 3], 5);
+    }
+    rig.animate(.04, 1, true);
+    expect(Array.from(positions.array)).toEqual(rest);
+    disposeModel(rig.root);
 });

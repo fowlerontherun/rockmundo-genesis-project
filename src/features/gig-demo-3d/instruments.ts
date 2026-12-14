@@ -20,6 +20,65 @@ export interface InstrumentRig {
     tools: T.Object3D[];
     animate: (seconds: number, energy: number, reduced: boolean) => void;
 }
+/** Shared strike schedule for grip targets and cymbal resonance. */
+export function kitStrikeTarget(id: InstrumentId, t: number, sign: number): T.Vector3 {
+    const barTime = ((t % 8) + 8) % 8;
+    const fill = smoothMotion((barTime - 6.35) / .35) * (1 - smoothMotion((barTime - 7.85) / .15));
+    const beatIndex = Math.floor(t * 2) % 16;
+    const fillStep = Math.floor(Math.max(0, barTime - 6.35) * 5);
+    let target: T.Vector3;
+    if (fill > .05) {
+        const fillTargets = sign === 1
+            ? [new T.Vector3(.29, 1.12, .8), new T.Vector3(id === 'jazz_drums' ? .29 : 0, 1.12, id === 'jazz_drums' ? .8 : 1), new T.Vector3(.68, .86, .79), new T.Vector3(.7, 1.46, 1)]
+            : [new T.Vector3(-.39, .94, .43), new T.Vector3(-.52, 1.04, .38), new T.Vector3(.29, 1.12, .8), new T.Vector3(-.75, 1.3, .65)];
+        target = fillTargets[fillStep % fillTargets.length].clone();
+    } else if (sign === 1) {
+        target = (beatIndex === 0 || beatIndex === 8)
+            ? new T.Vector3(.7, 1.46, 1)
+            : new T.Vector3(.29, 1.12, .8);
+    } else {
+        target = (beatIndex === 4 || beatIndex === 12)
+            ? new T.Vector3(-.52, 1.04, .38)
+            : new T.Vector3(-.39, .94, .43);
+    }
+    return target;
+}
+
+export function cymbalStrikeMotion(id: InstrumentId, x: number, t: number, energy: number) {
+    if (!Number.isFinite(t) || t < 0 || !Number.isFinite(energy) || energy <= 0) return 0;
+    let vibration = 0;
+    for (const sign of [1, -1]) {
+        const phase = sign === 1 ? 0 : .25;
+        const latest = Math.floor((t - phase) * 2) / 2 + phase;
+        for (const strike of [latest, latest - .5]) {
+            const age = t - strike;
+            if (strike < 0 || age < 0 || age > .65 || Math.abs(kitStrikeTarget(id, strike, sign).x - x) > .01) continue;
+            vibration += Math.sin(age * 48) * Math.exp(-age * 8) * (1 - smoothMotion((age - .5) / .15));
+        }
+    }
+    return vibration * Math.min(1, energy) * (id === 'electronic_drums' ? .005 : .045);
+}
+/** Shared rhythmic envelope for hand motion and string resonance. */
+export function stringPickingMotion(t: number, bass: boolean) {
+    t = Number.isFinite(t) ? Math.max(0, t) : 0;
+    const subdivision = bass ? 4 : 8;
+    const step = Math.floor(t * subdivision) % 16;
+    const phrase = Math.floor(t * subdivision / 16);
+    const pattern = bass
+        ? [1, 0, .72, 0, .9, 0, .62, 0, 1, 0, .78, 0, .88, .55, .72, 0]
+        : [1, .55, .82, 0, .72, .46, .92, .38, 1, 0, .68, .5, .86, .42, .96, .58];
+    const pulse = Math.sin((t * subdivision % 1) * Math.PI);
+    const accent = pattern[step] * (phrase % 4 === 3 && step >= 12 ? 1.12 : 1);
+    const direction = step % 2 === 0 ? 1 : -1;
+    return { pulse, accent, direction, step, fraction: t * subdivision % 1 };
+}
+export function stringResonance(t: number, bass: boolean, index: number, energy: number) {
+    const { accent, step, fraction } = stringPickingMotion(t, bass);
+    if (!Number.isFinite(energy) || energy <= 0 || accent === 0 || (bass && index !== Math.floor(step / 2) % 4)) return 0;
+    const attack = smoothMotion(fraction / .12);
+    const decay = (1 - smoothMotion((fraction - .12) / .88)) * Math.exp(-fraction * 2);
+    return Math.sin(fraction * Math.PI * 8 + index * .7) * attack * decay * accent * Math.min(1, energy) * (bass ? .007 : .004);
+}
 const marker = (root: T.Object3D, name: string, position: Point) => { const point = new T.Object3D(); point.name = name; point.position.set(...position); root.add(point); return point; };
 
 function applyElectricInstrumentSkin(root: T.Group, skin?: ResolvedInstrumentSkinVisual | null) {
@@ -318,16 +377,22 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         const rightRestZ = acoustic ? .265 : bass ? .245 : .255;
         const left = marker(g, 'grip-left', [.015, .71, leftRestZ]);
         const right = marker(g, 'grip-right', [0, .03, rightRestZ]);
+        const vibratingStrings = electric ? g.children.filter(o => o.name.startsWith('instrument-string-')) : [];
         moving.push((t, e) => {
-            const subdivision = bass ? 4 : 8;
-            const step = Math.floor(t * subdivision) % 16;
-            const phrase = Math.floor(t * subdivision / 16);
-            const pattern = bass
-                ? [1, 0, .72, 0, .9, 0, .62, 0, 1, 0, .78, 0, .88, .55, .72, 0]
-                : [1, .55, .82, 0, .72, .46, .92, .38, 1, 0, .68, .5, .86, .42, .96, .58];
-            const pulse = Math.sin((t * subdivision % 1) * Math.PI);
-            const accent = pattern[step] * (phrase % 4 === 3 && step >= 12 ? 1.12 : 1);
-            const direction = step % 2 === 0 ? 1 : -1;
+            vibratingStrings.forEach((string, index) => {
+                if (!(string instanceof T.Mesh)) return;
+                const rest = string.userData.stringRestPositions as number[];
+                const position = string.geometry.attributes.position;
+                const length = bass ? Math.hypot(1.3, .03) : Math.hypot(1.17, .03);
+                const displacement = stringResonance(t, bass, index, e);
+                for (let vertex = 0; vertex < position.count; vertex++) {
+                    const y = rest[vertex * 3 + 1];
+                    const u = T.MathUtils.clamp(y / length + .5, 0, 1);
+                    position.setX(vertex, rest[vertex * 3] + Math.sin(Math.PI * u) * displacement);
+                }
+                position.needsUpdate = true;
+            });
+            const { pulse, accent, direction } = stringPickingMotion(t, bass);
             left.position.y = .71 + (fretPosition(t, bass) - .71) * e;
             left.position.x = .015 + (Math.cos(t * .72) * .009 + Math.sin(t * 1.37) * .004) * e;
             left.position.z = leftRestZ + Math.sin(t * .58 + .8) * .004 * e;
@@ -470,9 +535,9 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
             const cymbal = cylinder(root, rad * .2, rad, .035, [x, y, z], electronic ? black : brass, 32);
             cymbal.name = 'playing-cymbal';
             moving.push((t, e) => {
-                const hit = Math.max(0, Math.sin(t * 8.5 + x * 2.1));
-                cymbal.rotation.z = Math.sin(t * 12 + x) * .012 * e + hit * .018 * e;
-                cymbal.rotation.x = hit * .01 * e;
+                const ring = cymbalStrikeMotion(id, x, t, e);
+                cymbal.rotation.z = ring;
+                cymbal.rotation.x = ring * .35;
             });
         }
         if (electronic) {
@@ -729,30 +794,17 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                 const barTime = ((t % 8) + 8) % 8;
                 const fill = smoothMotion((barTime - 6.35) / .35) * (1 - smoothMotion((barTime - 7.85) / .15));
                 const stroke = t * Math.PI * 4 + (sign === 1 ? 0 : Math.PI);
-                const hit = Math.pow(Math.max(0, Math.sin(stroke)), .72);
+                const cycle = ((t * 2 + (sign === 1 ? 0 : .5)) % 1 + 1) % 1;
+                // Fast rebound after contact, then a controlled return to the head.
+                const rebound = smoothMotion(cycle / .24) * (1 - smoothMotion((cycle - .24) / .76));
+                const hit = spec.family === 'kit' ? rebound : Math.pow(Math.max(0, Math.sin(stroke)), .72);
                 const accent = spec.family === 'kit' ? .13 + fill * .065 : .06 + fill * .025;
                 grip.position.y = base + hit * accent * e;
                 grip.position.x = (sign === 1 ? l[0] : r[0]) + Math.sin(t * 3.1 + sign) * (spec.family === 'kit' ? .045 : .022) * e;
                 if (spec.family === 'kit') {
-                    const beatIndex = Math.floor(t * 2) % 16;
-                    const fillStep = Math.floor(Math.max(0, barTime - 6.35) * 5);
-                    let target: T.Vector3;
-                    if (fill > .05) {
-                        const fillTargets = sign === 1
-                            ? [new T.Vector3(.29, 1.12, .8), new T.Vector3(0, 1.12, 1), new T.Vector3(.68, .86, .79), new T.Vector3(.7, 1.46, 1)]
-                            : [new T.Vector3(-.39, .94, .43), new T.Vector3(-.52, 1.04, .38), new T.Vector3(.29, 1.12, .8), new T.Vector3(-.75, 1.3, .65)];
-                        target = fillTargets[fillStep % fillTargets.length].clone();
-                    } else if (sign === 1) {
-                        target = (beatIndex === 0 || beatIndex === 8)
-                            ? new T.Vector3(.7, 1.46, 1)
-                            : new T.Vector3(.29, 1.12, .8);
-                    } else {
-                        target = (beatIndex === 4 || beatIndex === 12)
-                            ? new T.Vector3(-.52, 1.04, .38)
-                            : new T.Vector3(-.39, .94, .43);
-                    }
+                    const target = kitStrikeTarget(id, t, sign);
                     stick.userData.strikeTarget = target;
-                    const lift = .09 + hit * accent * e + (fill > .05 ? .035 : 0);
+                    const lift = .09 + hit * accent * e + (fill > .05 ? .035 * e : 0);
                     grip.position.set(target.x * .72, target.y + lift, target.z - .37);
                 }
             });

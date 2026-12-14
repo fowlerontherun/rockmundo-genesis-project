@@ -17,6 +17,31 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.823",
+    date: "2026-12-14",
+    changes: [
+      { type: "fix", description: "Fixed the radio song-to-release lookup that was crashing the nightly chart update before any country, streaming or sales charts could be saved." },
+      { type: "fix", description: "Radio single eligibility now reads every matching release track instead of silently stopping at the query limit." },
+    ],
+  },
+  {
+    version: "1.1.822",
+    date: "2026-12-11",
+    changes: [
+      { type: "fix", description: "The nightly music chart update had stopped starting in mid-October, so charts were frozen and newer releases never appeared. It has been repaired and resumes with the next nightly run." },
+      { type: "fix", description: "Weeks on chart are now counted properly (7 chart days = 1 week) for every chart and country, and past chart history has been corrected instead of always showing 1 week." },
+      { type: "fix", description: "Country charts now show only that country's own entries instead of mixing in worldwide figures, and long chart periods no longer silently drop songs." },
+    ],
+  },
+  {
+    version: "1.1.821",
+    date: "2026-12-01",
+    changes: [
+      { type: "fix", description: "The festive on/off control now sits in the top bar next to the other account controls instead of floating in the bottom corner, so it no longer covers the chat panel or the bottom menu." },
+      { type: "improvement", description: "The top-bar control and the snowfall share one saved choice, so switching decorations off in the desktop or mobile shell hides them everywhere at once." },
+    ],
+  },
+  {
     version: "1.1.820",
     date: "2026-11-27",
     changes: [

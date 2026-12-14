@@ -10,7 +10,13 @@ export function vocalPhrase(seconds: number, phase: number) {
   const phrase = ((time % 6.8) + 6.8) % 6.8;
   const singing = smoothMotion(phrase / .25) * (1 - smoothMotion((phrase - 5.25) / .65));
   const syllable = .25 + .5 * Math.pow(Math.sin(time * 8.3), 2) + .25 * Math.pow(Math.sin(time * 13.7 + .8), 2);
-  return { singing, opening: singing * syllable, breath: 1 - singing };
+  // Smoothly alternate rounded and spread vowel shapes, with brief
+  // consonant closures and a longer breath at the phrase boundary.
+  const vowel = .5 + .5 * Math.sin(time * 3.7 + phase * .21);
+  const consonant = Math.pow(.5 + .5 * Math.cos(time * 17.1 + phase), 12);
+  const opening = singing * syllable * (1 - consonant * .78);
+  const width = 1 + singing * (.14 - vowel * .43);
+  return { singing, opening, breath: 1 - singing, width };
 }
 
 const GESTURES = [
@@ -33,4 +39,88 @@ export function fretPosition(seconds: number, bass: boolean) {
   const index = Math.floor(phrase) % notes.length;
   const blend = smoothMotion(((phrase % 1) - .82) / .18);
   return notes[index] + (notes[(index + 1) % notes.length] - notes[index]) * blend;
+}
+
+/** Section-aware expression, with a gentle envelope so gestures return to
+ * neutral before section boundaries. Units: radians and stage metres. */
+export function stageExpression(section: string, progress: number, seconds: number, phase: number, energy: number, enabled: boolean, genre?: string | null) {
+  const strength = enabled ? smoothMotion((energy - .35) / .65) * smoothMotion(progress / .12) * (1 - smoothMotion((progress - .84) / .16)) : 0;
+  const intensity = section === 'breakdown' ? 1 : section === 'solo' ? .85 : section === 'chorus' ? .65 : 0;
+  const label = (genre ?? '').toLowerCase();
+  const style = /metal|hardcore|punk/.test(label) ? 1.3
+    : /jazz|acoustic|folk|classical/.test(label) ? .35
+    : /indie|alternative/.test(label) ? .75
+    : /pop|electronic|dance/.test(label) ? .65 : 1;
+  const amount = strength * intensity * style;
+  const nod = .5 - .5 * Math.cos(seconds * Math.PI * 4 + phase);
+  return { headPitch: amount * (.04 + nod * .18), torsoPitch: amount * (.025 + nod * .065), stanceWidth: amount * .08 };
+}
+
+/** Short deterministic blinks on elapsed time, independent of song tempo. */
+export function stageBlink(seconds: number, phase: number, reduced: boolean) {
+  if (reduced || !Number.isFinite(seconds) || !Number.isFinite(phase)) return 0;
+  const time = Math.max(0, seconds) + Math.abs(phase * .71);
+  const cycle = Math.floor(time / 4.6);
+  const onset = 1.1 + .8 * (.5 + .5 * Math.sin(cycle * 2.37 + phase));
+  const elapsed = time % 4.6 - onset;
+  return smoothMotion(elapsed / .075) * (1 - smoothMotion((elapsed - .075) / .12));
+}
+
+/** Mutual stage pose: turn away from the other string player slightly, then
+ * return to neutral. Do not move either performer or their stage equipment. */
+export function pairedStringYaw(subject: readonly number[], partner: readonly number[], progress: number, energy: number) {
+  const dx = partner[0] - subject[0], dz = partner[2] - subject[2];
+  const distance = Math.hypot(dx, dz);
+  if (!Number.isFinite(distance) || distance < 1.65 || distance > 3.4 || Math.abs(dx) < Math.abs(dz) * 1.5) return 0;
+  const envelope = smoothMotion(progress / .2) * (1 - smoothMotion((progress - .72) / .28));
+  return -Math.sign(dx) * .42 * envelope * smoothMotion((energy - .4) / .6);
+}
+
+/** Presentation-only harmony phrasing. Backing singers join the lead's
+ * common phrase clock in choruses and answer towards the end of verses. */
+export function ensembleVocalPhrase(seconds: number, phase: number, section: string, progress: number, role: 'lead' | 'backing' | null) {
+  if (role === null) return vocalPhrase(seconds, phase);
+  const common = vocalPhrase(seconds, 0);
+  const individual = vocalPhrase(seconds, phase);
+  const edge = smoothMotion(progress / .12) * (1 - smoothMotion((progress - .86) / .14));
+  const chorus = section === 'chorus';
+  if (role === 'lead') {
+    const sync = chorus ? edge : 0;
+    const singing = individual.singing + (common.singing - individual.singing) * sync;
+    return { ...individual, singing, opening: individual.opening + (common.opening - individual.opening) * sync, breath: 1 - singing, width: individual.width + (common.width - individual.width) * sync };
+  }
+  const clock = ((seconds % 6.8) + 6.8) % 6.8;
+  const response = smoothMotion((clock - 3.6) / .3) * (1 - smoothMotion((clock - 5.25) / .5));
+  const amount = chorus ? .85 : section === 'verse' ? response * .65 : section === 'outro' ? .5 : 0;
+  const singing = common.singing * amount * edge;
+  return { singing, opening: common.opening * amount * edge, width: 1 + (individual.width - 1) * amount * edge, breath: 1 - singing };
+}
+
+/** A restrained mutual duet cue; each singer retains their own microphone. */
+export function duetInteraction(subject: readonly number[], partner: readonly number[], progress: number, energy: number) {
+  const distance = Math.hypot(partner[0] - subject[0], partner[2] - subject[2]);
+  if (!Number.isFinite(distance) || distance < 1.4 || distance > 3.5 || Math.abs(partner[1] - subject[1]) > .2) return 0;
+  return .7 * smoothMotion(progress / .18) * (1 - smoothMotion((progress - .78) / .22)) * smoothMotion((energy - .35) / .65);
+}
+
+/** Free-arm audience gestures blend in and out of the current hand pose. */
+export function audienceSingerGesture(action: string, progress: number, seconds: number) {
+  if (!Number.isFinite(progress) || !Number.isFinite(seconds)) return null;
+  const blend = smoothMotion(progress / .18) * (1 - smoothMotion((progress - .78) / .22));
+  const wave = .5 + .5 * Math.sin(seconds * 5);
+  const target: [number, number, number] = /wave/.test(action) ? [.36 + .16 * wave, 1.76 + .09 * wave, .24]
+    : /singalong/.test(action) ? [.36, 1.52, .55]
+    : /crowd_interaction/.test(action) ? [.44, 1.44, .48]
+    : /storytelling/.test(action) ? [.32, 1.25, .38]
+    : [.32, 1.68, .25];
+  return { target, blend };
+}
+
+/** Small secondary hair motion, reconstructed from absolute replay time. */
+export function stageHairMotion(seconds: number, phase: number, energy: number, walking: boolean, performing: boolean, reduced: boolean): [number, number] {
+  if (reduced || (!walking && !performing) || ![seconds, phase, energy].every(Number.isFinite)) return [0, 0];
+  const amount = Math.max(0, Math.min(1, energy));
+  const strength = walking ? .65 : amount * .6;
+  const rate = walking ? 6.2 : 3.2;
+  return [Math.sin(seconds * rate + phase - .4) * strength, Math.sin(seconds * rate * .5 + phase - .7) * strength];
 }

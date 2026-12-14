@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Disc } from "lucide-react";
+import { MusicWorkflowNav } from "@/components/music/MusicWorkflowNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { CreateReleaseDialog } from "@/components/releases/CreateReleaseDialog";
@@ -60,6 +61,7 @@ export default function ReleaseManager() {
         </Button>
       }
     >
+      <MusicWorkflowNav current="release" />
       <Tabs value={currentTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="releases">{t('releases.myReleases')}</TabsTrigger>
@@ -67,7 +69,7 @@ export default function ReleaseManager() {
         </TabsList>
 
         <TabsContent value="releases" className="mt-6">
-          <MyReleasesTab userId={userId} authUserId={authUserId} />
+          <MyReleasesTab userId={userId} authUserId={authUserId} onCreateRelease={() => setShowCreateDialog(true)} />
         </TabsContent>
 
         <TabsContent value="sales" className="mt-6">

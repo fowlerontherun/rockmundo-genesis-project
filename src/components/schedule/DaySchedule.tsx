@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { filterScheduleActivities, scheduleStatusLabel, type ScheduleViewFilter } from "@/lib/schedulePresentation";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,7 @@ import { formatDurationMinutes, getDisplayDurationMinutes } from "@/utils/activi
 interface DayScheduleProps {
   date: Date;
   userId?: string;
+  historyOnly?: boolean;
 }
 
 const ACTIVITY_ICONS: Record<ActivityType, typeof Music> = {
@@ -100,6 +103,10 @@ function getDetailHref(activity: ScheduledActivity) {
     return activity.metadata?.tour_leg_id || activity.metadata?.tour_travel_leg_id || activity.metadata?.tour_travel_leg
       ? "/tour-manager" : "/travel";
   }
+  if (activity.activity_type === "songwriting") return "/songwriting";
+  if (activity.activity_type === "release_manufacturing") return "/release-manager";
+  if (activity.activity_type === "jam_session") return "/jam-sessions";
+  if (activity.activity_type === "health") return "/wellness";
   if (activity.activity_type === "work") return "/employment";
   if (activity.activity_type === "major_event") return "/major-events";
   if (activity.activity_type === "university" || activity.activity_type === "teaching" ||
@@ -113,8 +120,12 @@ function formatDuration(activity: ScheduledActivity) {
   return formatDurationMinutes(getDisplayDurationMinutes(activity));
 }
 
-export function DaySchedule({ date, userId }: DayScheduleProps) {
+export function DaySchedule({ date, userId, historyOnly = false }: DayScheduleProps) {
   const { data: activities = [], isLoading, error, refetch } = useScheduledActivities(date, userId);
+
+  const [filter, setFilter] = useState<ScheduleViewFilter>("all");
+  const now = Date.now();
+  const visible = filterScheduleActivities(activities, historyOnly ? "history" : filter, now);
 
   return (
     <Card>
@@ -122,15 +133,16 @@ export function DaySchedule({ date, userId }: DayScheduleProps) {
         <CardTitle className="text-sm md:text-lg">{format(date, 'EEEE, MMMM d, yyyy')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2 p-3 md:p-6">
+        {!historyOnly && <div role="group" aria-label="Filter activities" className="flex flex-wrap gap-1">{(["all", "upcoming", "current", "history"] as const).map(value => <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => setFilter(value)} className="capitalize">{value}</Button>)}</div>}
         {isLoading ? (
           <PageLoadingState title="Loading schedule" description="Checking your booked activities..." />
         ) : error ? (
           <PageErrorState title="Schedule could not be loaded" description="Your booked activities are temporarily unavailable." onRetry={() => void refetch()} />
-        ) : activities.length === 0 ? (
-          <PageEmptyState title="No activities booked yet." description="Booked rehearsals, gigs, recording sessions, and other scheduled activities will appear here." />
+        ) : visible.length === 0 ? (
+          <PageEmptyState title="No matching activities" description="Try another activity filter or date." action={!historyOnly && <Button asChild size="sm" variant="outline"><Link to="/schedule/book">Book activity</Link></Button>} />
         ) : (
           <div className="space-y-2">
-            {activities.map((activity) => {
+            {visible.map((activity) => {
               const Icon = ACTIVITY_ICONS[activity.activity_type] ?? Clock;
               const href = getDetailHref(activity);
               const isFestival = activity.activity_type === "festival_performance";
@@ -142,11 +154,11 @@ export function DaySchedule({ date, userId }: DayScheduleProps) {
                       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate text-sm font-semibold md:text-base">{activity.title}</h3>
+                          <h3 className="break-words text-sm font-semibold md:text-base">{activity.title}</h3>
                           <Badge variant="outline" className={cn("bg-background/50 text-xs", isFestival && "border-fuchsia-400/60 bg-fuchsia-500/20 font-semibold text-fuchsia-700 dark:text-fuchsia-200")}>
                             {isFestival ? "✦ FESTIVAL" : TYPE_LABELS[activity.activity_type] ?? activity.activity_type}
                           </Badge>
-                          {activity.status && <Badge variant="secondary" className="text-xs capitalize">{activity.status.replace('_', ' ')}</Badge>}
+                          {activity.status && <Badge variant="secondary" className="text-xs capitalize">{scheduleStatusLabel(activity, now)}</Badge>}
                         </div>
                         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                           {activity.metadata?.date_only ? (

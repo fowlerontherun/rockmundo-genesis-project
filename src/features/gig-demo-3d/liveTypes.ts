@@ -41,6 +41,7 @@ export interface ConcertVenue {
 export type PerformanceSection = 'idle' | 'intro' | 'verse' | 'chorus' | 'breakdown' | 'solo' | 'outro' | 'release';
 
 export interface ConcertFrame {
+  genre?: string | null;
   positionMs: number;
   section: PerformanceSection;
   sectionProgress: number;
@@ -61,6 +62,8 @@ export interface ConcertFrame {
 }
 export interface MerchCrowdSignal { designId: string; fameScore: number; merchPopularityScore: number; onSale: boolean; }
 export interface ConcertOptions {
+  /** Stable wardrobe theme for the entire gig, not the current song. */
+  crowdGenre?: string | null;
   performers: ConcertPerformer[];
   venue: ConcertVenue;
   /** When true, the replay clock is the only source of scene time. */

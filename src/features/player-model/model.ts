@@ -17,7 +17,7 @@ import { curatedDonorForSlot } from '@/features/clothing-preview/curatedDonorGar
 import { addCuratedSkinDetails } from '@/features/clothing-preview/curatedSkinDetails';
 import { addFaceDetails, skinRoughness } from './faceDetails';
 import { addTattoos, type ResolvedTattooVisual } from './tattoos';
-import { fabricNormalTexture, fabricTexture, fabricUVs } from './fabrics';
+import { fabricNormalTexture, fabricRoughnessTexture, fabricTexture, fabricUVs } from './fabrics';
 import { curatedAlbedoTexture, curatedBumpScale, curatedNormalTexture, curatedReliefTexture, curatedRoughnessTexture, curatedTartanTexture, curatedTextureForQuality, type CuratedFinish } from './curatedSurfaceMaps';
 import { attachSurfaceGraphic, curvedGraphicGeometry, findFrontSurfaceAttachment } from './curatedSurfaceAttachment';
 import { applyCuratedMacroShading } from './curatedMacroShading';
@@ -347,10 +347,13 @@ function polishV1CrewTeeGeometry(
     // bind-space edits only; no bones, weights or inverse binds are replaced.
     const vintage = itemId === 'starter.top.vintage-charcoal';
     const vNeck = itemId === 'starter.top.v-neck';
-    const torsoXScale = yNorm < .24 ? (vintage ? .90 : .925) : (vintage ? .935 : .95);
-    const topDepthScale = yNorm > .68 ? (vNeck ? .80 : .82) : (vintage ? .87 : .89);
-    const xScale = armWeight > .42 ? (vintage ? .76 : .79) : torsoXScale;
-    const zScale = armWeight > .42 ? .84 : topDepthScale;
+    const torsoXScale = T.MathUtils.lerp(vintage ? .90 : .925, vintage ? .935 : .95, T.MathUtils.smoothstep(yNorm, .12, .36));
+    const topDepthScale = T.MathUtils.lerp(vintage ? .87 : .89, vNeck ? .80 : .82, T.MathUtils.smoothstep(yNorm, .55, .80));
+    // Blend the shoulder transition instead of applying a hard skin-weight cutoff.
+    // Keep sleeve width closer to the donor to avoid pulling it into the arm.
+    const shoulder = T.MathUtils.smoothstep(armWeight, .18, .72);
+    const xScale = T.MathUtils.lerp(torsoXScale, vintage ? .94 : .97, shoulder);
+    const zScale = T.MathUtils.lerp(topDepthScale, .96, shoulder);
     if (armWeight > .42) sleeveVertices += 1;
     position.setXYZ(
       vertex,
@@ -429,20 +432,14 @@ function polishV1OuterwearGeometry(
     const y = position.getY(vertex);
     const z = position.getZ(vertex);
 
-    let xScale = 1;
-    let zScale = 1;
-    if (armWeight > .34) {
-      armVertices += 1;
-      if (longSleeve) { xScale = .92; zScale = .93; }
-      else if (hoodie) { xScale = 1.015; zScale = 1.025; }
-      else if (jacket) { xScale = 1.025; zScale = 1.035; }
-      else if (flannel) { xScale = .985; zScale = .985; }
-    } else {
-      if (longSleeve) { xScale = .955; zScale = .92; }
-      else if (hoodie) { xScale = 1.025; zScale = 1.045; }
-      else if (jacket) { xScale = 1.035; zScale = 1.055; }
-      else if (flannel) { xScale = .99; zScale = .97; }
-    }
+    const shoulder = T.MathUtils.smoothstep(armWeight, .12, .75);
+    if (armWeight > .34) armVertices += 1;
+    // Hoodie fabric has more ease than a shirt, but the sleeve should not
+    // lengthen from the torso centre when the performer raises an arm.
+    const torsoX = longSleeve ? .955 : hoodie ? 1.025 : jacket ? 1.035 : flannel ? .99 : 1;
+    const torsoZ = longSleeve ? .92 : hoodie ? 1.045 : jacket ? 1.055 : flannel ? .97 : 1;
+    const xScale = T.MathUtils.lerp(torsoX, 1, shoulder);
+    const zScale = T.MathUtils.lerp(torsoZ, hoodie || jacket ? 1.025 : .99, shoulder);
     position.setXYZ(
       vertex,
       centreX + (x - centreX) * xScale,
@@ -641,7 +638,7 @@ function cropV1BottomGarmentGeometry(mesh: T.SkinnedMesh, materials: T.Material[
   return exposed;
 }
 
-function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], itemId: string) {
+function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], itemId: string, donorFrame: T.Matrix4) {
   const geometry = mesh.geometry;
   const position = geometry.getAttribute('position') as T.BufferAttribute | undefined;
   if (!position) return;
@@ -656,20 +653,34 @@ function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], it
     for (let i = group.start; i < group.start + group.count; i += 1) vertices.add(index ? index.getX(i) : i);
   }
   if (!vertices.size) return;
-  let minX = Infinity, maxX = -Infinity;
+  // Fit around each leg's bind-space axis rather than squeezing both legs
+  // towards the pelvis centre. Preserve the waist and footwear junction.
+  const legJoints = (side: string) => ['UpperLeg', 'LowerLeg', 'Foot'].map(name => {
+    const index = mesh.skeleton.bones.findIndex(bone => cleanBoneName(bone.name) === cleanBoneName(name + side));
+    return index < 0 ? null : new T.Vector3()
+      .setFromMatrixPosition(mesh.skeleton.boneInverses[index].clone().invert())
+      .applyMatrix4(mesh.bindMatrixInverse).applyMatrix4(donorFrame);
+  });
+  const left = legJoints('L'), right = legJoints('R');
+  if ([...left, ...right].some(joint => !joint)) return;
+  const legs = [left, right] as T.Vector3[][];
+  const point = new T.Vector3();
+  const taper = itemId === 'starter.bottom.dark-slim-jeans' ? .12
+    : itemId === 'starter.bottom.black-jeans' ? .035 : .055;
   for (const vertex of vertices) {
-    minX = Math.min(minX, position.getX(vertex));
-    maxX = Math.max(maxX, position.getX(vertex));
-  }
-  const centreX = (minX + maxX) * .5;
-  const widthScale =
-    itemId === 'starter.bottom.dark-slim-jeans' ? .9 :
-    itemId === 'starter.bottom.black-jeans' ? .935 :
-    itemId === 'starter.bottom.wide-leg' ? 1.105 :
-    .955;
-  for (const vertex of vertices) {
-    const x = position.getX(vertex);
-    position.setX(vertex, centreX + (x - centreX) * widthScale);
+    point.fromBufferAttribute(position, vertex);
+    const [hip, knee, ankle] = legs.reduce((a, b) =>
+      Math.abs(point.x - a[1].x) <= Math.abs(point.x - b[1].x) ? a : b);
+    const length = hip.y - ankle.y;
+    if (length <= .001) continue;
+    const lower = point.y < knee.y;
+    const from = lower ? ankle : knee, to = lower ? knee : hip;
+    const t = T.MathUtils.clamp((point.y - from.y) / Math.max(.001, to.y - from.y), 0, 1);
+    const centre = from.clone().lerp(to, t);
+    const waist = 1 - T.MathUtils.smoothstep(point.y, knee.y + length * .12, hip.y - length * .04);
+    const cuff = T.MathUtils.smoothstep(point.y, ankle.y, ankle.y + length * .14);
+    const scale = 1 - taper * waist * cuff;
+    position.setXYZ(vertex, centre.x + (point.x - centre.x) * scale, point.y, centre.z + (point.z - centre.z) * scale);
   }
   position.needsUpdate = true;
   geometry.computeVertexNormals();
@@ -933,6 +944,32 @@ function addV1OuterwearFrontDetail(root: T.Object3D, appearance: PlayerAppearanc
     : itemId === 'starter.top.denim-jacket'
       ? 'avatar-v1-denim-jacket-seam'
       : 'avatar-v1-flannel-placket';
+  if (itemId === 'starter.top.zip-hoodie') {
+    // A single surface-bound strip carries alternating teeth, tape and puller.
+    // Avoid a separate mesh per tooth, especially in multi-performer scenes.
+    const width = 32, height = 256;
+    const pixels = new Uint8Array(width * height * 4);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const centre = Math.abs(x - 15.5);
+      const tooth = centre < 5 && (y + (x < 16 ? 0 : 3)) % 8 < 4;
+      const puller = y >= 223 && y <= 245 && centre < 9;
+      const edge = puller && (centre > 5 || y < 227 || y > 241);
+      const shade = edge ? 190 : puller ? 60 : tooth ? 156 + (y % 4) * 12 : centre < 6 ? 45 : 85;
+      const offset = (y * width + x) * 4;
+      pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = shade;
+      pixels[offset + 3] = 255;
+    }
+    const texture = new T.DataTexture(pixels, width, height, T.RGBAFormat);
+    texture.name = 'avatar-v1-zipper-teeth-and-pull';
+    texture.colorSpace = T.SRGBColorSpace;
+    texture.magFilter = T.LinearFilter;
+    texture.minFilter = T.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    line.material.map = texture;
+    line.material.color.set('#ffffff');
+    line.material.needsUpdate = true;
+  }
   line.renderOrder = 2;
   attachSurfaceGraphic(root, chest, line, attachment, .0004);
 }
@@ -1613,7 +1650,7 @@ export function assemblePlayerModel(
   }
   const skinTextureCache = createAvatarSkinTextureCache(appearance, quality);
   const hairTextureCache = createAvatarHairTextureCache(quality);
-  const starterFabricCache = new Map<string, { map: T.DataTexture; normal: T.DataTexture }>();
+  const starterFabricCache = new Map<string, { map: T.DataTexture; normal: T.DataTexture; roughness: T.DataTexture }>();
   const curatedSurfaceCache = new Map<string, {
     map: T.DataTexture;
     normal: T.DataTexture;
@@ -1627,6 +1664,7 @@ export function assemblePlayerModel(
     const created = {
       map: fabricTexture(fabric, quality),
       normal: fabricNormalTexture(fabric, quality),
+      roughness: fabricRoughnessTexture(fabric, quality),
     };
     starterFabricCache.set(key, created);
     return created;
@@ -1808,6 +1846,7 @@ export function assemblePlayerModel(
             clonedNode,
             Array.isArray(original.material) ? original.material : [original.material],
             shapedBottomId,
+            original.matrixWorld,
           ));
         }
         if (choice.part === 'legs' && !skirt && !choice.assetKey && shapedBottomId === RIPPED_SKINNY_JEANS) {
@@ -1877,6 +1916,7 @@ export function assemblePlayerModel(
               const fabricMaps = starterFabricMaps(choice.fabric);
               material.map = fabricMaps.map;
               material.normalMap = fabricMaps.normal;
+              material.roughnessMap = fabricMaps.roughness;
               const starterNormal = choice.fabric === 'canvas' ? .42 : choice.fabric === 'denim' ? .36 : .2;
               material.normalScale.set(starterNormal, starterNormal);
               material.roughness = choice.fabric === 'patent' ? .2 : choice.fabric === 'canvas' || choice.fabric === 'denim' ? .95 : .84;

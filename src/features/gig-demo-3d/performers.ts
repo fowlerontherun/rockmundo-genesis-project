@@ -8,9 +8,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { microphone } from './stage';
 import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
-import { crowdAppearances, crowdMaterial, crowdMotion, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
+import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan } from './crowdChoreography';
-import { singerGesture, smoothMotion, vocalPhrase } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -95,10 +95,13 @@ export class Musician {
     interactionStrength = 0;
     performanceSection: PerformanceSection = 'idle';
     sectionProgress = 0;
+    performanceGenre: string | null = null;
     private scale: number;
     private bodyBuild = 1;
     private vocalRole: VocalRole = null;
     private mouth: T.Mesh | null = null;
+    private hairTargets: { mesh: T.Mesh; sway: number; swing: number }[] = [];
+    private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
     constructor(source: T.Object3D, public role: Role, position: [
         number,
@@ -120,6 +123,17 @@ export class Musician {
                 this.rest.push({ bone: object, quaternion: object.quaternion.clone(), position: object.position.clone() });
             }
             if (object instanceof T.Mesh) {
+                if (role !== 'fan' && object.morphTargetInfluences && object.morphTargetDictionary) {
+                    for (const [name, index] of Object.entries(object.morphTargetDictionary)) {
+                        if (/^(eyeblink|blink)(left|right|l|r)?$/.test(name.toLowerCase().replace(/[^a-z]/g, ''))) {
+                            this.blinkTargets.push({ mesh: object, index });
+                        }
+                    }
+                }
+                if (role !== 'fan' && object.name === 'avatar-hairstyle' && object.morphTargetDictionary && object.morphTargetInfluences) {
+                    const { hairSway, hairSwing } = object.morphTargetDictionary;
+                    if (hairSway !== undefined && hairSwing !== undefined) this.hairTargets.push({ mesh: object, sway: hairSway, swing: hairSwing });
+                }
                 object.geometry = object.geometry.clone();
                 object.castShadow = true;
                 object.receiveShadow = true;
@@ -297,14 +311,30 @@ export class Musician {
     }
     update(seconds: number, energy: number, reduced: boolean, rhythm = seconds) {
         const t = reduced ? 0 : rhythm, beat = t * Math.PI * 4;
-        const performing = this.performing && !this.walking;
+        // Portable string instruments can remain in playing position during stage travel.
+        const walkingWithInstrument = this.walking && this.instrumentRig?.family === 'strum';
+        const performing = this.performing && (!this.walking || walkingWithInstrument);
         const motionEnergy = reduced ? 0 : energy;
+        const playingEnergy = performing ? motionEnergy : 0;
         const performanceScale = this.role === 'fan' ? 1 : this.role === 'drums' ? .7 : this.role === 'vocals' ? 1.5 : this.role === 'guitar' || this.role === 'bass' ? 1.2 : 1.1;
         const swayRate = this.role === 'vocals' ? 1.05 : this.role === 'drums' ? .92 : 1.35;
-        const sway = (Math.sin(t * swayRate + this.phase) * .019 + Math.sin(t * .41 + this.phase * 1.7) * .009) * energy * performanceScale;
+        const sway = (Math.sin(t * swayRate + this.phase) * .019 + Math.sin(t * .41 + this.phase * 1.7) * .009) * playingEnergy * performanceScale;
         this.rest.forEach(({ bone, quaternion, position }) => { bone.quaternion.copy(quaternion); bone.position.copy(position); });
+        const blink = stageBlink(seconds, this.phase, reduced);
+        for (const { mesh, index } of this.blinkTargets) {
+            if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = blink;
+        }
+        const hair = stageHairMotion(seconds, this.phase, energy, this.walking, performing, reduced);
+        for (const { mesh, sway, swing } of this.hairTargets) {
+            if (mesh.morphTargetInfluences) {
+                mesh.morphTargetInfluences[sway] = hair[0];
+                mesh.morphTargetInfluences[swing] = hair[1];
+            }
+        }
         const vocalActive = this.hasVocals() && performing;
-        const vocals = vocalPhrase(t, this.phase);
+        const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
+            performing && !reduced && !this.walking && !vocalActive && (this.role === 'guitar' || this.role === 'bass'), this.performanceGenre);
+        const vocals = ensembleVocalPhrase(t, this.phase, this.performanceSection, this.sectionProgress, this.vocalRole);
         const phrase = Math.sin(t * .54 + this.phase);
         const vocalAccent = vocalActive ? Math.max(0, Math.sin(t * 1.08 + this.phase)) : 0;
         const emphasis = performing && !reduced ? Math.pow(Math.max(0, Math.sin(t * .71 + this.phase)), 3) * energy : 0;
@@ -318,6 +348,7 @@ export class Musician {
                 (Math.sin(t * 1.35 + this.phase) * .012 + Math.sin(t * .48 + this.phase * .5) * .008) * energy * performanceScale,
             )));
         if (torso && performing && !reduced) {
+            torso.rotation.x += expression.torsoPitch;
             const section = this.performanceSection;
             const sectionProgress = T.MathUtils.clamp(this.sectionProgress, 0, 1);
             if (section === 'chorus') {
@@ -346,8 +377,9 @@ export class Musician {
             const flourish = smoothMotion((flourishClock - 9.7) / .35) * (1 - smoothMotion((flourishClock - 11.15) / .45));
             if (this.interactionTarget && this.interactionStrength > 0) {
                 const localTarget = this.root.worldToLocal(this.interactionTarget.clone());
-                const interactionTurn = T.MathUtils.clamp(Math.atan2(localTarget.x, Math.max(.001, localTarget.z)), -.36, .36);
-                torso.rotation.y += interactionTurn * this.interactionStrength * .42;
+                const interactionTurn = T.MathUtils.clamp(Math.atan2(localTarget.x, Math.max(.001, localTarget.z)), -.48, .48);
+                torso.rotation.y += interactionTurn * this.interactionStrength * .65;
+                torso.rotation.z -= interactionTurn * this.interactionStrength * .055;
             }
             if (this.role === 'guitar' || this.role === 'bass') {
                 torso.rotation.x += flourish * (this.role === 'bass' ? -.035 : -.055) * motionEnergy;
@@ -383,12 +415,12 @@ export class Musician {
             let interactionPitch = 0;
             if (this.interactionTarget && this.interactionStrength > 0 && performing && !reduced) {
                 const localTarget = this.root.worldToLocal(this.interactionTarget.clone());
-                interactionYaw = T.MathUtils.clamp(Math.atan2(localTarget.x, Math.max(.001, localTarget.z)), -.48, .48) * this.interactionStrength;
+                interactionYaw = T.MathUtils.clamp(Math.atan2(localTarget.x, Math.max(.001, localTarget.z)), -.65, .65) * this.interactionStrength;
                 const horizontal = Math.max(.001, Math.hypot(localTarget.x, localTarget.z));
                 interactionPitch = T.MathUtils.clamp(-Math.atan2(localTarget.y - 1.42, horizontal), -.14, .14) * this.interactionStrength;
             }
             head.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
-                Math.sin(beat + this.phase) * 0.035 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch,
+                Math.sin(beat + this.phase) * 0.035 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch,
                 Math.sin(t * 0.58 + this.phase) * (vocalActive ? .075 : .11) + glanceSide * glanceWindow * .18 + interactionYaw,
                 (vocalActive ? Math.sin(t * .42 + this.phase) * .018 : 0) + glanceSide * glanceWindow * .025,
             )));
@@ -406,10 +438,11 @@ export class Musician {
         }
         if (this.mouth) {
             const restScale = this.mouth.userData.restScale as T.Vector3;
-            this.mouth.visible = vocalActive && !reduced && vocals.opening > .04;
+            const opening = vocals.opening * (.65 + .35 * T.MathUtils.clamp(energy, 0, 1));
+            this.mouth.visible = vocalActive && !reduced && opening > .025;
             this.mouth.scale.copy(restScale);
-            this.mouth.scale.y *= .35 + vocals.opening * 2.4;
-            this.mouth.scale.x *= 1 - vocals.opening * .22;
+            this.mouth.scale.y *= .18 + opening * 2.5;
+            this.mouth.scale.x *= vocals.width * (1 - opening * .10);
         }
         const hips = this.bones.get('Hips');
         if (hips && this.role !== 'fan' && this.role !== 'drums' && !this.walking && !reduced) {
@@ -426,7 +459,7 @@ export class Musician {
                 // Keep both shoes planted while the body shifts its weight between them.
                 for (const side of ['L', 'R'] as const) {
                     const sign = side === 'L' ? 1 : -1;
-                    const stance = bass ? .19 : .22;
+                    const stance = (bass ? .19 : .22) + expression.stanceWidth;
                     const forward = sign * weight * (bass ? .018 : .028) + settle * .014;
                     reach(
                         this.bones.get(`UpperLeg.${side}`),
@@ -574,8 +607,10 @@ export class Musician {
             }
             if (rig.family === 'voice' && !reduced && performing) {
                 if (this.performanceSection === 'chorus') {
-                    const sign = Math.sin(t * .7 + this.phase) >= 0 ? 1 : -1;
-                    this.hand('L', this.point(.38 * sign, 1.62, .34), this.point(.66 * sign, 1.36, .24));
+                    // Keep the free left arm on its own side; smoothly vary the
+                    // gesture instead of snapping it across the microphone arm.
+                    const gesture = .5 + .5 * Math.sin(t * .7 + this.phase);
+                    this.hand('L', this.point(.28 + gesture * .22, 1.46 + gesture * .19, .34), this.point(.66, 1.36, .24));
                 } else if (this.performanceSection === 'outro' && this.sectionProgress > .74) {
                     const finish = smoothMotion((this.sectionProgress - .74) / .26);
                     this.hand('L', this.point(.34, 1.36 + finish * .52, .22), this.point(.68, 1.38, .18));
@@ -621,14 +656,17 @@ export class Musician {
             const hips = this.bones.get('Hips');
             if (hips) {
                 const p = hips.getWorldPosition(new T.Vector3());
-                p.y += Math.abs(Math.sin(t * 7)) * .025;
+                p.y += Math.abs(Math.sin(seconds * 6.2)) * .025;
                 hips.position.copy(hips.parent!.worldToLocal(p));
                 hips.updateWorldMatrix(false, true);
             }
             for (const side of ['L', 'R'] as const) {
                 const sign = side === 'L' ? 1 : -1;
-                const stride = Math.sin(t * 6.2 + (sign > 0 ? 0 : Math.PI));
-                const lift = Math.max(0, Math.sin(t * 6.2 + (sign > 0 ? 0 : Math.PI))) * .075;
+                // Swing forward while the foot is raised, then return along the floor.
+                // Opposite legs are half a cycle apart; use elapsed time, not BPM.
+                const cycle = seconds * 6.2 + (sign > 0 ? 0 : Math.PI);
+                const stride = -Math.cos(cycle);
+                const lift = Math.max(0, Math.sin(cycle)) * .095;
                 reach(
                     this.bones.get(`UpperLeg.${side}`),
                     this.bones.get(`LowerLeg.${side}`),
@@ -639,12 +677,18 @@ export class Musician {
             }
         }
         if (this.walking && !reduced && (!this.instrumentRig || this.instrumentRig.family === 'voice')) {
-            const armSwing = Math.sin(t * 6.2) * .14;
+            const armSwing = Math.sin(seconds * 6.2) * .14;
             this.hand('L', this.point(.28, .94, .12 + armSwing), this.point(.58, 1.12, .18));
             this.hand('R', this.point(-.28, .94, .12 - armSwing), this.point(-.58, 1.12, .18));
         }
-        if (this.action && !reduced && (!rig || rig.family === 'voice') && /wave|singalong|crowd_interaction|storytelling|mic_trick/.test(this.action))
-            this.hand('L', this.point(.3, 1.85, .2), this.point(.65, 1.4, .2));
+        if (this.action && !reduced && !this.walking && (!rig || rig.family === 'voice') && /wave|singalong|crowd_interaction|storytelling|mic_trick/.test(this.action)) {
+            const gesture = audienceSingerGesture(this.action, this.actionProgress, seconds);
+            const hand = this.bones.get('Hand.L');
+            if (gesture && hand && gesture.blend > 0) {
+                const target = hand.getWorldPosition(new T.Vector3()).lerp(this.point(...gesture.target), gesture.blend);
+                this.hand('L', target, this.point(.65, 1.4, .2));
+            }
+        }
         // Use the complete finger chains when they exist. V2 rigs therefore wrap
         // around the specific instrument contact while legacy rigs simply use the
         // joints they already expose.
@@ -661,7 +705,7 @@ export class Musician {
             phase: this.phase,
         });
 
-        if (strum && !this.walking) {
+        if (strum && (!this.walking || walkingWithInstrument)) {
             const leftHand = this.bones.get('Hand.L');
             const rightHand = this.bones.get('Hand.R');
             if (leftHand) {
@@ -684,7 +728,7 @@ export class Musician {
             }
         }
         this.root.updateMatrixWorld(true);
-        if (strum && rig && !this.walking) {
+        if (strum && rig && (!this.walking || walkingWithInstrument)) {
             const instrumentSurface = rig.left.parent ?? rig.root;
             const instrumentId = String(rig.root.userData.instrumentId ?? '');
             const acoustic = instrumentId !== 'electric_guitar' && instrumentId !== 'bass_guitar';
@@ -847,8 +891,8 @@ export class DemoCrowd {
     private time = { value: 0 };
     private televisionStage: 'main_stage' | 'stage_b' | 'rock_stage' | 'studio_floor' = 'main_stage';
     setTelevisionStage(stage: 'main_stage' | 'stage_b' | 'rock_stage' | 'studio_floor') { this.televisionStage = stage; }
-    constructor(sources: T.Object3D[], scene: T.Scene, seed = 85043, private venue?: VenueProfile, library?: ModelLibrary, merch: ResolvedMerchWearable | null = null, merchSignal: MerchCrowdSignal | null = null) {
-        const random = seededRandom(seed), material = crowdMaterial(this.time), appearances = crowdAppearances(seed);
+    constructor(sources: T.Object3D[], scene: T.Scene, seed = 85043, private venue?: VenueProfile, library?: ModelLibrary, merch: ResolvedMerchWearable | null = null, merchSignal: MerchCrowdSignal | null = null, genre: string | null = null) {
+        const random = seededRandom(seed), material = crowdMaterial(this.time), appearances = crowdAppearances(seed, genre);
         const merchChance = merch ? crowdMerchChance({ fanLoyalty: 0, bandFame: merchSignal?.fameScore ?? 0, merchPopularity: merchSignal?.merchPopularityScore ?? 0, onSale: merchSignal?.onSale ?? false }) : 0;
         if (merch) appearances.forEach((appearance, kind) => { if (fanWearsBandMerch(String(seed), kind, merchChance)) { appearance.equipment.top.itemId = merch.product_type.toLowerCase().includes('hoodie') ? 'starter.top.hoodie' : merch.product_type.toLowerCase().includes('long sleeve') || merch.product_type.toLowerCase().includes('crewneck') ? 'starter.top.long-sleeve' : 'starter.top.casual'; appearance.equipment.top.color = merch.garment_color; } });
         this.transform.rotation.order = 'YXZ';
@@ -921,17 +965,18 @@ export class DemoCrowd {
             for (const fan of fans) {
                 if (fan.rank >= target)
                     continue;
-                let mode: number = crowdMotion(reaction, energy, fan.personality, t);
+                const fanEnergy = this.venue?.kind === 'tv_studio' ? energy : localCrowdEnergy(energy, (fan.z - 2.15) / 13, fan.personality);
+                let mode: number = crowdMotion(reaction, fanEnergy, fan.personality, t, transition.genre);
                 const phase = (transition.rhythmSeconds ?? t) * fan.pace + fan.phase, active = !reduced && mode !== 0;
                 let blend = reduced ? 1 : reactionBlend(transition.reactionElapsed, fan.personality);
-                let previous = crowdMotion(transition.previousReaction ?? reaction, energy, fan.personality, t);
-                const previousAmount = transition.previousReaction === 'wave' ? waveAmount(t, fan.x, 13) : previous === 5 ? 1 : Math.max(.3, energy);
+                let previous = crowdMotion(transition.previousReaction ?? reaction, fanEnergy, fan.personality, t, transition.genre);
+                const previousAmount = transition.previousReaction === 'wave' ? waveAmount(t, fan.x, 13) : previous === 5 ? 1 : Math.max(.3, fanEnergy);
                 if (blend === 1 && !reduced && !/^(tv_|still|disperse|phone_lights|wave)|applause|clap|jump|mosh|sway|singalong|cheer|roar/.test(reaction)) {
                     const boundary = (Math.floor(t / 7 + fan.personality * 13) - fan.personality * 13) * 7;
-                    previous = crowdMotion(reaction, energy, fan.personality, boundary - .001);
+                    previous = crowdMotion(reaction, fanEnergy, fan.personality, boundary - .001, transition.genre);
                     blend = ease((t - boundary) / .65);
                 }
-                const bounce = active ? Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))) * energy * (mode === 6 ? .15 : mode === 2 ? .035 : .012) : 0;
+                const bounce = active ? Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))) * fanEnergy * (mode === 6 ? .15 : mode === 2 ? .035 : .012) : 0;
                 if (this.venue?.kind === 'tv_studio') {
                     const stage = resolveTotpStudioStageGeometry(this.televisionStage, this.venue);
                     const row = Math.floor(fan.rank / 24) % 5;
@@ -966,9 +1011,9 @@ export class DemoCrowd {
                     this.transform.position.set(T.MathUtils.clamp(fan.x * Math.min(1.1, tuning.lateralSpread ?? 1) + Math.sin(fan.phase) * (tuning.randomness ?? 0) * .2, -7.5, 7.5) * width, bounce, 2.15 + (fan.z - 2.15) * depth * Math.min(1.1, tuning.depthSpread ?? 1) * (1 - (tuning.stagePull ?? 0) * .3));
                     if(area.runway && this.transform.position.z < 10) this.transform.position.x += this.transform.position.x < 0 ? -3.8 : 3.8;
                 }
-                this.transform.rotation.set(active && mode === 7 ? Math.max(0, Math.sin(phase * 4)) * .1 : 0, fan.yaw + (active ? Math.sin(phase * 1.4) * .04 : 0), active ? Math.sin(phase * 1.7) * (mode === 1 ? .055 : .016) * energy : 0);
+                this.transform.rotation.set(active && mode === 7 ? Math.max(0, Math.sin(phase * 4)) * .1 : 0, fan.yaw + (active ? Math.sin(phase * 1.4) * .04 : 0), active ? Math.sin(phase * 1.7) * (mode === 1 ? .055 : .016) * fanEnergy : 0);
                 this.transform.scale.setScalar(fan.scale * Math.min(1.15, tuning.fanScale ?? 1));
-                let amount = reduced ? 0 : reaction === 'wave' ? waveAmount(t, fan.x, 13) : mode === 5 ? 1 : mode === 0 ? .4 : Math.max(.3, energy);
+                let amount = reduced ? 0 : reaction === 'wave' ? waveAmount(t, fan.x, 13) : mode === 5 ? 1 : mode === 0 ? .4 : Math.max(.3, fanEnergy);
                 const pit = circlePitPosition(this.transform.position.x, this.transform.position.z, fan.personality, event, pitSlots?.get(fan.rank));
                 this.transform.position.x = pit.x;
                 this.transform.position.z = pit.z;
@@ -1027,6 +1072,7 @@ export async function loadBand(
     venue?: VenueProfile,
     avatarQuality: AvatarVisualQuality = 'high',
     merchCrowdSignal: MerchCrowdSignal | null = null,
+    crowdGenre: string | null = null,
 ) {
     const curatedFiles = lineup?.flatMap(p => requiredCuratedGarmentFiles(p.richClothing ?? [], p.appearance.body.frame)) ?? [];
     const donorFiles = lineup?.flatMap(p => requiredCuratedDonorModelFiles(p.richClothing ?? [], p.appearance.body.frame)) ?? [];
@@ -1035,7 +1081,7 @@ export async function loadBand(
         'casual.glb',
         'punk.glb',
         'suit.glb',
-        ...requiredModelFiles([...lineupAppearances, ...crowdAppearances(seed ?? 85043)]),
+        ...requiredModelFiles([...lineupAppearances, ...crowdAppearances(seed ?? 85043, crowdGenre)]),
         ...donorFiles,
     ], manager);
     await loadOptionalCuratedGarments(library, curatedFiles, manager);
@@ -1064,7 +1110,7 @@ export async function loadBand(
         const crowdMerch = lineup?.find(p => p.merchWearable?.design_id === merchCrowdSignal?.designId)?.merchWearable
             ?? lineup?.find(p => p.merchWearable)?.merchWearable
             ?? null;
-        const crowd = new DemoCrowd([casual, library.get('female-casual.glb') ?? suit, punk], scene, seed, venue, library, crowdMerch, merchCrowdSignal);
+        const crowd = new DemoCrowd([casual, library.get('female-casual.glb') ?? suit, punk], scene, seed, venue, library, crowdMerch, merchCrowdSignal, crowdGenre);
         return { actors, crowd, cymbals };
     }
     finally {

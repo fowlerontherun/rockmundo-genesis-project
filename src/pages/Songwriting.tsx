@@ -113,6 +113,7 @@ import {
 } from "lucide-react";
 import logger from "@/lib/logger";
 import { loadSongsByOwnership } from "@/lib/songwritingResilientLoader";
+import { MusicWorkflowNav } from "@/components/music/MusicWorkflowNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { PageEmptyState, PageErrorState, PageLoadingState } from "@/components/ui/page-state";
 import { AvatarShareStudio } from "@/features/shareable-moments/CharacterShareStudio";
@@ -1941,6 +1942,7 @@ const Songwriting = () => {
         </Button>
       }
     >
+      <MusicWorkflowNav current="write" />
       {(themesError || chordProgressionsError) && (
         <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           {themesError && <p>Song themes are temporarily unavailable.</p>}
@@ -2774,10 +2776,10 @@ const Songwriting = () => {
         setShowActiveOnly(false);
         setShowLockedOnly(false);
       }}>
-        <TabsList aria-label="Songwriting sections" className="mb-3">
+        <TabsList aria-label="Songwriting sections" className="mb-3 h-auto flex-wrap justify-start">
           <TabsTrigger value="desk">Writing desk ({deskProjects.length})</TabsTrigger>
           <TabsTrigger value="ready">Ready to finish ({completedProjects})</TabsTrigger>
-          <TabsTrigger value="catalog">Finished songs ({songs.length})</TabsTrigger>
+          <TabsTrigger value="catalog">Finished songs ({songsLoadedForProfile === profileId && profileId ? songs.length : "—"})</TabsTrigger>
         </TabsList>
 
         <TabsContent value={songView === "catalog" ? "desk" : songView}>
@@ -2787,7 +2789,7 @@ const Songwriting = () => {
                 <p className="font-semibold">{completedProjects} song{completedProjects === 1 ? " is" : "s are"} waiting to be finished</p>
                 <p className="text-sm text-muted-foreground">Writing is complete. Choose Finish song to add each one to your catalogue.</p>
               </div>
-              <Button variant="outline" onClick={() => setSongView("ready")}>Show ready songs</Button>
+              <Button variant="outline" onClick={() => { setSongView("ready"); setThemeFilter("all"); setShowActiveOnly(false); setShowLockedOnly(false); }}>Show ready songs</Button>
             </div>
           )}
       <Card>
@@ -2864,14 +2866,14 @@ const Songwriting = () => {
 
       {filteredProjects.length === 0 ? (
         <PageEmptyState
-          title={deskProjects.length === 0 ? "No songs are waiting on your writing desk" : "No projects match these filters"}
+          title={projectsError ? "Writing projects unavailable" : songView === "ready" && completedProjects === 0 ? "No songs ready to finish" : deskProjects.length === 0 ? "No songs are waiting on your writing desk" : "No projects match these filters"}
           description={
-            deskProjects.length === 0
+            projectsError ? "Refresh projects before assuming your writing desk is empty." : songView === "ready" && completedProjects === 0 ? "Continue your writing projects until they are ready to finish." : deskProjects.length === 0
               ? "Start writing a song, or open Finished songs to view your catalogue."
               : "Clear the optional filters or switch to Writing desk to find other projects."
           }
           action={
-            deskProjects.length === 0 ? (
+            projectsError ? <Button onClick={() => void refetchProjects()}>Retry projects</Button> : songView === "ready" && completedProjects === 0 ? <Button onClick={() => setSongView("desk")}>Open writing desk</Button> : deskProjects.length === 0 ? (
               <Button onClick={handleOpenCreate}>
                 <Plus className="h-4 w-4 mr-2" />
                 Start your first project
@@ -2916,10 +2918,11 @@ const Songwriting = () => {
             <CardHeader>
               <CardTitle>Finished songs</CardTitle>
               <CardDescription>These are saved songs in your catalogue. Completing the writing stage alone does not add a song here.</CardDescription>
+              <div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/song-manager">Open song catalogue</Link></Button><Button asChild size="sm" variant="outline"><Link to="/rehearsals">Rehearse songs</Link></Button><Button asChild size="sm"><Link to="/recording-studio">Record songs</Link></Button></div>
             </CardHeader>
             <CardContent>
               {songsLoadedForProfile !== profileId ? (
-                <p role="status" className="text-sm text-muted-foreground">Your catalogue could not be confirmed. Try refreshing before assuming songs are missing.</p>
+                <div role="status" className="space-y-2 text-sm text-muted-foreground"><p>Your catalogue could not be confirmed. Refresh before assuming songs are missing.</p><Button size="sm" variant="outline" onClick={() => void fetchSongs()}>Refresh catalogue</Button></div>
               ) : songs.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No catalogue songs yet. Finish a song from the Ready to finish tab to add it here.</p>
               ) : (

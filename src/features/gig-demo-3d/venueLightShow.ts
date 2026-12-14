@@ -1,4 +1,4 @@
-import { sectionLight } from './showMotion';
+import { sectionLight, ease } from './showMotion';
 import type { PerformanceSection } from './liveTypes';
 import type { DemoQuality } from './config';
 import type { VenueProfile } from './venueProfile';
@@ -79,4 +79,21 @@ export function venueBeamCue(
     target: section === 'solo' && focus && ordinal < 2 ? [focus[0], focus[1] + .9, focus[2]] : [targetX, p.stageHeight + .24, targetZ],
     opacity: (.018 + .034 * Math.min(1, energy)) * shape.intensity,
   };
+}
+
+/** Accent palette only: neutral front lights retain readable faces and outfits.
+ * Fade to the existing look at section boundaries; no strobe or beat flashes. */
+export function genreLightAccent(genre: string | null | undefined, section: PerformanceSection | undefined, progress: number, reduced: boolean) {
+  if (reduced || !Number.isFinite(progress)) return null;
+  const label = (genre ?? '').toLowerCase();
+  const palette = /metal|hardcore|punk/.test(label) ? ['#a32b3d', '#7648bc']
+    : /jazz|acoustic|folk|classical/.test(label) ? ['#e4aa6e', '#c88f58']
+    : /electronic|dance|techno|house|trance/.test(label) ? ['#25c8ce', '#8b55dc']
+    : /pop/.test(label) ? ['#ed72ae', '#73c9ee']
+    : /indie|alternative/.test(label) ? ['#d5a566', '#688fae'] : null;
+  if (!palette) return null;
+  const intensity = section === 'chorus' ? .7 : section === 'solo' ? .55
+    : section === 'breakdown' ? .65 : section === 'verse' ? .35 : 0;
+  const mix = intensity * ease(progress / .15) * (1 - ease((progress - .82) / .18));
+  return { left: palette[0], right: palette[1], mix };
 }

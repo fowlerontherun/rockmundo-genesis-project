@@ -44,7 +44,8 @@ export function MobileDailyBriefing({ today, skills, activities, gameDataLoading
   const next = nextBriefingActivity(today.data, now);
   const closest = closestBriefingSkill(skills);
   const latest = latestBriefingOutcome(activities);
-  const scheduleUncertain = today.isError || !today.coreScheduleAvailable || today.warnings.length > 0;
+  const refreshingSnapshot = today.isFetching && today.hasSnapshot;
+  const scheduleUncertain = today.offline || today.isError || refreshingSnapshot || !today.coreScheduleAvailable || today.warnings.length > 0;
   const nextStart = next ? new Date(next.scheduled_start) : null;
   const inProgress = next && nextStart && nextStart <= now;
   const nextTime = next ? (next.activity_type === "festival_performance"
@@ -60,7 +61,7 @@ export function MobileDailyBriefing({ today, skills, activities, gameDataLoading
     <div className="grid grid-cols-2 gap-2" aria-label="Daily briefing">
       <BriefingTile icon={<CalendarClock className="h-4 w-4" />} heading="Next up"
         value={today.isLoading ? "Checking schedule…" : next ? next.title : scheduleUncertain ? "Schedule needs a refresh" : "Nothing else planned"}
-        detail={today.isLoading ? "Today's activities" : next ? `${inProgress ? "Happening now" : nextTime}${scheduleUncertain ? " · Partial schedule" : ""}` : scheduleUncertain ? "Some activities may be missing" : "Your day is clear for now"}
+        detail={today.isLoading ? "Today's activities" : next ? `${inProgress ? "Happening now" : nextTime}${today.offline || today.isError || refreshingSnapshot ? " · Last loaded" : scheduleUncertain ? " · Partial schedule" : ""}` : scheduleUncertain ? "Some activities may be missing" : "Your day is clear for now"}
         onClick={onShowToday} />
       <BriefingTile icon={<Inbox className="h-4 w-4" />} heading="Inbox" value={unreadValue}
         detail={inboxDetail} onClick={() => navigate("/mobile/inbox")} />

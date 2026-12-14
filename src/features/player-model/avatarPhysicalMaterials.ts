@@ -135,6 +135,7 @@ export function upgradeCuratedGarmentMaterial(
 
 function eyeMaterialName(name: string, frame: PlayerAppearance['body']['frame']) {
   const normalized = name.toLowerCase();
+  if (/brow|lash|lid/.test(normalized)) return false;
   return /iris|pupil|eye|white/.test(normalized) || (frame === 'feminine' && normalized === 'brown');
 }
 

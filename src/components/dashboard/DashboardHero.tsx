@@ -77,7 +77,7 @@ export function buildNextActions(
       label: "Refill energy",
       description: "Low energy hurts every action.",
       to: "/schedule",
-      cta: "Sleep",
+      cta: "Plan recovery",
       icon: Flame,
       tone: "warning",
     });
@@ -85,7 +85,7 @@ export function buildNextActions(
     out.push({
       label: `${opts.pendingGigsToday} gig${opts.pendingGigsToday === 1 ? "" : "s"} today`,
       description: "Get to the venue and warm up.",
-      to: "/gigs",
+      to: "/gig-booking",
       cta: "Open gigs",
       icon: Music2,
       tone: "info",
@@ -139,7 +139,7 @@ export function buildNextActions(
     out.push({
       label: "Book a gig",
       description: "Perform to grow fame.",
-      to: "/gigs",
+      to: "/gig-booking",
       cta: "Find gigs",
       icon: Sparkles,
       tone: "success",
@@ -163,11 +163,11 @@ export function buildNextActions(
       tone: "success",
     });
   if (out.length < 3) {
-    if (!out.find((a) => a.to === "/rehearsal"))
+    if (!out.find((a) => a.to === "/rehearsals"))
       out.push({
-        label: "Rehearse with your band",
-        description: "Boost chemistry and stage skill.",
-        to: "/rehearsal",
+        label: "Rehearse your music",
+        description: "Find rehearsal options and prepare your music.",
+        to: "/rehearsals",
         cta: "Schedule",
         icon: Music2,
         tone: "success",
@@ -197,7 +197,7 @@ const toneRing: Record<NonNullable<NextBestAction["tone"]>, string> = {
 export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
   const profileId = profile?.id;
 
-  const { data: unreadCount = 0 } = useQuery({
+  const { data: unreadCount = 0, isError: unreadError, isLoading: unreadLoading } = useQuery({
     queryKey: ["dashboard-unread", userId, profileId],
     enabled: !!userId && !!profileId,
     queryFn: async () => {
@@ -205,7 +205,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     },
   });
 
-  const { data: unreadInbox = 0 } = useQuery({
+  const { data: unreadInbox = 0, isError: inboxError, isLoading: inboxLoading } = useQuery({
     queryKey: ["dashboard-unread-inbox", userId, profileId],
     enabled: !!userId,
     queryFn: async () => {
@@ -215,7 +215,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
         .eq("user_id", userId)
         .eq("is_read", false)
         .eq("is_archived", false);
-      if (error) return 0;
+      if (error) throw error;
       if (!profileId) return data?.length ?? 0;
       // Match Inbox page filtering. Untagged legacy rows are not safe to assign
       // to whichever character happens to be active.
@@ -227,7 +227,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     refetchInterval: 30000,
   });
 
-  const { data: pendingGigsToday = 0 } = useQuery({
+  const { data: pendingGigsToday = 0, isError: gigsError } = useQuery({
     queryKey: ["dashboard-gigs-today", profileId],
     enabled: !!profileId,
     queryFn: async () => {
@@ -235,45 +235,49 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
       start.setHours(0, 0, 0, 0);
       const end = new Date();
       end.setHours(23, 59, 59, 999);
-      const { data: bm } = await (supabase as any)
+      const { data: bm, error: membershipError } = await (supabase as any)
         .from("band_members")
         .select("band_id")
         .eq("profile_id", profileId)
         .eq("member_status", "active");
+      if (membershipError) throw membershipError;
       const bandIds = (bm ?? []).map((r: any) => r.band_id);
       if (bandIds.length === 0) return 0;
-      const { count } = await (supabase as any)
+      const { count, error } = await (supabase as any)
         .from("gigs")
         .select("id", { count: "exact", head: true })
         .in("band_id", bandIds)
         .in("status", ["scheduled", "in_progress"])
         .gte("scheduled_date", start.toISOString())
         .lte("scheduled_date", end.toISOString());
+      if (error) throw error;
       return count ?? 0;
     },
   });
 
-  const { data: pendingOffers = 0 } = useQuery({
+  const { data: pendingOffers = 0, isError: offersError } = useQuery({
     queryKey: ["dashboard-pending-offers", profileId],
     enabled: !!profileId,
     queryFn: async () => {
-      const { data: bm } = await (supabase as any)
+      const { data: bm, error: membershipError } = await (supabase as any)
         .from("band_members")
         .select("band_id")
         .eq("profile_id", profileId)
         .eq("member_status", "active");
+      if (membershipError) throw membershipError;
       const bandIds = (bm ?? []).map((r: any) => r.band_id);
       if (bandIds.length === 0) return 0;
-      const { count } = await (supabase as any)
+      const { count, error } = await (supabase as any)
         .from("gig_offers")
         .select("id", { count: "exact", head: true })
         .in("band_id", bandIds)
         .eq("status", "pending");
+      if (error) throw error;
       return count ?? 0;
     },
   });
 
-  const { data: currentProject } = useQuery({
+  const { data: currentProject, isError: projectError, isLoading: projectLoading } = useQuery({
     queryKey: ["dashboard-current-project", profileId],
     enabled: !!profileId,
     queryFn: async () => {
@@ -290,7 +294,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     },
   });
 
-  const { data: songCount = null } = useQuery({
+  const { data: songCount = null, isError: songCountError } = useQuery({
     queryKey: ["dashboard-song-count", profileId],
     enabled: !!profileId,
     queryFn: async (): Promise<number> => {
@@ -344,24 +348,15 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
   const cash = profile?.cash ?? 0;
   const fans = profile?.fans ?? 0;
   const fame = profile?.fame ?? 0;
-  const level = profile?.level ?? 1;
-  const experience = profile?.experience ?? 0;
-  const xpForNext = Math.pow(level + 1, 2) * 100;
-  const xpForCurrent = Math.pow(level, 2) * 100;
-  const xpPct = Math.max(
-    0,
-    Math.min(
-      100,
-      ((experience - xpForCurrent) / (xpForNext - xpForCurrent)) * 100,
-    ),
-  );
+  const rawLevel = profile?.level == null ? NaN : Number(profile.level);
+  const level = Number.isFinite(rawLevel) ? Math.max(1, Math.min(100, Math.trunc(rawLevel))) : null;
 
   const goals = [
     {
       icon: Trophy,
-      label: `Level ${level} → ${level + 1}`,
-      value: xpPct,
-      hint: `${compact.format(Math.max(0, experience - xpForCurrent))} / ${compact.format(xpForNext - xpForCurrent)} XP`,
+      label: "Career level",
+      value: level ?? 0,
+      hint: level === null ? "Unavailable" : level === 100 ? "Maximum level" : `${level} / 100`,
     },
     {
       icon: Users,
@@ -381,8 +376,9 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
 
   return (
     <div className="space-y-4">
+      {(unreadError || inboxError || gigsError || offersError || projectError || songCountError) && <p role="status" className="text-sm text-muted-foreground">Some recommendations may be incomplete because an update could not be loaded.</p>}
       {/* Next Best Action — dominant CTA + ranked follow-ups */}
-      <Card className="relative overflow-hidden border-primary/40 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent">
+      <Card className="relative overflow-hidden rounded-2xl border-primary/25 bg-gradient-to-br from-primary/15 via-card to-card">
         <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
         <CardContent className="relative p-5 sm:p-6 space-y-4">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -392,9 +388,9 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-primary">
-                  What to do next
+                  Your next move
                 </p>
-                <h2 className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight truncate">
+                <h2 className="mt-0.5 text-2xl sm:text-3xl font-semibold tracking-tight break-words">
                   {primary.label}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -402,16 +398,16 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
                 </p>
               </div>
             </div>
-            <Link to={primary.to} className="sm:flex-shrink-0">
-              <Button size="lg" className="w-full sm:w-auto gap-2 shadow-lg">
+            <Button asChild size="lg" className="w-full sm:w-auto gap-2 sm:shrink-0">
+              <Link to={primary.to}>
                 {primary.cta}
                 <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
 
           {rest.length > 0 && (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <details className="rounded-xl border border-border/60 p-3"><summary className="cursor-pointer text-sm font-medium">More suggested actions ({rest.length})</summary><div className="mt-3 grid gap-2 sm:grid-cols-2">
               {rest.map((a) => {
                 const RowIcon = a.icon;
                 return (
@@ -426,10 +422,10 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
                     <div className="flex items-center gap-2 min-w-0">
                       <RowIcon className="h-4 w-4 flex-shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-sm font-medium leading-tight truncate text-foreground">
+                        <p className="text-sm font-medium leading-tight break-words text-foreground">
                           {a.label}
                         </p>
-                        <p className="text-xs text-muted-foreground truncate">
+                        <p className="text-xs text-muted-foreground break-words">
                           {a.description}
                         </p>
                       </div>
@@ -438,7 +434,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
                   </Link>
                 );
               })}
-            </div>
+            </div></details>
           )}
         </CardContent>
       </Card>
@@ -460,20 +456,20 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
         <StatTile
           icon={Music2}
           label="Project"
-          value={currentProject?.title ?? "None"}
+          value={projectError ? "Unavailable" : projectLoading ? "Loading…" : currentProject?.title ?? "None"}
           subtle={
             currentProject
               ? `${getSongwritingProgressPercent(currentProject)}% complete`
-              : "Start one"
+              : projectError || projectLoading ? undefined : "Start one"
           }
           tone="accent"
           to="/songwriting"
         />
         <StatTile
           icon={Bell}
-          label="Inbox"
-          value={unreadCount > 0 ? `${unreadCount} new` : "Clear"}
-          tone={unreadCount > 0 ? "warning" : "muted"}
+          label="Messages & alerts"
+          value={inboxError || unreadError ? "Unavailable" : inboxLoading || unreadLoading ? "Loading…" : unreadInbox + unreadCount > 0 ? `${unreadInbox + unreadCount} new` : "Clear"}
+          tone={unreadInbox + unreadCount > 0 ? "warning" : "muted"}
           to="/inbox"
         />
       </div>
@@ -501,7 +497,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
                       {goal.hint}
                     </span>
                   </div>
-                  <Progress value={goal.value} className="h-2" />
+                  {goal.label !== "Career level" || level !== null ? <Progress value={goal.value} className="h-2" aria-label={goal.label} /> : null}
                 </div>
               );
             })}

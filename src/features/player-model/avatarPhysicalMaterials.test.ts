@@ -50,6 +50,10 @@ describe('avatar physical materials', () => {
     expect((upgraded as T.MeshPhysicalMaterial).roughness).toBeLessThan(.2);
   });
 
+  it.each(['Eyebrow', 'Eyelid', 'Eyelashes'])('does not apply a cornea layer to %s', name => {
+    expect(createCorneaOverlay(skinnedEye(name), 'masculine', 'ultra')).toBeNull();
+  });
+
   it('creates a rig-bound physical cornea layer only for close-up eye groups', () => {
     const eye = skinnedEye();
     const overlay = createCorneaOverlay(eye, 'masculine', 'ultra');

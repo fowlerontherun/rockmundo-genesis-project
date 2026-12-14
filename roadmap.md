@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Chart update repair: fixed the ambiguous radio release lookup, added pagination, passed seven chart regression tests and build checks, deployed version 1.1.823; corrected live lookup returns HTTP 200.
+- [ ] Chart update repair: verify a full nightly chart refresh after 00:30 UTC; a manual run is blocked by the project's data-command preference, and current charts remain stale until the scheduled run completes.
+
 - [ ] Festival guest solos: friendly same-edition bands invite and accept a named guest, protect booking locks, award completion-only XP and optional Twaater posts; test and update version.
 
 - [x] Seasonal festival stages: edition-date scenery, city seasonal weather and fresh runtime overrides; cosmetic only, with lightweight and reduced-motion support.

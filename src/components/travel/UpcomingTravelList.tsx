@@ -1,5 +1,5 @@
 import { TravelRouteArtwork } from '@/components/game-art/TravelArtwork';
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Calendar, Clock, MapPin, Plane, Train, Bus, Ship, ArrowRight, AlertCircle, X, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,7 +54,7 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [selectedTravelId, setSelectedTravelId] = useState<string | null>(null);
 
-  const { data: upcomingTravel, isLoading } = useQuery({
+  const { data: upcomingTravel, isLoading, isError, refetch } = useQuery({
     queryKey: ["upcoming-travel", profileId],
     queryFn: async () => {
       if (!profileId) return [];
@@ -79,26 +79,29 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
       if (manualError) throw manualError;
 
       // Fetch tour travel legs (for tours the user is part of)
-      const { data: bandMemberships } = await supabase
+      const { data: bandMemberships, error: membershipError } = await supabase
         .from("band_members")
         .select("band_id")
-        .eq("profile_id", profileId);
+        .eq("profile_id", profileId)
+        .or("member_status.is.null,member_status.eq.active");
+      if (membershipError) throw membershipError;
 
       const bandIds = bandMemberships?.map(m => m.band_id) || [];
 
       let tourTravel: TravelPlan[] = [];
       if (bandIds.length > 0) {
         // Get only non-cancelled / non-completed tours for this user's bands
-        const { data: tours } = await supabase
+        const { data: tours, error: toursError } = await supabase
           .from("tours")
           .select("id, name, status")
           .in("band_id", bandIds)
           .not("status", "in", "(cancelled,completed)");
 
+        if (toursError) throw toursError;
         const tourIds = tours?.map(t => t.id) || [];
         
         if (tourIds.length > 0) {
-          const { data: tourLegs } = await (supabase as any)
+          const { data: tourLegs, error: legsError } = await (supabase as any)
             .from("tour_travel_legs")
             .select(`
               id,
@@ -113,10 +116,10 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
               status
             `)
             .in("tour_id", tourIds)
-            .neq("status", "cancelled")
-            .gte("departure_date", new Date().toISOString())
+            .not("status", "in", "(cancelled,completed)")
             .order("departure_date", { ascending: true });
 
+          if (legsError) throw legsError;
           if (tourLegs && tourLegs.length > 0) {
             const tourMap = new Map(tours?.map(t => [t.id, t.name]) || []);
             
@@ -127,11 +130,12 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
             ])].filter(Boolean);
             
             // Fetch city data for tour legs
-            const { data: tourCities } = await supabase
+            const { data: tourCities, error: tourCitiesError } = await supabase
               .from("cities")
               .select("id, name, country")
               .in("id", tourCityIds);
             
+            if (tourCitiesError) throw tourCitiesError;
             const tourCityMap = new Map(tourCities?.map(c => [c.id, { name: c.name, country: c.country }]) || []);
             
             tourTravel = tourLegs.map(leg => ({
@@ -143,7 +147,7 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
               travel_duration_hours: leg.travel_duration_hours || 0,
               departure_time: leg.departure_date,
               arrival_time: leg.arrival_date,
-              status: "scheduled",
+              status: leg.status ?? "unknown",
               source: "tour" as const,
               tour_name: tourMap.get(leg.tour_id) || "Tour",
             }));
@@ -160,11 +164,12 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
       // Fetch city data for manual travel
       let manualCityMap = new Map<string, { name: string; country: string }>();
       if (manualCityIds.length > 0) {
-        const { data: manualCities } = await supabase
+        const { data: manualCities, error: manualCitiesError } = await supabase
           .from("cities")
           .select("id, name, country")
           .in("id", manualCityIds);
         
+        if (manualCitiesError) throw manualCitiesError;
         manualCityMap = new Map(manualCities?.map(c => [c.id, { name: c.name, country: c.country }]) || []);
       }
 
@@ -262,15 +267,17 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
     return `${Math.floor(hours)}h ${Math.round((hours % 1) * 60)}m`;
   };
 
-  const getStatusBadge = (status: string, departureTime: string) => {
+  const getStatusBadge = (status: string, departureTime: string, arrivalTime: string) => {
     const departure = new Date(departureTime);
-    const now = new Date();
-
-    if (status === "in_progress" || (isPast(departure) && status === "scheduled")) {
+    if (status === "in_progress" && isPast(new Date(arrivalTime))) return <Badge variant="outline">Awaiting arrival update</Badge>;
+    if (status === "scheduled" && isPast(departure)) return <Badge variant="outline">Awaiting departure update</Badge>;
+    if (status === "in_progress") {
       return <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30">In Transit</Badge>;
     }
-    return <Badge variant="secondary">Scheduled</Badge>;
+    return <Badge variant="secondary">{status === "scheduled" ? "Scheduled" : status.replace(/_/g, " ")}</Badge>;
   };
+
+  useEffect(() => { setSelectedTravelId(null); setCancelDialogOpen(false); }, [profileId]);
 
   const handleCancelClick = (travelId: string) => {
     setSelectedTravelId(travelId);
@@ -294,6 +301,8 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
       </div>
     );
   }
+
+  if (isError) return <Alert variant="destructive"><AlertDescription>Travel plans could not be verified. <Button variant="outline" size="sm" onClick={() => void refetch()}>Retry</Button></AlertDescription></Alert>;
 
   if (!upcomingTravel || upcomingTravel.length === 0) {
     return (
@@ -330,7 +339,7 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
         </div>
       )}
       {upcomingTravel.map((travel) => {
-        const canCancel = travel.source === "manual" && isFuture(new Date(travel.departure_time));
+        const canCancel = travel.source === "manual" && travel.status === "scheduled" && isFuture(new Date(travel.departure_time));
         
         return (
           <Card key={travel.id} className="relative overflow-hidden">
@@ -374,7 +383,7 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
                         🎸 {travel.tour_name || "Tour"}
                       </Badge>
                     )}
-                    {getStatusBadge(travel.status, travel.departure_time)}
+                    {getStatusBadge(travel.status, travel.departure_time, travel.arrival_time)}
                   </div>
                   
                   {canCancel && (

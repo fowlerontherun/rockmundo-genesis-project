@@ -39,7 +39,7 @@ export const MobileActivityBar = () => {
     if (!userId || !profileId) return null;
     const now = clock.getTime();
 
-    const scheduledNow = today.data.find((activity) => {
+    const scheduledNow = today.offline || today.isError ? undefined : today.data.find((activity) => {
       if (activity.profile_id !== profileId) return false;
       // The noon anchor of an untimed Festival booking is for display only.
       if (activity.activity_type === "festival_performance" && activity.metadata?.date_only) return false;
@@ -61,7 +61,7 @@ export const MobileActivityBar = () => {
       };
     }
 
-    if (!activityStatus || loading || profile?.id !== profileId) return null;
+    if (today.offline || !activityStatus || loading || profile?.id !== profileId) return null;
 
     // Busking currently resolves and awards immediately on desktop. Older busking
     // sessions leave a timed legacy status behind, so they must never make mobile
@@ -81,7 +81,7 @@ export const MobileActivityBar = () => {
     if (Number.isFinite(endMs) && endMs <= now) return null;
 
     return activityStatus as any;
-  }, [activityStatus, today.data, clock, userId, profileId, profile?.id, loading]);
+  }, [activityStatus, today.data, today.offline, today.isError, clock, userId, profileId, profile?.id, loading]);
 
   if (!active) return null;
 

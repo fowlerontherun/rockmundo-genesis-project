@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS experience_ledger_gig_profile_unique ON public.experience_ledger(profile_id, (metadata->>'gig_id')) WHERE activity_type='gig_performance' AND profile_id IS NOT NULL AND metadata->>'gig_id' IS NOT NULL;

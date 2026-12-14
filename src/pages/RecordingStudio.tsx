@@ -17,6 +17,7 @@ import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useGameData } from "@/hooks/useGameData";
 import { useTranslation } from "@/hooks/useTranslation";
 import { Music, Plus, Clock, CheckCircle2, X, AlertCircle, Disc3, ListMusic, CalendarClock, RotateCcw, Trash2 } from "lucide-react";
+import { MusicWorkflowNav } from "@/components/music/MusicWorkflowNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
@@ -45,7 +46,7 @@ export default function RecordingStudio() {
   
   const currentCityId = currentCity?.id || "";
   
-  const { data: sessions, isLoading, error: sessionsError } = useRecordingSessions(profileId || null, session?.user?.id || null);
+  const { data: sessions, isLoading, error: sessionsError, refetch: retrySessions } = useRecordingSessions(profileId || null, session?.user?.id || null);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,6 +195,7 @@ export default function RecordingStudio() {
         </Button>
       }
     >
+      <MusicWorkflowNav current="record" />
 
       {profileId && session?.user?.id && <FirstSongRecordingShortcut key={profileId} profileId={profileId} userId={session.user.id} currentCityId={currentCityId} />}
 
@@ -213,34 +215,29 @@ export default function RecordingStudio() {
       )}
 
       {(() => {
-        const now = new Date();
         const upcomingSessions = (sessions || []).filter((s: any) => {
           if (s.status !== 'scheduled' && s.status !== 'in_progress') return false;
-          const end = s.scheduled_end ? new Date(s.scheduled_end) : null;
-          return !end || end > now;
+          return true;
         }).sort((a: any, b: any) =>
           new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime()
         );
 
         return (
-      <Tabs defaultValue="sessions" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="sessions" className="gap-2">
-            <ListMusic className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('recording.currentSession', 'Sessions')}</span>
-          </TabsTrigger>
+      <Tabs defaultValue="upcoming" className="space-y-6">
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="upcoming" className="gap-2">
             <CalendarClock className="h-4 w-4" />
-            <span className="hidden sm:inline">Upcoming</span>
+            <span>Active & upcoming</span>
             {upcomingSessions.length > 0 && (
               <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
                 {upcomingSessions.length}
               </Badge>
             )}
           </TabsTrigger>
+          <TabsTrigger value="sessions" className="gap-2"><ListMusic className="h-4 w-4" /><span>All sessions</span></TabsTrigger>
           <TabsTrigger value="recorded" className="gap-2">
             <Disc3 className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('recording.recordedSongs')}</span>
+            <span>{t('recording.recordedSongs')}</span>
           </TabsTrigger>
         </TabsList>
 
@@ -262,6 +259,7 @@ export default function RecordingStudio() {
                   <AlertCircle className="h-12 w-12 mx-auto" />
                   <p className="font-medium">Unable to load recording sessions</p>
                   <p className="text-sm text-muted-foreground">{sessionsError instanceof Error ? sessionsError.message : 'Please try again.'}</p>
+                  <Button size="sm" variant="outline" onClick={() => void retrySessions()}>Retry</Button>
                 </div>
               ) : !sessions || sessions.length === 0 ? (
                 <div className="text-center py-12 space-y-4">
@@ -284,15 +282,15 @@ export default function RecordingStudio() {
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-2">
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
                               {getStatusIcon(recordingSession.status)}
-                              <h3 className="font-semibold truncate">
+                              <h3 className="font-semibold break-words">
                                 {recordingSession.songs?.title || 'Unknown Song'}
                               </h3>
                               {getStatusBadge(recordingSession.status)}
                             </div>
                             
-                            <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+                            <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                               <div>{t('recording.selectStudio', 'Studio')}: {recordingSession.city_studios?.name || 'N/A'}</div>
                               <div>{t('recording.selectSong', 'Producer')}: {recordingSession.recording_producers?.name || 'N/A'}</div>
                               <div>{t('recording.duration')}: {recordingSession.duration_hours} {t('time.hours')}</div>
@@ -323,9 +321,9 @@ export default function RecordingStudio() {
                               {recordingSession.completed_at ? (
                                 <div>{t('common.completed')} {formatDistanceToNow(new Date(recordingSession.completed_at))} {t('time.ago')}</div>
                               ) : recordingSession.status === 'in_progress' ? (
-                                <div>{t('recording.endSession', 'Ends')} {formatDistanceToNow(new Date(recordingSession.scheduled_end))}</div>
+                                <div>{Date.parse(recordingSession.scheduled_end) <= Date.now() ? 'Awaiting outcome' : `Ends ${formatDistanceToNow(new Date(recordingSession.scheduled_end), { addSuffix: true })}`}</div>
                               ) : recordingSession.status === 'scheduled' && recordingSession.scheduled_start ? (
-                                <div>Starts in {formatDistanceToNow(new Date(recordingSession.scheduled_start))}</div>
+                                <div>{Date.parse(recordingSession.scheduled_start) <= Date.now() ? "Awaiting start update" : `Starts ${formatDistanceToNow(new Date(recordingSession.scheduled_start), { addSuffix: true })}`}</div>
                               ) : (
                                 <div>{t('common.create', 'Created')} {formatDistanceToNow(new Date(recordingSession.created_at))} {t('time.ago')}</div>
                               )}
@@ -359,7 +357,7 @@ export default function RecordingStudio() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <CalendarClock className="h-5 w-5 text-primary" />
-                Upcoming Recording Sessions
+                Active & upcoming recording sessions
               </CardTitle>
               <CardDescription>
                 Manage future bookings or view sessions already in progress
@@ -373,6 +371,7 @@ export default function RecordingStudio() {
                   <AlertCircle className="h-12 w-12 mx-auto" />
                   <p className="font-medium">Unable to load upcoming sessions</p>
                   <p className="text-sm text-muted-foreground">{sessionsError instanceof Error ? sessionsError.message : 'Please try again.'}</p>
+                  <Button size="sm" variant="outline" onClick={() => void retrySessions()}>Retry</Button>
                 </div>
               ) : upcomingSessions.length === 0 ? (
                 <div className="text-center py-12 space-y-2">
@@ -389,12 +388,12 @@ export default function RecordingStudio() {
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-4 flex-wrap">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-2">
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
                               {getStatusIcon(recordingSession.status)}
-                              <h3 className="font-semibold truncate">{recordingSession.songs?.title || 'Unknown Song'}</h3>
+                              <h3 className="font-semibold break-words">{recordingSession.songs?.title || 'Unknown Song'}</h3>
                               {getStatusBadge(recordingSession.status)}
                             </div>
-                            <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+                            <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                               <div>Studio: {recordingSession.city_studios?.name || 'N/A'}</div>
                               <div>Producer: {recordingSession.recording_producers?.name || 'Self-produced'}</div>
                               <div>Duration: {recordingSession.duration_hours}h</div>
@@ -409,9 +408,10 @@ export default function RecordingStudio() {
                               {new Date(recordingSession.status === 'in_progress' ? recordingSession.scheduled_end : recordingSession.scheduled_start).toLocaleString()}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              in {formatDistanceToNow(new Date(recordingSession.status === 'in_progress' ? recordingSession.scheduled_end : recordingSession.scheduled_start))}
+                              {formatDistanceToNow(new Date(recordingSession.status === 'in_progress' ? recordingSession.scheduled_end : recordingSession.scheduled_start), { addSuffix: true })}
                             </div>
                             {renderBookingActions(recordingSession)}
+                            {recordingSession.status === "in_progress" && new Date(recordingSession.scheduled_end).getTime() <= progressNow && <Button size="sm" onClick={() => { setSelectedSession(recordingSession); setCompleteDialogOpen(true); }}>Complete recording</Button>}
                           </div>
                         </div>
                       </CardContent>
@@ -432,6 +432,7 @@ export default function RecordingStudio() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              <Button asChild size="sm" className="mb-3"><Link to="/release-manager">Manage releases</Link></Button>
               <RecordedSongsTab userId={session?.user?.id || ""} profileId={profileId} bandId={userBandId} />
             </CardContent>
           </Card>

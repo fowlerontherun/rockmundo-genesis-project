@@ -1,5 +1,15 @@
+import { ChatPlayerSafety } from "@/components/chat/ChatPlayerSafety";
+import { ChatRecruitmentCards, useChatRecruitmentPreviews } from "@/components/chat/ChatRecruitmentShare";
+import { ChatAchievementCards, useChatAchievementPreviews } from "@/components/chat/ChatAchievementShare";
+import { ChatFestivalCards, ChatShareMenu } from "@/components/chat/ChatFestivalShare";
+import { ChatGigCards, useChatGigPreviews } from "@/components/chat/ChatGigShare";
+import { ChatReleaseCards, useChatReleasePreviews } from "@/components/chat/ChatReleaseShare";
+import { ChatMentionSuggestions, displayChatMentions } from "@/components/chat/ChatMentionSuggestions";
+import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Send } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Link } from "react-router-dom";
+import { Loader2, Send, Reply, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -29,10 +39,18 @@ export function ChatRoomView({
   const { messages, loading, sending, error, sendMessage, refetch } = useChatRoom(
     lockedMessage ? null : channelKey,
   );
+  const recruitmentPreviews = useChatRecruitmentPreviews(messages.filter(msg => msg.channel === channelKey), profileId);
+  const achievementPreviews = useChatAchievementPreviews(messages.filter(msg => msg.channel === channelKey), profileId);
+  const gigPreviews = useChatGigPreviews(messages.filter(msg => msg.channel === channelKey), profileId);
+  const releasePreviews = useChatReleasePreviews(messages.filter(msg => msg.channel === channelKey), profileId);
+  const reactionState = useChatReactions(messages, profileId);
   const [draft, setDraft] = useState("");
+  const [reply, setReply] = useState<{ id: string; displayName: string; message: string; channel: string } | null>(null);
+  const selectedReply = reply?.channel === channelKey ? reply : null;
 
   useEffect(() => {
     setDraft("");
+    setReply(null);
   }, [channelKey, profileId]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const resolvedEmptyMessage = emptyMessage ?? fmChatText(language, "defaultEmpty");
@@ -58,14 +76,14 @@ export function ChatRoomView({
   const handleSend = async () => {
     const text = draft;
     if (!text.trim() || sending) return;
-    const ok = await sendMessage(text);
-    if (ok) setDraft("");
+    const ok = await sendMessage(text, selectedReply?.id);
+    if (ok) { setDraft(""); setReply(null); }
   };
 
   return (
     <div className="flex flex-1 min-h-0 flex-col">
       <ScrollArea ref={scrollRef} className="flex-1 min-h-0">
-        <div className="space-y-1.5 p-2">
+        <div className="space-y-1 px-3 py-3">
           {error ? (
             <div
               className="flex flex-col items-center justify-center gap-2 py-6 text-center text-xs text-fm-fg-muted"
@@ -89,35 +107,62 @@ export function ChatRoomView({
           ) : messages.length === 0 ? (
             <div className="py-6 text-center text-xs text-fm-fg-muted">{resolvedEmptyMessage}</div>
           ) : (
-            messages.map((msg) => {
+            messages.map((msg, index) => {
               const mine = msg.profile_id === profileId;
+              const previous = messages[index - 1];
+              const date = new Date(msg.created_at);
+              const newDay = !previous || date.toDateString() !== new Date(previous.created_at).toDateString();
+              const grouped = !newDay && previous && (previous.profile_id ?? previous.user_id) === (msg.profile_id ?? msg.user_id) && date.getTime() - new Date(previous.created_at).getTime() < 120000;
               return (
-                <div key={msg.id} className="text-[11px] leading-snug">
-                  <span
-                    className={cn(
-                      "font-semibold",
-                      mine ? "text-fm-accent" : "text-fm-fg-muted",
-                    )}
-                  >
-                    {msg.displayName}
-                  </span>
-                  <span className="text-fm-fg-muted">
-                    {" "}
-                    {new Date(msg.created_at).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                  <div className="break-words text-fm-fg">{msg.message}</div>
-                  {!mine && (
-                    <ReportSocialTargetDialog
-                      reportedProfileId={msg.profile_id}
-                      targetType="chat_message"
-                      targetId={msg.id}
-                      triggerLabel={fmChatText(language, "reportMessage")}
-                      context={{ surface: "fm_room_chat", channel: msg.channel }}
-                    />
+                <div key={msg.id} id={`room-message-${msg.id}`}>
+                  {newDay && (
+                    <div className="my-3 flex items-center gap-2 text-[10px] text-fm-fg-muted">
+                      <span className="h-px flex-1 bg-fm-border" />
+                      <time dateTime={msg.created_at}>{date.toLocaleDateString()}</time>
+                      <span className="h-px flex-1 bg-fm-border" />
+                    </div>
                   )}
+                  <div className={cn("group flex gap-2 rounded-md px-1 py-1 hover:bg-fm-panel-2", !grouped && "mt-2")}>
+                    {grouped ? <div className="w-8 shrink-0" /> : (
+                      <Avatar className="h-8 w-8 shrink-0">
+                        <AvatarImage src={msg.avatarUrl ?? undefined} alt="" />
+                        <AvatarFallback className="bg-fm-panel-2 text-xs text-fm-accent">{msg.displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
+                      </Avatar>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      {!grouped && (
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          {msg.profile_id ? (
+                            <Link to={`/player/${msg.profile_id}`} className={cn("break-words text-xs font-semibold hover:underline focus-visible:underline", mine ? "text-fm-accent" : "text-fm-fg")}>{msg.displayName}</Link>
+                          ) : <span className="break-words text-xs font-semibold text-fm-fg">{msg.displayName}</span>}
+                          <time dateTime={msg.created_at} className="text-[10px] text-fm-fg-muted">{date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                        </div>
+                      )}
+                      {msg.reply_to_id && (() => {
+                        const parent = messages.find(m => m.id === msg.reply_to_id);
+                        return parent ? <button type="button" className="mb-1 block max-w-full truncate border-l-2 border-fm-accent pl-2 text-left text-xs text-fm-fg-muted" onClick={() => document.getElementById(`room-message-${parent.id}`)?.scrollIntoView({ block: "center" })}>{parent.displayName}: {displayChatMentions(parent.message)}</button> : <p className="text-xs text-fm-fg-muted">Reply to an earlier message</p>;
+                      })()}
+                      <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fm-fg">{displayChatMentions(msg.message)}</div>
+                      <ChatReleaseCards text={msg.message} releases={releasePreviews.data ?? []} />
+                      <ChatGigCards text={msg.message} gigs={gigPreviews.data ?? []} />
+                      <ChatFestivalCards text={msg.message} />
+                      <ChatAchievementCards text={msg.message} senderProfileId={msg.profile_id} achievements={achievementPreviews.data ?? []} />
+                      <ChatRecruitmentCards text={msg.message} adverts={recruitmentPreviews.data ?? []} />
+                      <div className="flex items-center gap-2"><ChatReactions messageId={msg.id} state={reactionState} /><button type="button" aria-label="Reply to message" className="rounded p-1 text-fm-fg-muted hover:text-fm-fg" onClick={() => setReply(msg)}><Reply className="h-4 w-4" /></button></div>
+                      {!mine && (
+                        <div className="flex justify-end">
+                          <ChatPlayerSafety targetProfileId={msg.profile_id} displayName={msg.displayName} onChanged={()=>void refetch()} />
+                          <ReportSocialTargetDialog
+                            reportedProfileId={msg.profile_id}
+                            targetType="chat_message"
+                            targetId={msg.id}
+                            triggerLabel={fmChatText(language, "reportMessage")}
+                            context={{ surface: "fm_room_chat", channel: msg.channel }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               );
             })
@@ -144,7 +189,10 @@ export function ChatRoomView({
           </div>
         </div>
       )}
-      <div className="flex items-center gap-1.5 border-t border-fm-border p-1.5">
+      {selectedReply && <div className="flex items-center gap-2 border-t border-fm-border px-3 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {displayChatMentions(selectedReply.message)}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
+      <ChatShareMenu key={JSON.stringify([channelKey, profileId])} draft={draft} onChange={setDraft} profileId={profileId} />
+      <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={draft} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setDraft} />
+      <div className="flex items-center gap-2 border-t border-fm-border bg-fm-panel-2 p-3">
         <Input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -156,11 +204,12 @@ export function ChatRoomView({
           }}
           placeholder={resolvedPlaceholder}
           maxLength={500}
-          className="h-7 text-[11px]"
+          className="h-10 min-w-0 text-sm"
+          aria-label={resolvedPlaceholder}
         />
         <Button
           size="icon"
-          className="h-7 w-7 shrink-0"
+          className="h-10 w-10 shrink-0"
           onClick={() => void handleSend()}
           disabled={sending || !draft.trim()}
           aria-label={fmChatText(language, "sendMessage")}

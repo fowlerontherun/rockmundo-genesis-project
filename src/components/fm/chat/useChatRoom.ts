@@ -1,3 +1,4 @@
+import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +13,8 @@ export interface ChatRoomMessage {
   message: string;
   created_at: string;
   displayName: string;
+  avatarUrl?: string | null;
+  reply_to_id?: string | null;
 }
 
 const MESSAGE_LIMIT = 80;
@@ -43,9 +46,9 @@ export function useChatRoom(channelKey: string | null) {
     }
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("global_chat")
-        .select("id, user_id, profile_id, channel, message, created_at")
+        .select("id, user_id, profile_id, channel, message, created_at, reply_to_id")
         .eq("channel", channelKey)
         .order("created_at", { ascending: false })
         .limit(MESSAGE_LIMIT);
@@ -55,6 +58,7 @@ export function useChatRoom(channelKey: string | null) {
       const rows = ((data ?? []) as any[]).slice().reverse();
       // Re-fetch names on each refresh: profile renames and character switches must be visible.
       nameCacheRef.current = {};
+      const avatars: Record<string, string | null> = {};
 
       const missingProfileIds = Array.from(
         new Set(
@@ -75,9 +79,10 @@ export function useChatRoom(channelKey: string | null) {
       if (missingProfileIds.length > 0) {
         const { data: profiles } = await supabase
           .from("profiles")
-          .select("id, display_name, username")
+          .select("id, display_name, username, avatar_url")
           .in("id", missingProfileIds);
         (profiles ?? []).forEach((p: any) => {
+          avatars[p.id] = p.avatar_url ?? null;
           nameCacheRef.current[p.id] =
             p.display_name?.trim() || p.username?.trim() || String(p.id).slice(0, 8);
         });
@@ -102,6 +107,7 @@ export function useChatRoom(channelKey: string | null) {
           return {
             ...row,
             displayName: nameCacheRef.current[key] ?? String(key).slice(0, 8),
+            avatarUrl: row.profile_id ? avatars[row.profile_id] ?? null : null,
           } as ChatRoomMessage;
         }),
       );
@@ -113,7 +119,17 @@ export function useChatRoom(channelKey: string | null) {
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [channelKey]);
+  }, [channelKey, profileId, userId]);
+
+  useEffect(() => {
+    const refreshSafety = (event: Event) => {
+      if ((event as CustomEvent<{profileId:string}>).detail?.profileId !== profileId) return;
+      setMessages([]);
+      void fetchMessages();
+    };
+    window.addEventListener("rockmundo:chat-safety-changed", refreshSafety);
+    return () => window.removeEventListener("rockmundo:chat-safety-changed", refreshSafety);
+  }, [profileId, fetchMessages]);
 
   useEffect(() => {
     setLoading(true);
@@ -161,7 +177,7 @@ export function useChatRoom(channelKey: string | null) {
   }, [channelKey, fetchMessages]);
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, replyToId?: string | null) => {
       const body = text.trim();
       if (!body || !channelKey || !userId || !profileId) return false;
       if (body.length > 500) {
@@ -176,6 +192,7 @@ export function useChatRoom(channelKey: string | null) {
           profile_id: profileId,
           channel: channelKey,
           message: body,
+          reply_to_id: replyToId ?? null,
         } as any);
 
         if (error) throw error;
@@ -184,7 +201,7 @@ export function useChatRoom(channelKey: string | null) {
         return true;
       } catch (error) {
         console.error("Failed to send message", error);
-        toast.error("Message could not be sent");
+        toast.error(chatErrorMessage(error, "Message could not be sent. Try again."));
         return false;
       } finally {
         setSending(false);

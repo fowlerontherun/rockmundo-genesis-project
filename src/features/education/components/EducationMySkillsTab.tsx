@@ -17,9 +17,9 @@ import { formatEducationSkillName } from "../utils/educationUi";
 export const EducationMySkillsTab = () => {
   const educationBase = useLocation().pathname.startsWith("/mobile") ? "/mobile/education" : "/education";
   const { profileId } = useActiveProfile();
-  const { skillProgress, loading: progressLoading } = useGameData();
+  const { skillProgress, loading: progressLoading, error: progressError, refetch: retryProgress } = useGameData();
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "mine" | "available">("all");
+  const [filter, setFilter] = useState<"all" | "mine" | "available">("mine");
   const [limit, setLimit] = useState(40);
 
   const catalogue = useEducationSkillDefinitions();
@@ -55,10 +55,10 @@ export const EducationMySkillsTab = () => {
   }), [rows, filter, search]);
 
   if (catalogue.isLoading || progressLoading || tierAccess.isLoading) return <p className="py-12 text-center text-muted-foreground">Loading your skills...</p>;
-  if (catalogue.isError || tierAccess.isError) {
+  if (catalogue.isError || tierAccess.isError || progressError) {
     return <Alert variant="destructive" role="alert"><AlertDescription>
       Skill availability could not be verified. Locked skills remain hidden.
-      <Button size="sm" variant="outline" onClick={() => { void catalogue.refetch(); void tierAccess.refetch(); }} className="ml-2">Retry</Button>
+      <Button size="sm" variant="outline" onClick={() => { void catalogue.refetch(); void tierAccess.refetch(); void retryProgress(); }} className="ml-2">Retry</Button>
     </AlertDescription></Alert>;
   }
 
@@ -70,7 +70,7 @@ export const EducationMySkillsTab = () => {
       </div>
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input className="pl-9" value={search} placeholder="Search available skills..." onChange={(event) => { setSearch(event.target.value); setLimit(40); }} aria-label="Search available skills" />
+        <Input className="min-h-11 pl-9" value={search} placeholder="Search available skills..." onChange={(event) => { setSearch(event.target.value); setLimit(40); }} aria-label="Search available skills" />
       </div>
       <div className="flex flex-wrap gap-2">
         {([
@@ -78,19 +78,19 @@ export const EducationMySkillsTab = () => {
           ["mine", "Skills I know"],
           ["available", "New to learn"],
         ] as const).map(([value, label]) => (
-          <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} onClick={() => { setFilter(value); setLimit(40); }}>{label}</Button>
+          <Button key={value} size="sm" className="min-h-10" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => { setFilter(value); setLimit(40); }}>{label}</Button>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">{filtered.length} visible skills · {rows.filter((skill) => skill.progress.is_unlocked).length} learned</p>
       {filtered.length === 0 && (
         <Card className="border-dashed"><CardContent className="py-6 text-sm text-muted-foreground">
-          No skills match this view. Try a different search or filter.
+          No skills match this view. Try a different search or select New to learn.
         </CardContent></Card>
       )}
       <div className="grid gap-3 md:grid-cols-2">
         {filtered.slice(0, limit).map((skill) => (
           <Card key={skill.slug}><CardContent className="p-4 space-y-3">
-            <div className="flex items-start gap-3 justify-between">
+            <div className="flex flex-wrap items-start gap-3 justify-between">
               <div className="min-w-0">
                 <p className="font-semibold">{skill.name}</p>
                 <p className="text-xs text-muted-foreground">{skill.tier === "basic" ? "Foundation" : skill.tier === "professional" ? "Professional" : "Mastery"} tier</p>
@@ -108,7 +108,7 @@ export const EducationMySkillsTab = () => {
                 <Progress value={skill.progress.is_max_level ? 100 : skill.progress.progress_percent} aria-label={skill.name + " level progress"} />
               </div>
             )}
-            <Button asChild variant="outline" size="sm" className="w-full">
+            <Button asChild variant="outline" size="sm" className="w-full min-h-11">
               <Link to={educationBase + "?tab=find&skill=" + encodeURIComponent(skill.slug)}>
                 {skill.progress.is_unlocked ? "Improve skill" : "Learn this skill"} <ArrowRight className="ml-1 h-4 w-4" />
               </Link>

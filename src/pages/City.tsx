@@ -1,3 +1,4 @@
+import { WorldDiscoveryNav } from "@/components/world/WorldDiscoveryNav";
 import { CityArtwork } from "@/components/game-art/CityArtwork";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
@@ -224,6 +225,7 @@ export const CityContent = ({
         </Button>
       }
     >
+      <WorldDiscoveryNav current="cities" />
       <header className="dark text-foreground relative rounded-xl border border-border/60 p-6 overflow-hidden">
         <CityArtwork cityId={city.id} />
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between relative z-10">

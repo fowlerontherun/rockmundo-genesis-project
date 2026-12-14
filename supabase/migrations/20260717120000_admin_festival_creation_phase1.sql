@@ -1,3 +1,10 @@
+-- Replay ordering repair: canonical dependencies are installed later in the history.
+-- Deferred SQL is preserved verbatim at the end of 20260718060607.
+DO $phase1_replay_guard$
+BEGIN
+  IF to_regclass('public.festival_editions') IS NULL OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='festival_stages' AND column_name='edition_id') THEN
+    RETURN;
+  END IF;
 -- Phase 1 canonical festival admin creation workflow.
 -- Creates server-authorised, idempotent aggregate operations without writing legacy game_events rows.
 
@@ -163,3 +170,5 @@ END $$;
 
 GRANT EXECUTE ON FUNCTION public.admin_create_festival_with_first_edition(jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_create_festival_edition_with_setup(uuid,jsonb) TO authenticated;
+END;
+$phase1_replay_guard$;

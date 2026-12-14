@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rhythmSeconds, reactionBlend, waveAmount, sectionLight } from './showMotion';
-import { directGigCamera } from './gigCameraSequence';
-import { venueBeamCue } from './venueLightShow';
+import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
+import { venueBeamCue, genreLightAccent } from './venueLightShow';
 import { resolveVenueProfile } from './venueProfile';
 
 describe('replay-time concert direction', () => {
@@ -44,4 +44,42 @@ describe('replay-time concert direction', () => {
     expect(solo.target).toEqual([1, p.stageHeight + .9, -2]);
     expect(venueBeamCue(p, [0, 6, -3], 2, 20, 1, false, 'solo', .5, focus).target).not.toEqual(solo.target);
   });
+});
+
+it('uses distinct genre accents with smooth boundaries and a reduced-motion fallback', () => {
+  const metal = genreLightAccent('Heavy Metal', 'chorus', .5, false)!;
+  const jazz = genreLightAccent('Jazz', 'chorus', .5, false)!;
+  expect(metal.left).not.toBe(jazz.left);
+  expect(metal.mix).toBeCloseTo(.7);
+  expect(genreLightAccent('Metal', 'chorus', 0, false)?.mix).toBe(0);
+  expect(genreLightAccent('Metal', 'chorus', 1, false)?.mix).toBe(0);
+  expect(genreLightAccent('Metal', 'verse', .5, false)!.mix).toBeLessThan(metal.mix);
+  expect(genreLightAccent('Metal', 'chorus', .5, true)).toBeNull();
+  expect(genreLightAccent(null, 'chorus', .5, false)).toBeNull();
+});
+
+it('directs featured soloists to role-appropriate cameras with legacy and accessible fallbacks', () => {
+  expect(directGigCamera(45, 'solo', .5, true, false, 'bass')).toBe('bass_close');
+  expect(directGigCamera(45, 'solo', .5, true, false, 'drums')).toBe('drums');
+  expect(directGigCamera(45, 'solo', .5, true, false, 'percussion')).toBe('drums');
+  expect(directGigCamera(45, 'solo', .5, true, false, 'vocals')).toBe('lead_close');
+  expect(directGigCamera(45, 'solo', .5, true, false, 'keyboard')).toBe('guitar');
+  expect(directGigCamera(45, 'solo', .5, true, false)).toBe('guitar');
+  expect(directGigCamera(45, 'solo', .5, true, true, 'bass')).toBe('front');
+});
+
+it('keeps tracking offsets bounded, continuous and replay deterministic', () => {
+  const magnitude = (p: readonly number[]) => Math.hypot(...p);
+  for (const shot of ['crane', 'side_pit', 'side_stage', 'lead_close', 'bass_close', 'guitar', 'drums'] as const) {
+    for (let t = 0; t < 20; t += .25) {
+      const pose = gigTrackingOffset(shot, t, false);
+      const next = gigTrackingOffset(shot, t + .01, false);
+      expect(magnitude(pose)).toBeLessThan(.8);
+      expect(magnitude(next.map((v, i) => v - pose[i]))).toBeLessThan(.01);
+      expect(gigTrackingOffset(shot, t, false)).toEqual(pose);
+      expect(gigTrackingOffset(shot, t, true)).toEqual([0, 0, 0]);
+    }
+  }
+  expect(gigTrackingOffset('front', 10, false)).toEqual([0, 0, 0]);
+  expect(gigTrackingOffset('crane', NaN, false)).toEqual([0, 0, 0]);
 });

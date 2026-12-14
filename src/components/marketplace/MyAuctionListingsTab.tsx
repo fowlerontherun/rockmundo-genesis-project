@@ -11,7 +11,7 @@ interface MyAuctionListingsTabProps {
 }
 
 export const MyAuctionListingsTab = ({ userId }: MyAuctionListingsTabProps) => {
-  const { myListings, myListingsLoading, cancelListing } = useSongAuctions(userId);
+  const { myListings, myListingsLoading, cancelListing, acceptBid } = useSongAuctions(userId);
 
   if (myListingsLoading) {
     return (
@@ -96,10 +96,20 @@ export const MyAuctionListingsTab = ({ userId }: MyAuctionListingsTabProps) => {
                     )}
 
                     <div className="flex gap-2">
-                      {isAuction && hasBids && (
+                      {isAuction && hasBids && listing.has_funded_bid && !isExpired && (
+                        <Button size="sm" className="flex-1" disabled={acceptBid.isPending || cancelListing.isPending}
+                          onClick={() => {
+                            const expectedBid = listing.current_bid!;
+                            if (confirm(`Accept funded bid of ${expectedBid.toLocaleString()}? A 10% marketplace fee applies.`)) {
+                              acceptBid.mutate({ listingId: listing.id, expectedBid });
+                            }
+                          }}>
+                          <Gavel className="h-4 w-4 mr-1" /> Accept Bid
+                        </Button>
+                      )}
+                      {isAuction && hasBids && !listing.has_funded_bid && (
                         <p role="status" className="text-xs text-muted-foreground flex-1">
-                          Auction bid acceptance is temporarily unavailable while bidder funds
-                          authorization is secured. Buyers may still use Buyout.
+                          Older provisional bid — no cash reserved. A new funded bid is required.
                         </p>
                       )}
 
@@ -107,10 +117,10 @@ export const MyAuctionListingsTab = ({ userId }: MyAuctionListingsTabProps) => {
                         variant="destructive"
                         size="sm"
                         onClick={() => {
-                          if (!confirm("Cancel this listing?")) return;
+                          if (!confirm(listing.has_funded_bid ? "Cancel and refund the funded bidder?" : "Cancel this listing?")) return;
                           cancelListing.mutate(listing.id);
                         }}
-                        disabled={cancelListing.isPending}
+                        disabled={cancelListing.isPending || acceptBid.isPending || isExpired}
                       >
                         <X className="h-4 w-4 mr-1" />
                         Cancel
@@ -137,7 +147,7 @@ export const MyAuctionListingsTab = ({ userId }: MyAuctionListingsTabProps) => {
                 <CardContent>
                   <div className="flex items-center gap-2">
                     <Badge variant={listing.listing_status === "sold" ? "default" : "outline"}>
-                      {listing.listing_status === "sold" ? "Sold" : "Cancelled"}
+                      {listing.listing_status === "sold" ? "Sold" : listing.listing_status === "expired" ? "Expired" : "Cancelled"}
                     </Badge>
                     {listing.listing_status === "sold" && listing.current_bid && (
                       <span className="text-sm font-medium text-success">${listing.current_bid.toLocaleString()}</span>

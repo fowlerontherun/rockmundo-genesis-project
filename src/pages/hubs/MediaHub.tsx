@@ -5,8 +5,15 @@ export default function MediaHub() {
   return (
     <CategoryHub
       titleKey="nav.media"
-      description="Broadcast, press, screen — and outbound promotion."
+      description="Promote your music, review PR submissions and find broadcast, press and screen opportunities."
       groups={[
+        {
+          label: "Promote your music",
+          tiles: [
+            { icon: Megaphone, labelKey: "Self-Promotion", path: "/media/self-promotion", imagePrompt: "A megaphone and posters on a brick wall promoting an upcoming gig" },
+            { icon: BookOpen, labelKey: "PR History", path: "/media/pr-history", imagePrompt: "An archive of press clippings and PR submissions in a binder" },
+          ],
+        },
         {
           label: "Broadcast",
           tiles: [
@@ -29,13 +36,7 @@ export default function MediaHub() {
             { icon: Film, labelKey: "nav.films", path: "/media/films", imagePrompt: "A movie theater marquee showing music documentary and concert film titles" },
           ],
         },
-        {
-          label: "Outbound",
-          tiles: [
-            { icon: Megaphone, labelKey: "Self-Promotion", path: "/media/self-promotion", imagePrompt: "A megaphone and posters on a brick wall promoting an upcoming gig" },
-            { icon: BookOpen, labelKey: "PR History", path: "/media/pr-history", imagePrompt: "An archive of press clippings and PR submissions in a binder" },
-          ],
-        },
+
       ]}
     />
   );

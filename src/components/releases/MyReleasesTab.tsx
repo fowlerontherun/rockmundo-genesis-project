@@ -47,6 +47,7 @@ import { REVENUE_SHARE_THRESHOLDS, highestReachedThreshold, milestoneLabel } fro
 interface MyReleasesTabProps {
   userId: string;
   authUserId?: string | null;
+  onCreateRelease?: () => void;
 }
 
 const STATUS_CONFIG: Record<string, { label: string; variant: "default" | "secondary" | "outline" | "destructive"; icon: typeof Music }> = {
@@ -63,7 +64,7 @@ const RELEASE_TYPE_CONFIG: Record<string, { label: string; trackRange: string }>
   album: { label: "Album", trackRange: "7+ tracks" },
 };
 
-export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
+export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyReleasesTabProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const creatingReleasePoster = new URLSearchParams(location.search).get("shareCreate") === "release";
@@ -121,8 +122,8 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
   const [milestoneMoment, setMilestoneMoment] = useState<ShareMoment | null>(null);
   const [promoMoment, setPromoMoment] = useState<ShareMoment | null>(null);
 
-  const { data: releases, isLoading, error } = useQuery({
-    queryKey: ["releases", userId],
+  const { data: releases, isLoading, error, refetch: retryReleases } = useQuery({
+    queryKey: ["releases", userId, authUserId],
     queryFn: async () => {
       // First get user's band IDs
       const membership = await resolveActiveBandMembership(userId, authUserId);
@@ -254,14 +255,14 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
   };
 
   const financeHealth = useQuery({queryKey:["release-finance-health"],queryFn:async()=>{const {data,error}=await (supabase as any).rpc("get_release_finance_health");if(error)throw error;if(!data?.ready||Number(data.contract_version)<2)throw new Error("Incomplete release finance backend");return data;},retry:false});
-  const { data: salesFinancials, error: financeError, isLoading: financeLoading } = useQuery({
+  const { data: salesFinancials, error: financeError, isLoading: financeLoading, refetch: retryFinancials } = useQuery({
     queryKey: ["release-sales-financials", releaseIds.join(",")],
     queryFn: async () => {
       const result: Record<string, any> = {};
       await Promise.all(releaseIds.map(async (releaseId) => {
         const { data, error } = await (supabase as any).rpc("get_release_financial_summary", { p_release_id: releaseId, p_band_id: null });
         if (error) throw error;
-        const row = data?.[0]; if (!row) return;
+        const row = data?.[0]; if (!row) throw new Error("Financial summary missing for release " + releaseId);
         result[releaseId] = { grossRevenue: minorToMajor(Number(row.gross_cents)), taxPaid: minorToMajor(Number(row.tax_cents)),
           distributionFees: minorToMajor(Number(row.dist_cents)), manufacturerShare: minorToMajor(Number(row.manufacturer_cents)),
           netRevenue: minorToMajor(Number(row.net_before_label_cents)), labelShare: minorToMajor(Number(row.label_cents)),
@@ -271,6 +272,7 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
     }, enabled: releaseIds.length > 0 && financeHealth.isSuccess, retry:false,
   });
 
+  const financeReady = financeHealth.isSuccess && !financeHealth.error && !financeError && !financeLoading && !!salesFinancials && releaseIds.every(id => Boolean(salesFinancials[id]));
   const filteredReleases = releases?.filter(r => {
     // Status filter
     if (statusFilter === "all" && r.release_status === "cancelled") return false;
@@ -402,7 +404,7 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
         <CardContent className="p-8 text-center">
           <AlertCircle className="h-12 w-12 mx-auto mb-4 text-destructive" />
           <h3 className="text-lg font-semibold mb-2">Error Loading Releases</h3>
-          <p className="text-muted-foreground">{(error as Error).message}</p>
+          <p className="text-muted-foreground">{(error as Error).message}</p><Button className="mt-3" variant="outline" onClick={() => void retryReleases()}>Retry releases</Button>
         </CardContent>
       </Card>
     );
@@ -417,7 +419,7 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
           <p className="text-muted-foreground mb-4">
             Create your first release to start distributing your music!
           </p>
-          <Button onClick={() => navigate("/release-manager")}>
+          <Button onClick={onCreateRelease ?? (() => navigate("/release-manager"))}>
             Create Release
           </Button>
         </CardContent>
@@ -430,7 +432,8 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
       {creatingReleasePoster && <Card className="border-primary/30 bg-primary/5"><CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Share2 className="h-4 w-4 text-primary" />Choose a release for your poster</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground">Choose <strong>Poster</strong> on any non-cancelled release. Planned releases become COMING SOON artwork; live releases become OUT NOW artwork.</p></CardContent></Card>}
       {milestoneMoment && <AvatarShareStudio moment={milestoneMoment} open={true} onOpenChange={(open) => { if (!open) setMilestoneMoment(null); }} />}
       {promoMoment && <AvatarShareStudio moment={promoMoment} open={true} onOpenChange={(open) => { if (!open) setPromoMoment(null); }} />}
-      {(financeHealth.error || financeError) && <Card className="border-amber-500"><CardContent className="p-4 flex gap-2"><AlertCircle className="h-5 w-5 text-amber-500"/><div><strong>Release financial data is temporarily unavailable.</strong><p className="text-sm text-muted-foreground">Your releases are still shown below; financial values are hidden until the finance service recovers.</p></div></CardContent></Card>}
+      {(financeHealth.error || financeError) && <Card className="border-amber-500"><CardContent className="p-4 flex gap-2"><AlertCircle className="h-5 w-5 text-amber-500"/><div><strong>Release financial data is temporarily unavailable.</strong><p className="text-sm text-muted-foreground">Your releases are still shown below; financial values are hidden until the finance service recovers.</p><Button size="sm" variant="outline" className="mt-2" onClick={async () => { const result = await financeHealth.refetch(); if (result.isSuccess) await retryFinancials(); }}>Retry finances</Button></div></CardContent></Card>}
+      {!financeReady && !financeHealth.error && !financeError && <p role="status" className="text-sm text-muted-foreground">Checking release financial summaries…</p>}
       {/* Stats Overview */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
         <Card>
@@ -451,7 +454,7 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
             <p className="text-2xl font-bold">{stats.released}</p>
           </CardContent>
         </Card>
-        {!financeHealth.error && !financeError && !financeLoading && <Card>
+        {financeReady && <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <DollarSign className="h-4 w-4" />
@@ -460,7 +463,7 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
             <p className="text-2xl font-bold">${stats.totalRevenue.toLocaleString()}</p>
           </CardContent>
         </Card>}
-        {!financeHealth.error && !financeError && !financeLoading && <Card>
+        {financeReady && <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <DollarSign className="h-4 w-4" />
@@ -470,7 +473,7 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
             <p className="text-[10px] text-muted-foreground mt-0.5">Tax ${totalTaxPaid.toLocaleString(undefined, { maximumFractionDigits: 0 })} · Dist ${totalDistFees.toLocaleString(undefined, { maximumFractionDigits: 0 })} · Mfr ${totalManufacturerShare.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
           </CardContent>
         </Card>}
-        {!financeHealth.error && !financeError && !financeLoading && <Card>
+        {financeReady && <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <Users className="h-4 w-4" />
@@ -480,7 +483,7 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
             <p className="text-[10px] text-muted-foreground mt-0.5">Paid to record labels</p>
           </CardContent>
         </Card>}
-        {!financeHealth.error && !financeError && !financeLoading && <Card>
+        {financeReady && <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <TrendingUp className="h-4 w-4" />
@@ -531,7 +534,7 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
 
       {/* Filter Tabs */}
       <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-        <TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="all">All ({stats.total})</TabsTrigger>
           <TabsTrigger value="released">
             Released ({stats.released})
@@ -552,7 +555,7 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
             key={release.id} 
             release={release} 
             financials={salesFinancials?.[release.id]}
-            financeAvailable={financeHealth.isSuccess && !financeError && !financeLoading}
+            financeAvailable={financeReady}
             labelCutPct={getEffectiveLabelCutPct(release)}
             onEdit={() => setEditingRelease(release)}
             onCancel={() => setCancellingRelease(release)}
@@ -703,11 +706,11 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
   return (
     <>
     <Card className="overflow-hidden">
-      <div className="flex gap-3 p-3">
+      <div className="flex flex-wrap gap-4 p-4 sm:flex-nowrap">
         <ReleaseArtwork id={release.id} title={release.title} artist={release.artist_name || release.bands?.name} artworkUrl={release.artwork_url} releaseType={release.release_type} />
-        <div className="flex-1 min-w-0 space-y-1.5">
+        <div className="flex-1 min-w-[min(100%,220px)] space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-semibold text-sm truncate">{release.title}</h3>
+            <h3 className="font-semibold text-lg break-words">{release.title}</h3>
             <Badge variant={statusConfig.variant} className="text-[10px] px-1.5 py-0 h-4 flex items-center gap-0.5">
               <StatusIcon className="h-2.5 w-2.5" />
               {statusConfig.label}
@@ -751,7 +754,7 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
                       {fmt.format_type}{isPhysical && <span className="ml-1">{isSoldOut ? '∅' : fmt.quantity}</span>}
                     </Badge>
                     {release.release_status === "released" && isPhysical && (isSoldOut || isLowStock) && (
-                      <Button variant="ghost" size="sm" className="text-[9px] px-1 h-4 text-primary" onClick={(e) => { e.stopPropagation(); onReorder?.(fmt); }}>
+                      <Button variant="ghost" size="sm" aria-label={`Restock ${fmt.format_type}`} className="min-h-9 px-2 text-primary" onClick={(e) => { e.stopPropagation(); onReorder?.(fmt); }}>
                         <RefreshCw className="h-2.5 w-2.5" />
                       </Button>
                     )}
@@ -774,7 +777,7 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
           {release.release_status === "manufacturing" && onReleaseNow && (
             <Button
               size="sm"
-              className="text-[10px] px-2 h-6 w-full"
+              className="text-xs px-3 min-h-9 w-full"
               disabled={isReleasing}
               onClick={(e) => { e.stopPropagation(); onReleaseNow(); }}
             >
@@ -782,30 +785,30 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
               {isReleasing ? "Releasing..." : "Release Now"}
             </Button>
           )}
-          <div className="flex flex-wrap gap-1 pt-1">
-            <Button variant="default" size="sm" className="text-[10px] px-2 h-6" onClick={onViewDetails}>Details</Button>
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button variant="default" size="sm" className="text-xs px-3 min-h-9" onClick={onViewDetails}>Details</Button>
             {release.release_status !== "cancelled" && (
-              <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onPromo}><Megaphone className="h-2.5 w-2.5 mr-0.5" />Promo</Button>
+              <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onPromo}><Megaphone className="h-2.5 w-2.5 mr-0.5" />Promo</Button>
             )}
             {release.release_status !== "cancelled" && onSharePoster && (
-              <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onSharePoster}><Share2 className="h-2.5 w-2.5 mr-0.5" />Poster</Button>
+              <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onSharePoster}><Share2 className="h-2.5 w-2.5 mr-0.5" />Poster</Button>
             )}
             {release.release_status === "released" && (
               <>
-                <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onAnalytics}><BarChart3 className="h-2.5 w-2.5 mr-0.5" />Analytics</Button>
+                <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onAnalytics}><BarChart3 className="h-2.5 w-2.5 mr-0.5" />Analytics</Button>
                 {(() => {
                   const ep = release.release_formats?.filter((f: any) => ["cd", "vinyl", "cassette"].includes(f.format_type)) || [];
-                  return ep.length < 3 ? <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onAddPhysical}><Plus className="h-2.5 w-2.5 mr-0.5" />Physical</Button> : null;
+                  return ep.length < 3 ? <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onAddPhysical}><Plus className="h-2.5 w-2.5 mr-0.5" />Physical</Button> : null;
                 })()}
               </>
             )}
             {(release.release_status === "released" || release.release_status === "manufacturing") && !release.release_party_done && (
-              <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onParty}><PartyPopper className="h-2.5 w-2.5 mr-0.5" />Party</Button>
+              <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onParty}><PartyPopper className="h-2.5 w-2.5 mr-0.5" />Party</Button>
             )}
             {release.release_status !== "released" && release.release_status !== "cancelled" && (
               <>
-                <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onEdit}>Edit</Button>
-                <Button variant="destructive" size="sm" className="text-[10px] px-2 h-6" onClick={onCancel}><XCircle className="h-2.5 w-2.5 mr-0.5" />Cancel</Button>
+                <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onEdit}>Edit</Button>
+                <Button variant="destructive" size="sm" className="text-xs px-3 min-h-9" onClick={onCancel}><XCircle className="h-2.5 w-2.5 mr-0.5" />Cancel</Button>
               </>
             )}
           </div>

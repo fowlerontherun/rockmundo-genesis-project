@@ -78,7 +78,7 @@ serve(async (req) => {
         current_song_position,
         setlists!inner(id)
       `)
-      .eq("status", "in_progress");
+      .eq("status", "in_progress").order("scheduled_date", { ascending: true });
 
     if (gigsError) {
       console.error("[auto-complete-gigs] Error fetching gigs:", gigsError);
@@ -90,8 +90,14 @@ serve(async (req) => {
     let completedCount = 0;
     let processedCount = 0;
     let repairedStartCount = 0;
+    let songCalls = 0;
+    let completionCalls = 0;
+    let cooldownSkipped = 0;
+    let workerFailures = 0;
 
     for (const gig of inProgressGigs || []) {
+      let workerToken: string | null = null;
+      let workerFailed = false;
       try {
         const effectiveStartValue = gig.started_at ?? gig.scheduled_date;
         if (!effectiveStartValue) {
@@ -112,6 +118,12 @@ serve(async (req) => {
           console.log(`[auto-complete-gigs] Skipping gig ${gig.id}: corrected start is still in the future`);
           continue;
         }
+
+        if (songCalls >= 8 && completionCalls >= 4) continue;
+        const { data: claimed, error: claimError } = await supabaseClient.rpc("claim_gig_auto_worker_v2", { p_gig_id: gig.id });
+        if (claimError) { console.error("[auto-complete-gigs] Auto-worker claim failed:", gig.id, claimError); continue; }
+        if (!claimed) { cooldownSkipped++; continue; }
+        workerToken = claimed;
 
         if (!gig.started_at) {
           const { error: repairStartError } = await supabaseClient
@@ -137,6 +149,7 @@ serve(async (req) => {
           .order("position");
 
         if (songsError || !setlistSongs || setlistSongs.length === 0) {
+          workerFailed = true;
           console.log(`[auto-complete-gigs] Skipping gig ${gig.id}: no setlist songs`);
           continue;
         }
@@ -154,42 +167,38 @@ serve(async (req) => {
           `[auto-complete-gigs] Gig ${gig.id}: position ${currentPosition}/${totalSongs}, elapsed ${elapsedSeconds}s, total duration ${totalDuration}s`
         );
 
+        const { data: outcome, error: outcomeError } = await supabaseClient
+          .from("gig_outcomes").select("id,completed_at").eq("gig_id", gig.id).single();
+        if (outcomeError || !outcome) { workerFailed = true; continue; }
+        const { data: performances, error: performanceError } = await supabaseClient
+          .from("gig_song_performances").select("position").eq("gig_outcome_id", outcome.id);
+        if (performanceError) { workerFailed = true; continue; }
+        const recorded = new Set((performances ?? []).map(row => row.position));
         let dueDuration = 0;
-        for (let position = 0; position < totalSongs; position++) {
+        let gigCalls = 0;
+        for (let position = 0; position < totalSongs && !outcome.completed_at; position++) {
           const song = setlistSongs[position];
-          if (elapsedSeconds >= dueDuration && position >= currentPosition) {
-            const { data: outcome } = await supabaseClient
-              .from("gig_outcomes")
-              .select("id")
-              .eq("gig_id", gig.id)
-              .single();
-
-            if (outcome?.id) {
-              const isPerformanceItem =
-                song.item_type === "performance_item" || (!song.song_id && !!song.performance_item_id);
-              const { error: processError } = await supabaseClient.functions.invoke("process-gig-song", {
-                body: {
-                  gigId: gig.id,
-                  outcomeId: outcome.id,
-                  songId: song.song_id,
-                  performanceItemId: song.performance_item_id,
-                  itemType: isPerformanceItem ? "performance_item" : "song",
-                  position,
-                },
-              });
-
-              if (processError) {
-                console.error(`[auto-complete-gigs] Error processing setlist item ${position}:`, processError);
-              } else {
-                processedCount++;
-              }
+          if (elapsedSeconds >= dueDuration && !recorded.has(position) && songCalls < 8 && gigCalls < 2) {
+            songCalls++;
+            gigCalls++;
+            const isPerformanceItem = song.item_type === "performance_item" || (!song.song_id && !!song.performance_item_id);
+            const { data, error } = await supabaseClient.functions.invoke("process-gig-song", {
+              body: { gigId: gig.id, outcomeId: outcome.id, songId: song.song_id,
+                performanceItemId: song.performance_item_id, itemType: isPerformanceItem ? "performance_item" : "song", position },
+            });
+            if (error || !data?.success) {
+              workerFailed = true;
+              console.error("[auto-complete-gigs] Setlist processing failed:", gig.id, position, error ?? data);
+              break;
             }
+            recorded.add(position);
+            processedCount++;
           }
-
           dueDuration += song.songs?.duration_seconds || song.performance_items_catalog?.duration_seconds || 180;
         }
-
-        if (elapsedSeconds >= totalDuration) {
+        const allRecorded = setlistSongs.every((_, position) => recorded.has(position));
+        if (elapsedSeconds >= totalDuration && (outcome.completed_at || allRecorded) && completionCalls < 4) {
+          completionCalls++;
           console.log(`[auto-complete-gigs] Gig ${gig.id} duration exceeded, completing...`);
 
           const { data: completionResult, error: completeError } = await supabaseClient.functions.invoke("complete-gig", {
@@ -197,6 +206,7 @@ serve(async (req) => {
           });
 
           if (completeError) {
+            workerFailed = true;
             console.error("[auto-complete-gigs] Error completing gig:", completeError);
           } else if (completionResult?.processing) {
             console.log(`[auto-complete-gigs] Gig ${gig.id} is still processing in another worker`);
@@ -204,11 +214,19 @@ serve(async (req) => {
             completedCount++;
             console.log(`[auto-complete-gigs] ✅ Completed gig ${gig.id}`);
           } else {
+            workerFailed = true;
             console.error(`[auto-complete-gigs] Gig ${gig.id} did not return a final result`, completionResult);
           }
         }
       } catch (error) {
+        workerFailed = true;
         console.error(`[auto-complete-gigs] Error processing gig ${gig.id}:`, error);
+      } finally {
+        if (workerToken) {
+          const { error: finishError } = await supabaseClient.rpc("finish_gig_auto_worker_v2", { p_gig_id: gig.id, p_token: workerToken, p_failed: workerFailed });
+          if (finishError) console.error("[auto-complete-gigs] Auto-worker finish failed:", gig.id, finishError);
+          if (workerFailed) workerFailures++;
+        }
       }
     }
 
@@ -229,7 +247,7 @@ serve(async (req) => {
     try {
       const { data: candidates, error: candidatesError } = await supabaseClient.rpc(
         "list_gig_completion_retry_candidates",
-        { p_limit: 25, p_overdue_minutes: 10 }
+        { p_limit: 4, p_overdue_minutes: 10 }
       );
 
       if (candidatesError) throw candidatesError;
@@ -237,6 +255,9 @@ serve(async (req) => {
       retrySummary.candidates = candidates?.length ?? 0;
 
       for (const candidate of candidates ?? []) {
+        // In-progress gigs already use the bounded canonical pass above; do not invoke twice.
+        if ((inProgressGigs ?? []).some(g => g.id === candidate.gig_id) || completionCalls >= 4) { retrySummary.skipped++; continue; }
+        completionCalls++;
         const attemptWindow = Math.floor(Date.now() / 60000);
         const idempotencyKey = `gig-completion:${candidate.gig_id}:${candidate.attempt_count + 1}:${attemptWindow}`;
 
@@ -334,6 +355,8 @@ serve(async (req) => {
       completedGigs: completedCount,
       totalChecked: inProgressGigs?.length || 0,
       processedSongs: processedCount,
+      songCalls,
+      completionCalls, cooldownSkipped, workerFailures,
       repairedStarts: repairedStartCount,
       normalization: normalizationSummary,
       retry: retrySummary,

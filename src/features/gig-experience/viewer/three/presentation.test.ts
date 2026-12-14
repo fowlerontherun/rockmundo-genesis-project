@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildStagePlan, concertFrame, concertOptions } from './presentation';
+import { buildStagePlan, concertFrame, concertOptions, gigApproach } from './presentation';
 import { derivePlaybackState } from '../engine/PlaybackController';
 import { DEFAULT_CROWD_TUNING } from '../engine/CrowdTuning';
 import { defaultAppearance } from '@/features/player-model/appearance';
@@ -135,4 +135,17 @@ it('keeps recorded instruments and vocal duties when current profile roles diffe
   const time=replay.events.find(e=>e.phase==='song_performance')!.scheduledOffsetMs;
   const frame=(t:number)=>concertFrame(plan,replay,experience,derivePlaybackState(replay,t),false,DEFAULT_CROWD_TUNING);
   expect(frame(time+100).performers[1].position).toEqual(frame(time+900).performers[1].position);
+});
+
+ describe('bounded gig choreography', () => {
+  it('approaches, holds, and returns to the same mark deterministically', () => {
+    const home: [number, number, number] = [0, 1, 0];
+    const partner: [number, number, number] = [4, 1, 0];
+    expect(gigApproach(home, partner, 1, []).walking).toBe(true);
+    expect(gigApproach(home, partner, 3, []).position).toEqual([.85, 1, 0]);
+    expect(gigApproach(home, partner, 3, []).walking).toBe(false);
+    expect(gigApproach(home, partner, 8, []).position).toEqual(home);
+    expect(gigApproach(home, partner, 19, [])).toEqual(gigApproach(home, partner, 3, []));
+    expect(gigApproach(home, partner, 3, [{ position: [1, 1, 0], clearance: 1.45 }]).position).toEqual(home);
+  });
 });
