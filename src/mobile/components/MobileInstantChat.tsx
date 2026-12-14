@@ -1,3 +1,4 @@
+import { ChatOnlinePlayers, useChatPresenceHeartbeat } from "@/components/chat/ChatOnlinePlayers";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Globe, HelpCircle, Loader2, MessageSquare, UserPlus, Users } from "lucide-react";
@@ -24,6 +25,9 @@ export function MobileInstantChat() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { profileId } = useActiveProfile();
+  useChatPresenceHeartbeat(profileId);
+  const [showOnline,setShowOnline] = useState(false);
+  useEffect(()=>setShowOnline(false),[profileId]);
   const { friendships, loading } = useFriendships(profileId);
   const { data: primaryBand } = usePrimaryBand();
   const { data: unreadDirectMessages = 0 } = useUnreadDirectMessageCount(profileId);
@@ -57,6 +61,7 @@ export function MobileInstantChat() {
               type="button"
               aria-pressed={active}
               onClick={() => {
+                setShowOnline(false);
                 setActiveRoom(room.id);
                 setParams((current) => { const next = new URLSearchParams(current); next.set("room", room.id); return next; }, { replace: true });
               }}
@@ -73,30 +78,31 @@ export function MobileInstantChat() {
         })}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-b border-fm-border px-3 py-2 text-sm font-semibold text-fm-fg"><RoomIcon className="h-4 w-4 text-fm-accent" />{activeRoom === "band" ? bandName : selectedRoom.label}</div>
+      <div className="flex shrink-0 items-center gap-2 border-b border-fm-border px-3 py-2 text-sm font-semibold text-fm-fg"><RoomIcon className="h-4 w-4 text-fm-accent" />{showOnline ? "Online players" : activeRoom === "band" ? bandName : selectedRoom.label}<button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="ml-auto min-h-11 rounded border px-2 text-xs font-medium">{showOnline?"Back to chat":"Online players"}</button></div>
       <div className="flex min-h-0 flex-1 flex-col">
-        {activeRoom === "world" && (
+        {showOnline && profileId && <ChatOnlinePlayers key={profileId} profileId={profileId} onMessage={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
+        {!showOnline && activeRoom === "world" && (
           <ChatRoomView
             channelKey="world"
             emptyMessage="World Chat is quiet — start the conversation."
             placeholder="Message World Chat…"
           />
         )}
-        {activeRoom === "help" && (
+        {!showOnline && activeRoom === "help" && (
           <ChatRoomView
             channelKey="help"
             emptyMessage="Ask anything — players and staff answer here."
             placeholder="Ask for help…"
           />
         )}
-        {activeRoom === "recruit" && (
+        {!showOnline && activeRoom === "recruit" && (
           <ChatRoomView
             channelKey="recruit"
             emptyMessage="Post what you play and which band you're looking for."
             placeholder="Looking for a band / member…"
           />
         )}
-        {activeRoom === "band" && (
+        {!showOnline && activeRoom === "band" && (
           <ChatRoomView
             channelKey={bandId ? `band:${bandId}` : null}
             lockedMessage={bandId ? null : "Join or form a band to unlock band chat."}
@@ -104,7 +110,7 @@ export function MobileInstantChat() {
             placeholder={`Message ${bandName}…`}
           />
         )}
-        {activeRoom === "friends" && (
+        {!showOnline && activeRoom === "friends" && (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2">
             {loading ? (
               <div className="flex flex-1 items-center justify-center text-xs text-fm-fg-muted">
