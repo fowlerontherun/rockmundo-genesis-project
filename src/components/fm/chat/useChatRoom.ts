@@ -1,3 +1,4 @@
+import { subscribeChatRoomRefresh } from "@/components/chat/chatRoomRefresh";
 import { CHAT_FULL_REFRESH_MS, mergeChatTail } from "@/components/chat/chatHistoryTail";
 import { stableChatHistory } from "@/components/chat/chatHistory";
 import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdentity } from "@/components/chat/chatIdentityCache";
@@ -126,40 +127,9 @@ export function useChatRoom(channelKey: string | null) {
   }, [fetchMessages]);
 
   useEffect(() => {
-    if (!channelKey) return;
-
-    const channel = supabase
-      .channel(`room-chat-${channelKey}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "global_chat",
-          filter: `channel=eq.${channelKey}`,
-        },
-        () => {
-          void fetchMessages(true);
-        },
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") void fetchMessages();
-      });
-
-    // Reconcile periodically and whenever the tab becomes visible again so a
-    // temporary websocket disconnect cannot leave chat silently stale.
-    const timer = window.setInterval(() => { if(document.visibilityState==="visible")void fetchMessages(); }, 15000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void fetchMessages();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-      void supabase.removeChannel(channel);
-    };
-  }, [channelKey, fetchMessages]);
+    if (!profileId || !channelKey) return;
+    return subscribeChatRoomRefresh(profileId,channelKey,incremental=>{void fetchMessages(incremental);});
+  }, [profileId,channelKey,fetchMessages]);
 
   const sendMessage = useCallback(
     async (text: string, replyToId?: string | null) => {
