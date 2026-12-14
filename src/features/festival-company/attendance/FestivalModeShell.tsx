@@ -1,3 +1,4 @@
+import { CareerLevelIndicator } from "@/features/progression/CareerLevelIndicator";
 import { type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +45,7 @@ const FestivalHeader = ({ attendance, leavePending, onLeave }: { attendance: Fes
           Wristband active · {attendance.ticketType.replaceAll("_", " ")}{attendance.includesCamping ? " · Camping" : ""}{attendance.includesVipArea ? " · VIP" : ""}
         </p>
       </div>
+      <CareerLevelIndicator />
       <Button variant="outline" size="sm" disabled={leavePending} onClick={onLeave}>{leavePending ? "Leaving…" : "Leave festival"}</Button>
     </div>
   </header>
