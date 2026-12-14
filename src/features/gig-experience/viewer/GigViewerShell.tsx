@@ -207,6 +207,11 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
   );
   const playback = useGigReplayPlayback(playbackReplay);
   const state = playback.state;
+  const [stageReady, setStageReady] = useState(false);
+  const handleStageReady = useCallback((ready: boolean) => {
+    setStageReady(ready);
+    if (!ready) playback.pause();
+  }, [playback.pause]);
   const story = useMemo(() => buildStoryModel(playbackReplay, experience), [playbackReplay, experience]);
   const resultAction = playbackReplay.resultAvailable !== false && story.resultOffsetMs !== null ? onViewResult : undefined;
   const snapshot = useMemo(
@@ -416,12 +421,14 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
     playback.play();
   };
   const playPlayerShow = () => {
+    if (!stageReady) return;
     sharedCrowdAudioManager.prime();
     void audio.enable();
     if (state.isComplete && firstSong) playback.seekMs(firstSong.startMs);
     playback.play();
   };
   const restartPlayerShow = () => {
+    if (!stageReady) return;
     sharedCrowdAudioManager.prime();
     void audio.enable();
     if (firstSong) playback.seekMs(firstSong.startMs);
@@ -513,6 +520,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
   const playerControls = (
     <GigViewerControls
       player
+      stageReady={stageReady}
       audioControls={<><GigViewerAudioControls audio={audio} /><CrowdVolumeControl /></>}
       playing={state.isPlaying}
       complete={state.isComplete}
@@ -559,6 +567,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
         capability={{ audience: "player", subjectId: playbackReplay.gigId ?? playbackReplay.id }}
         fill
         immersive
+        onStageReady={handleStageReady}
         className="h-full w-full"
       />
     );
