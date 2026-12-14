@@ -57,6 +57,7 @@ export function TodaysBriefing({ profile, userId }: TodaysBriefingProps) {
           .from("player_scheduled_activities")
           .select("id, title, activity_type, scheduled_start, location, status, linked_recording_id")
           .eq("profile_id", profileId)
+          .in("status", ["scheduled", "in_progress"])
           .gte("scheduled_start", todayIso())
           .lte("scheduled_start", inSevenDays.toISOString())
           .order("scheduled_start", { ascending: true })
@@ -103,6 +104,7 @@ export function TodaysBriefing({ profile, userId }: TodaysBriefingProps) {
         .forEach((result: any) => console.warn("[TodaysBriefing] section failed:", result.error));
 
       return {
+        partialFailure: [activitiesResult, inboxResult, notificationsResult, releasesResult, activityLogResult, chartResult].some((result: any) => Boolean(result?.error)),
         activities: activitiesResult.data ?? [],
         unreadInbox: (inboxResult.data ?? []).filter((row: any) =>
           row?.metadata?.profile_id === profileId || row?.metadata?.scope === "account"
@@ -171,7 +173,7 @@ export function TodaysBriefing({ profile, userId }: TodaysBriefingProps) {
         id: `release-${release.id}`,
         title: isAfter(releaseDate, new Date()) ? "Release scheduled" : "Release day reminder",
         description: `${release.release_type} on ${release.platform_name ?? "streaming"} · ${format(releaseDate, "MMM d")}`,
-        href: "/releases",
+        href: "/release-manager",
         icon: Radio,
       });
     });
@@ -212,8 +214,9 @@ export function TodaysBriefing({ profile, userId }: TodaysBriefingProps) {
         </div>
       </CardHeader>
       <CardContent>
+        {data?.partialFailure && <p role="status" className="mb-3 text-sm text-muted-foreground">Some updates are temporarily unavailable. <Button variant="link" size="sm" onClick={() => void refetch()}>Retry</Button></p>}
         {items.length === 0 ? (
-          <PageEmptyState title="A quiet day so far" description="No urgent personal updates or major world activity need your attention yet." />
+          <PageEmptyState title={data?.partialFailure ? "No available updates" : "A quiet day so far"} description={data?.partialFailure ? "Some sources failed to load; check the schedule and inbox directly." : "No urgent personal updates or major world activity need your attention yet."} />
         ) : (
           <div className="grid gap-2 md:grid-cols-2">
             {items.map((item) => {
