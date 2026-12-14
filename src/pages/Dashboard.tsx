@@ -417,12 +417,12 @@ const Dashboard = () => {
         {/* Today — snapshot, briefing and what to do next */}
         <TabsContent value="profile" className="space-y-4">
           <DashboardHero profile={profile} userId={user?.id} />
-          <DashboardQuickActions />
           <GettingStartedPanel profile={profile} userId={user?.id} accountCreatedAt={user?.created_at} />
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
             <TodaysBriefing profile={profile} userId={user?.id} />
             <UpcomingSchedulePanel currentDate={new Date()} userId={user?.id} />
           </div>
+          <DashboardQuickActions />
           <details className="rounded-lg border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Current activity scene</summary><div className="mt-3"><ActivityScene userId={user?.id} /></div></details>
           <details className="rounded-lg border bg-card p-4"><summary className="cursor-pointer text-sm font-medium">Community, rewards and extras</summary><div className="mt-4 space-y-4">
           <VipTrialPrompt />
@@ -477,6 +477,7 @@ const Dashboard = () => {
         {/* Character — identity, reputation and membership */}
         <TabsContent value="character" className="space-y-4">
           <CharacterIdentityCard />
+          <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/my-character">Manage character</Link></Button><Button asChild variant="outline"><Link to="/character/skills">Skills & progression</Link></Button></div>
           <div className="grid gap-4 xl:grid-cols-2">
             <ReputationCard />
             <VipStatusCard />

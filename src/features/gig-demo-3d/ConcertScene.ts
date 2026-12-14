@@ -14,7 +14,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildVenue, cylinder, rod, matte } from './stage';
 import { loadBand, type Musician, type DemoCrowd } from './performers';
-import { smoothMotion, pairedStringYaw } from './performanceMotion';
+import { smoothMotion, pairedStringYaw, duetInteraction } from './performanceMotion';
 import type { CrowdTuningOptions } from '@/features/gig-experience/viewer/engine/CrowdTuning';
 import { resolveVenueProfile, stagePosition, stageTransform, type VenueProfile } from './venueProfile';
 import { djClubCameraPose, type DjClubCameraShot } from './djClubCamera';
@@ -640,13 +640,21 @@ export class ConcertScene {
       : [];
     const pair = paired.length >= 2 ? paired.slice(0, 2) : [];
     const pairProgress = this.playback?.sectionProgress ?? 0;
+    const duet = !this.options?.television && active && section === 'chorus'
+      ? visibleActors.filter(actor => actor.hasVocals() && actor.instrumentRig?.family === 'voice' && !actor.equipment && states.has(actor.id) && !states.get(actor.id)?.action).slice(0, 2)
+      : [];
     this.actors.forEach(actor => {
       actor.interactionTarget = null;
       actor.interactionStrength = 0;
       if (visibleActors.includes(actor)) {
         let partner: Musician | undefined;
         let strength = 0;
-        if (soloWindow > 0 && soloist && actor !== soloist) {
+        const duetPartner = duet.length === 2 && duet.includes(actor) ? duet.find(other => other !== actor) : undefined;
+        const duetStrength = duetPartner ? duetInteraction(states.get(actor.id)!.position, states.get(duetPartner.id)!.position, this.playback?.sectionProgress ?? 0, energy) : 0;
+        if (duetPartner && duetStrength > 0) {
+          partner = duetPartner;
+          strength = duetStrength;
+        } else if (soloWindow > 0 && soloist && actor !== soloist) {
           partner = soloist;
           strength = soloWindow * .85;
         } else if (interactionWindow > 0 && !pair.includes(actor)) {
