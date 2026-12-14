@@ -2,16 +2,12 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * FM24-styled card primitive.
- * Flat panel surface (no shadow), square-ish corners, compact dense padding,
- * and a sub-header strip that mirrors the FM `PanelCard` look.
- */
+/** Shared RockMundo surface; callers retain explicit density overrides. */
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
   <div
     ref={ref}
     className={cn(
-      "rm-game-panel rounded-lg border border-fm-border bg-fm-panel text-fm-fg",
+      "rm-game-panel rounded-xl border border-fm-border/70 bg-fm-panel text-fm-fg",
       className,
     )}
     {...props}
@@ -24,7 +20,7 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
     <div
       ref={ref}
       className={cn(
-        "flex flex-col gap-0.5 px-3 py-2 bg-fm-panel-2 border-b border-fm-border rounded-t-[inherit]",
+        "flex flex-col gap-1 px-4 pt-4 pb-2 rounded-t-[inherit]",
         className,
       )}
       {...props}
@@ -38,7 +34,7 @@ const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HT
     <h3
       ref={ref}
       className={cn(
-        "text-[13px] font-semibold tracking-normal text-fm-fg leading-snug",
+        "text-sm font-semibold tracking-normal text-fm-fg leading-snug",
         className,
       )}
       {...props}
@@ -56,7 +52,7 @@ CardDescription.displayName = "CardDescription";
 
 const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("p-3", className)} {...props} />
+    <div ref={ref} className={cn("p-4", className)} {...props} />
   ),
 );
 CardContent.displayName = "CardContent";
@@ -65,7 +61,7 @@ const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("flex items-center px-3 py-2 border-t border-fm-border bg-fm-panel-2", className)}
+      className={cn("flex items-center flex-wrap gap-2 px-4 py-3 border-t border-fm-border/60", className)}
       {...props}
     />
   ),
