@@ -92,23 +92,23 @@ const CraftingWorkshopInner = () => {
     >
 
       <Tabs defaultValue="workbench">
-        <TabsList className="w-full justify-start overflow-x-auto">
-          <TabsTrigger value="workbench" className="text-xs">
+        <TabsList className="h-auto w-full flex-wrap justify-start">
+          <TabsTrigger value="workbench" className="min-h-9 text-xs">
             <Guitar className="w-3.5 h-3.5 mr-1" /> Workbench
           </TabsTrigger>
-          <TabsTrigger value="blueprints" className="text-xs">
+          <TabsTrigger value="blueprints" className="min-h-9 text-xs">
             <ScrollText className="w-3.5 h-3.5 mr-1" /> Blueprints
           </TabsTrigger>
-          <TabsTrigger value="materials" className="text-xs">
+          <TabsTrigger value="materials" className="min-h-9 text-xs">
             <Package className="w-3.5 h-3.5 mr-1" /> Materials
           </TabsTrigger>
-          <TabsTrigger value="shop" className="text-xs">
+          <TabsTrigger value="shop" className="min-h-9 text-xs">
             <ShoppingCart className="w-3.5 h-3.5 mr-1" /> Materials Shop
           </TabsTrigger>
-          <TabsTrigger value="instrument-shop" className="text-xs">
+          <TabsTrigger value="instrument-shop" className="min-h-9 text-xs">
             <Store className="w-3.5 h-3.5 mr-1" /> Instrument Shop
           </TabsTrigger>
-          <TabsTrigger value="progress" className="text-xs">
+          <TabsTrigger value="progress" className="min-h-9 text-xs">
             <Hammer className="w-3.5 h-3.5 mr-1" /> Active
             {activeSessions.length > 0 && (
               <Badge variant="destructive" className="ml-1 h-4 w-4 p-0 text-[10px] flex items-center justify-center rounded-full">
@@ -116,10 +116,10 @@ const CraftingWorkshopInner = () => {
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="salvage" className="text-xs">
+          <TabsTrigger value="salvage" className="min-h-9 text-xs">
             <Recycle className="w-3.5 h-3.5 mr-1" /> Salvage
           </TabsTrigger>
-          <TabsTrigger value="enchant" className="text-xs">
+          <TabsTrigger value="enchant" className="min-h-9 text-xs">
             <Sparkles className="w-3.5 h-3.5 mr-1" /> Enchant
           </TabsTrigger>
         </TabsList>
