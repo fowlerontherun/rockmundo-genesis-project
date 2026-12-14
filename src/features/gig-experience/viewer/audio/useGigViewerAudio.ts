@@ -9,7 +9,7 @@ import { resolveGigSongAudio } from "./audioSourceResolver";
 const AUDIO_RESYNC_THRESHOLD_SECONDS = 4;
 const TRANSITION_APPLAUSE_DURATION_SECONDS = 3.2;
 
-export function useGigViewerAudio({ experience, snapshot, replaySeed, isPlaying, speed, open, excerptDurationSeconds }: { experience?: GigExperienceDTO | null; snapshot: StorySnapshot | null; replaySeed: string; isPlaying: boolean; speed: PlaybackSpeed; open: boolean; excerptDurationSeconds?: number }) {
+export function useGigViewerAudio({ experience, snapshot, replaySeed, isPlaying, speed, open, excerptDurationSeconds, nextSong }: { experience?: GigExperienceDTO | null; snapshot: StorySnapshot | null; replaySeed: string; isPlaying: boolean; speed: PlaybackSpeed; open: boolean; excerptDurationSeconds?: number; nextSong?: import("../engine/StoryEngine").SongSegment | null }) {
   const controller = useRef<GigAudioController | null>(null);
   if (!controller.current) controller.current = new GigAudioController();
 
@@ -35,6 +35,19 @@ export function useGigViewerAudio({ experience, snapshot, replaySeed, isPlaying,
     [songDto, songId, snapshot?.song?.startMs, snapshot?.song?.endMs, snapshot?.song?.title, replaySeed, excerptDurationSeconds],
   );
   const silentForSpeed = speed !== 1;
+  const nextSongId = nextSong?.id;
+  const nextDto = useMemo(() => experience?.songs.find(s => (s.performanceItemId ?? s.songId ?? s.id) === nextSongId), [experience, nextSongId]);
+  const nextSource = useMemo(() => nextSongId ? resolveGigSongAudio(nextDto, nextSong, replaySeed, { excerptDurationSeconds }) : null, [nextDto, nextSong, nextSongId, replaySeed, excerptDurationSeconds]);
+  const nextUrl = nextSource?.available && nextSource.permissionState !== "denied" ? nextSource.url : null;
+  useEffect(() => {
+    if (!open || !activated || !prefs.enabled || silentForSpeed || !nextUrl || nextUrl === source.url) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "")) return;
+    const preload = new Audio();
+    preload.preload = "auto";
+    preload.src = nextUrl;
+    return () => { preload.removeAttribute("src"); preload.load(); };
+  }, [open, activated, prefs.enabled, silentForSpeed, nextUrl, source.url]);
 
   useEffect(() => {
     saveGigAudioPreferences(prefs);
