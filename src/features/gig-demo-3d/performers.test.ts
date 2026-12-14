@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, hoodieCordSway } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -248,4 +248,16 @@ it('distinguishes audience gestures with smooth entry and exit', () => {
     expect(audienceSingerGesture('wave', 0, 1)!.blend).toBe(0);
     expect(audienceSingerGesture('wave', 1, 1)!.blend).toBe(0);
     expect(audienceSingerGesture('wave', NaN, 1)).toBeNull();
+});
+
+it('keeps hoodie cord sway bounded, independent and replay deterministic', () => {
+    const pose = hoodieCordSway(1.2, .4, -1, .8, false, true, false);
+    expect(Math.abs(pose)).toBeLessThanOrEqual(.075);
+    expect(hoodieCordSway(1.2, .4, -1, .8, false, true, false)).toBe(pose);
+    expect(hoodieCordSway(1.2, .4, 1, .8, false, true, false)).not.toBe(pose);
+    expect(hoodieCordSway(1.2, .4, -1, .8, false, false, false)).toBe(0);
+    expect(hoodieCordSway(1.2, .4, -1, .8, true, true, true)).toBe(0);
+    for (let t = 0; t < 10; t += .1) {
+        expect(Math.abs(hoodieCordSway(t, .4, -1, .8, true, false, false))).toBeLessThanOrEqual(.12);
+    }
 });
