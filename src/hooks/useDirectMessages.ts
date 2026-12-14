@@ -21,6 +21,10 @@ export interface DirectMessageRow {
   sender_profile_id: string;
   recipient_profile_id: string | null;
   body: string;
+  conversation_id?: string | null;
+  reply_to_message_id?: string | null;
+  sender_display_name?: string;
+  sender_avatar_url?: string | null;
   read_at: string | null;
   created_at: string;
 }
@@ -68,6 +72,10 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
           sender_profile_id: message.sender_profile_id,
           recipient_profile_id: null,
           body: message.body,
+          conversation_id: groupConversationId,
+          reply_to_message_id: message.reply_to_message_id,
+          sender_display_name: message.sender_display_name,
+          sender_avatar_url: message.sender_avatar_url,
           read_at: message.read_at,
           created_at: message.created_at,
         }));
@@ -151,7 +159,10 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
   }, [channelId, conversationId, directChannelId, directOtherProfileId, groupConversationId, queryClient, myProfileId, isCurrentCharacter]);
 
   const sendMessage = useMutation({
-    mutationFn: async (body: string) => {
+    mutationFn: async (input: string | { body: string; replyToMessageId: string; conversationId: string }) => {
+      const body = typeof input === "string" ? input : input.body;
+      const replyId = typeof input === "string" ? null : input.replyToMessageId;
+      if (typeof input !== "string" && (!conversationId || input.conversationId !== conversationId)) throw new Error("Reply conversation changed. Select the message again.");
       if (!isCurrentCharacter || !myProfileId) {
         throw new Error("Active character changed. Reopen this conversation before sending.");
       }
@@ -163,9 +174,9 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
       const trimmed = body.trim();
       let identity: string;
       if (conversationId) {
-        identity = `canonical:${myProfileId}:${conversationId}:${trimmed}`;
+        identity = `canonical:${myProfileId}:${conversationId}:${trimmed}${replyId ? ':reply:' + replyId : ''}`;
         const messageId = retryIdentities.current.getOrCreate(identity, () => crypto.randomUUID());
-        await sendConversationMessage(conversationId, body, messageId);
+        await sendConversationMessage(conversationId, body, messageId, replyId);
         return { identity, messageId };
       }
       if (directOtherProfileId && conversationQuery.isError) {
