@@ -28,9 +28,12 @@ export function useSocialSafety(viewerProfileId: string | null, targetProfileId:
     enabled: Boolean(viewerProfileId && targetProfileId && viewerProfileId !== targetProfileId),
   });
 
-  const invalidate = () => Promise.all([
-    ["social-safety-status"], ["friendships"], ["friend-suggestions"], ["player-connection"], ["player-connections"], ["friend-request-counts"], ["players-browser"]
+  const invalidate = async () => {
+    if (viewerProfileId) window.dispatchEvent(new CustomEvent("rockmundo:chat-safety-changed", { detail: { profileId: viewerProfileId } }));
+    await Promise.all([
+    ["social-safety-status"], ["friendships"], ["friend-suggestions"], ["player-connection"], ["player-connections"], ["friend-request-counts"], ["players-browser"], ["direct-messages", viewerProfileId], ["mobile-conversations", viewerProfileId], ["dm-unread", viewerProfileId], ["chat-visible-presence", viewerProfileId]
   ].map(queryKey => queryClient.invalidateQueries({ queryKey })));
+  };
 
   const blockMutation = useMutation({
     mutationFn: ({ note }: SafetyActionInput = {}) => blockProfile(targetProfileId!, note),
