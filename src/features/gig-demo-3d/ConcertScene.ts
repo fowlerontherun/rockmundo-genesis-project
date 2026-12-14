@@ -762,8 +762,15 @@ export class ConcertScene {
     const featuredReaction = !this.options?.television && !this.settings.reducedMotion && section === 'solo' && featuredActor
       ? { x: featuredActor.root.position.x, strength: smoothMotion(focusProgress / .15) * (1 - smoothMotion((focusProgress - .8) / .2)) * T.MathUtils.clamp(crowdEnergy, 0, 1) }
       : undefined;
+    const cueSinger = !this.options?.television && !this.settings.reducedMotion
+      ? this.actors.find(actor => actor.root.visible && !actor.walking && actor.hasVocals() &&
+          (!actor.instrumentRig || actor.instrumentRig.family === 'voice') && /^(wave|singalong|crowd_interaction)$/.test(actor.action ?? ''))
+      : undefined;
+    const singerCue = cueSinger && cueSinger.action
+      ? { x: cueSinger.root.position.x, action: cueSinger.action, progress: cueSinger.actionProgress }
+      : undefined;
     this.crowd?.update(t, this.playback?.crowd ?? this.settings.crowd, crowdEnergy, this.settings.reducedMotion, this.crowdTuning, crowdReaction, this.playback?.crowdCueProgress, {
-      featuredReaction,
+      featuredReaction, singerCue,
       genre: this.options?.television ? null : this.playback?.genre ?? null,
       rhythmSeconds: rhythm, previousReaction: this.options?.television ? crowdReaction : this.playback?.crowdPreviousReaction, reactionElapsed: this.options?.television ? undefined : this.playback?.crowdReactionElapsed,
     });
