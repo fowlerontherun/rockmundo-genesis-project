@@ -8,7 +8,7 @@ import { SKILL_TREE_DEFINITIONS } from '@/data/skillTree';
 import { disposeModel } from '@/features/player-model/model';
 import { STAGE_INSTRUMENTS, stageAssignment, type InstrumentId } from './instrumentCatalog';
 import { Musician } from './performers';
-import { buildInstrument, cymbalStrikeMotion } from './instruments';
+import { buildInstrument, cymbalStrikeMotion, stringResonance } from './instruments';
 // Exercise both body frames in a DOM-enabled test environment.
 const models: T.Object3D[] = [];
 // Node Buffers and jsdom have different ArrayBuffer realms. Copy into the
@@ -204,5 +204,25 @@ it('rings only cymbals selected by the strike schedule and settles after contact
     expect(cymbal.rotation.z).toBeCloseTo(cymbalStrikeMotion('rock_drums', .7, .03, 1));
     rig.animate(.03, 1, true);
     expect(cymbal.rotation.z).toBe(0);
+    disposeModel(rig.root);
+});
+
+it('animates anchored electric strings only during active picking', () => {
+    expect(stringResonance(.04, false, 0, 0)).toBe(0);
+    expect(stringResonance(3.2 / 8, false, 0, 1)).toBe(0);
+    expect(stringResonance(.04, true, 1, 1)).toBe(0);
+    const rig = buildInstrument('electric_guitar');
+    const string = rig.root.getObjectByName('instrument-string-0') as T.Mesh;
+    const rest = Array.from(string.geometry.attributes.position.array);
+    rig.animate(.04, 1, false);
+    const playing = Array.from(string.geometry.attributes.position.array);
+    expect(playing).not.toEqual(rest);
+    const positions = string.geometry.attributes.position;
+    const maxY = Math.max(...rest.filter((_, i) => i % 3 === 1));
+    for (let i = 0; i < positions.count; i++) {
+        if (Math.abs(Math.abs(rest[i * 3 + 1]) - maxY) < .00001) expect(positions.getX(i)).toBeCloseTo(rest[i * 3], 5);
+    }
+    rig.animate(.04, 1, true);
+    expect(Array.from(positions.array)).toEqual(rest);
     disposeModel(rig.root);
 });
