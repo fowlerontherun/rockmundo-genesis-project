@@ -37,12 +37,32 @@ export function DirectMessageThread({
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setDraft(""); setVoiceOpen(false); setReply(null); }, [myProfileId, otherProfileId]);
 
+  const scope = JSON.stringify([myProfileId, otherProfileId]);
+  const [unreadBoundary, setUnreadBoundary] = useState<{scope:string;id:string|null} | null>(null);
+  const firstUnread = !isGroupConversation ? messages.find(m => m.recipient_profile_id === myProfileId && m.sender_profile_id !== myProfileId && !m.read_at)?.id ?? null : null;
+  const unreadId = unreadBoundary?.scope === scope ? unreadBoundary.id : firstUnread;
+  const initialScrollScope = useRef<string | null>(null);
+  const unreadRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const viewport = scrollRef.current?.querySelector(
-      "[data-radix-scroll-area-viewport]",
-    ) as HTMLDivElement | null;
-    if (viewport) viewport.scrollTop = viewport.scrollHeight;
-  }, [messages[messages.length - 1]?.id]);
+    if (isLoading || isError || unreadBoundary?.scope === scope) return;
+    setUnreadBoundary({scope,id:firstUnread});
+  }, [scope, isLoading, isError, firstUnread, unreadBoundary?.scope]);
+
+  useEffect(() => {
+    if (isLoading || isError || !messages.length) return;
+    const viewport = scrollRef.current?.querySelector("[data-radix-scroll-area-viewport]") as HTMLDivElement | null;
+    if (!viewport) return;
+    if (initialScrollScope.current !== scope) {
+      initialScrollScope.current = scope;
+      if (unreadId && unreadRef.current) {
+        viewport.scrollTop += unreadRef.current.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+        return;
+      }
+      viewport.scrollTop = viewport.scrollHeight;
+    } else if (viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 160) {
+      viewport.scrollTop = viewport.scrollHeight;
+    }
+  }, [scope, isLoading, isError, unreadId, messages[messages.length - 1]?.id]);
 
   useEffect(() => {
     const markVisible = () => {
@@ -136,6 +156,7 @@ export function DirectMessageThread({
                 return (
                   <div key={m.id}>
                   {newDay && <div className="my-3 flex items-center gap-2 text-[10px] text-muted-foreground"><span className="h-px flex-1 bg-border"/><time dateTime={m.created_at}>{isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" : format(date,"EEE, d MMM yyyy")}</time><span className="h-px flex-1 bg-border"/></div>}
+                  {m.id === unreadId && <div ref={unreadRef} className="my-3 flex items-center gap-2 text-xs font-semibold text-primary" role="separator" aria-label="New messages"><span className="h-px flex-1 bg-primary/50"/>New messages<span className="h-px flex-1 bg-primary/50"/></div>}
                   <div className={cn("flex",isSelf?"justify-end":"justify-start",grouped?"-mt-1":"mt-2")}>
                     {!isSelf && <div className="mr-1.5 w-6 shrink-0">{!grouped && <Avatar className="h-6 w-6"><AvatarImage src={senderAvatar ?? undefined}/><AvatarFallback className="text-[9px]">{senderName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}</div>}
                     <div
