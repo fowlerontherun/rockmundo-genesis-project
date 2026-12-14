@@ -1,3 +1,4 @@
+import { subscribeChatRoomRefresh } from "@/components/chat/chatRoomRefresh";
 import { CHAT_FULL_REFRESH_MS, mergeChatTail } from "@/components/chat/chatHistoryTail";
 import { stableChatHistory, useChatFollowBottom } from "@/components/chat/chatHistory";
 import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdentity } from "@/components/chat/chatIdentityCache";
@@ -226,18 +227,6 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
     };
 
     channel
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'global_chat',
-          filter: `channel=eq.${channelKey}`
-        },
-        () => {
-          void fetchMessages(true);
-        }
-      )
       .on('presence', { event: 'sync' }, updatePresence)
       .on('presence', { event: 'join' }, updatePresence)
       .on('presence', { event: 'leave' }, updatePresence)
@@ -263,15 +252,9 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
         }
       });
 
-    const timer = window.setInterval(() => { if(document.visibilityState==="visible")void fetchMessages(); }, 15000);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void fetchMessages();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-
+    const unsubscribeRefresh=subscribeChatRoomRefresh(profileId,channelKey,incremental=>{void fetchMessages(incremental);});
     return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      unsubscribeRefresh();
       isMounted = false;
       setIsConnected(false);
       setParticipantCount(0);
