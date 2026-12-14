@@ -513,6 +513,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
   const playerControls = (
     <GigViewerControls
       player
+      audioControls={<><GigViewerAudioControls audio={audio} /><CrowdVolumeControl /></>}
       playing={state.isPlaying}
       complete={state.isComplete}
       speed={playback.speed}
