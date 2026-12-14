@@ -1,3 +1,5 @@
+import { getCatCoatPreview } from "./catCoatPreviews";
+
 /** Original representative vector cat portraits. Not individual inherited phenotypes. */
 type CatPattern="tabby"|"tortoiseshell"|"points"|"solid"|"bicolour"|"ticked";
 type CatArt={coat:string;light:string;dark:string;eye:string;ear:string;fur:"short"|"long"|"ruff";pattern:CatPattern;head:string;ears:string;tail:string;body:string;tufts?:boolean;mittens?:boolean};
@@ -18,12 +20,14 @@ const ART:Record<string,CatArt>={
   "cat:turkish-angora":{coat:"#f6f1e6",light:"#fffdf8",dark:"#b7afa6",eye:"#80b4c7",ear:"#d9a7a2",fur:"long",pattern:"solid",head:"M43 62 L37 73 48 81 43 90 60 98 80 110 100 98 117 90 112 81 123 73 117 62 Q113 37 80 37 Q47 37 43 62Z",ears:"M46 63 L35 16 Q36 10 43 15 L70 40 M90 40 L117 15 Q124 10 125 16 L114 63",tail:"M104 118 Q152 138 151 94 Q147 67 132 73 Q114 85 127 102",body:"M38 121 L32 110 43 101 40 92 60 87 100 87 120 92 117 101 128 110 122 121 Q80 136 38 121Z"},
 };
 export function hasCatPortrait(breedId:string):boolean{return Object.prototype.hasOwnProperty.call(ART,breedId);}
-export function CatPortrait({breedId,name,className=""}:{breedId:string;name:string;className?:string}){
+export function CatPortrait({breedId,name,className="",previewCoat}:{breedId:string;name:string;className?:string;previewCoat?:string}){
   if(!hasCatPortrait(breedId))return null;
-  const a=ART[breedId];
+  const base=ART[breedId];
+  const preview=getCatCoatPreview(breedId,previewCoat);
+  const a=preview?{...base,coat:preview.coat,light:base.pattern==="bicolour"||base.mittens?base.light:preview.light,dark:preview.dark}:base;
   const edge={stroke:a.dark,strokeWidth:1.8,strokeLinejoin:"round" as const,strokeLinecap:"round" as const};
   const points=a.pattern==="points";
-  return <svg viewBox="0 0 160 144" role="img" aria-label={name+" illustrative breed portrait"} className={"aspect-square w-full rounded-md bg-muted/30 "+className}>
+  return <svg viewBox="0 0 160 144" role="img" aria-label={name+(preview?" — "+preview.label+" coat preview":" illustrative breed portrait")} className={"aspect-square w-full rounded-md bg-muted/30 "+className}>
     <rect width="160" height="144" rx="12" fill="#e1e4e9"/>
     <ellipse cx="80" cy="130" rx="62" ry="7" fill="#b6bec9" opacity=".65"/>
     <path d={a.tail} fill="none" stroke={a.dark} strokeWidth={a.fur==="short"?11:20} strokeLinecap="round"/>
