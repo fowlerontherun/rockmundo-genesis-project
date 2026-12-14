@@ -75,6 +75,8 @@ export const CompanyDashboardContent = () => {
   const navigate = useNavigate();
   const requested = new URLSearchParams(location.search).get("tab");
   const activeTab = location.hash === "#festivals" ? "festivals" :
+    !hasCompanies && hasFestivalCompanies ? "festivals" :
+    !hasCompanies ? "all" :
     ["all", "holding", "subsidiaries", "synergies", "finances", "reports", "festivals"].includes(requested ?? "") ? requested! :
     !hasCompanies && hasFestivalCompanies ? "festivals" : "all";
   const changeTab = (value: string) => {
@@ -179,7 +181,7 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary.total_balance)
+                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.total_balance ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -200,7 +202,7 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary.monthly_income)
+                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.monthly_income ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -221,7 +223,7 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary.monthly_expenses)
+                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.monthly_expenses ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -255,7 +257,7 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary.monthly_net)
+                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.monthly_net ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -275,10 +277,10 @@ export const CompanyDashboardContent = () => {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {summaryLoading ? "…" : summaryUnavailable ? "Unavailable" : financialSummary.total_employees}
+                  {summaryLoading ? "…" : summaryUnavailable ? "Unavailable" : financialSummary?.total_employees ?? 0}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {summaryUnavailable ? "—" : financialSummary.total_subsidiaries} subsidiaries
+                  {summaryUnavailable ? "—" : financialSummary?.total_subsidiaries ?? 0} subsidiaries
                 </p>
               </CardContent>
             </Card>
@@ -358,6 +360,7 @@ export const CompanyDashboardContent = () => {
       <Tabs value={activeTab} onValueChange={changeTab} className="space-y-4">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <TabsList className="h-auto flex-wrap justify-start">
+            {!hasCompanies && <TabsTrigger value="all">All companies</TabsTrigger>}
             {hasCompanies ? (
               <>
                 <TabsTrigger value="all">All ({totalCompanyCount})</TabsTrigger>
