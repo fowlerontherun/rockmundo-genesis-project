@@ -7,20 +7,20 @@ import { cn } from "@/lib/utils";
 const EMOJIS = ["🔥", "🤘", "👏", "❤️", "🎸", "😂"] as const;
 type Reaction = { message_id: string; profile_id: string; emoji: string };
 
-export function useChatReactions(messages: { id: string }[], profileId: string | null | undefined) {
+export function useChatReactions(messages: { id: string }[], profileId: string | null | undefined, tableName: "global_chat_reactions" | "direct_message_reactions" = "global_chat_reactions") {
   const key = messages.map(m => m.id).join(",");
   const ids = useMemo(() => key ? key.split(",") : [], [key]);
   const [snapshot, setSnapshot] = useState<{ key: string; rows: Reaction[] }>({ key: "", rows: [] });
   const [busy, setBusy] = useState<string | null>(null);
   const pending = useRef(false);
   const request = useRef(0);
-  const scope = JSON.stringify([profileId, key]);
+  const scope = JSON.stringify([profileId, key, tableName]);
   const refresh = useCallback(async () => {
     const version = ++request.current;
     if (!profileId || !ids.length) { setSnapshot({ key: scope, rows: [] }); return; }
     const rows: Reaction[] = [];
     for (let offset = 0; ; offset += 500) {
-      const { data, error } = await (supabase as any).from("global_chat_reactions")
+      const { data, error } = await (supabase as any).from(tableName)
         .select("message_id, profile_id, emoji").in("message_id", ids)
         .order("message_id").order("profile_id").order("emoji").range(offset, offset + 499);
       if (version !== request.current || error) return;
@@ -28,12 +28,13 @@ export function useChatReactions(messages: { id: string }[], profileId: string |
       if (!data || data.length < 500) break;
     }
     if (version === request.current) setSnapshot({ key: scope, rows });
-  }, [ids, profileId, scope]);
+  }, [ids, profileId, scope, tableName]);
   useEffect(() => {
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 8000);
+    if (!ids.length || !profileId) return;
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, tableName === "direct_message_reactions" ? 15000 : 8000);
     return () => { request.current++; window.clearInterval(timer); };
-  }, [refresh]);
+  }, [refresh, ids.length, profileId, tableName]);
   const rows = snapshot.key === scope ? snapshot.rows : [];
   const toggle = async (messageId: string, emoji: string) => {
     if (!profileId || pending.current || !ids.includes(messageId)) return;
@@ -41,7 +42,7 @@ export function useChatReactions(messages: { id: string }[], profileId: string |
     setBusy(messageId);
     try {
       const mine = rows.some(r => r.message_id === messageId && r.profile_id === profileId && r.emoji === emoji);
-      const table = (supabase as any).from("global_chat_reactions");
+      const table = (supabase as any).from(tableName);
       const { error } = mine
         ? await table.delete().eq("message_id", messageId).eq("profile_id", profileId).eq("emoji", emoji)
         : await table.insert({ message_id: messageId, profile_id: profileId, emoji });
