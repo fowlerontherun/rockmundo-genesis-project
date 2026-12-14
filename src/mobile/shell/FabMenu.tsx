@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, X, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell, Guitar, Users, CalendarClock, Disc3 } from "lucide-react";
+import { Menu, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell, Guitar, Users, CalendarClock, Disc3 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +33,7 @@ const companionActions = [
   { key: "feedback", group: "more", icon: <MessageCircleHeart className="h-5 w-5" />, to: "/mobile/feedback" },
 ] as const satisfies ReadonlyArray<{ key: string; group: ActionGroup; icon: ReactNode; to: string }>;
 
-export const FabMenu = () => {
+export const FabMenu = ({ active = false }: { active?: boolean }) => {
   const { t } = useTranslation();
   const labels: Record<string, string> = { schedule: t("playerControls.mySchedule"), book: t("playerControls.bookActivity"), inbox: t("nav.inbox"), chat: t("playerControls.gameChat"), social: "Social Check-in", progression: t("playerControls.spendPoints"), education: "Education", festivals: "Festivals", results: "Recent Results", band: "Band & Gigs", gigDay: "Gig Day", musicProgress: "Music Progress", feedback: "Feedback", share: t("common.share"), alerts: "Notifications" };
   const [open, setOpen] = useState(false);
@@ -42,14 +42,13 @@ export const FabMenu = () => {
   const navigate = useNavigate();
   const filtered = companionActions.filter((action) => labels[action.key].toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   return <Sheet open={open} onOpenChange={(next) => { setOpen(next); if (!next) setSearch(""); }}>
-    <SheetTrigger asChild><Button type="button" variant="ghost" aria-label={t(open ? "playerControls.closeActions" : "playerControls.openActions")} className={cn("fixed z-40 right-4 rounded-full h-14 w-14 flex items-center justify-center shadow-lg","bg-primary text-primary-foreground active:scale-95 transition-transform")} style={{ bottom: "calc(var(--m-nav-h) + var(--m-safe-b) + 12px)" }}>
-      {open ? <X className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
-    </Button></SheetTrigger>
+    <SheetTrigger asChild><button type="button" aria-label={t("playerControls.openActions")} aria-current={active ? "location" : undefined} className={cn("h-full w-full flex flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary", active ? "text-primary" : "text-muted-foreground")}><span className={cn("flex h-8 w-12 items-center justify-center rounded-xl", active && "bg-primary/15")}><Menu className="h-5 w-5" aria-hidden /></span><span>More</span></button></SheetTrigger>
       <SheetContent side="bottom" onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto rounded-t-2xl p-4 pb-[max(2rem,env(safe-area-inset-bottom))] [&>button:last-child]:min-h-11 [&>button:last-child]:min-w-11">
         <SheetHeader className="text-left mb-3 pr-12"><SheetTitle ref={titleRef} tabIndex={-1}>{t("playerControls.quickActions")}</SheetTitle></SheetHeader>
         <SheetDescription className="mb-3 text-xs text-muted-foreground">{t("playerControls.companionHint")}</SheetDescription>
         <label htmlFor="mobile-companion-search" className="mb-1 block text-xs font-semibold">{t("playerControls.findAction")}</label>
         <Input id="mobile-companion-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("playerControls.findActionPlaceholder")} className="mb-4 min-h-11" />
+        <p className="mb-4 text-xs text-muted-foreground">RockMundo Mobile Companion — full career management is available on desktop at <a href="https://rockmundo.uk" className="font-semibold text-primary underline">rockmundo.uk</a>.</p>
         <div className="space-y-4">
           {groups.map((group) => {
             const actions = filtered.filter((action) => action.group === group.key);
