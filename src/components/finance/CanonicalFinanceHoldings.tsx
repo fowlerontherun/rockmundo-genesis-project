@@ -15,8 +15,8 @@ export const CanonicalInvestmentsPanel = ({
   investments: PlayerInvestment[];
   currencyCode: string;
 }) => {
-  const totalInvested = investments.reduce((sum, item) => sum + item.invested_amount, 0);
-  const currentValue = investments.reduce((sum, item) => sum + item.current_value, 0);
+  const currencies = [...new Set(investments.map(item => item.currencyCode || currencyCode))].sort();
+  const totals = currencies.map(code => { const rows = investments.filter(item => (item.currencyCode || currencyCode) === code); return { code, invested: rows.reduce((sum,item) => sum + item.invested_amount,0), value: rows.reduce((sum,item) => sum + item.current_value,0) }; });
 
   return (
     <div className="space-y-4">
@@ -28,7 +28,7 @@ export const CanonicalInvestmentsPanel = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><PiggyBank className="h-5 w-5" /> Investment portfolio</CardTitle>
           <CardDescription>
-            {formatMoney(currentValue, currencyCode)} current value from {formatMoney(totalInvested, currencyCode)} invested
+            {totals.map(total => <span className="block" key={total.code}>{total.code}: {formatMoney(total.value, total.code, 2)} current value from {formatMoney(total.invested, total.code, 2)} invested</span>)}
           </CardDescription>
         </CardHeader>
         <CardContent>
