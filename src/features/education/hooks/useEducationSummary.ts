@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { startOfDay, subDays, format } from "date-fns";
-import { educationLocalDay } from "../utils/educationLocalDay";
+import { educationLocalDay, educationDayStart, previousEducationDay } from "../utils/educationLocalDay";
 
 export interface ActiveBookReading {
   id: string;
@@ -88,7 +87,7 @@ export const useEducationSummary = () => {
   const { profileId } = useActiveProfile();
 
   // Get profile
-  const { data: profile } = useQuery({
+  const { data: profile, isLoading: profileLoading, isError: profileError, refetch: retryProfile } = useQuery({
     queryKey: ["education-summary-profile", profileId],
     queryFn: async () => {
       if (!profileId) return null;
@@ -104,7 +103,7 @@ export const useEducationSummary = () => {
   });
 
   // Active book reading sessions
-  const { data: activeBooks, isLoading: booksLoading, isError: booksError } = useQuery({
+  const { data: activeBooks, isLoading: profileLoading || booksLoading, isError: booksError, refetch: retryBooks } = useQuery({
     queryKey: ["education-summary-active-books", profile?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -136,7 +135,7 @@ export const useEducationSummary = () => {
   });
 
   // Active university enrollments
-  const { data: activeEnrollments, isLoading: enrollmentsLoading, isError: enrollmentsError } = useQuery({
+  const { data: activeEnrollments, isLoading: enrollmentsLoading, isError: enrollmentsError, refetch: retryEnrollments } = useQuery({
     queryKey: ["education-summary-active-enrollments", profile?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -184,7 +183,7 @@ export const useEducationSummary = () => {
   const characterToday = educationLocalDay(new Date(currentTick), cityTimezone);
   const activeBookIds = (activeBooks ?? []).map((session) => session.id);
   const activeEnrollmentIds = (activeEnrollments ?? []).map((enrollment) => enrollment.id);
-  const { data: todayAttendance, isLoading: todayLoading, isError: todayError } = useQuery({
+  const { data: todayAttendance, isLoading: todayLoading, isError: todayError, refetch: retryToday } = useQuery({
     queryKey: ["education-summary-today", profile?.id, characterToday, activeBookIds, activeEnrollmentIds],
     enabled: !!profile?.id && !booksLoading && !enrollmentsLoading && !booksError && !enrollmentsError,
     queryFn: async () => {
@@ -211,10 +210,12 @@ export const useEducationSummary = () => {
     },
   });
 
-  // Completed university enrollments (last 10)
-  const { data: completedEnrollments, isLoading: completedLoading, isError: completedError } = useQuery({
+  // Completed university enrollments (paginated, deterministic order)
+  const { data: completedEnrollments, isLoading: completedLoading, isError: completedError, refetch: retryCompleted } = useQuery({
     queryKey: ["education-summary-completed-enrollments", profile?.id],
     queryFn: async () => {
+      const rows: CompletedEnrollment[] = [];
+      for (let offset = 0; ; offset += 500) {
       const { data, error } = await supabase
         .from("player_university_enrollments")
         .select(`
@@ -240,27 +241,24 @@ export const useEducationSummary = () => {
         .eq("profile_id", profile!.id)
         .eq("status", "completed")
         .order("actual_completion_date", { ascending: false })
-        .limit(200);
+        .order("id", { ascending: true })
+        .range(offset, offset + 499);
 
       if (error) throw error;
-      return data as CompletedEnrollment[];
+      rows.push(...((data ?? []) as CompletedEnrollment[]));
+      if ((data?.length ?? 0) < 500) return rows;
+      }
     },
     enabled: !!profile?.id,
   });
 
-  const [localDate, setLocalDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
-  useEffect(() => {
-    const interval = setInterval(() => setLocalDate(format(new Date(), "yyyy-MM-dd")), 60_000);
-    return () => clearInterval(interval);
-  }, []);
-
   // Yesterday's education progress
-  const { data: yesterdayProgress, isLoading: progressLoading, isError: progressError } = useQuery({
-    queryKey: ["education-summary-yesterday", profile?.id, localDate],
+  const { data: yesterdayProgress, isLoading: progressLoading, isError: progressError, refetch: retryProgress } = useQuery({
+    queryKey: ["education-summary-yesterday", profile?.id, characterToday, cityTimezone],
     queryFn: async () => {
-      const todayStart = startOfDay(new Date(`${localDate}T12:00:00`));
-      const yesterdayStart = subDays(todayStart, 1);
-      const yesterday = format(yesterdayStart, "yyyy-MM-dd");
+      const yesterday = previousEducationDay(characterToday);
+      const todayStart = educationDayStart(characterToday, cityTimezone);
+      const yesterdayStart = educationDayStart(yesterday, cityTimezone);
       
       // University attendance yesterday
       const { data: uniAttendance, error: uniError } = await supabase
@@ -369,11 +367,12 @@ export const useEducationSummary = () => {
     activeBooks: activeBooks || [],
     activeEnrollments: activeEnrollments || [],
     todayAttendance: todayAttendance || { bookSessionIds: [], universityEnrollmentIds: [] },
-    todayAttendanceVerified: !todayLoading && !todayError && !!todayAttendance,
+    todayAttendanceVerified: !profileError && !booksError && !enrollmentsError && !todayLoading && !todayError && !!todayAttendance,
+    retry: async () => { await retryProfile(); if (profile?.id) await Promise.all([retryBooks(), retryEnrollments(), retryToday(), retryCompleted(), retryProgress()]); },
     completedEnrollments: completedEnrollments || [],
     yesterdayProgress: yesterdayProgress || { universityAttendance: [], bookReading: [], totalXp: 0 },
     skillProgress: skillProgress || {},
     isLoading: booksLoading || enrollmentsLoading || completedLoading || progressLoading || todayLoading,
-    hasError: booksError || enrollmentsError || completedError || progressError || todayError,
+    hasError: profileError || booksError || enrollmentsError || completedError || progressError || todayError,
   };
 };
