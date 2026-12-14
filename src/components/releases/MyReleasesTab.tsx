@@ -47,6 +47,7 @@ import { REVENUE_SHARE_THRESHOLDS, highestReachedThreshold, milestoneLabel } fro
 interface MyReleasesTabProps {
   userId: string;
   authUserId?: string | null;
+  onCreateRelease?: () => void;
 }
 
 const STATUS_CONFIG: Record<string, { label: string; variant: "default" | "secondary" | "outline" | "destructive"; icon: typeof Music }> = {
@@ -63,7 +64,7 @@ const RELEASE_TYPE_CONFIG: Record<string, { label: string; trackRange: string }>
   album: { label: "Album", trackRange: "7+ tracks" },
 };
 
-export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
+export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyReleasesTabProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const creatingReleasePoster = new URLSearchParams(location.search).get("shareCreate") === "release";
@@ -417,7 +418,7 @@ export function MyReleasesTab({ userId, authUserId }: MyReleasesTabProps) {
           <p className="text-muted-foreground mb-4">
             Create your first release to start distributing your music!
           </p>
-          <Button onClick={() => navigate("/release-manager")}>
+          <Button onClick={onCreateRelease ?? (() => navigate("/release-manager"))}>
             Create Release
           </Button>
         </CardContent>
