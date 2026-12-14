@@ -91,7 +91,7 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
         <CardDescription>
           <span className="block">Totals for matching loaded transactions, not lifetime activity.</span>
           {totals.map(total => <span key={total.code} className="block">{total.code}: {formatMoney(total.income, total.code, 2)} external income · {formatMoney(total.expenses, total.code, 2)} external spending</span>)}
-          {filtered.length !== transactions.length && <> • {filtered.length} of {transactions.length} shown</>}
+          {filtered.length !== transactions.length && <> • {filtered.length} of {transactions.length} match filters</>}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -104,7 +104,7 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
           activePill={typeFilter}
           onPillChange={(value) => { setTypeFilter(value as TypeFilter); setLimit(25); }}
           right={
-            <select value={sourceFilter} onChange={(event) => { setSourceFilter(event.target.value); setLimit(25); }} className="h-6 rounded-sm border border-fm-border bg-fm-panel px-1.5 text-xs text-fm-fg focus:border-fm-accent focus:outline-none">
+            <select aria-label="Filter transaction source" value={sourceFilter} onChange={(event) => { setSourceFilter(event.target.value); setLimit(25); }} className="min-h-9 rounded-lg border border-fm-border bg-fm-panel px-1.5 text-xs text-fm-fg focus:border-fm-accent focus:outline-none">
               <option value="all">All sources</option>
               {sources.map((source) => <option key={source} value={source}>{labelFor(source)}</option>)}
             </select>
@@ -121,8 +121,8 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
                 <TableCell className="text-fm-fg-muted">{format(new Date(transaction.date), "dd MMM yyyy")}</TableCell>
                 <TableCell><TypeBadge type={transaction.type} /></TableCell>
                 <TableCell className="font-medium">{labelFor(transaction.source)}</TableCell>
-                <TableCell className="max-w-[240px] truncate text-fm-fg-muted">{transaction.description || transaction.bandName || "—"}</TableCell>
-                <TableCell className={`text-right font-semibold ${transaction.type === "income" ? "text-fm-good" : transaction.type === "expense" ? "text-fm-bad" : "text-foreground"}`}>
+                <TableCell className="min-w-[160px] max-w-[320px] whitespace-normal break-words text-fm-fg-muted">{transaction.description || transaction.bandName || "—"}</TableCell>
+                <TableCell className={`text-right whitespace-nowrap tabular-nums font-semibold ${transaction.type === "income" ? "text-fm-good" : transaction.type === "expense" ? "text-fm-bad" : "text-foreground"}`}>
                   {transaction.type === "income" ? "+" : transaction.type === "expense" ? "-" : ""}{formatMoney(transaction.amount, transaction.currencyCode || currencyCode, 2)}
                 </TableCell>
               </TableRow>
