@@ -1,3 +1,4 @@
+import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -190,7 +191,7 @@ export function useChatRoom(channelKey: string | null) {
         return true;
       } catch (error) {
         console.error("Failed to send message", error);
-        toast.error("Message could not be sent");
+        toast.error(chatErrorMessage(error, "Message could not be sent. Try again."));
         return false;
       } finally {
         setSending(false);

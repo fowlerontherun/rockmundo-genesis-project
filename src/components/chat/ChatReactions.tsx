@@ -1,3 +1,4 @@
+import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { SmilePlus } from "lucide-react";
 import { toast } from "sonner";
@@ -54,7 +55,8 @@ export function useChatReactions(messages: { id: string }[], profileId: string |
       const mine = rows.some(r => r.message_id === messageId && r.profile_id === profileId && r.emoji === emoji);
       if(groupConversationId){
         const {data,error}=await (supabase as any).rpc("chat_set_group_reaction",{p_conversation:groupConversationId,p_message:messageId,p_emoji:emoji,p_enabled:!mine});
-        if(error||!data)throw new Error("Reaction unavailable");
+        if(error)throw error;
+        if(!data)throw new Error("Reaction unavailable");
         await refresh();return;
       }
       const table = (supabase as any).from(tableName);
@@ -63,7 +65,7 @@ export function useChatReactions(messages: { id: string }[], profileId: string |
         : await table.insert({ message_id: messageId, profile_id: profileId, emoji });
       if (error) throw error;
       await refresh();
-    } catch { toast.error("Could not update reaction. Try again."); }
+    } catch (error) { toast.error(chatErrorMessage(error, "Could not update reaction. Try again.")); }
     finally { pending.current = false; setBusy(null); }
   };
   return { rows, busy, toggle, profileId };
