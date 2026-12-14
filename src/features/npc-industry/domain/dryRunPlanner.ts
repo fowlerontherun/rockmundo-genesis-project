@@ -1,9 +1,10 @@
 import { planIndustryActivity, type IndustryPolicy, type IndustryActivity } from "./activityPolicy";
+import { careerLimitsAt, type CareerLimits } from "./careerLimits";
 const day=86400000;
 const kinds=["tours","albums","singles","gigs"] as const;
 type Kind=typeof kinds[number];
 type Career="resting"|"writing"|"recording"|"promoting"|"touring";
-export interface Candidate {id:string; enabled:boolean; rightsStatus:string; career:Career; nextActivityAt:number|null}
+export interface Candidate extends CareerLimits {id:string; enabled:boolean; rightsStatus:string; career:Career; nextActivityAt:number|null}
 export interface Plan {artistId:string; kind:Kind; scheduledAt:number; key:string}
 export interface Snapshot {capturedAt:number; active24h:number; active7d:number; active30d:number; verified:boolean}
 const compatible:Record<Kind,readonly Career[]>={tours:["promoting","touring"],albums:["recording"],singles:["recording","promoting"],gigs:["promoting","touring"]};
@@ -26,6 +27,8 @@ export function dryRunPlanner(input:{now:number; weekStart:number; snapshot:Snap
      const earliest=Math.max(now,artist.nextActivityAt??now);
      const scheduledAt=Math.max(earliest,weekStart+(plans.length%7)*day);
      if(!Number.isFinite(scheduledAt)||scheduledAt>=weekStart+7*day) continue;
+     const limits=careerLimitsAt(artist,scheduledAt);
+     if(!limits.canPlan||(kind==="tours"&&!limits.canTour)) continue;
      plans.push({artistId:artist.id,kind,scheduledAt,key:`npc:${weekStart}:${artist.id}:${kind}`});
      used.add(artist.id);budget[kind]--;
    }
