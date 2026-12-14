@@ -119,7 +119,17 @@ export function useChatRoom(channelKey: string | null) {
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [channelKey]);
+  }, [channelKey, profileId, userId]);
+
+  useEffect(() => {
+    const refreshSafety = (event: Event) => {
+      if ((event as CustomEvent<{profileId:string}>).detail?.profileId !== profileId) return;
+      setMessages([]);
+      void fetchMessages();
+    };
+    window.addEventListener("rockmundo:chat-safety-changed", refreshSafety);
+    return () => window.removeEventListener("rockmundo:chat-safety-changed", refreshSafety);
+  }, [profileId, fetchMessages]);
 
   useEffect(() => {
     setLoading(true);
