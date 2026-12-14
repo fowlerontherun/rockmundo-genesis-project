@@ -155,7 +155,7 @@ export default function Gear() {
   const {
     catalog,
     inventory,
-    isLoading,
+    isLoading, catalogError, inventoryError, retryCatalog, retryInventory,
     purchaseEquipment,
     maintainEquipment,
     isPurchasing,
@@ -228,7 +228,7 @@ export default function Gear() {
   }, [catalog, searchQuery, categoryFilter, rarityFilter, brandFilter, sortBy, bandRole]);
 
   const equippedItems = useMemo(() => inventory.filter((item) => item.is_equipped), [inventory]);
-  const needsMaintenance = useMemo(() => inventory.filter((item) => (item.condition || 100) < 70), [inventory]);
+  const needsMaintenance = useMemo(() => inventory.filter((item) => item.condition != null && item.condition < 70), [inventory]);
 
   const roleActiveEquipped = useMemo(
     () => equippedItems.filter((item) => personalGearMatchesRole(item.equipment.category, (item.equipment as any).subcategory, bandRole)),
@@ -310,7 +310,7 @@ export default function Gear() {
       </Card>
 
       <Tabs defaultValue="shop" className="space-y-4">
-        <TabsList className="flex w-full justify-start overflow-x-auto">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="shop" className="shrink-0"><ShoppingCart className="mr-1.5 h-4 w-4" />Shop</TabsTrigger>
           <TabsTrigger value="marketplace" className="shrink-0"><Store className="mr-1.5 h-4 w-4" />Marketplace</TabsTrigger>
           <TabsTrigger value="inventory" className="shrink-0"><Package className="mr-1.5 h-4 w-4" />My Gear ({inventory.length})</TabsTrigger>
@@ -360,7 +360,7 @@ export default function Gear() {
 
           {isLoading ? (
             <div className="py-12 text-center text-muted-foreground">Loading equipment…</div>
-          ) : filteredCatalog.length === 0 ? (
+          ) : catalogError ? (<div role="alert">Catalogue unavailable. <Button variant="outline" onClick={() => void retryCatalog()}>Retry</Button></div>) : filteredCatalog.length === 0 ? (
             <Card><CardContent className="py-12 text-center text-muted-foreground">No gear matches these filters.</CardContent></Card>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -371,12 +371,12 @@ export default function Gear() {
                 const soldOut = stock != null && stock <= 0;
                 return (
                   <Card key={item.id} className={cn("overflow-hidden", soldOut && "opacity-60")}>
-                    <div className="h-28 overflow-hidden bg-muted/30">
-                      <img src={getGearImage(item.category, item.subcategory)} alt={item.name} className="h-full w-full object-cover" />
+                    <div className="h-36 overflow-hidden bg-muted/30">
+                      <img src={getGearImage(item.category, item.subcategory)} alt={item.name} loading="lazy" className="h-full w-full object-contain" />
                     </div>
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0"><CardTitle className="truncate text-base">{item.name}</CardTitle><CardDescription>{item.brand || item.subcategory?.replace(/_/g, " ")}</CardDescription></div>
+                        <div className="min-w-0"><CardTitle className="break-words text-base">{item.name}</CardTitle><CardDescription>{item.brand || item.subcategory?.replace(/_/g, " ")}</CardDescription></div>
                         <Badge className={cn(rarityColors[item.rarity?.toLowerCase() || "common"])}>{item.rarity}</Badge>
                       </div>
                     </CardHeader>
@@ -401,7 +401,7 @@ export default function Gear() {
 
         <TabsContent value="marketplace" className="space-y-6">
           <Tabs defaultValue="browse" className="space-y-4">
-            <TabsList>
+            <TabsList className="h-auto flex-wrap justify-start">
               <TabsTrigger value="browse">Browse Used Gear</TabsTrigger>
               <TabsTrigger value="my-listings">My Listings</TabsTrigger>
               <TabsTrigger value="purchases">Purchase History</TabsTrigger>
@@ -415,7 +415,7 @@ export default function Gear() {
         <TabsContent value="inventory" className="space-y-4">
           {isLoading ? (
             <div className="py-12 text-center text-muted-foreground">Loading your gear…</div>
-          ) : inventory.length === 0 ? (
+          ) : inventoryError ? (<div role="alert">Owned gear unavailable. <Button variant="outline" onClick={() => void retryInventory()}>Retry</Button></div>) : inventory.length === 0 ? (
             <Card><CardContent className="py-12 text-center"><Package className="mx-auto mb-4 h-14 w-14 text-muted-foreground" /><p className="text-muted-foreground">You don't own any personal gear yet.</p></CardContent></Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -429,13 +429,13 @@ export default function Gear() {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <RoleFit item={item.equipment} role={bandRole} />
-                    <div><div className="mb-1 flex justify-between text-sm"><span className="text-muted-foreground">Condition</span><span className="font-semibold">{item.condition || 100}%</span></div><Progress value={item.condition || 100} /></div>
+                    <div><div className="mb-1 flex justify-between text-sm"><span className="text-muted-foreground">Condition</span><span className="font-semibold">{item.condition == null ? "Unknown" : `${item.condition}%`}</span></div>{item.condition != null && <Progress value={item.condition} aria-label={`${item.equipment.name} condition`} />}</div>
                     {renderStatBoosts(item.equipment.stat_boosts)}
                     <LuthieryBuildDetails item={item} />
                     <Separator />
                     <div className="flex gap-2">
                       <Button className="flex-1" size="sm" variant={item.is_equipped ? "outline" : "default"} onClick={() => handleEquip(item, !item.is_equipped)} disabled={isUpdating}>{item.is_equipped ? "Unequip" : "Equip"}</Button>
-                      {(item.condition || 100) < 100 && <Button size="sm" variant="outline" onClick={() => maintainEquipment(item.id)} disabled={isMaintaining}><Wrench className="h-4 w-4" /></Button>}
+                      {item.condition != null && item.condition < 100 && <Button size="sm" variant="outline" aria-label={`Maintain ${item.equipment.name}`} onClick={() => maintainEquipment(item.id)} disabled={isMaintaining}><Wrench className="h-4 w-4" /></Button>}
                     </div>
                   </CardContent>
                 </Card>
@@ -454,7 +454,7 @@ export default function Gear() {
             </CardContent>
           </Card>
 
-          {equippedItems.length === 0 ? (
+          {isLoading ? <p role="status">Loading equipped gear…</p> : inventoryError ? <div role="alert">Equipped gear unavailable. <Button variant="outline" onClick={() => void retryInventory()}>Retry</Button></div> : equippedItems.length === 0 ? (
             <Card><CardContent className="py-12 text-center text-muted-foreground">No personal gear currently equipped.</CardContent></Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -477,20 +477,20 @@ export default function Gear() {
           <Card>
             <CardHeader><CardTitle>Personal Gear Maintenance</CardTitle><CardDescription>Condition is tracked separately from the role-fit bonus shown above. Maintain worn gear to keep it ready for systems that use condition and reliability. Maintenance costs 10% of base price.</CardDescription></CardHeader>
           </Card>
-          {needsMaintenance.length === 0 ? (
+          {isLoading ? <p role="status">Checking gear condition…</p> : inventoryError ? <div role="alert">Gear condition unavailable. <Button variant="outline" onClick={() => void retryInventory()}>Retry</Button></div> : needsMaintenance.length === 0 ? (
             <Card><CardContent className="py-12 text-center"><Wrench className="mx-auto mb-4 h-14 w-14 text-muted-foreground" /><p className="text-muted-foreground">All personal gear is in good condition.</p></CardContent></Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {needsMaintenance.map((item) => {
                 const cost = Math.floor(item.equipment.base_price * 0.1);
-                const condition = item.condition || 100;
+                const condition = item.condition ?? 0;
                 const canAfford = (profile?.cash || 0) >= cost;
                 return (
                   <Card key={item.id} className={cn(condition < 30 && "border-destructive")}>
                     <CardHeader className="pb-3"><div className="flex items-start justify-between"><div><CardTitle className="text-lg">{item.equipment.name}</CardTitle><CardDescription className="capitalize">{item.equipment.category}</CardDescription></div>{condition < 30 && <Badge variant="destructive">Critical</Badge>}</div></CardHeader>
                     <CardContent className="space-y-3">
                       <RoleFit item={item.equipment} role={bandRole} compact />
-                      <div><div className="mb-1 flex justify-between text-sm"><span className="text-muted-foreground">Condition</span><span className="font-semibold">{condition}%</span></div><Progress value={condition} /></div>
+                      <div><div className="mb-1 flex justify-between text-sm"><span className="text-muted-foreground">Condition</span><span className="font-semibold">{condition}%</span></div><Progress value={condition} aria-label={`${item.equipment.name} condition`} /></div>
                       <div className="rounded-md bg-muted p-3"><div className="text-xs text-muted-foreground">Maintenance cost</div><div className="text-xl font-bold">{formatCurrency(cost)}</div></div>
                       <Button className="w-full" onClick={() => maintainEquipment(item.id)} disabled={!canAfford || isMaintaining}>{canAfford ? "Maintain" : "Can't afford"}</Button>
                     </CardContent>
