@@ -10,7 +10,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan } from './crowdChoreography';
-import { singerGesture, smoothMotion, vocalPhrase, stageExpression } from './performanceMotion';
+import { singerGesture, smoothMotion, vocalPhrase, stageExpression, stageBlink } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -100,6 +100,7 @@ export class Musician {
     private bodyBuild = 1;
     private vocalRole: VocalRole = null;
     private mouth: T.Mesh | null = null;
+    private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
     constructor(source: T.Object3D, public role: Role, position: [
         number,
@@ -121,6 +122,13 @@ export class Musician {
                 this.rest.push({ bone: object, quaternion: object.quaternion.clone(), position: object.position.clone() });
             }
             if (object instanceof T.Mesh) {
+                if (role !== 'fan' && object.morphTargetInfluences && object.morphTargetDictionary) {
+                    for (const [name, index] of Object.entries(object.morphTargetDictionary)) {
+                        if (/^(eyeblink|blink)(left|right|l|r)?$/.test(name.toLowerCase().replace(/[^a-z]/g, ''))) {
+                            this.blinkTargets.push({ mesh: object, index });
+                        }
+                    }
+                }
                 object.geometry = object.geometry.clone();
                 object.castShadow = true;
                 object.receiveShadow = true;
@@ -307,6 +315,10 @@ export class Musician {
         const swayRate = this.role === 'vocals' ? 1.05 : this.role === 'drums' ? .92 : 1.35;
         const sway = (Math.sin(t * swayRate + this.phase) * .019 + Math.sin(t * .41 + this.phase * 1.7) * .009) * playingEnergy * performanceScale;
         this.rest.forEach(({ bone, quaternion, position }) => { bone.quaternion.copy(quaternion); bone.position.copy(position); });
+        const blink = stageBlink(seconds, this.phase, reduced);
+        for (const { mesh, index } of this.blinkTargets) {
+            if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = blink;
+        }
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
             performing && !reduced && !this.walking && !vocalActive && (this.role === 'guitar' || this.role === 'bass'), this.performanceGenre);
