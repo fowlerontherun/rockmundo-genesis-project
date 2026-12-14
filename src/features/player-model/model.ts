@@ -17,7 +17,7 @@ import { curatedDonorForSlot } from '@/features/clothing-preview/curatedDonorGar
 import { addCuratedSkinDetails } from '@/features/clothing-preview/curatedSkinDetails';
 import { addFaceDetails, skinRoughness } from './faceDetails';
 import { addTattoos, type ResolvedTattooVisual } from './tattoos';
-import { fabricNormalTexture, fabricTexture, fabricUVs } from './fabrics';
+import { fabricNormalTexture, fabricRoughnessTexture, fabricTexture, fabricUVs } from './fabrics';
 import { curatedAlbedoTexture, curatedBumpScale, curatedNormalTexture, curatedReliefTexture, curatedRoughnessTexture, curatedTartanTexture, curatedTextureForQuality, type CuratedFinish } from './curatedSurfaceMaps';
 import { attachSurfaceGraphic, curvedGraphicGeometry, findFrontSurfaceAttachment } from './curatedSurfaceAttachment';
 import { applyCuratedMacroShading } from './curatedMacroShading';
@@ -1613,7 +1613,7 @@ export function assemblePlayerModel(
   }
   const skinTextureCache = createAvatarSkinTextureCache(appearance, quality);
   const hairTextureCache = createAvatarHairTextureCache(quality);
-  const starterFabricCache = new Map<string, { map: T.DataTexture; normal: T.DataTexture }>();
+  const starterFabricCache = new Map<string, { map: T.DataTexture; normal: T.DataTexture; roughness: T.DataTexture }>();
   const curatedSurfaceCache = new Map<string, {
     map: T.DataTexture;
     normal: T.DataTexture;
@@ -1627,6 +1627,7 @@ export function assemblePlayerModel(
     const created = {
       map: fabricTexture(fabric, quality),
       normal: fabricNormalTexture(fabric, quality),
+      roughness: fabricRoughnessTexture(fabric, quality),
     };
     starterFabricCache.set(key, created);
     return created;
@@ -1877,6 +1878,7 @@ export function assemblePlayerModel(
               const fabricMaps = starterFabricMaps(choice.fabric);
               material.map = fabricMaps.map;
               material.normalMap = fabricMaps.normal;
+              material.roughnessMap = fabricMaps.roughness;
               const starterNormal = choice.fabric === 'canvas' ? .42 : choice.fabric === 'denim' ? .36 : .2;
               material.normalScale.set(starterNormal, starterNormal);
               material.roughness = choice.fabric === 'patent' ? .2 : choice.fabric === 'canvas' || choice.fabric === 'denim' ? .95 : .84;
