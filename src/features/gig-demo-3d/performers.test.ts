@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -282,4 +282,16 @@ it('keeps skirt hem movement outward, bounded and deterministic', () => {
     expect(skirtHemMotion(1, .4, .8, false, false, false)).toEqual([0, 0]);
     expect(skirtHemMotion(1, .4, .8, true, true, true)).toEqual([0, 0]);
     expect(skirtHemMotion(1, .4, 0, false, true, false)).toEqual([0, 0]);
+});
+
+it('limits outerwear hem movement to a positive bounded replay envelope', () => {
+    for (let t = 0; t < 10; t += .1) {
+        const value = outerwearHemMotion(t, .4, .8, true, false, false);
+        expect(value).toBeGreaterThanOrEqual(0);
+        expect(value).toBeLessThanOrEqual(.85);
+        expect(outerwearHemMotion(t, .4, .8, true, false, false)).toBe(value);
+    }
+    expect(outerwearHemMotion(1, .4, .8, false, false, false)).toBe(0);
+    expect(outerwearHemMotion(1, .4, .8, true, true, true)).toBe(0);
+    expect(outerwearHemMotion(1, .4, 0, false, true, false)).toBe(0);
 });

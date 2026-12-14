@@ -139,3 +139,9 @@ export function skirtHemMotion(seconds: number, phase: number, energy: number, w
   const pulse = .5 + .5 * Math.sin(seconds * (walking ? 6.2 : 3.1) + phase);
   return [strength * pulse, strength * (1 - pulse)];
 }
+
+/** Restrained outward garment motion driven by the replay clock. */
+export function outerwearHemMotion(seconds: number, phase: number, energy: number, walking: boolean, performing: boolean, reduced: boolean) {
+  if (reduced || (!walking && !performing) || ![seconds, phase, energy].every(Number.isFinite)) return 0;
+  return (.5 + .5 * Math.sin(seconds * (walking ? 6.2 : 3.1) + phase)) * (walking ? .85 : .55 * Math.max(0, Math.min(1, energy)));
+}

@@ -10,7 +10,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -103,6 +103,7 @@ export class Musician {
     private hairTargets: { mesh: T.Mesh; sway: number; swing: number }[] = [];
     private hoodieCords: { mesh: T.Mesh; side: number; rest: number }[] = [];
     private hemTargets: { mesh: T.Mesh; a: number; b: number }[] = [];
+    private outerwearTargets: { mesh: T.Mesh; index: number }[] = [];
     private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
     constructor(source: T.Object3D, public role: Role, position: [
@@ -142,6 +143,9 @@ export class Musician {
                 if (role !== 'fan' && object.name === 'avatar-v1-fitted-skirt' && object.morphTargetDictionary && object.morphTargetInfluences) {
                     const { hemRippleA, hemRippleB } = object.morphTargetDictionary;
                     if (hemRippleA !== undefined && hemRippleB !== undefined) this.hemTargets.push({ mesh: object, a: hemRippleA, b: hemRippleB });
+                }
+                if (role !== 'fan' && object.morphTargetInfluences && object.morphTargetDictionary?.outerwearHem !== undefined) {
+                    this.outerwearTargets.push({ mesh: object, index: object.morphTargetDictionary.outerwearHem });
                 }
                 object.geometry = object.geometry.clone();
                 object.castShadow = true;
@@ -349,6 +353,10 @@ export class Musician {
                 mesh.morphTargetInfluences[a] = hem[0];
                 mesh.morphTargetInfluences[b] = hem[1];
             }
+        }
+        const hemMotion = outerwearHemMotion(seconds, this.phase, energy, this.walking, performing, reduced);
+        for (const { mesh, index } of this.outerwearTargets) {
+            if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = hemMotion;
         }
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
