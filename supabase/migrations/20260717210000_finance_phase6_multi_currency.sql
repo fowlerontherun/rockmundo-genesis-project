@@ -77,7 +77,29 @@ ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS reporting_cur
 ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS reporting_amount_minor bigint;
 ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS related_conversion_id uuid;
 ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS exchange_rate_version_id uuid;
-UPDATE public.financial_transactions SET source_currency_code=COALESCE(source_currency_code,currency_code), destination_currency_code=COALESCE(destination_currency_code,currency_code), source_amount_minor=COALESCE(source_amount_minor,net_amount_minor), destination_amount_minor=COALESCE(destination_amount_minor,net_amount_minor) WHERE source_currency_code IS NULL OR destination_currency_code IS NULL;
+-- The phase-1 immutability trigger predates these four nullable currency
+-- columns. Complete this one-time metadata backfill under an exclusive lock.
+-- No existing non-null value, original transaction amount, status or balance
+-- changes. The named trigger is restored in the SAME atomic statement; any
+-- error rolls back both trigger state and metadata changes. Never disable all
+-- triggers or use a session-wide replication-role override.
+DO $currency_backfill$
+BEGIN
+  LOCK TABLE public.financial_transactions IN ACCESS EXCLUSIVE MODE;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_trigger
+    WHERE tgrelid='public.financial_transactions'::regclass
+      AND tgname='trg_prevent_completed_financial_transaction_update'
+      AND tgenabled='O' AND NOT tgisinternal
+      AND tgfoid='public.prevent_completed_financial_transaction_update()'::regprocedure
+  ) THEN
+    RAISE EXCEPTION 'Expected enabled financial transaction immutability trigger';
+  END IF;
+  ALTER TABLE public.financial_transactions DISABLE TRIGGER trg_prevent_completed_financial_transaction_update;
+  UPDATE public.financial_transactions SET source_currency_code=COALESCE(source_currency_code,currency_code), destination_currency_code=COALESCE(destination_currency_code,currency_code), source_amount_minor=COALESCE(source_amount_minor,net_amount_minor), destination_amount_minor=COALESCE(destination_amount_minor,net_amount_minor) WHERE source_currency_code IS NULL OR destination_currency_code IS NULL;
+  ALTER TABLE public.financial_transactions ENABLE TRIGGER trg_prevent_completed_financial_transaction_update;
+END;
+$currency_backfill$;
 
 ALTER TABLE public.financial_ledger_entries ADD COLUMN IF NOT EXISTS currency_code char(3);
 UPDATE public.financial_ledger_entries e SET currency_code = COALESCE(e.currency_code, a.currency_code, t.currency_code, 'USD') FROM public.financial_accounts a, public.financial_transactions t WHERE e.account_id=a.id AND e.transaction_id=t.id AND e.currency_code IS NULL;
