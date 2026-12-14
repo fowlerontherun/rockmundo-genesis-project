@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, audienceSingerGesture } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -223,4 +223,17 @@ it('coordinates chorus harmonies and leaves backing singers quiet during solos',
     expect(ensembleVocalPhrase(4.5, 4, 'verse', .5, 'backing').opening).toBeGreaterThan(0);
     expect(ensembleVocalPhrase(2, 4, 'chorus', 0, 'backing').opening).toBe(0);
     expect(ensembleVocalPhrase(2, 4, 'chorus', 1, 'backing').opening).toBe(0);
+});
+
+it('distinguishes audience gestures with smooth entry and exit', () => {
+    const wave = audienceSingerGesture('wave', .5, 1)!;
+    const singalong = audienceSingerGesture('singalong', .5, 1)!;
+    const story = audienceSingerGesture('storytelling', .5, 1)!;
+    expect(wave.blend).toBe(1);
+    expect(wave.target[1]).toBeGreaterThan(story.target[1]);
+    expect(singalong.target[2]).toBeGreaterThan(wave.target[2]);
+    expect(audienceSingerGesture('wave', .5, 2)!.target).not.toEqual(wave.target);
+    expect(audienceSingerGesture('wave', 0, 1)!.blend).toBe(0);
+    expect(audienceSingerGesture('wave', 1, 1)!.blend).toBe(0);
+    expect(audienceSingerGesture('wave', NaN, 1)).toBeNull();
 });
