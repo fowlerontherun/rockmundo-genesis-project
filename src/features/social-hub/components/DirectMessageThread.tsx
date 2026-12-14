@@ -1,3 +1,4 @@
+import { ChatPlayerSafety } from "@/components/chat/ChatPlayerSafety";
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -175,6 +176,7 @@ export function DirectMessageThread({
                       </div>
                       {!isSelf && (
                         <div className="mt-1 flex justify-end">
+                          <ChatPlayerSafety targetProfileId={m.sender_profile_id} displayName={senderName}/>
                           <ReportSocialTargetDialog
                             reportedProfileId={m.sender_profile_id}
                             targetType="direct_message"
