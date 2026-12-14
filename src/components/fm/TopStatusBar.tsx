@@ -78,7 +78,7 @@ export const TopStatusBar = () => {
     <header className="h-14 flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 bg-fm-panel border-b border-fm-border relative">
       {/* World context: brand, date and city only. Character identity lives on the right. */}
       <button
-        onClick={() => navigate("/")}
+        onClick={() => navigate("/home")}
         className="group flex shrink-0 items-center gap-2 pr-1 py-1 rounded-md hover:bg-fm-panel-2 transition-colors"
         title={translateFMText(language, "rockmundoHome")}
         aria-label={translateFMText(language, "goHome")}
@@ -128,13 +128,14 @@ export const TopStatusBar = () => {
 
       <Button
         variant="ghost"
-        size="icon"
-        className="hidden md:inline-flex h-8 w-8"
+        size="sm"
+        className="inline-flex h-8 gap-1.5 px-2"
         onClick={() => window.dispatchEvent(new Event("fm:open-command"))}
         aria-label={translateFMText(language, "openNavigationSearch")}
         title={`${translateFMLabel(language, "Search")} · ${translateFMText(language, "searchNavigationShortcut")}`}
       >
         <Search className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden xl:inline">{translateFMLabel(language, "Search")}</span>
       </Button>
 
       <div className="hidden sm:block"><RMRadioButton /></div>
