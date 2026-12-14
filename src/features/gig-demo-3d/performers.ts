@@ -934,14 +934,14 @@ export class DemoCrowd {
                 if (fan.rank >= target)
                     continue;
                 const fanEnergy = this.venue?.kind === 'tv_studio' ? energy : localCrowdEnergy(energy, (fan.z - 2.15) / 13, fan.personality);
-                let mode: number = crowdMotion(reaction, fanEnergy, fan.personality, t);
+                let mode: number = crowdMotion(reaction, fanEnergy, fan.personality, t, transition.genre);
                 const phase = (transition.rhythmSeconds ?? t) * fan.pace + fan.phase, active = !reduced && mode !== 0;
                 let blend = reduced ? 1 : reactionBlend(transition.reactionElapsed, fan.personality);
-                let previous = crowdMotion(transition.previousReaction ?? reaction, fanEnergy, fan.personality, t);
+                let previous = crowdMotion(transition.previousReaction ?? reaction, fanEnergy, fan.personality, t, transition.genre);
                 const previousAmount = transition.previousReaction === 'wave' ? waveAmount(t, fan.x, 13) : previous === 5 ? 1 : Math.max(.3, fanEnergy);
                 if (blend === 1 && !reduced && !/^(tv_|still|disperse|phone_lights|wave)|applause|clap|jump|mosh|sway|singalong|cheer|roar/.test(reaction)) {
                     const boundary = (Math.floor(t / 7 + fan.personality * 13) - fan.personality * 13) * 7;
-                    previous = crowdMotion(reaction, fanEnergy, fan.personality, boundary - .001);
+                    previous = crowdMotion(reaction, fanEnergy, fan.personality, boundary - .001, transition.genre);
                     blend = ease((t - boundary) / .65);
                 }
                 const bounce = active ? Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))) * fanEnergy * (mode === 6 ? .15 : mode === 2 ? .035 : .012) : 0;
