@@ -58,6 +58,8 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_care_skill_xp.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_care_skill_status.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_care_skill_xp_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_enrichment_training.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_enrichment_training_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_university_courses.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_university_courses_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_mentors.sql
@@ -81,6 +83,8 @@ begin
     or exists(select 1 from public.skill_progress where left(skill_slug::text,7)='animal_')
     or exists(select 1 from animal_kingdom.care_skill_control where enabled)
     or exists(select 1 from animal_kingdom.care_skill_cooldowns)
+    or exists(select 1 from animal_kingdom.enrichment_training_control where enabled)
+    or exists(select 1 from animal_kingdom.pet_enrichment_progress)
     or exists(select 1 from public.university_courses where left(skill_slug,7)='animal_' and is_active is distinct from false)
     or exists(select 1 from public.player_university_enrollments e join public.university_courses c on c.id=e.course_id where left(c.skill_slug,7)='animal_')
     or exists(select 1 from public.skill_definitions where category='Animal Kingdom' and (is_active or not is_hidden or is_practiceable))
