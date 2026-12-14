@@ -845,7 +845,7 @@ const TourManager = () => {
           <CardContent>
             <div className="text-2xl font-bold">{loadingMyTours || loadingPrimaryBand ? "…" : myToursError ? "Unavailable" : activeTourCount}</div>
             <p className="text-xs text-muted-foreground">
-              {activeTourCount === 0
+              {loadingMyTours || loadingPrimaryBand || myToursError ? "Status unavailable" : activeTourCount === 0
                 ? "No tours scheduled"
                 : "Currently active"}
             </p>
@@ -862,7 +862,7 @@ const TourManager = () => {
           <CardContent>
             <div className="text-2xl font-bold">{loadingMyTours || loadingPrimaryBand ? "…" : myToursError ? "Unavailable" : upcomingTourCount}</div>
             <p className="text-xs text-muted-foreground">
-              {upcomingTourCount === 0
+              {loadingMyTours || loadingPrimaryBand || myToursError ? "Status unavailable" : upcomingTourCount === 0
                 ? "Plan your first tour"
                 : "Tours starting soon"}
             </p>
@@ -877,7 +877,7 @@ const TourManager = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-black tabular-nums tracking-tight text-green-500">
+            <div className="text-xl sm:text-2xl font-semibold break-words tabular-nums tracking-tight text-green-500">
               {totalsLoading ? "…" : totalsError || totalRevenue == null ? "Unavailable" : "$" + totalRevenue.toLocaleString()}
             </div>
             <p className="text-xs text-muted-foreground">Reported tour revenue</p>
@@ -901,7 +901,7 @@ const TourManager = () => {
       </div>
 
       <Tabs value={["explore", "play-together"].includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "my-tours"} onValueChange={(tab) => { const next = new URLSearchParams(searchParams); if (tab === "my-tours") next.delete("tab"); else next.set("tab", tab); setSearchParams(next); }} className="space-y-4">
-        <TabsList className="grid h-auto w-full grid-cols-3">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="my-tours">My Tours</TabsTrigger>
           <TabsTrigger value="explore">Explore</TabsTrigger>
           <TabsTrigger value="play-together">Play Together</TabsTrigger>
@@ -914,12 +914,12 @@ const TourManager = () => {
             <div role="alert" className="p-4 text-destructive">Your tours could not be loaded. <Button variant="outline" size="sm" onClick={() => void retryMyTours()}>Retry</Button></div>
           ) : currentTours.length === 0 && upcomingTours.length === 0 && historicTours.length === 0 ? (
             <EmptyState icon={MapPin} title="No tours yet" description="Create your first tour or explore destinations to get started."
-              action={<Button onClick={() => { setDraftRouteCityIds([]); setWizardOpen(true); }}><Plus className="mr-2 h-4 w-4" />Create Tour</Button>} />
+              action={<Button disabled={!currentBandId} onClick={() => { setDraftRouteCityIds([]); setWizardOpen(true); }}><Plus className="mr-2 h-4 w-4" />Create Tour</Button>} />
           ) : (
             <>
               {currentTours.length > 0 && <section className="space-y-3" aria-label="Active tours">
                 <h2 className="text-lg font-semibold">Active tours ({currentTours.length})</h2>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{currentTours.map(tour => <TourCard key={tour.id} tour={tour} />)}</div>
+                <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">{currentTours.map(tour => <TourCard key={tour.id} tour={tour} />)}</div>
               </section>}
               {upcomingTours.length > 0 && <section className="space-y-3" aria-label="Upcoming tours">
                 <h2 className="text-lg font-semibold">Upcoming tours ({upcomingTours.length})</h2>

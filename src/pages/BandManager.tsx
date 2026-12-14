@@ -421,15 +421,15 @@ export default function BandManager() {
       actions={hubActions}
       breadcrumbs={[{ label: "Band", path: "/band" }, { label: bandTitle }]}
       status={
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card/70 p-3">
-          <Avatar className="h-12 w-12 border-2 border-primary/20">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 to-card p-4">
+          <Avatar className="h-16 w-16 shrink-0 border-2 border-primary/20">
             <AvatarImage src={selectedBand.logo_url} alt={selectedBand.name} />
             <AvatarFallback className="bg-primary/10 text-primary">
               {selectedBand.name?.charAt(0)}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium">{bandTitle}</p>
+            <p className="break-words text-lg font-semibold">{bandTitle}</p>
             <p className="text-sm text-muted-foreground">
               {members.length} of {selectedBand.max_members} members •{" "}
               {selectedBand.status}
@@ -488,6 +488,7 @@ export default function BandManager() {
         className="space-y-6"
       >
         <TabsList className="h-auto flex flex-wrap gap-1 bg-muted/50 p-1">
+          <TabsTrigger value="overview" className="text-xs sm:text-sm">Overview</TabsTrigger>
           <TabsTrigger value="chat" className="text-xs sm:text-sm">
             Chat
           </TabsTrigger>
