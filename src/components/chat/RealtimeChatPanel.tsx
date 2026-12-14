@@ -1,3 +1,4 @@
+import { ChatReleaseCards, ChatReleasePicker, useChatReleasePreviews } from "@/components/chat/ChatReleaseShare";
 import { ChatMentionSuggestions, displayChatMentions } from "@/components/chat/ChatMentionSuggestions";
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { Reply, X } from "lucide-react";
@@ -59,6 +60,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [messages, setMessages] = useState<Message[]>([]);
+  const releasePreviews = useChatReleasePreviews(messages.filter(msg => msg.channel === channelKey), profileId);
   const reactionState = useChatReactions(messages, profileId);
   const [message, setMessage] = useState('');
   const [reply, setReply] = useState<Message | null>(null);
@@ -386,6 +388,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
                         return parent ? <button type="button" className="mb-1 block max-w-full truncate border-l-2 border-primary pl-2 text-left text-xs text-muted-foreground" onClick={() => document.getElementById(`dashboard-message-${parent.id}`)?.scrollIntoView({ block: "center" })}>{parent.displayName}: {displayChatMentions(parent.message)}</button> : <p className="text-xs text-muted-foreground">Reply to an earlier message</p>;
                       })()}
                       <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{displayChatMentions(msg.message)}</div>
+                      <ChatReleaseCards text={msg.message} releases={releasePreviews.data ?? []} />
                       <div className="flex items-center gap-2"><ChatReactions messageId={msg.id} state={reactionState} /><button type="button" aria-label="Reply to message" className="rounded p-1 text-muted-foreground hover:text-foreground" onClick={() => setReply(msg)}><Reply className="h-4 w-4" /></button></div>
                     </div>
                   </div>
@@ -419,7 +422,8 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
           </div>
         )}
         {selectedReply && <div className="flex items-center gap-2 border-t px-2 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {displayChatMentions(selectedReply.message)}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
-        <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={message} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setMessage} />
+        <ChatReleasePicker key={JSON.stringify([channelKey, profileId])} draft={message} onChange={setMessage} profileId={profileId} />
+      <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={message} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setMessage} />
         <div className="flex items-center gap-2">
           <Input
             value={message}
