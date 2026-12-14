@@ -197,7 +197,7 @@ const toneRing: Record<NonNullable<NextBestAction["tone"]>, string> = {
 export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
   const profileId = profile?.id;
 
-  const { data: unreadCount = 0 } = useQuery({
+  const { data: unreadCount = 0, isError: unreadError, isLoading: unreadLoading } = useQuery({
     queryKey: ["dashboard-unread", userId, profileId],
     enabled: !!userId && !!profileId,
     queryFn: async () => {
@@ -205,7 +205,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     },
   });
 
-  const { data: unreadInbox = 0 } = useQuery({
+  const { data: unreadInbox = 0, isError: inboxError, isLoading: inboxLoading } = useQuery({
     queryKey: ["dashboard-unread-inbox", userId, profileId],
     enabled: !!userId,
     queryFn: async () => {
@@ -227,7 +227,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     refetchInterval: 30000,
   });
 
-  const { data: pendingGigsToday = 0 } = useQuery({
+  const { data: pendingGigsToday = 0, isError: gigsError } = useQuery({
     queryKey: ["dashboard-gigs-today", profileId],
     enabled: !!profileId,
     queryFn: async () => {
@@ -255,7 +255,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     },
   });
 
-  const { data: pendingOffers = 0 } = useQuery({
+  const { data: pendingOffers = 0, isError: offersError } = useQuery({
     queryKey: ["dashboard-pending-offers", profileId],
     enabled: !!profileId,
     queryFn: async () => {
@@ -277,7 +277,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     },
   });
 
-  const { data: currentProject } = useQuery({
+  const { data: currentProject, isError: projectError, isLoading: projectLoading } = useQuery({
     queryKey: ["dashboard-current-project", profileId],
     enabled: !!profileId,
     queryFn: async () => {
@@ -294,7 +294,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     },
   });
 
-  const { data: songCount = null } = useQuery({
+  const { data: songCount = null, isError: songCountError } = useQuery({
     queryKey: ["dashboard-song-count", profileId],
     enabled: !!profileId,
     queryFn: async (): Promise<number> => {
@@ -385,6 +385,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
 
   return (
     <div className="space-y-4">
+      {(unreadError || inboxError || gigsError || offersError || projectError || songCountError) && <p role="status" className="text-sm text-muted-foreground">Some recommendations may be incomplete because an update could not be loaded.</p>}
       {/* Next Best Action — dominant CTA + ranked follow-ups */}
       <Card className="relative overflow-hidden border-primary/40 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent">
         <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
@@ -406,12 +407,12 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
                 </p>
               </div>
             </div>
-            <Link to={primary.to} className="sm:flex-shrink-0">
-              <Button size="lg" className="w-full sm:w-auto gap-2 shadow-lg">
+            <Button asChild size="lg" className="w-full sm:w-auto gap-2 sm:shrink-0">
+              <Link to={primary.to}>
                 {primary.cta}
                 <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
 
           {rest.length > 0 && (
@@ -464,20 +465,20 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
         <StatTile
           icon={Music2}
           label="Project"
-          value={currentProject?.title ?? "None"}
+          value={projectError ? "Unavailable" : projectLoading ? "Loading…" : currentProject?.title ?? "None"}
           subtle={
             currentProject
               ? `${getSongwritingProgressPercent(currentProject)}% complete`
-              : "Start one"
+              : projectError || projectLoading ? undefined : "Start one"
           }
           tone="accent"
           to="/songwriting"
         />
         <StatTile
           icon={Bell}
-          label="Inbox"
-          value={unreadCount > 0 ? `${unreadCount} new` : "Clear"}
-          tone={unreadCount > 0 ? "warning" : "muted"}
+          label="Messages & alerts"
+          value={inboxError || unreadError ? "Unavailable" : inboxLoading || unreadLoading ? "Loading…" : unreadInbox + unreadCount > 0 ? `${unreadInbox + unreadCount} new` : "Clear"}
+          tone={unreadInbox + unreadCount > 0 ? "warning" : "muted"}
           to="/inbox"
         />
       </div>
