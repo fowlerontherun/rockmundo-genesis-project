@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { PET_BREEDS, type PetSpecies } from "./catalog";
 import { PetBreedPortrait } from "./PetBreedPortrait";
 import { AnimalSkillPlanPreview } from "./AnimalSkillPlanPreview";
+import { AnimalLessonPreview } from "./AnimalLessonPreview";
 import { GuineaPigCoatPreview } from "./GuineaPigCoatPreview";
 import { RabbitCoatPreview } from "./RabbitCoatPreview";
 import { CatCoatPreview } from "./CatCoatPreview";
@@ -33,6 +34,7 @@ export function PetCataloguePreview({housing}: {housing: HousingPreviewResult}) 
         <p className="text-xs text-muted-foreground">This preview does not grant adoption eligibility.</p>
       </section>
       <AnimalSkillPlanPreview/>
+      <AnimalLessonPreview/>
       <div role="group" aria-label="Animal species" className="flex flex-wrap gap-2">
         {(Object.keys(SPECIES_LABELS) as PetSpecies[]).map(key => <button key={key} type="button"
           aria-pressed={species===key} onClick={()=>{setSpecies(key);setSearch("");}}

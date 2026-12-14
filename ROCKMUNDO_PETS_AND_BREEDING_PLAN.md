@@ -2,6 +2,8 @@
 
 - Animal books candidate: six inactive introductory books (two each for Basic Animal Care, Nutrition and Behaviour), fictional RockMundo Animal Press, proposed prices 60–110, two to three reading days, 30 minutes/day and existing skill_percentage_gain values 0.08–0.10. Read-only live schema and historical purchase/reading RPC review found current and legacy ownership paths. A server-side release guard denies animal book purchases, reading sessions and legacy ownership writes, including accidental activation; tests cover atomic purchase rollback and unchanged XP. No active books, charges, production writes or reward changes. Full-schema CI pending; #5131 university work remains separate and enrolment/reading activation needs certification.
 
+- PooTube animal lessons candidate: six fictional lesson previews (two each for Basic Care, Nutrition and Behaviour, 10–14 minutes) with topics in the admin catalogue. No real YouTube URLs or actual playback required. Read-only live audit found no inactive flag on education_youtube_resources and UUID video claim IDs (historical schema uses text). Public catalogue insertion is deferred. Adds private server-side release guard on claim writes for animal skill slugs or animal resource IDs, including omitted skill payload; rollback test and UI coverage added. No rewards or production writes. Before activation, certify full schema and canonical reward identity/prerequisites. CI pending.
+
 Status: Phase 1 in progress. Do not mark a phase complete until its acceptance criteria are verified and merged.
 
 ## Product rules
