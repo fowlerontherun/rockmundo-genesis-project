@@ -54,3 +54,30 @@ describe('standard ripped skinny jeans', () => {
     library.forEach(disposeModel);
   });
 });
+
+describe('shared trouser silhouettes', () => {
+  it.each(['masculine', 'feminine'] as const)('keeps shaped trousers finite on the %s rig', async frame => {
+    const library: ModelLibrary = new Map();
+    for (const style of STYLES) {
+      const file = modelFile(frame, style), data = readFileSync(`public/gig-demo-3d/${file}`);
+      library.set(file, (await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '')).scene);
+    }
+    for (const itemId of ['starter.bottom.dark-slim-jeans', 'starter.bottom.black-jeans', 'starter.bottom.chinos']) {
+      const appearance = defaultAppearance();
+      appearance.body.frame = frame;
+      appearance.equipment.bottom = { itemId, color: '#283954' };
+      const model = assemblePlayerModel(library, appearance);
+      let fitted = 0;
+      model.traverse(node => {
+        if (!(node instanceof T.SkinnedMesh) || node.userData.avatarV1TrouserVariant !== itemId) return;
+        fitted++;
+        const positions = node.geometry.getAttribute('position');
+        expect(Array.from(positions.array).every(Number.isFinite)).toBe(true);
+        expect(positions.count).toBe(node.geometry.getAttribute('skinWeight').count);
+      });
+      expect(fitted).toBeGreaterThan(0);
+      disposeModel(model);
+    }
+    library.forEach(disposeModel);
+  });
+});
