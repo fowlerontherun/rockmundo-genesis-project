@@ -355,7 +355,21 @@ function addTemplateConstructionFeatures(
       const lapelGeometry = leather
         ? new T.ExtrudeGeometry(lapelShape, { depth: .008, bevelEnabled: true, bevelSize: .003, bevelThickness: .002, bevelSegments: 1, steps: 1 })
         : new T.BoxGeometry(halfShoulder * .34, bodyHeight * .28, .022);
-      if (leather && side < 0) { lapelGeometry.scale(-1, 1, 1); lapelGeometry.computeVertexNormals(); }
+      if (leather && side < 0) {
+        lapelGeometry.scale(-1, 1, 1);
+        // Mirroring reverses triangle winding; restore front faces and normals.
+        const position = lapelGeometry.getAttribute('position');
+        const uv = lapelGeometry.getAttribute('uv');
+        for (let i = 0; i < position.count; i += 3) {
+          const x = position.getX(i + 1), y = position.getY(i + 1), z = position.getZ(i + 1);
+          position.setXYZ(i + 1, position.getX(i + 2), position.getY(i + 2), position.getZ(i + 2));
+          position.setXYZ(i + 2, x, y, z);
+          const u = uv.getX(i + 1), v = uv.getY(i + 1);
+          uv.setXY(i + 1, uv.getX(i + 2), uv.getY(i + 2));
+          uv.setXY(i + 2, u, v);
+        }
+        lapelGeometry.computeVertexNormals();
+      }
       const lapel = new T.Mesh(lapelGeometry, leather ? garmentConstructionMaterial(spec) : detailMaterial.clone());
       lapel.name = `garment-${templateKey}-lapel-${side < 0 ? 'left' : 'right'}`;
       lapel.position.set(side * halfShoulder * .2, spec.y + bodyHeight * .24, frontZ);
