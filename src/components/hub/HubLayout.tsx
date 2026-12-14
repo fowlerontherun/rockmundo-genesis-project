@@ -81,7 +81,7 @@ function hubMatchScore(locationPath: string, item: HubNavigationItem): number {
     if (!exact && !matchPath({ path: `${path.pathname}/*`, end: true }, current.pathname)) return best;
     const depth = path.pathname.split("/").filter(Boolean).length;
     const literalDepth = path.pathname.split("/").filter(segment => segment && !segment.startsWith(":") && segment !== "*").length;
-    const score = depth * 100 + literalDepth * 10 + (exact ? 10000 : 0) + (path.search ? 100000 : 0);
+    const score = depth * 1000 + literalDepth * 10 + (exact ? 100000 : 0) + (path.search ? 1 : 0);
     return Math.max(best, score);
   }, -1);
 }
@@ -146,7 +146,7 @@ export function HubLayout({
   const { pathname, search } = useLocation();
   const currentPath = `${pathname}${search}`;
   const titleId = useId();
-  const activeItem = selectHubNavigationItem(currentPath, navigation) ?? navigation.find((item) => item.path === overviewPath);
+  const activeItem = selectHubNavigationItem(currentPath, navigation);
   const logicalBreadcrumbs = breadcrumbs ?? [
     { label: title, path: overviewPath },
     ...(activeItem && activeItem.path !== overviewPath ? [{ label: activeItem.label }] : []),
