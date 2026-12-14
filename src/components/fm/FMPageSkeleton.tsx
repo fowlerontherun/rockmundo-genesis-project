@@ -25,11 +25,11 @@ export const FMPageSkeleton = ({
   className,
   showTabs = false,
 }: FMPageSkeletonProps) => (
-  <div className={cn("space-y-4", className)} aria-busy="true" aria-live="polite">
+  <div className={cn("space-y-4", className)} role="status" aria-label="Loading page" aria-busy="true">
     {actionCount > 0 && (
-      <div className="flex items-center gap-2 justify-end">
+      <div className="flex flex-wrap items-center gap-2 justify-end">
         {Array.from({ length: actionCount }).map((_, i) => (
-          <Skeleton key={`act-${i}`} className="h-8 w-24 rounded-sm" />
+          <Skeleton key={`act-${i}`} className="h-8 w-24 rounded-lg" />
         ))}
       </div>
     )}
@@ -46,15 +46,15 @@ export const FMPageSkeleton = ({
         )}
       >
         {Array.from({ length: kpiCount }).map((_, i) => (
-          <Skeleton key={`kpi-${i}`} className="h-20 rounded-sm" />
+          <Skeleton key={`kpi-${i}`} className="h-20 rounded-lg" />
         ))}
       </div>
     )}
 
     {showTabs && (
-      <div className="flex items-center gap-2 border-b border-fm-border pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-fm-border pb-2">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={`tab-${i}`} className="h-7 w-20 rounded-sm" />
+          <Skeleton key={`tab-${i}`} className="h-7 w-20 rounded-lg" />
         ))}
       </div>
     )}
@@ -62,7 +62,7 @@ export const FMPageSkeleton = ({
     {Array.from({ length: bodyBlocks }).map((_, i) => (
       <div key={`body-${i}`} className="space-y-2">
         <Skeleton className="h-5 w-1/3" />
-        <Skeleton className="h-64 w-full rounded-sm" />
+        <Skeleton className="h-64 w-full rounded-lg" />
       </div>
     ))}
   </div>
@@ -73,18 +73,18 @@ export const FMPageSkeleton = ({
  * single big content block is loading (no KPI strip).
  */
 export const FMLiveSkeleton = ({ className }: { className?: string }) => (
-  <div className={cn("space-y-4", className)} aria-busy="true" aria-live="polite">
-    <div className="flex items-center gap-2 justify-end">
-      <Skeleton className="h-8 w-20 rounded-sm" />
-      <Skeleton className="h-8 w-28 rounded-sm" />
+  <div className={cn("space-y-4", className)} role="status" aria-label="Loading page" aria-busy="true">
+    <div className="flex flex-wrap items-center gap-2 justify-end">
+      <Skeleton className="h-8 w-20 rounded-lg" />
+      <Skeleton className="h-8 w-28 rounded-lg" />
     </div>
     <Skeleton className="h-12 w-2/3" />
     <div className="grid gap-3 grid-cols-3">
       {Array.from({ length: 3 }).map((_, i) => (
-        <Skeleton key={i} className="h-16 rounded-sm" />
+        <Skeleton key={i} className="h-16 rounded-lg" />
       ))}
     </div>
-    <Skeleton className="h-80 w-full rounded-sm" />
+    <Skeleton className="h-80 w-full rounded-lg" />
   </div>
 );
 
