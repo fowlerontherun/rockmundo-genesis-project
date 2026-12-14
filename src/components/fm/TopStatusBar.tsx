@@ -1,3 +1,4 @@
+import { CareerLevelIndicator } from "@/features/progression/CareerLevelIndicator";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth-context";
 import { useGameData } from "@/hooks/useGameData";
@@ -140,6 +141,7 @@ export const TopStatusBar = () => {
 
       <div className="hidden sm:block"><RMRadioButton /></div>
       <NotificationBell />
+      <CareerLevelIndicator />
       <CharacterSwitcher />
 
       {/* Secondary utilities no longer compete with gameplay status. */}
