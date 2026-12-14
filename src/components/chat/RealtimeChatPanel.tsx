@@ -1,3 +1,4 @@
+import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdentity } from "@/components/chat/chatIdentityCache";
 import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { ChatRecruitmentCards, useChatRecruitmentPreviews } from "@/components/chat/ChatRecruitmentShare";
 import { ChatAchievementCards, useChatAchievementPreviews } from "@/components/chat/ChatAchievementShare";
@@ -38,14 +39,6 @@ interface Message extends SupabaseMessage {
   avatarUrl?: string | null;
 }
 
-interface ProfileRecord {
-  id: string;
-  user_id: string;
-  display_name: string | null;
-  username: string | null;
-  avatar_url: string | null;
-}
-
 interface RealtimeChatPanelProps {
   channelKey?: string;
   className?: string;
@@ -76,14 +69,19 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   useEffect(() => { setReply(null); setMessage(''); }, [channelKey, profileId]);
   const [isConnected, setIsConnected] = useState(false);
   const [participantCount, setParticipantCount] = useState(0);
-  const avatarCacheRef = useRef<Record<string, string | null>>({});
-  const profileCacheRef = useRef<Record<string, string>>({});
+  const identityCacheRef = useRef<{scope:string;entries:Map<string,ChatIdentity>}>({scope:"",entries:new Map()});
+  const requestIdRef = useRef(0);
   const lastMessageAt = messages[messages.length - 1]?.created_at ?? null;
   const showStarterPrompts = isConnected && shouldOfferWorldChatStarters(channelKey, lastMessageAt);
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
 
   const fetchMessages = useCallback(async () => {
-    if (!profileId) return;
+    if (!profileId || !userId) return;
+    const requestId=++requestIdRef.current;
+    const scope=JSON.stringify([userId,profileId]);
+    if(identityCacheRef.current.scope!==scope)identityCacheRef.current={scope,entries:new Map()};
+    const cache=identityCacheRef.current.entries;
+    pruneChatIdentities(cache);
 
     try {
       const { data: messageData, error: messageError } = await (supabase as any)
@@ -106,90 +104,39 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
 
       const typedMessageData = ((messageData || []) as SupabaseMessage[]).slice().reverse();
 
-      const profileIds = Array.from(new Set(typedMessageData.map((msg) => msg.profile_id).filter(Boolean))) as string[];
-      const missingProfileIds = profileIds.filter((id) => !profileCacheRef.current[id]);
-      const missingUserIds = Array.from(new Set(
-        typedMessageData.filter((msg) => !msg.profile_id).map((msg) => msg.user_id)
-      )).filter((id) => !profileCacheRef.current[id]);
-
-      if (missingProfileIds.length > 0 || missingUserIds.length > 0) {
-        let profileData: any[] = [];
-        let profileError: any = null;
-        if (missingProfileIds.length > 0) {
-          const result = await supabase.from('profiles')
-            .select('id, user_id, display_name, username, avatar_url').in('id', missingProfileIds);
-          profileData = [...profileData, ...(result.data ?? [])];
-          profileError = result.error;
-        }
-        if (!profileError && missingUserIds.length > 0) {
-          const result = await supabase.from('profiles')
-            .select('id, user_id, display_name, username, avatar_url').in('user_id', missingUserIds);
-          profileData = [...profileData, ...(result.data ?? [])];
-          profileError = result.error;
-        }
-
-        if (profileError) {
-          console.error('Error fetching profiles:', profileError);
-        }
-
-        const newCacheEntries: Record<string, string> = {};
-
-        const typedProfileData = (profileData || []) as ProfileRecord[];
-
-        typedProfileData.forEach((profile) => {
-          if (!profile?.user_id) return;
-
-          const displayName =
-            (typeof profile.display_name === 'string' && profile.display_name.trim()) ||
-            (typeof profile.username === 'string' && profile.username.trim()) ||
-            profile.user_id.slice(0, 8);
-
-          avatarCacheRef.current[profile.id] = profile.avatar_url;
-          newCacheEntries[profile.id] = displayName;
-          if (!newCacheEntries[profile.user_id]) newCacheEntries[profile.user_id] = displayName;
-        });
-
-        [...missingProfileIds, ...missingUserIds].forEach((id) => {
-          if (!newCacheEntries[id]) {
-            newCacheEntries[id] = id.slice(0, 8);
-          }
-        });
-
-        if (Object.keys(newCacheEntries).length > 0) {
-          profileCacheRef.current = {
-            ...profileCacheRef.current,
-            ...newCacheEntries
-          };
-        }
+      if(requestId!==requestIdRef.current)return;
+      const expires=Date.now()+CHAT_IDENTITY_TTL;
+      const profileIds=Array.from(new Set(typedMessageData.map(row=>row.profile_id).filter((id):id is string=>!!id))).filter(id=>!getChatIdentity(cache,"p:"+id));
+      const userIds=Array.from(new Set(typedMessageData.filter(row=>!row.profile_id).map(row=>row.user_id))).filter(id=>!getChatIdentity(cache,"u:"+id));
+      if(profileIds.length){
+        const {data,error}=await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id",profileIds);
+        if(requestId!==requestIdRef.current)return;
+        if(!error)for(const p of data??[])cache.set("p:"+p.id,{name:p.display_name?.trim()||p.username?.trim()||"Player",avatar:p.avatar_url??null,expires});
       }
-
-      const hydratedMessages: Message[] = typedMessageData.map((msg) => {
-        const identityKey = msg.profile_id ?? msg.user_id;
-        const cachedDisplayName = profileCacheRef.current[identityKey];
-        const displayName = cachedDisplayName || identityKey.slice(0, 8);
-
-        if (!cachedDisplayName) {
-          profileCacheRef.current[identityKey] = displayName;
-        }
-
-        return {
-          ...msg,
-          displayName,
-          avatarUrl: msg.profile_id ? avatarCacheRef.current[msg.profile_id] ?? null : null
-        };
+      if(userIds.length){
+        const {data,error}=await supabase.from("profiles").select("user_id,display_name,username").in("user_id",userIds);
+        if(requestId!==requestIdRef.current)return;
+        if(!error)for(const p of data??[])if(p.user_id)cache.set("u:"+p.user_id,{name:p.display_name?.trim()||p.username?.trim()||"Player",avatar:null,expires});
+      }
+      if(requestId!==requestIdRef.current)return;
+      const hydratedMessages:Message[]=typedMessageData.map(row=>{
+        const identity=getChatIdentity(cache,row.profile_id?"p:"+row.profile_id:"u:"+row.user_id);
+        return {...row,displayName:identity?.name??"Player",avatarUrl:identity?.avatar??null};
       });
-
       setMessages(hydratedMessages);
     } catch (error) {
+      if(requestId!==requestIdRef.current)return;
       console.error('Error fetching messages:', error);
       toast.error('Failed to load messages');
     }
-  }, [profileId, channelKey]);
+  }, [profileId, channelKey, userId]);
 
   useEffect(() => {
     const refreshSafety = (event: Event) => {
       if ((event as CustomEvent<{profileId:string}>).detail?.profileId !== profileId) return;
+      identityCacheRef.current.entries.clear();
       setMessages([]);
+      setReply(null);
       void fetchMessages();
     };
     window.addEventListener("rockmundo:chat-safety-changed", refreshSafety);
@@ -222,10 +169,10 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   }, [channelKey, fetchMessages, message, profileId, userId, selectedReply]);
 
   useEffect(() => {
-    if (profileId) {
-      void fetchMessages();
-    }
-  }, [profileId, channelKey, fetchMessages]);
+    setMessages([]);
+    if(profileId && userId)void fetchMessages();
+    return ()=>{requestIdRef.current++;};
+  }, [profileId, channelKey, userId, fetchMessages]);
 
   useEffect(() => {
     const viewport = scrollAreaRef.current?.querySelector(
@@ -310,7 +257,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
         }
       });
 
-    const timer = window.setInterval(() => void fetchMessages(), 15000);
+    const timer = window.setInterval(() => { if(document.visibilityState==="visible")void fetchMessages(); }, 15000);
     const onVisible = () => {
       if (document.visibilityState === 'visible') void fetchMessages();
     };
@@ -398,7 +345,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
                     {grouped ? <div className="w-8 shrink-0" /> : <Avatar className="h-8 w-8 shrink-0"><AvatarImage src={msg.avatarUrl ?? undefined} alt="" /><AvatarFallback>{msg.displayName.slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>}
                     <div className="min-w-0 flex-1">
                       {!grouped && <div className="flex flex-wrap items-baseline gap-2">
-                        {msg.profile_id ? <Link to={`/player/${msg.profile_id}`} className="break-words text-xs font-semibold text-primary hover:underline">{msg.displayName}</Link> : <span className="text-xs font-semibold">{msg.displayName}</span>}
+                        {msg.profile_id ? <Link to={`/players/${msg.profile_id}`} className="break-words text-xs font-semibold text-primary hover:underline">{msg.displayName}</Link> : <span className="text-xs font-semibold">{msg.displayName}</span>}
                         <time dateTime={msg.created_at} className="text-[10px] text-muted-foreground">{date.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}</time>
                       </div>}
                       {msg.reply_to_id && (() => {
