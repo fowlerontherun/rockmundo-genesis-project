@@ -40,3 +40,18 @@ describe('deterministic gig camera grammar', () => {
     expect(directGigCamera(100, 'solo', .75, true, true)).toBe('front');
   });
 });
+
+describe('context-aware concert direction', () => {
+  const sparse = { visibleRoles: ['vocals'] as const, crowdEnergy: .9, crowdOccupancy: .1 };
+  it('avoids missing instruments and empty stages', () => {
+    expect(directGigCamera(18, 'verse', .4, false, false, undefined, sparse)).toBe('band_medium');
+    expect(directGigCamera(36, 'breakdown', .4, false, false, undefined, sparse)).toBe('band_medium');
+    expect(directGigCamera(45, 'verse', .4, false, false, undefined, { ...sparse, visibleRoles: [] })).toBe('front');
+    expect(directGigCamera(45, 'idle', .4, false, false, undefined, sparse)).toBe('front');
+  });
+  it('uses audience-facing shots only for sufficiently occupied energetic choruses', () => {
+    expect(directGigCamera(27, 'chorus', .5, false, false, undefined, sparse)).toBe('band_medium');
+    expect(directGigCamera(27, 'chorus', .5, false, false, undefined, { ...sparse, crowdOccupancy: .8 })).toBe('stage');
+    expect(directGigCamera(27, 'chorus', .5, false, true, undefined, { ...sparse, crowdOccupancy: .8 })).toBe('front');
+  });
+});
