@@ -220,6 +220,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
 
   return {
     channelId,
+    otherAvatarUrl: isCurrentCharacter && !groupConversationId ? conversationQuery.data?.other_avatar_url ?? null : null,
     messages: isCurrentCharacter ? mergeMessagePages(messagesQuery.data?.pages ?? []) : [],
     hasOlderMessages: isCurrentCharacter && Boolean(messagesQuery.hasNextPage),
     isLoadingOlderMessages: messagesQuery.isFetchingNextPage,

@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Phone, SendHorizontal, X } from "lucide-react";
 import { format, isSameDay, isToday, isYesterday } from "date-fns";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useDirectMessages, type DirectMessageRow } from "@/hooks/useDirectMessages";
 import { ReportSocialTargetDialog } from "@/features/social-safety/components/ReportSocialTargetDialog";
 import { DirectVoiceChat } from "./DirectVoiceChat";
@@ -25,7 +25,7 @@ export function DirectMessageThread({
   otherDisplayName,
   compact = false,
 }: Props) {
-  const { channelId, conversationId, messages, isLoading, sendMessage, markRead, hasOlderMessages, loadOlderMessages, isLoadingOlderMessages, isError, retry, error } = useDirectMessages(
+  const { channelId, conversationId, otherAvatarUrl, isGroupConversation, messages, isLoading, sendMessage, markRead, hasOlderMessages, loadOlderMessages, isLoadingOlderMessages, isError, retry, error } = useDirectMessages(
     myProfileId,
     otherProfileId,
   );
@@ -63,7 +63,7 @@ export function DirectMessageThread({
         )}
       >
         <CardTitle className={compact ? "text-xs" : "text-base"}>
-          <span className="flex items-center gap-2"><Avatar className="h-8 w-8"><AvatarFallback>{otherDisplayName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar><span className="min-w-0"><span className="block truncate">{otherDisplayName}</span><span className="block text-[10px] font-normal text-muted-foreground">Private conversation</span></span></span>
+          <span className="flex items-center gap-2"><Avatar className="h-8 w-8 shrink-0"><AvatarImage src={otherAvatarUrl ?? undefined}/><AvatarFallback>{otherDisplayName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar><span className="min-w-0"><span className="block truncate">{otherDisplayName}</span><span className="block text-[10px] font-normal text-muted-foreground">{isGroupConversation ? "Group conversation" : "Private conversation"}</span></span></span>
         </CardTitle>
         <Button
           variant={voiceOpen ? "destructive" : "outline"}
@@ -121,6 +121,8 @@ export function DirectMessageThread({
               messages.map((m, index) => {
                 const isSelf = m.sender_profile_id === myProfileId;
                 const quoted = m.reply_to_message_id ? messages.find(q => q.id === m.reply_to_message_id && q.conversation_id === m.conversation_id) : null;
+                const senderName = isSelf ? "You" : m.sender_display_name || (isGroupConversation ? "Participant" : otherDisplayName);
+                const senderAvatar = m.sender_avatar_url ?? (!isGroupConversation && !isSelf ? otherAvatarUrl : null);
                 const previous = messages[index - 1];
                 const date = new Date(m.created_at);
                 const newDay = !previous || !isSameDay(date, new Date(previous.created_at));
@@ -129,12 +131,13 @@ export function DirectMessageThread({
                   <div key={m.id}>
                   {newDay && <div className="my-3 flex items-center gap-2 text-[10px] text-muted-foreground"><span className="h-px flex-1 bg-border"/><time dateTime={m.created_at}>{isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" : format(date,"EEE, d MMM yyyy")}</time><span className="h-px flex-1 bg-border"/></div>}
                   <div className={cn("flex",isSelf?"justify-end":"justify-start",grouped?"-mt-1":"mt-2")}>
-                    {!isSelf && <div className="mr-1.5 w-6 shrink-0">{!grouped && <Avatar className="h-6 w-6"><AvatarFallback className="text-[9px]">{otherProfileId.startsWith("group-")?"?":otherDisplayName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}</div>}
+                    {!isSelf && <div className="mr-1.5 w-6 shrink-0">{!grouped && <Avatar className="h-6 w-6"><AvatarImage src={senderAvatar ?? undefined}/><AvatarFallback className="text-[9px]">{senderName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}</div>}
                     <div
                       className={`max-w-[78%] rounded-lg px-3 py-2 text-sm shadow-sm ${
                         isSelf ? "bg-primary text-primary-foreground" : "bg-muted"
                       }`}
                     >
+                      {isGroupConversation && !grouped && !isSelf && <p className="mb-1 break-words text-xs font-semibold">{senderName}</p>}
                       {m.reply_to_message_id && <div className="mb-1 border-l-2 border-current pl-2 text-xs opacity-80"><span className="block font-semibold">{quoted ? quoted.sender_profile_id === myProfileId ? "You" : quoted.sender_display_name || (otherProfileId.startsWith("group-") ? "Participant" : otherDisplayName) : "Earlier message"}</span><span className="line-clamp-2 break-words">{quoted?.body ?? "Original message not loaded"}</span></div>}
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
                       {m.recipient_profile_id && <ChatReactions messageId={m.id} state={reactionState} />}
@@ -163,7 +166,7 @@ export function DirectMessageThread({
         </ScrollArea>
       </CardContent>
       <CardFooter className={cn("flex flex-col gap-2", compact && "shrink-0 px-2 pb-2")}>
-        {selectedReply && <div className="flex w-full items-center gap-2 rounded border p-2 text-xs"><div className="min-w-0 flex-1"><span className="font-semibold">Replying to {selectedReply.sender_profile_id === myProfileId ? "your message" : selectedReply.sender_display_name || "message"}</span><p className="truncate">{selectedReply.body}</p></div><button type="button" aria-label="Cancel reply" disabled={sendMessage.isPending} onClick={()=>setReply(null)}><X className="h-4 w-4"/></button></div>}
+        {selectedReply && <div className="flex w-full items-center gap-2 rounded border p-2 text-xs"><div className="min-w-0 flex-1"><span className="font-semibold">Replying to {selectedReply.sender_profile_id === myProfileId ? "your message" : selectedReply.sender_display_name || (isGroupConversation ? "participant" : otherDisplayName)}</span><p className="truncate">{selectedReply.body}</p></div><button type="button" aria-label="Cancel reply" disabled={sendMessage.isPending} onClick={()=>setReply(null)}><X className="h-4 w-4"/></button></div>}
         <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
