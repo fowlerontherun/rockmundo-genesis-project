@@ -96,7 +96,7 @@ serve(async (req) => {
     let workerFailures = 0;
 
     for (const gig of inProgressGigs || []) {
-      let workerClaimed = false;
+      let workerToken: string | null = null;
       let workerFailed = false;
       try {
         const effectiveStartValue = gig.started_at ?? gig.scheduled_date;
@@ -120,10 +120,10 @@ serve(async (req) => {
         }
 
         if (songCalls >= 8 && completionCalls >= 4) continue;
-        const { data: claimed, error: claimError } = await supabaseClient.rpc("claim_gig_auto_worker", { p_gig_id: gig.id });
+        const { data: claimed, error: claimError } = await supabaseClient.rpc("claim_gig_auto_worker_v2", { p_gig_id: gig.id });
         if (claimError) { console.error("[auto-complete-gigs] Auto-worker claim failed:", gig.id, claimError); continue; }
         if (!claimed) { cooldownSkipped++; continue; }
-        workerClaimed = true;
+        workerToken = claimed;
 
         if (!gig.started_at) {
           const { error: repairStartError } = await supabaseClient
@@ -222,8 +222,8 @@ serve(async (req) => {
         workerFailed = true;
         console.error(`[auto-complete-gigs] Error processing gig ${gig.id}:`, error);
       } finally {
-        if (workerClaimed) {
-          const { error: finishError } = await supabaseClient.rpc("finish_gig_auto_worker", { p_gig_id: gig.id, p_failed: workerFailed });
+        if (workerToken) {
+          const { error: finishError } = await supabaseClient.rpc("finish_gig_auto_worker_v2", { p_gig_id: gig.id, p_token: workerToken, p_failed: workerFailed });
           if (finishError) console.error("[auto-complete-gigs] Auto-worker finish failed:", gig.id, finishError);
           if (workerFailed) workerFailures++;
         }
