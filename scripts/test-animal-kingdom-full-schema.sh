@@ -26,6 +26,8 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_housing_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1k_naming.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_naming_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1n_care_status.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_care_status_harness.sql
 "${psql_cmd[@]}" <<'SQL'
 do $$
 begin
