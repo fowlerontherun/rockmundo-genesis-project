@@ -14,7 +14,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildVenue, cylinder, rod, matte } from './stage';
 import { loadBand, type Musician, type DemoCrowd } from './performers';
-import { smoothMotion } from './performanceMotion';
+import { smoothMotion, pairedStringYaw } from './performanceMotion';
 import type { CrowdTuningOptions } from '@/features/gig-experience/viewer/engine/CrowdTuning';
 import { resolveVenueProfile, stagePosition, stageTransform, type VenueProfile } from './venueProfile';
 import { djClubCameraPose, type DjClubCameraShot } from './djClubCamera';
@@ -635,6 +635,11 @@ export class ConcertScene {
       return position.add(new T.Vector3(0, height, 0));
     };
     const soloist = visibleActors.find(actor => actor.id === this.playback?.focusId);
+    const paired = !this.options?.television && active && section === 'chorus'
+      ? stringPlayers.filter(actor => actor.instrumentRig?.family === 'strum' && !actor.equipment && !actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action)
+      : [];
+    const pair = paired.length >= 2 ? paired.slice(0, 2) : [];
+    const pairProgress = this.playback?.sectionProgress ?? 0;
     this.actors.forEach(actor => {
       actor.interactionTarget = null;
       actor.interactionStrength = 0;
@@ -644,7 +649,7 @@ export class ConcertScene {
         if (soloWindow > 0 && soloist && actor !== soloist) {
           partner = soloist;
           strength = soloWindow * .85;
-        } else if (interactionWindow > 0) {
+        } else if (interactionWindow > 0 && !pair.includes(actor)) {
           const others = stringPlayers.filter(other => other !== actor);
           if (actor === singer && others.length) {
             partner = others[Math.floor(t / 24) % others.length];
@@ -705,6 +710,10 @@ export class ConcertScene {
         } else if (section === 'chorus') {
           const crowdOpen = Math.sin(t * .72 + actor.phase) * .045;
           actor.root.rotation.y += crowdOpen;
+          if (pair.includes(actor)) {
+            const other = pair.find(candidate => candidate !== actor)!;
+            actor.root.rotation.y += pairedStringYaw(states.get(actor.id)!.position, states.get(other.id)!.position, pairProgress, energy);
+          }
         } else if (section === 'breakdown' && actor.role !== 'drums') {
           actor.root.position.y -= .018 * Math.sin(Math.PI * (this.playback?.sectionProgress ?? 0));
         } else if (section === 'release') {
