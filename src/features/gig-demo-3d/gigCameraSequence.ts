@@ -43,3 +43,15 @@ export function directGigCamera(
   const timestamp = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
   return sequence[Math.floor(timestamp / GIG_CAMERA_SHOT_SECONDS) % sequence.length];
 }
+
+/** Small replay-time dolly offsets applied after framing, before collision
+ * checks. Different lenses use different travel budgets in world metres. */
+export function gigTrackingOffset(shot: CameraShot, seconds: number, reduced: boolean): [number, number, number] {
+  if (reduced || !Number.isFinite(seconds)) return [0, 0, 0];
+  const t = Math.max(0, seconds);
+  if (shot === 'crane') return [.65 * Math.sin(t * .18), .22 * Math.sin(t * .13), .28 * Math.cos(t * .18)];
+  if (shot === 'side_pit' || shot === 'side_stage') return [.22 * Math.sin(t * .32), .04 * Math.sin(t * .21), .12 * Math.sin(t * .25)];
+  if (['lead_close', 'bass_close', 'guitar', 'drums'].includes(shot))
+    return [.09 * Math.sin(t * .24), .035 * Math.sin(t * .19), .12 * Math.sin(t * .16)];
+  return [0, 0, 0];
+}
