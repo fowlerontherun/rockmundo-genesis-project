@@ -67,3 +67,20 @@ export function circlePitPosition(x: number, z: number, personality: number, eve
     running: blend,
   };
 }
+
+/** Lift before travelling, then lower at the original standing position. */
+export function crowdSurfPose(base: { x: number; z: number }, event: CrowdEventPlan, area: { width: number; depth: number; front: number }) {
+  const progress = Math.max(0, Math.min(1, event.surfProgress));
+  const travel = smoothMotion((progress - .12) / .22) * (1 - smoothMotion((progress - .66) / .22)) * event.surf;
+  return {
+    x: base.x + (area.width * .25 - base.x) * travel,
+    z: base.z + (area.front + 1.2 + (1 - progress) * area.depth * .42 - base.z) * travel,
+    lift: event.surf,
+  };
+}
+
+/** Nearby supporters reach up before the surfer arrives and relax after passing. */
+export function crowdSurfSupport(x: number, z: number, surfer: { x: number; z: number; lift: number }) {
+  const distance = Math.hypot(x - surfer.x, z - surfer.z);
+  return surfer.lift * (1 - smoothMotion((distance - .65) / .9));
+}
