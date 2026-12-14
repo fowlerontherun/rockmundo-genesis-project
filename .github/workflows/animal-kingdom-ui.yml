@@ -1,0 +1,26 @@
+name: Animal Kingdom UI
+on:
+  pull_request:
+    paths:
+      - 'src/features/pets/**'
+      - 'src/pages/Housing.tsx'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/animal-kingdom-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pet-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install --global npm@10.9.2
+      - run: npm ci
+      - name: Pet feature tests
+        run: npm exec -- vitest run src/features/pets
