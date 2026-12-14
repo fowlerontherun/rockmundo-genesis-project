@@ -27,3 +27,4 @@
 - Festival outdoor scenery uses the edition date on the shared accelerated calendar and city seasonal patterns; only fresh same-edition/current-day runtime weather overrides the outlook, and all atmosphere remains cosmetic to preserve authoritative outcomes.
 - Festival guest solos use current bookings, active-character actions and canonical performance links; completion-only idempotent rewards and mutual sharing consent prevent fake appearances and duplicate XP.
 - Chart trends and weeks-on-chart are computed set-based by the database finalize step after any job writes a chart date; per-row worker updates exceeded the time budget and left weeks stuck at 1.
+- Radio single eligibility follows release_songs_release_id_fkey explicitly and paginates matching tracks; the competing album link otherwise aborts all chart publication.

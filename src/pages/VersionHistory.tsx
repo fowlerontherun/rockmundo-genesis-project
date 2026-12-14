@@ -17,6 +17,14 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.823",
+    date: "2026-12-14",
+    changes: [
+      { type: "fix", description: "Fixed the radio song-to-release lookup that was crashing the nightly chart update before any country, streaming or sales charts could be saved." },
+      { type: "fix", description: "Radio single eligibility now reads every matching release track instead of silently stopping at the query limit." },
+    ],
+  },
+  {
     version: "1.1.822",
     date: "2026-12-11",
     changes: [

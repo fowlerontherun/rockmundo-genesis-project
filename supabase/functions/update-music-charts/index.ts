@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { authorizePrivilegedJob } from "../_shared/privilegedJobAuth.ts";
+import { fetchRadioSingleSongIds } from "./radioSingleScope.ts";
 import {
   completeJobRun,
   failJobRun,
@@ -1137,17 +1138,8 @@ serve(async (req) => {
     console.log(`Generated ${radioEntries.length} radio airplay entries`);
 
     // Radio plays are not all singles: include only songs linked to a single release.
-    const radioSingleSongIds = new Set<string>();
     const eligibleRadioIds = [...new Set(radioEntries.map(entry => entry.song_id).filter(Boolean))];
-    for (let offset = 0; offset < eligibleRadioIds.length; offset += 100) {
-      const { data: scopedSongs, error: scopeError } = await supabaseClient
-        .from("release_songs")
-        .select("song_id, release:releases!inner(release_type)")
-        .in("song_id", eligibleRadioIds.slice(offset, offset + 100))
-        .eq("release.release_type", "single");
-      if (scopeError) throw scopeError;
-      for (const song of scopedSongs ?? []) radioSingleSongIds.add(song.song_id);
-    }
+    const radioSingleSongIds = await fetchRadioSingleSongIds(supabaseClient, eligibleRadioIds);
     const radioSingleEntries = radioEntries.filter(entry => radioSingleSongIds.has(entry.song_id)).map((entry, index) => ({
       ...entry,
       chart_type: "radio_airplay_single",
