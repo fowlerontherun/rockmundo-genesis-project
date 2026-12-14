@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { 
@@ -45,7 +46,7 @@ const categoryConfig: Record<InboxCategory, { icon: typeof Dice5; colorClass: st
 
 function getNavigationAction(message: InboxMessageType) {
   const route = message.action_data?.route;
-  if (message.action_type !== "navigate" || typeof route !== "string" || !route) return null;
+  if (message.action_type !== "navigate" || typeof route !== "string" || !route.startsWith("/") || route.startsWith("//") || route.includes("\\") || /[\u0000-\u001f]/.test(route)) return null;
 
   // Existing Play Together notifications already store the proposal ID in the event key.
   const eventKey = message.metadata?.event_key;
@@ -64,12 +65,13 @@ function getNavigationAction(message: InboxMessageType) {
 }
 
 export function InboxMessage({ message, onMarkAsRead, onArchive, onDelete }: InboxMessageProps) {
+  const [expanded, setExpanded] = useState(false);
   const navigate = useNavigate();
   const { respondToInvitation } = useCollaborationInvites();
   const resolveAbsence = useGigAbsenceDecision();
 
   const navigationAction = getNavigationAction(message);
-  const config = categoryConfig[message.category];
+  const config = categoryConfig[message.category] ?? categoryConfig.system;
   const Icon = config.icon;
 
   const handleClick = () => {
@@ -126,10 +128,9 @@ export function InboxMessage({ message, onMarkAsRead, onArchive, onDelete }: Inb
   return (
     <Card 
       className={cn(
-        "transition-all hover:shadow-md cursor-pointer",
+        "transition-colors",
         !message.is_read && "border-l-4 border-l-primary bg-primary/5"
       )}
-      onClick={handleClick}
     >
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
@@ -140,7 +141,7 @@ export function InboxMessage({ message, onMarkAsRead, onArchive, onDelete }: Inb
 
           {/* Content */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
               <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                 {config.label}
               </Badge>
@@ -163,18 +164,19 @@ export function InboxMessage({ message, onMarkAsRead, onArchive, onDelete }: Inb
             </div>
 
             <h4 className={cn(
-              "font-medium text-sm mb-1 line-clamp-1",
+              "font-medium text-sm mb-1 break-words",
               !message.is_read && "font-semibold"
             )}>
               {message.title}
             </h4>
 
-            <p className="text-sm text-muted-foreground line-clamp-2">
+            <p className={cn("text-sm text-muted-foreground whitespace-pre-wrap break-words", !expanded && "line-clamp-2")}>
               {message.message}
             </p>
 
+            <Button size="sm" variant="ghost" className="mt-1 h-7 px-1 text-xs" aria-expanded={expanded} onClick={() => { setExpanded(!expanded); if (!expanded) handleClick(); }}>{expanded ? "Show less" : "Read message"}</Button>
             {/* Actions */}
-            <div className="flex items-center gap-2 mt-3">
+            <div className="flex flex-wrap items-center gap-2 mt-3">
               {navigationAction && (
                 <Button 
                   size="sm" 
@@ -258,6 +260,7 @@ export function InboxMessage({ message, onMarkAsRead, onArchive, onDelete }: Inb
                     onArchive(message.id);
                   }}
                   title="Archive"
+                  aria-label="Archive message"
                 >
                   <Archive className="h-3.5 w-3.5" />
                 </Button>
@@ -270,6 +273,7 @@ export function InboxMessage({ message, onMarkAsRead, onArchive, onDelete }: Inb
                     onDelete(message.id);
                   }}
                   title="Delete"
+                  aria-label="Delete message"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>

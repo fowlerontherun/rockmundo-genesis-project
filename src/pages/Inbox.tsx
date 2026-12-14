@@ -10,6 +10,8 @@ import { useUnifiedInbox } from "@/hooks/useUnifiedInbox";
 import { InboxMessage } from "@/components/inbox/InboxMessage";
 import { InboxFilters } from "@/components/inbox/InboxFilters";
 import { InboxEmptyState } from "@/components/inbox/InboxEmptyState";
+import { Input } from "@/components/ui/input";
+import { filterInboxView, needsInboxAttention, type InboxView } from "@/lib/inboxPresentation";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 type DateGroup = "today" | "yesterday" | "this_week" | "older";
@@ -30,6 +32,8 @@ const dateGroupLabels: Record<DateGroup, string> = {
 };
 
 export default function InboxPage() {
+  const [view, setView] = useState<InboxView>("all");
+  const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<InboxCategory | "all">("all");
   const {
     messages: allMessages,
@@ -45,10 +49,8 @@ export default function InboxPage() {
   } = useUnifiedInbox();
 
   const messages = useMemo(
-    () => activeFilter === "all"
-      ? allMessages
-      : allMessages.filter((message) => message.category === activeFilter),
-    [activeFilter, allMessages],
+    () => filterInboxView(activeFilter === "all" ? allMessages : allMessages.filter(message => message.category === activeFilter), view, query),
+    [activeFilter, allMessages, view, query],
   );
 
   const groupedMessages = useMemo(() => {
@@ -95,6 +97,7 @@ export default function InboxPage() {
             size="sm"
             onClick={markAllAsRead}
             className="gap-2"
+            aria-label="Mark all inbox messages read"
           >
             <CheckCheck className="h-4 w-4" />
             <span className="hidden sm:inline">Mark all read</span>
@@ -102,6 +105,10 @@ export default function InboxPage() {
         ) : undefined
       }
     >
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Inbox view">
+        {([{ id: "all", label: "All messages", count: allMessages.length }, { id: "unread", label: "Unread", count: unreadCount }, { id: "attention", label: "Needs attention", count: allMessages.filter(message => needsInboxAttention(message)).length }] as const).map(item => <Button key={item.id} size="sm" variant={view === item.id ? "default" : "outline"} aria-pressed={view === item.id} onClick={() => setView(item.id)}>{item.label} ({item.count})</Button>)}
+        <Input className="sm:ml-auto sm:max-w-xs" aria-label="Search inbox" placeholder="Search messages" value={query} onChange={event => setQuery(event.target.value)} />
+      </div>
       <InboxFilters
         activeFilter={activeFilter}
         onFilterChange={setActiveFilter}
@@ -136,7 +143,7 @@ export default function InboxPage() {
           <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>Retry</Button>
         </div>
       ) : !hasMessages ? (
-        <InboxEmptyState filter={activeFilter} />
+        <>{view !== "all" || query.trim() ? <div className="rounded-lg border p-6 text-center"><p>No matching messages.</p><Button variant="link" onClick={() => { setView("all"); setQuery(""); setActiveFilter("all"); }}>Clear filters</Button></div> : <InboxEmptyState filter={activeFilter} />}</>
       ) : (
         <div className="space-y-6">
           {(Object.keys(dateGroupLabels) as DateGroup[]).map((group) => {
