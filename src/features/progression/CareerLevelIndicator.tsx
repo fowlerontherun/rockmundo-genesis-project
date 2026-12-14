@@ -1,3 +1,4 @@
+import { useCareerLevelCelebration } from "./useCareerLevelCelebration";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Trophy } from "lucide-react";
@@ -39,6 +40,7 @@ export function CareerLevelIndicator() {
     refetchInterval: 60_000,
     retry: false,
   });
+  useCareerLevelCelebration(userId, profileId, data?.enabled === true ? data.level : undefined);
   const raw = Number(data?.level ?? profile?.level);
   if (!profileId || !Number.isFinite(raw)) return null;
   const level = Math.max(1, Math.min(100, Math.trunc(raw)));
