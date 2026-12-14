@@ -1,3 +1,4 @@
+import { useChatFollowBottom } from "@/components/chat/chatHistory";
 import { ChatPlayerSafety } from "@/components/chat/ChatPlayerSafety";
 import { ChatRecruitmentCards, useChatRecruitmentPreviews } from "@/components/chat/ChatRecruitmentShare";
 import { ChatAchievementCards, useChatAchievementPreviews } from "@/components/chat/ChatAchievementShare";
@@ -58,12 +59,7 @@ export function ChatRoomView({
   const lastMessageAt = messages[messages.length - 1]?.created_at ?? null;
   const showStarterPrompts = !loading && !error && shouldOfferWorldChatStarters(channelKey, lastMessageAt);
 
-  useEffect(() => {
-    const viewport = scrollRef.current?.querySelector(
-      "[data-radix-scroll-area-viewport]",
-    ) as HTMLDivElement | null;
-    if (viewport) viewport.scrollTop = viewport.scrollHeight;
-  }, [messages]);
+  useChatFollowBottom(scrollRef,JSON.stringify([channelKey,profileId]),messages[messages.length-1]?.id);
 
   if (lockedMessage) {
     return (

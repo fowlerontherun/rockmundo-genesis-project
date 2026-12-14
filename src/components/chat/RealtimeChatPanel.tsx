@@ -1,3 +1,4 @@
+import { stableChatHistory, useChatFollowBottom } from "@/components/chat/chatHistory";
 import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdentity } from "@/components/chat/chatIdentityCache";
 import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { ChatRecruitmentCards, useChatRecruitmentPreviews } from "@/components/chat/ChatRecruitmentShare";
@@ -123,7 +124,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
         const identity=getChatIdentity(cache,row.profile_id?"p:"+row.profile_id:"u:"+row.user_id);
         return {...row,displayName:identity?.name??"Player",avatarUrl:identity?.avatar??null};
       });
-      setMessages(hydratedMessages);
+      setMessages(previous=>stableChatHistory(previous,hydratedMessages));
     } catch (error) {
       if(requestId!==requestIdRef.current)return;
       console.error('Error fetching messages:', error);
@@ -174,15 +175,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
     return ()=>{requestIdRef.current++;};
   }, [profileId, channelKey, userId, fetchMessages]);
 
-  useEffect(() => {
-    const viewport = scrollAreaRef.current?.querySelector(
-      "[data-radix-scroll-area-viewport]"
-    ) as HTMLDivElement | null;
-
-    if (viewport) {
-      viewport.scrollTop = viewport.scrollHeight;
-    }
-  }, [messages]);
+  useChatFollowBottom(scrollAreaRef,JSON.stringify([channelKey,profileId]),messages[messages.length-1]?.id);
 
   useEffect(() => {
     if (!profileId) {

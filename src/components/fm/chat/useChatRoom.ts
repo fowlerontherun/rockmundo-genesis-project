@@ -1,3 +1,4 @@
+import { stableChatHistory } from "@/components/chat/chatHistory";
 import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdentity } from "@/components/chat/chatIdentityCache";
 import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -55,7 +56,7 @@ export function useChatRoom(channelKey: string | null) {
         .from("global_chat")
         .select("id, user_id, profile_id, channel, message, created_at, reply_to_id")
         .eq("channel", channelKey)
-        .order("created_at", { ascending: false })
+        .order("created_at", { ascending: false }).order("id", { ascending: false })
         .limit(MESSAGE_LIMIT);
 
       if (error) throw error;
@@ -76,10 +77,10 @@ export function useChatRoom(channelKey: string | null) {
         if(!error)for(const p of data??[])if(p.user_id)cache.set("u:"+p.user_id,{name:p.display_name?.trim()||p.username?.trim()||"Player",avatar:null,expires});
       }
       if(requestId!==requestIdRef.current)return;
-      setMessages(rows.map(row=>{
+      setMessages(previous=>stableChatHistory(previous,rows.map(row=>{
         const identity=getChatIdentity(cache,row.profile_id?"p:"+row.profile_id:"u:"+row.user_id);
         return {...row,displayName:identity?.name??"Player",avatarUrl:identity?.avatar??null} as ChatRoomMessage;
-      }));
+      })));
       setError(null);
     } catch (loadError) {
       if (requestId !== requestIdRef.current) return;
