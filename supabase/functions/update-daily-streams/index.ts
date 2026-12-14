@@ -294,6 +294,62 @@ Deno.serve(async (req) => {
     }
 
     const analyticsDate = new Date().toISOString().split('T')[0];
+    // Geographic demand is a share of existing streams, not an increase in royalties.
+    const marketProfiles = new Map<string,{population:number;genres:Map<string,number>}>();
+    const normalizeCountry = (v:string) => v.trim().toLowerCase().replace(/^united states( of america)?$/, 'usa');
+    const marketNoise = (key:string) => {
+      let h=2166136261;
+      for(let i=0;i<key.length;i++) h=Math.imul(h ^ key.charCodeAt(i),16777619);
+      return (h>>>0)/4294967296;
+    };
+    for (let offset=0;;offset+=500) {
+      const {data,error}=await supabase.from('cities').select('country,population,dominant_genre').order('id').range(offset,offset+499);
+      if(error) throw error;
+      for(const row of data??[]) {
+        if(!row.country) continue;
+        const key=normalizeCountry(row.country);
+        const profile=marketProfiles.get(key)??{population:0,genres:new Map<string,number>()};
+        const n=Math.max(0,Number(row.population)||0);
+        profile.population+=n;
+        const genre=String(row.dominant_genre??'').trim().toLowerCase();
+        if(genre) profile.genres.set(genre,(profile.genres.get(genre)??0)+n);
+        marketProfiles.set(key,profile);
+      }
+      if(!data||data.length<500) break;
+    }
+    const recentGigByCountry=new Map<string,number>();
+    const recentRadioByCountry=new Map<string,number>();
+    const recentSince=new Date(Date.parse(analyticsDate)-14*86400000).toISOString();
+    if(bandIds.length) {
+      for(let offset=0;;offset+=500) {
+        const {data,error}=await supabase.from('band_city_fans').select('band_id,country,last_gig_date').in('band_id',bandIds)
+          .gte('last_gig_date',recentSince).order('id').range(offset,offset+499);
+        if(error) throw error;
+        for(const row of data??[]) {
+          if(!row.country||!row.last_gig_date) continue;
+          const age=Math.max(0,(Date.parse(analyticsDate)-Date.parse(row.last_gig_date))/86400000);
+          const key=row.band_id+':'+normalizeCountry(row.country);
+          recentGigByCountry.set(key,Math.max(recentGigByCountry.get(key)??0,Math.max(0,1-age/14)));
+        }
+        if(!data||data.length<500) break;
+      }
+    }
+    const songIds=[...new Set(streamingReleases.map(r=>r.song_id))];
+    if(songIds.length) {
+      for(let offset=0;;offset+=500) {
+        const {data,error}=await supabase.from('radio_plays').select('song_id,listeners,radio_stations(country)').in('song_id',songIds)
+          .gte('played_at',recentSince).order('id').range(offset,offset+499);
+        if(error) throw error;
+        for(const row of data??[]) {
+          const station=Array.isArray(row.radio_stations)?row.radio_stations[0]:row.radio_stations;
+          if(!station?.country) continue;
+          const key=row.song_id+':'+normalizeCountry(station.country);
+          recentRadioByCountry.set(key,(recentRadioByCountry.get(key)??0)+Math.max(0,Number(row.listeners)||0));
+        }
+        if(!data||data.length<500) break;
+      }
+    }
+
 
     // === GENRE TREND & SEASONAL MODIFIERS (v1.0.932) ===
     const GAME_EPOCH_MS = new Date("2026-01-01T00:00:00Z").getTime();
@@ -432,8 +488,21 @@ Deno.serve(async (req) => {
           const preferredRegions = new Set(marketingStrategy.regions.map(region => String(region).trim().toLowerCase()));
           const hasRegionalFocus = preferredRegions.size > 0 && !preferredRegions.has('global');
           const weightedCountries = releaseTerritories.map(t => {
-            const fame = bandFans?.get(t.country) || 1;
-            return { country: t.country, weight: fame * (hasRegionalFocus && preferredRegions.has(String(t.country).toLowerCase()) ? 2 : 1) };
+            const key=normalizeCountry(t.country);
+            const market=marketProfiles.get(key);
+            const fanCount=Math.max(0,bandFans?.get(t.country)??0);
+            const localFans=Math.sqrt(fanCount);
+            const population=Math.max(0.2,Math.min(2.5,Math.sqrt((market?.population??5000000)/5000000)));
+            const genre=bandGenre.trim().toLowerCase();
+            const fit=market&&genre?[...market.genres].reduce((n,[g,v])=>n+(g===genre||g.includes(genre)||genre.includes(g)?v:0),0)/Math.max(1,market.population):0;
+            const gig=recentGigByCountry.get(bandId+':'+key)??0;
+            const radio=recentRadioByCountry.get(release.song_id+':'+key)??0;
+            const week=Math.floor(Date.parse(analyticsDate)/604800000);
+            const momentum=marketNoise(release.song_id+':'+key+':'+week);
+            const discovery=(0.8+0.4*momentum)*(momentum>0.97?1.5:1);
+            const marketing=hasRegionalFocus&&preferredRegions.has(String(t.country).toLowerCase())?1.6:1;
+            const weight=(5+localFans)*population*(0.85+0.5*Math.min(1,fit))*(1+0.35*gig)*(1+Math.min(0.5,Math.log1p(radio)/25))*discovery*marketing;
+            return {country:t.country,weight};
           });
           weightedRegions.push(...weightedCountries.map(wc => ({ region: wc.country, weight: wc.weight })));
         } else {
