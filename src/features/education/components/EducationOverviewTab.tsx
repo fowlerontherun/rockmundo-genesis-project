@@ -25,9 +25,9 @@ export const EducationOverviewTab = () => {
   const educationBase = isMobile ? "/mobile/education" : "/education";
   const universityBase = isMobile ? "/mobile/university/" : "/university/";
   const { profileId } = useActiveProfile();
-  const { skillProgress: rawSkills, loading: skillsLoading, error: skillsError } = useGameData();
+  const { skillProgress: rawSkills, loading: skillsLoading, error: skillsError, refetch: retrySkills } = useGameData();
   const definitions = useEducationSkillDefinitions();
-  const { activeBooks, activeEnrollments, completedEnrollments, yesterdayProgress, todayAttendance, todayAttendanceVerified, isLoading, hasError } = useEducationSummary();
+  const { activeBooks, activeEnrollments, completedEnrollments, yesterdayProgress, todayAttendance, todayAttendanceVerified, isLoading, hasError, retry } = useEducationSummary();
   const { processAttendance: recordReading, isProcessing: recordingReading } = useBookReading();
   // Progress rows alone do not include unstarted course/book skills. Query every
   // referenced skill before displaying any catalogue or legacy learning activity.
@@ -69,7 +69,7 @@ export const EducationOverviewTab = () => {
       {incomplete && (
         <Alert variant="destructive" role="alert">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>Some education or skill eligibility records could not be verified. Refresh to see an accurate learning overview.</AlertDescription>
+          <AlertDescription>Some education or skill eligibility records could not be verified. Refresh to see an accurate learning overview. <Button size="sm" variant="outline" onClick={() => { void retry(); void retrySkills(); void tierAccess.refetch(); void definitions.refetch(); }}>Retry</Button></AlertDescription>
         </Alert>
       )}
 
@@ -80,7 +80,7 @@ export const EducationOverviewTab = () => {
         <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : skills.length}</p><p className="text-xs text-muted-foreground">Skills learned</p></CardContent></Card>
         <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : visibleBooks.length + visibleEnrollments.length}</p><p className="text-xs text-muted-foreground">In progress</p></CardContent></Card>
         <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : visibleCompleted.length}</p><p className="text-xs text-muted-foreground">Course certificates</p></CardContent></Card>
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="break-words text-xl sm:text-2xl font-bold">{incomplete ? "—" : "+" + yesterdayProgress.totalXp.toLocaleString()}</p><p className="text-xs text-muted-foreground">XP yesterday</p></CardContent></Card>
+        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="break-words text-xl sm:text-2xl font-bold">{incomplete ? "—" : "+" + yesterdayProgress.totalXp.toLocaleString()}</p><p className="text-xs text-muted-foreground">Education XP yesterday (city time)</p></CardContent></Card>
       </div>
 
       <section className="space-y-3" aria-label="Current learning">
@@ -108,7 +108,7 @@ export const EducationOverviewTab = () => {
                   <p className="text-xs text-muted-foreground">Book · {formatEducationSkillName(book.skill_books?.skill_slug)} · Day {book.days_read} of {targetDays}</p>
                 </div>
                 <Badge variant={recordedToday ? "default" : "secondary"}>
-                  {!todayAttendanceVerified ? "Checking today" : recordedToday ? "Recorded today" : book.auto_read ? "Auto-reading scheduled" : "Ready to read"}
+                  {!todayAttendanceVerified ? "Attendance unverified" : recordedToday ? "Recorded today" : book.auto_read ? "Auto-reading scheduled" : "Ready to read"}
                 </Badge>
               </div>
               <Progress value={progress} aria-label={"Book reading " + progress + "% complete"} />
