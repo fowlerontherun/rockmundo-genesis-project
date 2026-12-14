@@ -89,6 +89,20 @@ describe('dense anatomical audiences', () => {
         disposeModel(aRoot); disposeModel(bRoot); disposeModel(zeroRoot);
     });
 
+    it('adds spatial section movement in the existing instanced crowd shader', () => {
+        const p = resolveVenueProfile({ type: 'stadium' });
+        const root = new T.Group(), audience = buildVenueAudience(root, p, 123, []);
+        const mesh = audience.children[0] as T.InstancedMesh;
+        const material = mesh.material as T.MeshStandardMaterial;
+        const shader = { uniforms: {}, vertexShader: T.ShaderLib.standard.vertexShader, fragmentShader: T.ShaderLib.standard.fragmentShader };
+        material.onBeforeCompile(shader as never, {} as never);
+        expect(shader.vertexShader).toContain('uniform float audienceDepth;');
+        expect(shader.vertexShader).toContain('sectionPulse');
+        expect(shader.vertexShader).toContain('mix((1.-depth*.32)*sectionPulse,1.,audienceTelevision)');
+        expect(shader.uniforms).toHaveProperty('audienceDepth.value', Math.max(1, p.crowdDepth));
+        disposeModel(root);
+    });
+
     it('renders thousands of complete humans at full attendance with no quality-dependent holes and never invents fans', () => {
         const p = resolveVenueProfile({ type: 'stadium' }), root = new T.Group(), audience = buildVenueAudience(root, p, 123, []);
         const count = () => audience.children.reduce((sum, m) => sum + (m as T.InstancedMesh).count, 0);
