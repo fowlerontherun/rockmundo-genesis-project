@@ -26,11 +26,13 @@ export function directGigCamera(
   largeVenue: boolean,
   reducedMotion: boolean,
   focusRole?: StageRole,
+  context?: { visibleRoles: readonly StageRole[]; crowdEnergy: number; crowdOccupancy: number },
 ): Exclude<CameraShot, 'director'> {
   if (reducedMotion) return 'front';
+  if (context && (section === 'idle' || !context.visibleRoles.length)) return 'front';
   if (section === 'release') return (sectionProgress ?? 0) < .5 ? 'front' : 'stage';
   if (section === 'chorus' && (sectionProgress ?? 1) < .12) return largeVenue ? 'side_pit' : 'band_medium';
-  if (section === 'breakdown') return 'drums';
+  if (section === 'breakdown') return !context || context.visibleRoles.includes('drums') ? 'drums' : 'band_medium';
   if (section === 'outro' && (sectionProgress ?? 0) > .8) return 'band_medium';
   if (section === 'solo') {
     if (focusRole === 'drums' || focusRole === 'percussion') return 'drums';
@@ -41,7 +43,16 @@ export function directGigCamera(
 
   const sequence = largeVenue ? LARGE_VENUE_SHOTS : STANDARD_SHOTS;
   const timestamp = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
-  return sequence[Math.floor(timestamp / GIG_CAMERA_SHOT_SECONDS) % sequence.length];
+  const index = Math.floor(timestamp / GIG_CAMERA_SHOT_SECONDS);
+  const selected = sequence[index % sequence.length];
+  if (!context) return selected;
+  const roles = context.visibleRoles;
+  // Give a strong chorus a short audience-facing shot, but never when the venue is empty.
+  if (section === 'chorus' && context.crowdEnergy >= .8 && context.crowdOccupancy >= .35 && index % 4 === 3) return 'stage';
+  if (selected === 'drums' && !roles.includes('drums')) return 'band_medium';
+  if (selected === 'bass_close' && !roles.includes('bass')) return roles.includes('guitar') ? 'guitar' : 'band_medium';
+  if (selected === 'guitar' && !roles.includes('guitar')) return roles.includes('bass') ? 'bass_close' : 'band_medium';
+  return selected;
 }
 
 /** Small replay-time dolly offsets applied after framing, before collision
