@@ -215,25 +215,23 @@ export default function RecordingStudio() {
       )}
 
       {(() => {
-        const now = new Date();
         const upcomingSessions = (sessions || []).filter((s: any) => {
           if (s.status !== 'scheduled' && s.status !== 'in_progress') return false;
-          const end = s.scheduled_end ? new Date(s.scheduled_end) : null;
-          return s.status === 'in_progress' || !end || end > now;
+          return true;
         }).sort((a: any, b: any) =>
           new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime()
         );
 
         return (
       <Tabs defaultValue="upcoming" className="space-y-6">
-        <TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="sessions" className="gap-2">
             <ListMusic className="h-4 w-4" />
             <span className="inline">All sessions</span>
           </TabsTrigger>
           <TabsTrigger value="upcoming" className="gap-2">
             <CalendarClock className="h-4 w-4" />
-            <span className="hidden sm:inline">Upcoming</span>
+            <span>Active & upcoming</span>
             {upcomingSessions.length > 0 && (
               <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
                 {upcomingSessions.length}
@@ -242,7 +240,7 @@ export default function RecordingStudio() {
           </TabsTrigger>
           <TabsTrigger value="recorded" className="gap-2">
             <Disc3 className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('recording.recordedSongs')}</span>
+            <span>{t('recording.recordedSongs')}</span>
           </TabsTrigger>
         </TabsList>
 
@@ -326,9 +324,9 @@ export default function RecordingStudio() {
                               {recordingSession.completed_at ? (
                                 <div>{t('common.completed')} {formatDistanceToNow(new Date(recordingSession.completed_at))} {t('time.ago')}</div>
                               ) : recordingSession.status === 'in_progress' ? (
-                                <div>{t('recording.endSession', 'Ends')} {formatDistanceToNow(new Date(recordingSession.scheduled_end))}</div>
+                                <div>{Date.parse(recordingSession.scheduled_end) <= Date.now() ? 'Awaiting outcome' : `Ends ${formatDistanceToNow(new Date(recordingSession.scheduled_end), { addSuffix: true })}`}</div>
                               ) : recordingSession.status === 'scheduled' && recordingSession.scheduled_start ? (
-                                <div>Starts in {formatDistanceToNow(new Date(recordingSession.scheduled_start))}</div>
+                                <div>{Date.parse(recordingSession.scheduled_start) <= Date.now() ? "Awaiting start update" : `Starts ${formatDistanceToNow(new Date(recordingSession.scheduled_start), { addSuffix: true })}`}</div>
                               ) : (
                                 <div>{t('common.create', 'Created')} {formatDistanceToNow(new Date(recordingSession.created_at))} {t('time.ago')}</div>
                               )}
