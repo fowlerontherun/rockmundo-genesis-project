@@ -230,7 +230,7 @@ export default function Banking() {
         </div>
 
         <Tabs defaultValue="accounts">
-          <TabsList>
+          <TabsList className="h-auto flex-wrap justify-start">
             <TabsTrigger value="accounts">Accounts</TabsTrigger>
             <TabsTrigger value="goals">Goals</TabsTrigger>
             <TabsTrigger value="statements">Statements</TabsTrigger>
@@ -331,7 +331,7 @@ function StatCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        <div className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{value}</div>
         <p className="text-xs text-muted-foreground">{hint}</p>
       </CardContent>
     </Card>

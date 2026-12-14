@@ -159,7 +159,7 @@ const CompanyDetailContent = () => {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${company.balance < 0 ? 'text-destructive' : ''}`}>
+            <div className={`text-xl xl:text-2xl font-semibold tabular-nums break-words ${company.balance < 0 ? 'text-destructive' : ''}`}>
               {formatCurrency(company.balance)}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -174,7 +174,7 @@ const CompanyDetailContent = () => {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{company.reputation_score}</div>
+            <div className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{company.reputation_score}</div>
             <p className="text-xs text-muted-foreground">Industry standing</p>
           </CardContent>
         </Card>
@@ -210,7 +210,7 @@ const CompanyDetailContent = () => {
 
       {/* Main Content */}
       <Tabs defaultValue={isHolding ? "structure" : "empire"} className="space-y-4">
-        <TabsList className="flex w-full flex-nowrap overflow-x-auto justify-start scrollbar-none">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
           {isHolding && <TabsTrigger value="structure">Structure</TabsTrigger>}
           <TabsTrigger value="empire">Empire</TabsTrigger>
           <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -482,19 +482,19 @@ const CompanyDetailContent = () => {
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="p-4 rounded-lg bg-muted">
                   <p className="text-sm text-muted-foreground">Recorded Company Balance</p>
-                  <p className={`text-2xl font-bold ${company.balance < 0 ? 'text-destructive' : 'text-emerald-500'}`}>
+                  <p className={`text-xl xl:text-2xl font-semibold tabular-nums break-words ${company.balance < 0 ? 'text-destructive' : 'text-emerald-500'}`}>
                     {formatCurrency(company.balance)}
                   </p>
                 </div>
                 <div className="p-4 rounded-lg bg-muted">
                   <p className="text-sm text-muted-foreground">Base Weekly Overhead</p>
-                  <p className="text-2xl font-bold text-amber-500">
+                  <p className="text-xl xl:text-2xl font-semibold tabular-nums break-words text-amber-500">
                     -{formatCurrency(company.weekly_operating_costs)}
                   </p>
                 </div>
                 <div className="p-4 rounded-lg bg-muted">
                   <p className="text-sm text-muted-foreground">Recent Transactions (up to 50)</p>
-                  <p className="text-2xl font-bold">{transactions.length}</p>
+                  <p className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{transactions.length}</p>
                 </div>
               </div>
             </CardContent>

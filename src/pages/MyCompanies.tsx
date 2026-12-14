@@ -173,7 +173,7 @@ export const CompanyDashboardContent = () => {
               <CardContent>
                 <div
                   className={cn(
-                    "text-2xl font-bold",
+                    "text-xl xl:text-2xl font-semibold tabular-nums break-words",
                     (financialSummary?.total_balance || 0) < 0 &&
                       "text-destructive",
                   )}
@@ -198,7 +198,7 @@ export const CompanyDashboardContent = () => {
                 <TrendingUp className="h-4 w-4 text-emerald-500" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-emerald-500">
+                <div className="text-xl xl:text-2xl font-semibold tabular-nums break-words text-emerald-500">
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
@@ -219,7 +219,7 @@ export const CompanyDashboardContent = () => {
                 <TrendingDown className="h-4 w-4 text-destructive" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-destructive">
+                <div className="text-xl xl:text-2xl font-semibold tabular-nums break-words text-destructive">
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
@@ -248,7 +248,7 @@ export const CompanyDashboardContent = () => {
               <CardContent>
                 <div
                   className={cn(
-                    "text-2xl font-bold",
+                    "text-xl xl:text-2xl font-semibold tabular-nums break-words",
                     (financialSummary?.monthly_net || 0) >= 0
                       ? "text-emerald-500"
                       : "text-destructive",
@@ -261,7 +261,7 @@ export const CompanyDashboardContent = () => {
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {summaryUnavailable ? "Summary not verified" : (financialSummary?.monthly_net || 0) >= 0
+                  {summaryLoading || summaryUnavailable ? "Summary not verified" : (financialSummary?.monthly_net || 0) === 0 ? "Break-even" : (financialSummary?.monthly_net || 0) > 0
                     ? "Profitable"
                     : "Losing money"}
                 </p>
@@ -276,7 +276,7 @@ export const CompanyDashboardContent = () => {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
+                <div className="text-xl xl:text-2xl font-semibold tabular-nums break-words">
                   {summaryLoading ? "…" : summaryUnavailable ? "Unavailable" : financialSummary?.total_employees ?? 0}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -299,7 +299,7 @@ export const CompanyDashboardContent = () => {
               <CardContent>
                 <div
                   className={cn(
-                    "text-2xl font-bold",
+                    "text-xl xl:text-2xl font-semibold tabular-nums break-words",
                     totalPendingTax > 0
                       ? "text-amber-500"
                       : "text-muted-foreground",
@@ -340,7 +340,7 @@ export const CompanyDashboardContent = () => {
                       : Infinity;
                   return (
                     <>
-                      <div className="text-2xl font-bold">
+                      <div className="text-xl xl:text-2xl font-semibold tabular-nums break-words">
                         {daysOfRunway === Infinity ? "—" : `${daysOfRunway}d`}
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -393,7 +393,7 @@ export const CompanyDashboardContent = () => {
         {hasCompanies && <TabsContent value="reports"><p className="text-sm text-muted-foreground">The summary above reports posted operating results over the last 30 UTC dates. Open individual companies for detailed reports.</p></TabsContent>}
         {hasCompanies || hasFestivalCompanies ? (
           <TabsContent value="all" className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
               {companies?.map((company) => (
                 <CompanyCard key={company.id} company={company} />
               ))}
@@ -427,7 +427,7 @@ export const CompanyDashboardContent = () => {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                 {holdingCompanies.map((company) => (
                   <CompanyCard key={company.id} company={company} />
                 ))}
@@ -460,7 +460,7 @@ export const CompanyDashboardContent = () => {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                 {subsidiaries.map((company) => (
                   <CompanyCard key={company.id} company={company} />
                 ))}
@@ -485,7 +485,7 @@ export const CompanyDashboardContent = () => {
           </div>
           <FestivalCompanyEligibilityCard />
           {festivalCompanies.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
               {festivalCompanies.map((festival) => (
                 <FestivalCompanyCard
                   key={festival.festivalCompanyId}
