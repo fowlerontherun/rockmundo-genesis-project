@@ -10,7 +10,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, hoodieCordSway } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -100,6 +100,7 @@ export class Musician {
     private bodyBuild = 1;
     private vocalRole: VocalRole = null;
     private mouth: T.Mesh | null = null;
+    private hoodieCords: { mesh: T.Mesh; side: number; rest: number }[] = [];
     private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
     constructor(source: T.Object3D, public role: Role, position: [
@@ -128,6 +129,9 @@ export class Musician {
                             this.blinkTargets.push({ mesh: object, index });
                         }
                     }
+                }
+                if (role !== 'fan' && /^avatar-v1-hoodie-drawstring-(left|right)$/.test(object.name)) {
+                    this.hoodieCords.push({ mesh: object, side: object.name.endsWith('left') ? -1 : 1, rest: object.rotation.z });
                 }
                 object.geometry = object.geometry.clone();
                 object.castShadow = true;
@@ -318,6 +322,9 @@ export class Musician {
         const blink = stageBlink(seconds, this.phase, reduced);
         for (const { mesh, index } of this.blinkTargets) {
             if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = blink;
+        }
+        for (const { mesh, side, rest } of this.hoodieCords) {
+            mesh.rotation.z = rest + hoodieCordSway(seconds, this.phase, side, energy, this.walking, performing, reduced);
         }
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
