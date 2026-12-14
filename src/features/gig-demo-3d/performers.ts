@@ -1,5 +1,5 @@
 import { blendedCrowdHand, type CrowdPoseAnchors } from './crowdPoseAnchor';
-import { reactionBlend, waveAmount, ease, type CrowdTransition } from './showMotion';
+import { reactionBlend, waveAmount, ease, featuredCrowdResponse, type CrowdTransition } from './showMotion';
 import { detailedCrowdArea, isTvStudioAudienceBlocked } from './venueAudience';
 import { resolveTotpStudioStageGeometry } from './totpStudioGeometry';
 import * as T from 'three';
@@ -1003,7 +1003,10 @@ export class DemoCrowd {
             for (const fan of fans) {
                 if (fan.rank >= target)
                     continue;
-                const fanEnergy = this.venue?.kind === 'tv_studio' ? energy : localCrowdEnergy(energy, (fan.z - 2.15) / 13, fan.personality);
+                const position = basePosition(fan);
+                const focus = featuredCrowdResponse(position.x, position.z, area.front, transition.featuredReaction, reaction, reduced || this.venue?.kind === 'tv_studio');
+                const baseEnergy = this.venue?.kind === 'tv_studio' ? energy : localCrowdEnergy(energy, (fan.z - 2.15) / 13, fan.personality);
+                const fanEnergy = T.MathUtils.clamp(baseEnergy + focus * .3, 0, 1);
                 let mode: number = crowdMotion(reaction, fanEnergy, fan.personality, t, transition.genre);
                 const phase = (transition.rhythmSeconds ?? t) * fan.pace + fan.phase, active = !reduced && mode !== 0;
                 let blend = reduced ? 1 : reactionBlend(transition.reactionElapsed, fan.personality);
@@ -1053,6 +1056,11 @@ export class DemoCrowd {
                     if(area.runway && this.transform.position.z < 10) this.transform.position.x += this.transform.position.x < 0 ? -3.8 : 3.8;
                 }
                 this.transform.rotation.set(active && mode === 7 ? Math.max(0, Math.sin(phase * 4)) * .1 : 0, fan.yaw + (active ? Math.sin(phase * 1.4) * .04 : 0), active ? Math.sin(phase * 1.7) * (mode === 1 ? .055 : .016) * fanEnergy : 0);
+                if (focus > 0 && transition.featuredReaction) {
+                    const targetYaw = Math.atan2(transition.featuredReaction.x - position.x, -Math.max(1, position.z));
+                    const difference = Math.atan2(Math.sin(targetYaw - this.transform.rotation.y), Math.cos(targetYaw - this.transform.rotation.y));
+                    this.transform.rotation.y += difference * focus * .65;
+                }
                 this.transform.scale.setScalar(fan.scale * Math.min(1.15, tuning.fanScale ?? 1));
                 let amount = reduced ? 0 : reaction === 'wave' ? waveAmount(waveClock, waveX, waveWidth) : mode === 5 ? 1 : mode === 0 ? .4 : Math.max(.3, fanEnergy);
                 const pit = circlePitPosition(this.transform.position.x, this.transform.position.z, fan.personality, event, pitSlots?.get(fan.rank), true);
