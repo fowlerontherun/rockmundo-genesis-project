@@ -1,3 +1,4 @@
+import { CareerMilestoneTrack } from "./CareerMilestoneTrack";
 import { useCareerLevelCelebration } from "./useCareerLevelCelebration";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -89,6 +90,7 @@ export function CareerLevelIndicator() {
               {dashboard.data.activity_totals.length === 0 && <p className="text-sm text-muted-foreground">Complete musical activities to earn career XP.</p>}
               {dashboard.data.activity_totals.map(item => <div key={item.source_type} className="flex justify-between gap-2 text-sm"><span>{activityLabel(item.source_type)} <span className="text-muted-foreground">({item.event_count})</span></span><strong>+{item.xp.toLocaleString()} XP</strong></div>)}
             </section>
+            {open && userId && profileId && <CareerMilestoneTrack key={profileId} userId={userId} profileId={profileId} />}
             <section className="space-y-2">
               <h3 className="font-semibold">Recent rewards</h3>
               {dashboard.data.recent_rewards.length === 0 && <p className="text-sm text-muted-foreground">No career rewards recorded yet.</p>}
