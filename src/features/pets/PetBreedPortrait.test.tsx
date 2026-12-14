@@ -52,8 +52,28 @@ describe("pet breed portraits",()=>{
     expect(screen.getAllByRole("img")).toHaveLength(1);
     expect(screen.getByRole("img",{name:"Flemish Giant illustrative breed portrait"})).toBeTruthy();
   });
+  it("renders fourteen distinct cat breed illustrations",()=>{
+    const breeds=PET_BREEDS.filter(b=>b.species==="cat");
+    expect(breeds).toHaveLength(14);
+    const {container}=render(<>{breeds.map(b=><PetBreedPortrait key={b.id} breedId={b.id}/>)}</>);
+    expect(screen.getAllByRole("img")).toHaveLength(14);
+    for(const b of breeds) expect(screen.getByRole("img",{name:b.name+" illustrative breed portrait"})).toBeTruthy();
+    const svgs=Array.from(container.querySelectorAll("svg"));
+    expect(new Set(svgs.map(s=>s.innerHTML)).size).toBe(14);
+    expect(new Set(svgs.map(s=>s.querySelectorAll("path")[2]?.getAttribute("d"))).size).toBe(14);
+    expect(container.querySelector("image")).toBeNull();
+  });
+  it("displays cat portraits and keeps adoption unavailable",()=>{
+    render(<PetCataloguePreview housing="unknown"/>);
+    fireEvent.click(screen.getByRole("button",{name:/^cats?$/i}));
+    expect(screen.getAllByRole("img")).toHaveLength(14);
+    expect(screen.getAllByText("Not available for adoption")).toHaveLength(14);
+    fireEvent.change(screen.getByLabelText("Find a breed"),{target:{value:"Maine Coon"}});
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getByRole("img",{name:"Maine Coon illustrative breed portrait"})).toBeTruthy();
+  });
   it("does not misrepresent unsupported or unknown breeds",()=>{
-    expect(PET_BREEDS.filter(b=>hasPetBreedPortrait(b.id))).toHaveLength(16);
+    expect(PET_BREEDS.filter(b=>hasPetBreedPortrait(b.id))).toHaveLength(30);
     expect(hasPetBreedPortrait("__proto__")).toBe(false);
     render(<><PetBreedPortrait breedId="dog:labrador"/><PetBreedPortrait breedId="not-a-breed"/></>);
     expect(screen.queryAllByRole("img")).toHaveLength(0);
