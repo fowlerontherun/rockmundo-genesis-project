@@ -164,12 +164,15 @@ const Travel = () => {
       return;
     }
 
+    let cancelled = false;
     void (async () => {
       const dest = await fetchCityWithCoords(destId);
+      if (cancelled) return;
       if (!dest || dest.latitude == null || dest.longitude == null || currentCity.latitude == null || currentCity.longitude == null) {
         toast.error("Destination not found");
         const nextParams = new URLSearchParams(searchParams);
         nextParams.delete("destination");
+        nextParams.delete("tab");
         setSearchParams(nextParams, { replace: true });
         return;
       }
@@ -188,14 +191,18 @@ const Travel = () => {
         cheapestOption: null,
         fastestOption: null,
       }]);
+      if (cancelled) return;
       const options = adjusted?.options ?? baseOptions;
       const available = options.filter((option) => option.available);
       const cheapest = available.length ? available.reduce((best, option) => option.cost < best.cost ? option : best) : null;
       const fastest = available.length ? available.reduce((best, option) => option.durationHours < best.durationHours ? option : best) : null;
       handleSelectDestination({ city: dest, distanceKm, options, cheapestOption: cheapest, fastestOption: fastest });
-      searchParams.delete("destination");
-      setSearchParams(searchParams, { replace: true });
-    })();
+      const next = new URLSearchParams(searchParams);
+      next.delete("destination");
+      next.delete("tab");
+      setSearchParams(next, { replace: true });
+    })().catch(() => { if (!cancelled) { toast.error("Could not load travel options. Choose a destination again."); const next = new URLSearchParams(searchParams); next.delete("destination"); next.delete("tab"); setSearchParams(next, { replace: true }); } });
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, currentCity]);
 
