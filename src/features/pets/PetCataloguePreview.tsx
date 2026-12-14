@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PET_BREEDS, type PetSpecies } from "./catalog";
+import { PetBreedPortrait } from "./PetBreedPortrait";
 import { SPECIES_LABELS, type HousingPreviewResult } from "./housingPreview";
 
 export function PetCataloguePreview({housing}: {housing: HousingPreviewResult}) {
@@ -41,6 +42,7 @@ export function PetCataloguePreview({housing}: {housing: HousingPreviewResult}) 
       {breeds.length===0 ? <p>No matching breeds.</p> :
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {breeds.map(b=><li key={b.id} className="rounded-md border p-3">
+            <PetBreedPortrait breedId={b.id} className="mb-2 max-w-48 mx-auto"/>
             <p className="font-medium">{b.name}</p>
             <p className="text-sm text-muted-foreground">Planned lifespan: {b.lifespanYears[0]}–{b.lifespanYears[1]} animal years</p>
             <p className="text-xs text-muted-foreground">Not available for adoption</p>

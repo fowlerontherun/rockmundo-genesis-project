@@ -1,3 +1,4 @@
+import { PetBreedPortrait } from "./PetBreedPortrait";
 import { formatPetGameAge,isPetMemorial,petBreedLabel,type OwnedPet } from "./petManagement";
 
 const stageNames={young:"Young",adult:"Adult",senior:"Senior",memorial:"In memory",calendar_review_required:"Calendar review required"} as const;
@@ -17,6 +18,7 @@ export function PetMemorialGallery({pets}:{pets:OwnedPet[]}){
     <h3 className="font-semibold">In memory</h3>
     <p className="text-sm text-muted-foreground">Remember your previous companions. Memorials do not take up adoption space.</p>
     <ul className="grid gap-2 sm:grid-cols-2">{pets.map(p=><li key={p.id} className="rounded-md border p-3">
+      <PetBreedPortrait breedId={p.breed_id} className="max-w-20 mb-2"/>
       <p className="font-medium">{p.name}</p>
       <p className="text-sm text-muted-foreground">{petBreedLabel(p.breed_id)}</p>
       {p.memorial_age_game_days!=null&&<p className="text-sm">Age at passing: {formatPetGameAge(p.memorial_age_game_days)}</p>}
