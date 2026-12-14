@@ -45,7 +45,7 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "
 
 export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: string; isOwner: boolean }) {
   const queryClient = useQueryClient();
-  const { data: roster = [], isLoading } = useCompanyEmployeeRoster(companyId);
+  const { data: roster = [], isLoading, isError, refetch } = useCompanyEmployeeRoster(companyId);
 
   const dismiss = useMutation({
     mutationFn: async (employeeId: string) => {
@@ -69,10 +69,10 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <Users className="h-4 w-4" /> Employees ({active.length})
+          <Users className="h-4 w-4" /> Employees ({isLoading || isError ? "—" : active.length})
         </CardTitle>
         <CardDescription>
-          Weekly wage bill ${wageBill.toLocaleString()}. Player staff boost performance; wages are paid from company funds each week.
+          Weekly wage bill {isLoading || isError ? "unavailable" : `${wageBill.toLocaleString()}`}. Player staff boost performance; wages are paid from company funds each week.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -81,23 +81,23 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
           </>
-        ) : roster.length === 0 ? (
+        ) : isError ? (<div role="alert">Employee roster unavailable. <Button variant="outline" onClick={() => void refetch()}>Retry</Button></div>) : roster.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <Users className="h-10 w-10 mx-auto mb-3 opacity-50" />
             <p className="text-sm">No employees yet. Post a vacancy in the Recruitment tab to start hiring.</p>
           </div>
         ) : (
           roster.map((r) => (
-            <div key={r.id} className="flex items-center justify-between gap-3 rounded-lg border p-2.5">
+            <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
               <div className="min-w-0">
-                <p className="text-sm font-medium truncate">{r.display_name || r.username || "Unknown"}</p>
-                <p className="text-[11px] text-muted-foreground truncate">
+                <p className="text-sm font-medium break-words">{r.display_name || r.username || "Unknown"}</p>
+                <p className="text-xs text-muted-foreground break-words">
                   {r.role.replace(/_/g, " ")} • ${Number(r.salary ?? 0).toLocaleString()}/wk • since{" "}
                   {format(new Date(r.hired_at), "d MMM yyyy")}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
                   {r.shifts_completed ?? 0} shifts • ${Number(r.total_earned ?? 0).toLocaleString()} earned • rating{" "}
-                  {r.performance_rating ?? 50}
+                  {r.performance_rating ?? "Unknown"}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -108,7 +108,7 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => dismiss.mutate(r.id)}
+                    aria-label={`Dismiss ${r.display_name || r.username || "employee"}`} onClick={() => dismiss.mutate(r.id)}
                     disabled={dismiss.isPending}
                   >
                     <UserMinus className="h-3.5 w-3.5" />
