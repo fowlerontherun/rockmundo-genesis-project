@@ -758,7 +758,7 @@ async function fetchStageSkillAverage(
       const { data: a } = await supabaseClient
         .from('player_attributes')
         .select('stage_presence, charisma, crowd_engagement')
-        .eq('profile_id', profileId)
+        .eq('profile_id', profile.id)
         .maybeSingle();
       attrs = a;
     }
