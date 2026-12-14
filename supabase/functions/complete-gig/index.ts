@@ -84,6 +84,12 @@ serve(async (req) => {
         if (rewardRetryError) throw rewardRetryError;
         if (!['applied', 'already_applied'].includes(rewardRetry?.status)) throw new Error('Band reward settlement not ready');
       }
+      if ((outcome.production_breakdown as any)?.regional_reward_version === 'atomic_v1') {
+        const { data: regionalRetry, error: regionalRetryError } = await supabaseClient.rpc('settle_gig_regional_rewards', { p_gig_id: gigId });
+        if (regionalRetryError) throw regionalRetryError;
+        if (!['applied', 'already_applied', 'no_location'].includes(regionalRetry?.status)) throw new Error('Regional reward settlement not ready');
+        if (regionalRetry?.status === 'no_location') console.warn('[complete-gig] Regional reward location missing:', gigId);
+      }
       if ((outcome.production_breakdown as any)?.personal_reward_version === 'atomic_v1') {
         const { data: personalRetry, error: personalRetryError } = await supabaseClient.rpc('settle_gig_personal_rewards', { p_gig_id: gigId });
         if (personalRetryError) throw personalRetryError;
@@ -650,6 +656,7 @@ serve(async (req) => {
           finance_version: 'arena_stadium_v2',
           band_reward_version: 'atomic_v1',
           personal_reward_version: 'atomic_v1',
+          regional_reward_version: 'atomic_v1',
           personal_reward_recipients: personalRewardRecipients,
           event_security: finance.eventSecurity, event_staffing: finance.eventStaffing,
           insurance: finance.insurance, stage_infrastructure: finance.stageInfrastructure,
@@ -800,143 +807,11 @@ serve(async (req) => {
 
     if (bandError) throw bandError;
 
-    // Add regional fame for the gig's country and city
-    const venueCity = gig.venues?.cities;
-    const venueCountry = venueCity?.country;
-    const venueCityId = venueCity?.id;
-    const venueCityName = venueCity?.name || 'Unknown City';
-    
-    if (venueCountry && gig.band_id) {
-      try {
-        // Update country-level fame and fans
-        await supabaseClient.rpc("add_band_country_fame", {
-          p_band_id: gig.band_id,
-          p_country: venueCountry,
-          p_fame_amount: fameGained,
-          p_fans_amount: newFansTotal,
-        });
-        console.log(`Added ${fameGained} fame and ${newFansTotal} fans to ${venueCountry} for band`);
-      } catch (e) {
-        console.log('add_band_country_fame RPC may not exist, skipping regional fame:', e);
-      }
-      
-      // Update city-level fans tracking
-      if (venueCityId) {
-        try {
-          // Upsert to band_city_fans
-          const { data: existingCityFans } = await supabaseClient
-            .from('band_city_fans')
-            .select('*')
-            .eq('band_id', gig.band_id)
-            .eq('city_id', venueCityId)
-            .maybeSingle();
-          
-          if (existingCityFans) {
-            await supabaseClient
-              .from('band_city_fans')
-              .update({
-                total_fans: clampInt4((existingCityFans.total_fans || 0) + newFansTotal),
-                casual_fans: clampInt4((existingCityFans.casual_fans || 0) + casualFans),
-                dedicated_fans: clampInt4((existingCityFans.dedicated_fans || 0) + dedicatedFans),
-                superfans: clampInt4((existingCityFans.superfans || 0) + superfans),
-                city_fame: clampInt4((existingCityFans.city_fame || 0) + fameGained),
-                gigs_in_city: (existingCityFans.gigs_in_city || 0) + 1,
-                last_gig_date: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', existingCityFans.id);
-          } else {
-            await supabaseClient
-              .from('band_city_fans')
-              .insert({
-                band_id: gig.band_id,
-                city_id: venueCityId,
-                city_name: venueCityName,
-                country: venueCountry,
-                total_fans: newFansTotal,
-                casual_fans: casualFans,
-                dedicated_fans: dedicatedFans,
-                superfans: superfans,
-                city_fame: fameGained,
-                gigs_in_city: 1,
-                last_gig_date: new Date().toISOString(),
-              });
-          }
-          console.log(`Updated city fans for ${venueCityName}: +${newFansTotal} fans`);
-        } catch (e) {
-          console.log('Error updating city fans:', e);
-        }
-      }
-      
-      // Record fame history for Today's News
-      try {
-        await supabaseClient
-          .from('band_fame_history')
-          .insert({
-            band_id: gig.band_id,
-            city_id: venueCityId,
-            country: venueCountry,
-            scope: 'city',
-            event_type: 'gig',
-            fame_value: clampInt4((gig.bands.fame || 0) + fameGained),
-            fame_change: fameGained,
-          });
-        console.log(`Recorded fame history: +${fameGained} fame in ${venueCityName}`);
-      } catch (e) {
-        console.log('Error recording fame history:', e);
-      }
-      
-      // Distribute fans across demographics
-      try {
-        const { data: demographics } = await supabaseClient
-          .from('age_demographics')
-          .select('id, name, genre_preferences');
-        
-        if (demographics && demographics.length > 0) {
-          const bandGenre = gig.bands.genre || 'rock';
-          
-          for (const demo of demographics) {
-            // Calculate fan allocation based on genre preferences
-            const genrePrefs = demo.genre_preferences as Record<string, number> | null;
-            const genreMatch = genrePrefs?.[bandGenre] || 0.5;
-            const demoFans = Math.floor(newFansTotal * (genreMatch / demographics.length));
-            
-            if (demoFans > 0) {
-              const { data: existingDemo } = await supabaseClient
-                .from('band_demographic_fans')
-                .select('*')
-                .eq('band_id', gig.band_id)
-                .eq('demographic_id', demo.id)
-                .eq('city_id', venueCityId)
-                .maybeSingle();
-              
-              if (existingDemo) {
-                await supabaseClient
-                  .from('band_demographic_fans')
-                  .update({
-                    fan_count: clampInt4((existingDemo.fan_count || 0) + demoFans),
-                    updated_at: new Date().toISOString(),
-                  })
-                  .eq('id', existingDemo.id);
-              } else {
-                await supabaseClient
-                  .from('band_demographic_fans')
-                  .insert({
-                    band_id: gig.band_id,
-                    demographic_id: demo.id,
-                    city_id: venueCityId,
-                    country: venueCountry,
-                    fan_count: demoFans,
-                  });
-              }
-            }
-          }
-          console.log(`Distributed fans across ${demographics.length} demographics`);
-        }
-      } catch (e) {
-        console.log('Error distributing demographic fans:', e);
-      }
-    }
+    // Atomically settle city, country, demographic rewards and fame history.
+    const { data: regionalReceipt, error: regionalError } = await supabaseClient.rpc('settle_gig_regional_rewards', { p_gig_id: gigId });
+    if (regionalError) throw regionalError;
+    if (!['applied', 'already_applied', 'no_location'].includes(regionalReceipt?.status)) throw new Error('Regional reward settlement not ready');
+    if (regionalReceipt?.status === 'no_location') console.warn('[complete-gig] Regional reward location missing:', gigId);
 
     // Record conversion using canonical schema; never overwrite an existing receipt.
     const { error: conversionError } = await supabaseClient
