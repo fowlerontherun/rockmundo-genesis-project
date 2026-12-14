@@ -226,6 +226,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
     speed: playback.speed,
     open,
     excerptDurationSeconds: mode === "player" ? PLAYER_SONG_EXCERPT_DURATION_MS / 1000 : undefined,
+    nextSong: mode === "player" && state ? story.songs.find(song => song.startMs > state.positionMs) ?? null : null,
   });
   const stageType = useMemo(
     () => selectStageType({
