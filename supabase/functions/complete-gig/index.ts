@@ -901,25 +901,19 @@ serve(async (req) => {
       }
     }
 
-    // Record fan conversion in gig_fan_conversions table if it exists
-    try {
-      await supabaseClient
-        .from('gig_fan_conversions')
-        .insert({
-          gig_id: gigId,
-          band_id: gig.band_id,
-          venue_id: gig.venue_id,
-          attendance: outcome.actual_attendance,
-          new_fans: newFansTotal,
-          casual_fans: casualFans,
-          dedicated_fans: dedicatedFans,
-          superfans: superfans,
-          conversion_rate: conversionRate,
-          performance_grade: performanceGrade
-        });
-    } catch (e) {
-      console.log('gig_fan_conversions table may not exist, skipping');
-    }
+    // Record conversion using canonical schema; never overwrite an existing receipt.
+    const { error: conversionError } = await supabaseClient
+      .from('gig_fan_conversions')
+      .upsert({
+        gig_id: gigId,
+        band_id: gig.band_id,
+        attendance_count: outcome.actual_attendance,
+        new_fans_gained: newFansTotal,
+        superfans_converted: superfans,
+        conversion_rate: conversionRate,
+        fan_demographics: { casual_fans: casualFans, dedicated_fans: dedicatedFans, performance_grade: performanceGrade }
+      }, { onConflict: 'gig_id', ignoreDuplicates: true });
+    if (conversionError) console.error('[complete-gig] Fan conversion record failed:', conversionError);
 
     // === EQUIPMENT DEGRADATION (v1.0.937) ===
     try {
@@ -997,23 +991,34 @@ serve(async (req) => {
       const personalFameTouring = Math.max(0, Math.round(fameGained * 0.1));
 
       for (const member of coreMembers) {
-        // XP ledger (existing behaviour)
-        await supabaseClient
-          .from('experience_ledger')
-          .insert({
-            user_id: member.user_id,
-            activity_type: 'gig_performance',
-            xp_amount: xpPerMember,
-            metadata: {
-              gig_id: gigId,
-              band_id: gig.band_id,
-              rating: avgRating.toFixed(1),
-              attendance: outcome.actual_attendance,
-              personal_fame_gained: personalFamePerCore,
-              personal_fans_gained: personalFansPerCore,
-              clothing_performance_pct: clothingPerformancePct,
-            }
-          });
+        // Resolve the character's authoritative account, not a nullable membership user ID.
+        if (member.profile_id) {
+          const { data: xpProfile, error: xpProfileError } = await supabaseClient
+            .from('profiles').select('user_id').eq('id', member.profile_id).maybeSingle();
+          if (xpProfileError || !xpProfile?.user_id || (member.user_id && member.user_id !== xpProfile.user_id)) {
+            console.error('[complete-gig] XP character attribution failed:', gigId, member.profile_id, xpProfileError);
+          } else {
+            const { error: xpError } = await supabaseClient
+              .from('experience_ledger')
+              .insert({
+                user_id: xpProfile.user_id,
+                profile_id: member.profile_id,
+                activity_type: 'gig_performance',
+                xp_amount: xpPerMember,
+                metadata: {
+                  gig_id: gigId,
+                  band_id: gig.band_id,
+                  transaction_ref: 'gig-xp:' + gigId,
+                  rating: avgRating.toFixed(1),
+                  attendance: outcome.actual_attendance,
+                  personal_fame_gained: personalFamePerCore,
+                  personal_fans_gained: personalFansPerCore,
+                  clothing_performance_pct: clothingPerformancePct,
+                }
+              });
+            if (xpError && xpError.code !== '23505') console.error('[complete-gig] XP award failed:', gigId, member.profile_id, xpError);
+          }
+        }
 
         // Personal fame + fans on the member's profile
         if (member.profile_id && (personalFamePerCore > 0 || personalFansPerCore > 0)) {
@@ -1065,6 +1070,9 @@ serve(async (req) => {
       .eq('id', gigId);
 
     if (gigUpdateError) throw gigUpdateError;
+
+    const { error: xpTotalError } = await supabaseClient.rpc('sync_gig_xp_totals');
+    if (xpTotalError) console.error('[complete-gig] XP totals sync failed:', gigId, xpTotalError);
 
     await processConsequences(supabaseClient, gigId);
 
