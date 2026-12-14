@@ -25,8 +25,27 @@ const CROWD_OUTFITS = [
     ['suit', 'suit', 'suit', '#283954', '#283954', '#20232b'],
     ['pinstripe', 'pleated-skirt', 'two-tone', '#44464e', '#722f46', '#20232b'],
 ] as const;
+/** Bias the wardrobe without making every fan wear a uniform. The final
+ * four variants retain the mixed wardrobe regardless of the headline style. */
+const GENRE_OUTFITS: Record<string, number[]> = {
+    heavy: [0, 2, 4, 6, 9, 13, 10, 11],
+    indie: [1, 2, 5, 7, 8, 9, 13, 12],
+    pop: [3, 8, 11, 12, 13, 1, 5, 9],
+    electronic: [3, 5, 8, 10, 11, 12, 13, 1],
+    quiet: [7, 14, 15, 9, 1, 8, 12, 5],
+};
+function audienceOutfit(index: number, genre?: string | null) {
+    const label = (genre ?? '').toLowerCase();
+    const key = /metal|hardcore|punk/.test(label) ? 'heavy'
+        : /indie|alternative/.test(label) ? 'indie'
+        : /electronic|dance|techno|house|trance/.test(label) ? 'electronic'
+        : /pop/.test(label) ? 'pop'
+        : /jazz|acoustic|folk|classical/.test(label) ? 'quiet' : '';
+    const preferred = GENRE_OUTFITS[key];
+    return CROWD_OUTFITS[preferred && index < 12 ? preferred[index % preferred.length] : index];
+}
 /** Reproducible, coordinated concert outfits within the existing batch budget. */
-export function crowdAppearances(seed: number): PlayerAppearance[] {
+export function crowdAppearances(seed: number, genre?: string | null): PlayerAppearance[] {
     const random = seededRandom(seed), skins = ['#edc7a5', '#d4a373', '#ba8258', '#a96f46', '#8d5524', '#754832', '#593a2d', '#3e2c26'];
     return Array.from({ length: CROWD_VARIANTS }, (_, i) => {
         const a = defaultAppearance(`audience-${seed}-${i}`);
@@ -42,7 +61,7 @@ export function crowdAppearances(seed: number): PlayerAppearance[] {
         a.head.faceShape = FACE_SHAPES[i % FACE_SHAPES.length];
         a.head.skinDetail = SKIN_DETAILS[Math.floor(i / 3) % SKIN_DETAILS.length];
         a.head.eyebrowStyle = EYEBROW_STYLES[(i + 2) % EYEBROW_STYLES.length];
-        const outfit = CROWD_OUTFITS[i];
+        const outfit = audienceOutfit(i, genre);
         for (const [index, slot] of (['top', 'bottom', 'footwear'] as const).entries()) {
             a.equipment[slot].itemId = `starter.${slot}.${outfit[index]}`;
             a.equipment[slot].color = outfit[index + 3];
