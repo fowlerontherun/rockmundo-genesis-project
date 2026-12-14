@@ -110,6 +110,22 @@ export function fabricNormalTexture(fabric: Fabric, quality: AvatarVisualQuality
   return buildTexture(`starter-fabric-normal-${fabric}-${quality}`, pixels, size, quality, T.NoColorSpace);
 }
 
+/** Reflectance variation aligned with the existing weave, not a painted
+ * highlight. White means the full material roughness; dark threads are smoother. */
+export function fabricRoughnessTexture(fabric: Fabric, quality: AvatarVisualQuality = 'balanced'): T.DataTexture {
+  const size = Math.min(256, textureSize(quality));
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const weave = fabricHeightValue(fabric, x, y, size) - .5;
+    const base = fabric === 'patent' ? 220 : fabric === 'denim' ? 242 : fabric === 'canvas' ? 246 : 237;
+    const value = Math.round(T.MathUtils.clamp(base - weave * 90 + grain(x, y) * .65, 0, 255));
+    const offset = (y * size + x) * 4;
+    pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = value;
+    pixels[offset + 3] = 255;
+  }
+  return buildTexture(`starter-fabric-roughness-${fabric}-${quality}`, pixels, size, quality, T.NoColorSpace);
+}
+
 /** Project in the shared metre/Y-up body frame, not each export's local units.
  * Only UVs change; bind positions and skin weights stay untouched. */
 export function fabricUVs(geometry: T.BufferGeometry, footwear: boolean, donorFrame?: T.Matrix4) {
