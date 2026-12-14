@@ -1,4 +1,5 @@
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
+import { Reply, X } from "lucide-react";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
@@ -22,6 +23,7 @@ interface SupabaseMessage {
   channel: string;
   message: string;
   created_at: string;
+  reply_to_id?: string | null;
 }
 
 interface Message extends SupabaseMessage {
@@ -58,6 +60,9 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   const [messages, setMessages] = useState<Message[]>([]);
   const reactionState = useChatReactions(messages, profileId);
   const [message, setMessage] = useState('');
+  const [reply, setReply] = useState<Message | null>(null);
+  const selectedReply = reply?.channel === channelKey ? reply : null;
+  useEffect(() => { setReply(null); setMessage(''); }, [channelKey, profileId]);
   const [isConnected, setIsConnected] = useState(false);
   const [participantCount, setParticipantCount] = useState(0);
   const avatarCacheRef = useRef<Record<string, string | null>>({});
@@ -70,7 +75,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
     if (!profileId) return;
 
     try {
-      const { data: messageData, error: messageError } = await supabase
+      const { data: messageData, error: messageError } = await (supabase as any)
         .from('global_chat')
         .select(`
           id,
@@ -78,7 +83,8 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
           profile_id,
           channel,
           message,
-          created_at
+          created_at,
+          reply_to_id
         `)
         .eq('channel', channelKey)
         .order('created_at', { ascending: false })
@@ -179,18 +185,20 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
           user_id: userId,
           profile_id: profileId,
           channel: channelKey,
-          message: message.trim()
+          message: message.trim(),
+          reply_to_id: selectedReply?.id ?? null
         } as any);
 
       if (error) throw error;
       
       setMessage('');
+      setReply(null);
       await fetchMessages();
     } catch (error) {
       console.error('Error sending message:', error);
       toast.error('Failed to send message');
     }
-  }, [channelKey, fetchMessages, message, profileId, userId]);
+  }, [channelKey, fetchMessages, message, profileId, userId, selectedReply]);
 
   useEffect(() => {
     if (profileId) {
@@ -363,7 +371,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
               const newDay = !previous || date.toDateString() !== new Date(previous.created_at).toDateString();
               const grouped = !newDay && previous && (previous.profile_id ?? previous.user_id) === (msg.profile_id ?? msg.user_id) && date.getTime() - new Date(previous.created_at).getTime() < 120000;
               return (
-                <div key={msg.id}>
+                <div key={msg.id} id={`dashboard-message-${msg.id}`}>
                   {newDay && <div className="my-3 flex items-center gap-2 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><time dateTime={msg.created_at}>{date.toLocaleDateString()}</time><span className="h-px flex-1 bg-border" /></div>}
                   <div className="flex gap-2 rounded-md px-2 py-1 hover:bg-muted/50">
                     {grouped ? <div className="w-8 shrink-0" /> : <Avatar className="h-8 w-8 shrink-0"><AvatarImage src={msg.avatarUrl ?? undefined} alt="" /><AvatarFallback>{msg.displayName.slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>}
@@ -372,8 +380,12 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
                         {msg.profile_id ? <Link to={`/player/${msg.profile_id}`} className="break-words text-xs font-semibold text-primary hover:underline">{msg.displayName}</Link> : <span className="text-xs font-semibold">{msg.displayName}</span>}
                         <time dateTime={msg.created_at} className="text-[10px] text-muted-foreground">{date.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}</time>
                       </div>}
+                      {msg.reply_to_id && (() => {
+                        const parent = messages.find(m => m.id === msg.reply_to_id);
+                        return parent ? <button type="button" className="mb-1 block max-w-full truncate border-l-2 border-primary pl-2 text-left text-xs text-muted-foreground" onClick={() => document.getElementById(`dashboard-message-${parent.id}`)?.scrollIntoView({ block: "center" })}>{parent.displayName}: {parent.message}</button> : <p className="text-xs text-muted-foreground">Reply to an earlier message</p>;
+                      })()}
                       <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{msg.message}</div>
-                      <ChatReactions messageId={msg.id} state={reactionState} />
+                      <div className="flex items-center gap-2"><ChatReactions messageId={msg.id} state={reactionState} /><button type="button" aria-label="Reply to message" className="rounded p-1 text-muted-foreground hover:text-foreground" onClick={() => setReply(msg)}><Reply className="h-4 w-4" /></button></div>
                     </div>
                   </div>
                 </div>
@@ -405,6 +417,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
             </div>
           </div>
         )}
+        {selectedReply && <div className="flex items-center gap-2 border-t px-2 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {selectedReply.message}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
         <div className="flex items-center gap-2">
           <Input
             value={message}
