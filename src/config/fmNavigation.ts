@@ -77,11 +77,12 @@ export const FM_MODULES: FMModule[] = [
       "/wellness", "/skin-store", "/tattoo-parlour", "/gear", "/gear-shop",
       "/inventory", "/clothing-shop", "/housing", "/personal-vehicles",
       "/family", "/legacy", "/hall-of-immortals", "/skills",
-      "/onboarding",
+      "/onboarding", "/education", "/progression",
       "/prison", "/gear-history",
     ],
     subTabs: [
       { label: "Overview", path: "/character", icon: Users },
+      { label: "Skills & Education", path: "/education", icon: GraduationCap },
       { label: "Wellness", path: "/wellness", icon: Heart },
       { label: "Gear", path: "/gear", icon: Guitar },
       { label: "Housing", path: "/housing", icon: Home },
@@ -99,6 +100,14 @@ export const FM_MODULES: FMModule[] = [
           { label: "Tattoo Parlour", path: "/tattoo-parlour", icon: Palette },
           { label: "Clothing Shop", path: "/clothing-shop", icon: Scissors },
           { label: "Wellness", path: "/wellness", icon: Heart },
+        ],
+      },
+      {
+        label: "Learning",
+        items: [
+          { label: "Skills", path: "/skills", icon: BookOpen },
+          { label: "Education", path: "/education", icon: GraduationCap },
+          { label: "Progression", path: "/progression", icon: Award },
         ],
       },
       {
@@ -195,8 +204,8 @@ export const FM_MODULES: FMModule[] = [
     rootPath: "/band",
     matchPaths: [
       "/hub/band-live", "/hub/band", "/hub/live", "/hub/events",
-      "/band", "/chemistry", "/bands", "/setlists", "/rehearsals",
-      "/band-crew", "/band-riders", "/band-vehicles", "/band-rankings",
+      "/band", "/band-crew", "/band-riders", "/chemistry", "/bands", "/setlists", "/rehearsals",
+      "/band-vehicles", "/band-rankings",
       "/band-fame-map", "/gigs", "/gig-booking", "/open-mic",
       "/jam-sessions", "/jams", "/busking", "/tour-manager",
       "/festival-opportunities", "/events/eurovision",
@@ -275,8 +284,8 @@ export const FM_MODULES: FMModule[] = [
     matchPaths: [
       "/career", "/career/overview", "/career/employment", "/career/finances", "/career/fame", "/career/charts", "/career/awards", "/career/achievements", "/career/discography", "/career/history", "/hub/career-business", "/hub/career",
       "/finances", "/sponsorships", "/employment", "/teaching",
-      "/education", "/offers-dashboard", "/finance", "/jobs", "/university",
-      "/progression", "/achievements",
+      "/offers-dashboard", "/finance", "/jobs", "/university",
+      "/achievements",
       "/public-relations", "/pr",
       "/producer-career", "/modeling", "/luthier", "/cooking", "/acting", "/clothing-designer",
     ],

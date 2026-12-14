@@ -111,7 +111,9 @@ export const FMSidebar = () => {
       }
     }
 
-    return sidebarGroups;
+    // Prefer the most specific destination so parent and child links do not both appear selected.
+    const activeLength = Math.max(0, ...sidebarGroups.flatMap((group) => group.items.filter((item) => item.active).map((item) => item.path.length)));
+    return sidebarGroups.map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, active: item.active && item.path.length === activeLength })) }));
   }, [mayorCityId, mayorOffice, mayorSection, mod.id, mod.sidebar, pathname]);
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -126,6 +128,7 @@ export const FMSidebar = () => {
       const next = { ...current };
       for (const group of groups) {
         if (!(group.label in next)) next[group.label] = true;
+        if (group.items.some((item) => item.active)) next[group.label] = true;
       }
       return next;
     });
@@ -150,7 +153,7 @@ export const FMSidebar = () => {
       )}
     >
       <button
-        onClick={() => navigate("/")}
+        onClick={() => navigate("/home")}
         className="h-11 flex items-center gap-2 px-2.5 border-b border-fm-border hover:bg-fm-panel-2 transition-colors"
         title={translateFMText(language, "rockmundoHome")}
         aria-label={translateFMText(language, "goHome")}
@@ -203,6 +206,7 @@ export const FMSidebar = () => {
                       key={item.path}
                       onClick={() => navigate(item.path)}
                       title={collapsed ? translatedItemLabel : undefined}
+                      aria-label={translatedItemLabel}
                       aria-current={item.active ? "page" : undefined}
                       className={cn(
                         "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[7px] text-[12px] transition-colors",
