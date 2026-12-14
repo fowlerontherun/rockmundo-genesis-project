@@ -17,7 +17,7 @@ begin
   if new.birth_game_day_index is not null then return new; end if;
   select real_world_days_per_game_month::numeric into strict v_rate
     from public.game_calendar_config where is_active;
-  if v_rate<1 then raise exception 'pet_calendar_unavailable'; end if;
+  if v_rate is null or v_rate<1 then raise exception 'pet_calendar_unavailable'; end if;
   select * into strict g from public.rockmundo_game_date_at(new.adopted_at);
   new.birth_game_day_index:=greatest(0,(g.game_year-1)*360+(g.game_month-1)*30+g.game_day-1-60);
   new.birth_calendar_days_per_month:=v_rate;
