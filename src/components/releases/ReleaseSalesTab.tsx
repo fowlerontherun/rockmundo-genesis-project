@@ -184,7 +184,7 @@ export function ReleaseSalesTab({ userId, authUserId }: ReleaseSalesTabProps) {
     retry: false,
   });
 
-  const { data: finance, isLoading: financeLoading, error: financeError } = useQuery({
+  const { data: finance, isLoading: financeLoading, error: financeError, refetch: retryFinance } = useQuery({
     queryKey: ["release-financial-summary", userId, authUserId, membership.data?.band_id],
     queryFn: async () => {
       if (!membership.data) return null;
@@ -205,7 +205,7 @@ export function ReleaseSalesTab({ userId, authUserId }: ReleaseSalesTabProps) {
     retry: false,
   });
 
-  const { data: releases = [] } = useQuery({
+  const { data: releases = [], isError: releasesError, refetch: retryReleases } = useQuery({
     queryKey: ["release-manager-analytics-releases", membership.data?.band_id],
     queryFn: async () => {
       if (!membership.data?.band_id) return [] as ReleaseOption[];
@@ -245,7 +245,7 @@ export function ReleaseSalesTab({ userId, authUserId }: ReleaseSalesTabProps) {
     retry: false,
   });
 
-  const { data: streaming } = useQuery({
+  const { data: streaming, isLoading: streamingLoading, isError: streamingError, refetch: retryStreaming } = useQuery({
     queryKey: ["streaming-revenue", userId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -265,6 +265,7 @@ export function ReleaseSalesTab({ userId, authUserId }: ReleaseSalesTabProps) {
   useEffect(() => {
     setPage(0);
   }, [releaseFilter, periodKind]);
+  useEffect(() => { setReleaseFilter("all"); }, [membership.data?.band_id]);
 
   const rows = analytics.data?.rows || [];
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -310,7 +311,7 @@ export function ReleaseSalesTab({ userId, authUserId }: ReleaseSalesTabProps) {
     return (
       <Alert variant="destructive">
         <AlertTriangle className="h-4 w-4" />
-        <AlertDescription>Release financial data is temporarily unavailable.</AlertDescription>
+        <AlertDescription>Release financial data is temporarily unavailable. <Button size="sm" variant="outline" onClick={async () => { const results = await Promise.all([membership.refetch(), health.refetch()]); if (results.every(result => result.isSuccess)) await retryFinance(); }}>Retry</Button></AlertDescription>
       </Alert>
     );
   }
@@ -333,7 +334,7 @@ export function ReleaseSalesTab({ userId, authUserId }: ReleaseSalesTabProps) {
     ["Costs Paid by Band", money(finance.band_cost_cents), Package],
     ["Band Profit / Loss", money(profit), DollarSign],
     ["Units Sold", finance.units.toLocaleString(), Package],
-    ["Streams", (streaming?.streams || 0).toLocaleString(), Music],
+    ["Character streams", streamingLoading ? "…" : streamingError || !streaming ? "Unavailable" : streaming.streams.toLocaleString(), Music],
   ] as const;
 
   const breakdownTotals = analytics.data?.totals;
@@ -341,6 +342,9 @@ export function ReleaseSalesTab({ userId, authUserId }: ReleaseSalesTabProps) {
 
   return (
     <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">Sales and costs cover your active band. Character streams are reported separately and are not a band-wide total.</p>
+      {streamingError && <Alert><AlertDescription>Character streaming totals unavailable. <Button size="sm" variant="outline" onClick={() => void retryStreaming()}>Retry</Button></AlertDescription></Alert>}
+      {releasesError && <Alert><AlertDescription>Release filter options unavailable. <Button size="sm" variant="outline" onClick={() => void retryReleases()}>Retry</Button></AlertDescription></Alert>}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
         {cards.map(([label, value, Icon]) => (
           <Card key={label}>
