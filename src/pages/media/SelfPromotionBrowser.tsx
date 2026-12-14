@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -83,16 +83,17 @@ const promoFocusOptions = [
 
 const SelfPromotionBrowser = () => {
   const { profileId } = useActiveProfile();
-  const { data: userBand, isLoading: bandLoading } = useUserBand();
+  const { data: userBand, isLoading: bandLoading, isError: bandError, refetch: retryBand } = useUserBand();
   const queryClient = useQueryClient();
   const [selectedActivity, setSelectedActivity] = useState<string | null>(null);
   const [promoFocus, setPromoFocus] = useState("general");
   const [costFilter, setCostFilter] = useState("all");
 
   const bandId = userBand?.id;
+  useEffect(() => { setSelectedActivity(null); setPromoFocus("general"); }, [profileId, bandId]);
   const bandFame = userBand?.fame || 0;
 
-  const { data: playerProfile, isLoading: profileLoading } = useQuery({
+  const { data: playerProfile, isLoading: profileLoading, isError: profileError, refetch: retryProfile } = useQuery({
     queryKey: ["player-profile-cash", profileId],
     queryFn: async () => {
       if (!profileId) return null;
@@ -111,7 +112,7 @@ const SelfPromotionBrowser = () => {
 
   const playerCash = playerProfile?.cash || 0;
 
-  const { data: activities, isLoading: activitiesLoading } = useQuery({
+  const { data: activities, isLoading: activitiesLoading, isError: activitiesError, refetch: retryActivities } = useQuery({
     queryKey: ["self-promotion-catalog"],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
@@ -126,7 +127,7 @@ const SelfPromotionBrowser = () => {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: activePromotions, isLoading: activeLoading } = useQuery({
+  const { data: activePromotions, isLoading: activeLoading, isError: activeError, refetch: retryActive } = useQuery({
     queryKey: ["self-promotions-active", bandId],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
@@ -143,7 +144,7 @@ const SelfPromotionBrowser = () => {
     staleTime: 60 * 1000,
   });
 
-  const { data: cooldowns, isLoading: cooldownsLoading } = useQuery({
+  const { data: cooldowns, isLoading: cooldownsLoading, isError: cooldownsError, refetch: retryCooldowns } = useQuery({
     queryKey: ["self-promotion-cooldowns", bandId],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
@@ -201,7 +202,7 @@ const SelfPromotionBrowser = () => {
       queryClient.invalidateQueries({ queryKey: ["scheduled-activities"] });
 
       toast.success("Promotion started!", {
-        description: "Your self-promotion activity is now in progress.",
+        description: "Your activity request has been accepted. Check its recorded status in active promotions.",
       });
       setSelectedActivity(null);
     },
@@ -243,6 +244,7 @@ const SelfPromotionBrowser = () => {
     );
   }
 
+  if (bandError || profileError || activitiesError || activeError || cooldownsError) return <div role="alert" className="container mx-auto p-6 space-y-2"><p>Promotion availability, balance or cooldowns could not be verified.</p><Button variant="outline" onClick={() => { void retryBand(); void retryProfile(); void retryActivities(); if (bandId) { void retryActive(); void retryCooldowns(); } }}>Retry</Button></div>;
   if (!userBand) {
     return (
       <div className="container mx-auto p-6">
