@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { CrowdTransition } from './showMotion';
-import { reactionBlend } from './showMotion';
+import { reactionBlend, CROWD_WAVE_GLSL } from './showMotion';
 import { fanWearsBandMerch } from '@/features/player-model/merchWearables';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seededRandom } from './config';
@@ -112,7 +112,7 @@ export function buildVenueAudience(parent: T.Group, p: VenueProfile, seed: numbe
     root.userData.clock = clock; root.userData.strength = strength; root.userData.televisionAudience = television; root.userData.maxCount = maximum; root.userData.capacity = p.capacity;
     if (merchColor && /^#[0-9a-f]{6}$/i.test(merchColor)) root.userData.merchColor = merchColor;
     const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, flatShading: true });
-    material.customProgramCacheKey = () => television ? 'anatomical-audience-tv-v5' : 'anatomical-audience-v5';
+    material.customProgramCacheKey = () => television ? 'anatomical-audience-tv-v6' : 'anatomical-audience-v6';
     material.onBeforeCompile = shader => {
         shader.uniforms.audienceTime = clock;
         shader.uniforms.audienceWidth = { value: p.crowdWidth };
@@ -126,14 +126,14 @@ export function buildVenueAudience(parent: T.Group, p: VenueProfile, seed: numbe
         shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           totalEmissiveRadiance += vec3(.48,.74,1.) * audienceScreenGlow * 1.8;`);
         shader.vertexShader = shader.vertexShader.replace('void main() {', `
+${CROWD_WAVE_GLSL}
 vec3 audiencePose(float reaction, float phase) {
   vec3 pose = position;
   float pocket = sin(phase*.37)*.5+.5;
   if (reaction > .5 && reaction < 1.5) pose = mix(position, audienceRaised, smoothstep(.45,.8,pocket));
   if (reaction > 1.5 && reaction < 2.5) pose = mix(position, mix(audienceClapOpen, audienceClapClosed, .5+.5*cos(audienceTime*12.5663706)), .9);
   if (reaction > 2.5 && reaction < 3.5) {
-    float travel = mod(audienceTime - (instanceMatrix[3].x/max(1.,audienceWidth)+.5)*3.0, 6.0);
-    pose = mix(position, audienceRaised, smoothstep(0.,.4,travel)*(1.-smoothstep(.85,1.45,travel)));
+    pose = mix(position, audienceRaised, crowdWave(audienceTime, instanceMatrix[3].x, audienceWidth));
   }
   if (reaction > 3.5) pose = mix(position, audienceRaised, smoothstep(.5,.8,pocket));
   return pose;
