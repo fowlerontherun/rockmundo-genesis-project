@@ -1,3 +1,6 @@
+import { useId } from "react";
+import { getGuineaPigCoatPreview } from "./guineaPigCoatPreviews";
+
 /** Original vector breed studies. The coat styles are representative examples,
  * not an individual pet's inherited phenotype. No remote image dependencies. */
 const ART = {
@@ -12,16 +15,20 @@ export function hasGuineaPigPortrait(breedId:string):boolean {
   return Object.prototype.hasOwnProperty.call(ART,breedId);
 }
 
-export function GuineaPigPortrait({breedId,name,className=""}:{breedId:string;name:string;className?:string}){
+export function GuineaPigPortrait({breedId,name,className="",previewCoat}:{breedId:string;name:string;className?:string;previewCoat?:string}){
+  const clipId=useId();
   if(!hasGuineaPigPortrait(breedId)) return null;
-  const a=ART[breedId as keyof typeof ART];
-  return <svg viewBox="0 0 160 144" role="img" aria-label={name+" illustrative breed portrait"} className={"aspect-square w-full rounded-md bg-muted/30 "+className}>
+  const base=ART[breedId as keyof typeof ART];
+  const preview=getGuineaPigCoatPreview(previewCoat);
+  const a=preview?{...base,...preview}:base;
+  return <svg viewBox="0 0 160 144" role="img" aria-label={name+(preview?" — "+preview.label+" coat preview":" illustrative breed portrait")} className={"aspect-square w-full rounded-md bg-muted/30 "+className}>
     <rect width="160" height="144" rx="12" fill="#e5e7d9"/>
     <ellipse cx="79" cy="126" rx="64" ry="7" fill="#b3b9a2" opacity=".6"/>
     <path d={a.outline} fill={a.coat} stroke={a.dark} strokeWidth="2" strokeLinejoin="round"/>
+    {preview?.patch&&<><defs><clipPath id={clipId}><path d={a.outline}/></clipPath></defs><g clipPath={"url(#"+clipId+")"} fill={a.light}><path d="M45 45 Q76 44 79 65 Q60 85 80 104 L67 131 L42 128 Q61 100 42 79Z"/><ellipse cx="119" cy="104" rx="18" ry="24"/></g></>}
     <ellipse cx="56" cy="117" rx="13" ry="6" fill={a.light} stroke={a.dark} strokeWidth="1"/>
     <ellipse cx="117" cy="118" rx="12" ry="6" fill={a.light} stroke={a.dark} strokeWidth="1"/>
-    {a.style==="smooth"&&<path d="M31 70 Q49 53 65 56 Q54 85 70 119 L38 115 Q18 103 22 84Z" fill={a.light}/>}
+    {a.style==="smooth"&&!preview&&<path d="M31 70 Q49 53 65 56 Q54 85 70 119 L38 115 Q18 103 22 84Z" fill={a.light}/>}
     {a.style==="rosettes"&&<g stroke={a.dark} strokeWidth="2" fill="none" strokeLinecap="round">
       <path d="M29 82 Q43 60 59 78 Q69 92 52 96 Q37 99 41 85 Q45 77 52 84"/>
       <path d="M61 56 Q84 51 87 69 Q86 83 73 78 Q64 73 71 65"/>
