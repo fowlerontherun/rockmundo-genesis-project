@@ -1,3 +1,4 @@
+import { displayChatMentions } from "@/components/chat/ChatMentionSuggestions";
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -161,7 +162,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             {messages.map((msg) => (
               <div key={msg.id} className="p-2 bg-muted/50 rounded">
                 <div className="text-sm font-medium">User {msg.user_id.slice(0, 8)}</div>
-                <div className="text-sm">{msg.message}</div>
+                <div className="text-sm">{displayChatMentions(msg.message)}</div>
                 <div className="text-xs text-muted-foreground">
                   {new Date(msg.created_at).toLocaleTimeString()}
                 </div>

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 export type Participant = { profile_id: string | null; displayName: string };
 export function mentionToken(player: Participant) {
-  return `@[${player.displayName.replace(/[\\[\\]\\r\\n]/g, " ")}](${player.profile_id})`;
+  return `@[${player.displayName.replace(/[\[\]\r\n]/g, " ")}](${player.profile_id})`;
 }
 
 export function ChatMentionSuggestions({ draft, messages, profileId, onChange }: {
