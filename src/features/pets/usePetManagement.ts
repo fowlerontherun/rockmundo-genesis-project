@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { parsePetAppearance,type PetAppearance } from "./petAppearance";
+import { parsePetEnrichment,type PetEnrichment } from "./petEnrichment";
 import { parseCompanionBenefitStatus,type CompanionBenefitStatus } from "./companionBenefits";
 import { parseCareSkillStatus,type CareSkillStatus } from "./careSkillStatus";
 import { parsePetWelfare, parsePetHealth, parsePetLifeStage, type PetLifeStage, type PetHealth, type AdoptionRequest, type OwnedPet, type PetCareStatus, type PetCareAction, type PetWelfare } from "./petManagement";
@@ -69,9 +70,20 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
           }
         }
       }
+      const training=new Map<string,PetEnrichment>();
+      if(pets.some(p=>p.breed_id==="hamster:syrian"&&!p.memorialized_at)){
+        const {data:rows,error:trainingError}=await db.rpc("get_pet_enrichment_status",{p_profile_id:profileId});
+        if(!trainingError&&Array.isArray(rows)){
+          for(const row of rows){
+            if(typeof row?.pet_id!=="string"||breeds.get(row.pet_id)!=="hamster:syrian")continue;
+            const parsed=parsePetEnrichment(row);
+            if(parsed)training.set(row.pet_id,parsed);
+          }
+        }
+      }
       const {data:benefit,error:benefitError}=await db.rpc("get_pet_companion_benefit_status",{p_profile_id:profileId});
       const {data:skills,error:skillError}=await db.rpc("get_pet_care_skill_status",{p_profile_id:profileId});
-      return {careSkillStatus:skillError?undefined:parseCareSkillStatus(skills),pets:pets.map(p=>({...p,care_status:states.get(p.id),welfare:scores.get(p.id),health:healthScores.get(p.id),life:stages.get(p.id),appearance:appearances.get(p.id)})),companionBenefit:benefitError?undefined:parseCompanionBenefitStatus(benefit)};
+      return {careSkillStatus:skillError?undefined:parseCareSkillStatus(skills),pets:pets.map(p=>({...p,care_status:states.get(p.id),welfare:scores.get(p.id),health:healthScores.get(p.id),life:stages.get(p.id),appearance:appearances.get(p.id),enrichment:training.get(p.id)})),companionBenefit:benefitError?undefined:parseCompanionBenefitStatus(benefit)};
     },
   });
   const adopt=useMutation({
