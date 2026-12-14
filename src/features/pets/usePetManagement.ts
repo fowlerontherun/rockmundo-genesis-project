@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { parsePetAppearance,type PetAppearance } from "./petAppearance";
 import { parsePetWelfare, parsePetHealth, parsePetLifeStage, type PetLifeStage, type PetHealth, type AdoptionRequest, type OwnedPet, type PetCareStatus, type PetCareAction, type PetWelfare } from "./petManagement";
 
 // Deliberate release lock. No requests run until the schema, housing and
@@ -53,7 +54,20 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
           if(parsed && typeof row.pet_id==="string") stages.set(row.pet_id,parsed);
         }
       }
-      return ((data??[]) as OwnedPet[]).map(p=>({...p,care_status:states.get(p.id),welfare:scores.get(p.id),health:healthScores.get(p.id),life:stages.get(p.id)}));
+      const pets=(data??[]) as OwnedPet[];
+      const breeds=new Map(pets.map(p=>[p.id,p.breed_id]));
+      const appearances=new Map<string,PetAppearance>();
+      if(pets.length){
+        const {data:rows,error:appearanceError}=await db.from("pet_appearances").select("pet_id,variant_id,artwork_version").in("pet_id",pets.map(p=>p.id));
+        if(!appearanceError&&Array.isArray(rows)){
+          for(const row of rows){
+            if(typeof row.pet_id!=="string"||!breeds.has(row.pet_id))continue;
+            const parsed=parsePetAppearance(breeds.get(row.pet_id)!,row);
+            if(parsed)appearances.set(row.pet_id,parsed);
+          }
+        }
+      }
+      return pets.map(p=>({...p,care_status:states.get(p.id),welfare:scores.get(p.id),health:healthScores.get(p.id),life:stages.get(p.id),appearance:appearances.get(p.id)}));
     },
   });
   const adopt=useMutation({
