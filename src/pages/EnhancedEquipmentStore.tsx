@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEquipmentStore } from "@/hooks/useEquipmentStore";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { getGearImage } from "@/utils/gearImages";
 import { ShoppingCart, Package, Wrench } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
@@ -39,7 +40,7 @@ const EnhancedEquipmentStore = () => {
           <Card>
             <CardContent className="pt-6">
               <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger className="min-h-11 w-full sm:w-[200px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -57,18 +58,19 @@ const EnhancedEquipmentStore = () => {
               <CardContent className="p-6">Loading...</CardContent>
             </Card>
           ) : catalogError ? (<div role="alert">Equipment catalogue unavailable. <Button variant="outline" onClick={() => void retryCatalog()}>Retry</Button></div>) : filteredCatalog.length === 0 ? (<p className="py-6 text-center text-muted-foreground">No equipment matches this category.</p>) : (
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filteredCatalog.map((item) => (
-                <Card key={item.id}>
+                <Card key={item.id} className="overflow-hidden">
+                  <div className="h-36 bg-muted/30"><img loading="lazy" src={getGearImage(item.category, item.subcategory)} alt={item.name} className="h-full w-full object-contain" /></div>
                   <CardHeader>
-                    <CardTitle className="text-base">{item.name}</CardTitle>
+                    <CardTitle className="text-base break-words">{item.name}</CardTitle>
                     <CardDescription>{item.brand}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>
-                    <div className="flex justify-between items-center">
+                    <div className="flex flex-wrap justify-between items-center gap-2">
                       <span className="text-lg font-bold">${item.base_price.toLocaleString()}</span>
-                      <Button size="sm" onClick={() => purchaseEquipment(item.id)} disabled={isPurchasing || !profileId}>
+                      <Button size="sm" className="min-h-10" onClick={() => purchaseEquipment(item.id)} disabled={isPurchasing || !profileId}>
                         <ShoppingCart className="h-4 w-4 mr-1" />
                         Buy
                       </Button>
@@ -89,7 +91,7 @@ const EnhancedEquipmentStore = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {inventory.map((item) => (
                 <Card key={item.id}>
                   <CardHeader>
