@@ -116,6 +116,13 @@ export function audienceSingerGesture(action: string, progress: number, seconds:
   return { target, blend };
 }
 
+/** Small anchored garment motion; keep cords on the chest surface. */
+export function hoodieCordSway(seconds: number, phase: number, side: number, energy: number, walking: boolean, performing: boolean, reduced: boolean) {
+  if (reduced || (!walking && !performing) || ![seconds, phase, side, energy].every(Number.isFinite)) return 0;
+  const strength = walking ? .12 : .075 * Math.max(0, Math.min(1, energy));
+  return Math.sin(seconds * (walking ? 6.2 : 3.1) + phase + side * .35) * strength;
+}
+
 /** Small secondary hair motion, reconstructed from absolute replay time. */
 export function stageHairMotion(seconds: number, phase: number, energy: number, walking: boolean, performing: boolean, reduced: boolean): [number, number] {
   if (reduced || (!walking && !performing) || ![seconds, phase, energy].every(Number.isFinite)) return [0, 0];

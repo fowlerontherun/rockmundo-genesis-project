@@ -1065,7 +1065,10 @@ function addV1HoodieDetails(root: T.Object3D, appearance: PlayerAppearance, bone
       if (styling?.pattern && styling.pattern !== 'solid') drawstring.material.color.set(styling.secondaryColor ?? '#eee8db');
       drawstring.name = `avatar-v1-hoodie-drawstring-${side < 0 ? 'left' : 'right'}`;
       drawstring.position.x = side * .026;
-      drawstring.position.y = -.045;
+      // Move the pivot to the upper attachment, preserving the rest silhouette.
+      drawstring.geometry.translate(0, -.06, 0);
+      drawstring.position.y = .015;
+      drawstring.position.z = .001;
       pocket.add(drawstring);
     }
   }
