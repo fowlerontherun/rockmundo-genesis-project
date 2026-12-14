@@ -53,7 +53,7 @@ export function isTvStudioAudienceBlocked(x: number, z: number, p: VenueProfile)
 /** Complete low-poly anatomy and separate skin, hair and clothing colours. */
 export function audienceHumanGeometry(kind: number, seated = false, shirtOverride?: T.Color | null, pose: 'idle' | 'raised' | 'clapOpen' | 'clapClosed' = 'idle') {
     const parts: T.BufferGeometry[] = [], skin = new T.Color(['#d7a67e', '#915d3e', '#b88360', '#593b2c'][kind % 4]), shirt = shirtOverride?.clone() ?? new T.Color(['#335369', '#873f47', '#3d6652', '#786080'][kind % 4]), trousers = new T.Color(['#283340', '#393237', '#283131', '#3b3549'][kind % 4]), hair = new T.Color(['#342923', '#272229', '#98734d', '#432d25'][kind % 4]), shoe = new T.Color('#20232a');
-    const add = (g: T.BufferGeometry, colour: T.Color) => { const geometry = g.index ? g.toNonIndexed() : g; const n = geometry.attributes.position.count, colors = new Float32Array(n * 3); for (let i = 0; i < n; i++) colors.set(colour.toArray(), i * 3); geometry.setAttribute('color', new T.BufferAttribute(colors, 3)); geometry.deleteAttribute('uv'); parts.push(geometry); if (g !== geometry) g.dispose(); };
+    const add = (g: T.BufferGeometry, colour: T.Color, screen = false) => { const geometry = g.index ? g.toNonIndexed() : g; const n = geometry.attributes.position.count, colors = new Float32Array(n * 3); for (let i = 0; i < n; i++) colors.set(colour.toArray(), i * 3); geometry.setAttribute('color', new T.BufferAttribute(colors, 3)); geometry.deleteAttribute('uv'); geometry.setAttribute('audienceScreen', new T.BufferAttribute(new Float32Array(n).fill(screen ? 1 : 0), 1)); parts.push(geometry); if (g !== geometry) g.dispose(); };
     const limb = (a: number[], b: number[], radius: number, colour: T.Color) => { const av = new T.Vector3(...a), bv = new T.Vector3(...b), g = new T.CylinderGeometry(radius, radius * .9, av.distanceTo(bv), 5, 1, true); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bv.clone().sub(av).normalize())); g.translate(...av.add(bv).multiplyScalar(.5).toArray()); add(g, colour); };
     const hips = seated ? .52 : .84, shoulder = hips + .49;
     const torso = new T.CylinderGeometry(.22, .16, .5, 6, 1, false); torso.scale(1, 1, .62); torso.translate(0, hips + .24, 0); add(torso, shirt);
@@ -72,7 +72,7 @@ export function audienceHumanGeometry(kind: number, seated = false, shirtOverrid
         limb([side * .19, shoulder - .04, 0], elbow, .062, shirt); limb(elbow, hand, .044, skin);
         if (kind % 4 === 2 && side === 1) {
             const phone = new T.BoxGeometry(.065, .12, .012); phone.translate(hand[0], hand[1] + .045, hand[2]); add(phone, new T.Color('#151923'));
-            const screen = new T.BoxGeometry(.052, .096, .014); screen.translate(hand[0], hand[1] + .045, hand[2] + .002); add(screen, new T.Color('#cce9ff'));
+            const screen = new T.BoxGeometry(.052, .096, .014); screen.translate(hand[0], hand[1] + .045, hand[2] + .002); add(screen, new T.Color('#cce9ff'), true);
         }
         const palm = new T.SphereGeometry(.05, 5, 3); palm.translate(...hand as [number, number, number]); add(palm, skin);
     }
@@ -112,7 +112,7 @@ export function buildVenueAudience(parent: T.Group, p: VenueProfile, seed: numbe
     root.userData.clock = clock; root.userData.strength = strength; root.userData.televisionAudience = television; root.userData.maxCount = maximum; root.userData.capacity = p.capacity;
     if (merchColor && /^#[0-9a-f]{6}$/i.test(merchColor)) root.userData.merchColor = merchColor;
     const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, flatShading: true });
-    material.customProgramCacheKey = () => television ? 'anatomical-audience-tv-v4' : 'anatomical-audience-v4';
+    material.customProgramCacheKey = () => television ? 'anatomical-audience-tv-v5' : 'anatomical-audience-v5';
     material.onBeforeCompile = shader => {
         shader.uniforms.audienceTime = clock;
         shader.uniforms.audienceWidth = { value: p.crowdWidth };
@@ -121,6 +121,10 @@ export function buildVenueAudience(parent: T.Group, p: VenueProfile, seed: numbe
         shader.uniforms.audienceMotion = strength;
         shader.uniforms.audienceTelevision = televisionMix;
         shader.vertexShader = 'uniform float audienceDepth;\nuniform float audienceWidth;\nattribute vec3 audienceRaised;\nattribute vec3 audienceClapOpen;\nattribute vec3 audienceClapClosed;\nuniform float audienceReaction;\nuniform float audiencePreviousReaction;\nuniform float audienceBlend;\nuniform float audienceTime;\nuniform float audienceMotion;\nuniform float audienceTelevision;\n' + shader.vertexShader;
+        shader.vertexShader = 'attribute float audienceScreen;\\nvarying float audienceScreenGlow;\\n' + shader.vertexShader;
+        shader.fragmentShader = 'varying float audienceScreenGlow;\\n' + shader.fragmentShader;
+        shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance += vec3(.48,.74,1.) * audienceScreenGlow * 1.8;`);
         shader.vertexShader = shader.vertexShader.replace('void main() {', `
 vec3 audiencePose(float reaction, float phase) {
   vec3 pose = position;
@@ -135,7 +139,7 @@ vec3 audiencePose(float reaction, float phase) {
   return pose;
 }
 void main() {`);
-        shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `float phase=instanceMatrix[3].x*1.73+instanceMatrix[3].z*.91;\nvec3 transformed=mix(audiencePose(audiencePreviousReaction,phase),audiencePose(audienceReaction,phase),audienceBlend);\nfloat weight=smoothstep(.6,1.7,position.y);\nfloat tvPulse=(sin(audienceTime*2.1+phase)*.5+.5);\nfloat depth=clamp((instanceMatrix[3].z-2.0)/audienceDepth,0.,1.);\nfloat sectionPulse=.78+.22*sin(floor(instanceMatrix[3].x/5.)*1.7+floor(instanceMatrix[3].z/6.)*2.3+audienceTime*.55);\nfloat localEnergy=mix((1.-depth*.32)*sectionPulse,1.,audienceTelevision);\nfloat sway=(.028+audienceTelevision*.022)*localEnergy;\nfloat bounce=(.035+audienceTelevision*.035)*localEnergy;\ntransformed.x+=sin(audienceTime*(1.5+audienceTelevision*.55)+phase)*sway*weight*audienceMotion;\ntransformed.y+=max(0.,sin(audienceTime*(4.0+audienceTelevision*1.2)+phase))*bounce*audienceMotion*weight;\ntransformed.z+=cos(audienceTime*1.25+phase)*.018*audienceTelevision*weight*audienceMotion;\ntransformed.x+=sin(audienceTime*3.4+phase*1.7)*.018*tvPulse*audienceTelevision*weight*audienceMotion;\n`);
+        shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `float phase=instanceMatrix[3].x*1.73+instanceMatrix[3].z*.91;\nvec3 transformed=mix(audiencePose(audiencePreviousReaction,phase),audiencePose(audienceReaction,phase),audienceBlend);\\nfloat phoneCue=mix(step(3.5,audiencePreviousReaction),step(3.5,audienceReaction),audienceBlend);\\naudienceScreenGlow=audienceScreen*phoneCue*(.82+.18*sin(audienceTime*2.2+phase))*(1.-audienceTelevision);\nfloat weight=smoothstep(.6,1.7,position.y);\nfloat tvPulse=(sin(audienceTime*2.1+phase)*.5+.5);\nfloat depth=clamp((instanceMatrix[3].z-2.0)/audienceDepth,0.,1.);\nfloat sectionPulse=.78+.22*sin(floor(instanceMatrix[3].x/5.)*1.7+floor(instanceMatrix[3].z/6.)*2.3+audienceTime*.55);\nfloat localEnergy=mix((1.-depth*.32)*sectionPulse,1.,audienceTelevision);\nfloat sway=(.028+audienceTelevision*.022)*localEnergy;\nfloat bounce=(.035+audienceTelevision*.035)*localEnergy;\ntransformed.x+=sin(audienceTime*(1.5+audienceTelevision*.55)+phase)*sway*weight*audienceMotion;\ntransformed.y+=max(0.,sin(audienceTime*(4.0+audienceTelevision*1.2)+phase))*bounce*audienceMotion*weight;\ntransformed.z+=cos(audienceTime*1.25+phase)*.018*audienceTelevision*weight*audienceMotion;\ntransformed.x+=sin(audienceTime*3.4+phase*1.7)*.018*tvPulse*audienceTelevision*weight*audienceMotion;\n`);
     };
     for (let bucket = 0; bucket < 16; bucket++) {
         const rows = buckets[bucket]; if (!rows.length) continue;
