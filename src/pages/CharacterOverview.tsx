@@ -13,8 +13,7 @@ import { useGameCalendar } from "@/hooks/useGameCalendar";
 import { calculateCharacterAgeFromAnchor, getMonthName } from "@/utils/gameCalendar";
 import { PinnedBadgesPanel } from "@/components/achievements/PinnedBadgesPanel";
 
-const formatMoney = (value: number | null | undefined) =>
-  new Intl.NumberFormat("en", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value ?? 0);
+
 
 const StatCard = ({ label, value, icon: Icon }: { label: string; value: string | number; icon: typeof Heart }) => (
   <Card>
@@ -150,11 +149,11 @@ export default function CharacterOverview() {
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6" aria-label="Character status">
         <StatCard label="Age" value={characterAge} icon={Cake} />
-        <StatCard label="Health" value={`${profile.health ?? 100}%`} icon={Heart} />
-        <StatCard label="Energy" value={`${profile.energy ?? 100}%`} icon={Zap} />
-        <StatCard label="Money" value={formatMoney((profile as { money?: number | null }).money)} icon={Wallet} />
-        <StatCard label="Level" value={profile.level ?? 1} icon={Trophy} />
-        <StatCard label="XP" value={xpWallet?.xp_balance ?? 0} icon={Sparkles} />
+        <StatCard label="Health" value={profile.health == null ? "Unavailable" : `${profile.health}%`} icon={Heart} />
+        <StatCard label="Energy" value={profile.energy == null ? "Unavailable" : `${profile.energy}%`} icon={Zap} />
+        <Link to="/finances" className="block"><StatCard label="Personal finances" value="View wallet" icon={Wallet} /></Link>
+        <StatCard label="Level" value={profile.level ?? "Unavailable"} icon={Trophy} />
+        <StatCard label="Skill XP" value={xpWallet?.skill_xp_balance ?? xpWallet?.xp_balance ?? "Unavailable"} icon={Sparkles} />
       </section>
 
       <div className="grid gap-4 lg:grid-cols-3">
