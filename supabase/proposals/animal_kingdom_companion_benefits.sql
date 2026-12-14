@@ -108,3 +108,42 @@ begin
   end if;
   return v_applied;
 end $$;
+
+-- Owner-only profile-wide reward history and cap status. Read only, never a claim.
+create function animal_kingdom.companion_benefit_status(p_profile_id uuid)
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $status$
+declare
+  v_now timestamptz:=clock_timestamp();
+  v_enabled boolean;
+  v_catalog uuid;
+  v_last record;
+  v_next timestamptz;
+  v_status text;
+begin
+  if auth.uid() is null or p_profile_id is null or p_profile_id is distinct from public.current_active_player_profile_id()
+    or not exists(select 1 from public.profiles p where p.id=p_profile_id and p.user_id=auth.uid() and p.is_active and p.deleted_at is null and p.died_at is null) then
+    raise exception 'active_profile_required' using errcode='42501';
+  end if;
+  select enabled into v_enabled from animal_kingdom.companion_benefit_control where singleton;
+  select id into v_catalog from public.wellness_activity_catalog where slug='pet-companionship-v1' and not is_active;
+  select performed_at,stat_delta into v_last from public.wellness_activity_log
+    where profile_id=p_profile_id and catalog_id=v_catalog and catalog_slug='pet-companionship-v1'
+    order by performed_at desc,id desc limit 1;
+  v_next:=v_last.performed_at+interval '24 hours';
+  v_status:=case when not coalesce(v_enabled,false) or v_catalog is null then 'disabled'
+    when v_next>v_now then 'cooldown'
+    when (select count(*) from public.wellness_activity_log where profile_id=p_profile_id and performed_at>=v_now-interval '24 hours')>=8 then 'wellness_cap'
+    else 'within_limit' end;
+  return jsonb_build_object('status',v_status,'next_reward_at',case when v_status='cooldown' then v_next else null end,
+    'last_reward',case when v_last.performed_at is not null then jsonb_build_object('earned_at',v_last.performed_at,
+    'happiness',v_last.stat_delta->'happiness','mood',v_last.stat_delta->'mood','stress',v_last.stat_delta->'stress') else null end);
+end $status$;
+revoke all on function animal_kingdom.companion_benefit_status(uuid) from public,anon,authenticated,service_role;
+grant execute on function animal_kingdom.companion_benefit_status(uuid) to authenticated;
+
+create function public.get_pet_companion_benefit_status(p_profile_id uuid)
+returns jsonb language sql security invoker set search_path=pg_catalog as $status$
+  select animal_kingdom.companion_benefit_status(p_profile_id);
+$status$;
+revoke all on function public.get_pet_companion_benefit_status(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.get_pet_companion_benefit_status(uuid) to authenticated;
