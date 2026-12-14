@@ -32,6 +32,7 @@ import { ActiveRehearsalDialog } from "@/components/rehearsal/ActiveRehearsalDia
 import { useToast } from "@/hooks/use-toast";
 import { useRehearsalBooking } from "@/hooks/useRehearsalBooking";
 import { useTranslation } from "@/hooks/useTranslation";
+import { MusicWorkflowNav } from "@/components/music/MusicWorkflowNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { RehearsalParticipantsSection } from "@/components/social/ParticipantStatusList";
 import { BandAvailabilityConflictDialog } from "@/components/band/BandAvailabilityConflictDialog";
@@ -325,6 +326,7 @@ const Rehearsals = () => {
       icon={Music2}
       backTo="/hub/band-live"
     >
+      <MusicWorkflowNav current="rehearse" />
       {conflictState && (
         <BandAvailabilityConflictDialog
           open
