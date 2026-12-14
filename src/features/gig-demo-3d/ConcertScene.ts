@@ -1,7 +1,7 @@
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
 import { productionLayout, stageLightPositions } from './venueProduction';
 import { crowdMerchChance } from '@/features/player-model/merchWearables';
-import { planVenueLighting, venueBeamCue } from './venueLightShow';
+import { planVenueLighting, venueBeamCue, genreLightAccent } from './venueLightShow';
 import { aimMotorizedHead } from './venueProductionQuality';
 import { updateTvStudioMonitors } from './tvStudioProduction';
 import { resolveTotpStudioStageGeometry, totpStudioStageCenter } from './totpStudioGeometry';
@@ -749,6 +749,23 @@ export class ConcertScene {
     const baseBeamCount = Math.min(4, this.lights.length);
     const lightingSection = this.options?.television ? undefined : section;
     const lightingShape = lightingSection ? sectionLight(lightingSection, this.playback?.sectionProgress) : { intensity: 1 };
+    const accent = genreLightAccent(this.options?.television ? null : this.playback?.genre, lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion);
+    const look = LOOKS[this.settings.look];
+    const leftAccent = new T.Color(look.left), rightAccent = new T.Color(look.right);
+    if (accent) {
+      leftAccent.lerp(new T.Color(accent.left), accent.mix);
+      rightAccent.lerp(new T.Color(accent.right), accent.mix);
+    }
+    // Preserve neutral front lights, and keep each physical beam matched to its lamp.
+    this.lights.forEach((light, i) => {
+      if (i >= 4) return;
+      light.color.copy(i % 2 === 0 ? leftAccent : rightAccent);
+      this.lenses[i]?.emissive.copy(light.color);
+    });
+    this.beams.forEach((beam, i) => {
+      const color = i < baseBeamCount ? this.lights[i].color : beam.position.x <= 0 ? leftAccent : rightAccent;
+      (beam.material as T.ShaderMaterial).uniforms.color.value.copy(color);
+    });
     const focus = visibleActors.find(actor => actor.id === this.playback?.focusId)?.root.position.toArray() as [number, number, number] | undefined;
     this.lights.forEach((light, i) => {
       const releaseLight = section === 'release' ? T.MathUtils.lerp(1, .72, smoothMotion(releaseProgress)) : 1;
