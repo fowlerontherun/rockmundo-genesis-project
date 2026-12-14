@@ -13,6 +13,7 @@ export interface ChatRoomMessage {
   created_at: string;
   displayName: string;
   avatarUrl?: string | null;
+  reply_to_id?: string | null;
 }
 
 const MESSAGE_LIMIT = 80;
@@ -44,9 +45,9 @@ export function useChatRoom(channelKey: string | null) {
     }
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("global_chat")
-        .select("id, user_id, profile_id, channel, message, created_at")
+        .select("id, user_id, profile_id, channel, message, created_at, reply_to_id")
         .eq("channel", channelKey)
         .order("created_at", { ascending: false })
         .limit(MESSAGE_LIMIT);
@@ -165,7 +166,7 @@ export function useChatRoom(channelKey: string | null) {
   }, [channelKey, fetchMessages]);
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, replyToId?: string | null) => {
       const body = text.trim();
       if (!body || !channelKey || !userId || !profileId) return false;
       if (body.length > 500) {
@@ -180,6 +181,7 @@ export function useChatRoom(channelKey: string | null) {
           profile_id: profileId,
           channel: channelKey,
           message: body,
+          reply_to_id: replyToId ?? null,
         } as any);
 
         if (error) throw error;
