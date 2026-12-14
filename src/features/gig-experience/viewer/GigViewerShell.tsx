@@ -581,7 +581,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
           data-native-fullscreen={nativeFullscreen}
         >
           <PlayerGigStageSurface
-            canvas={<>{playerCanvas}{stageReady && resultAction && snapshot.resultVisible && state.isComplete && <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-slate-950/80 p-3 sm:p-6"><div className="max-h-full w-full max-w-xl overflow-y-auto"><GigResultRevealOverlay visible experience={experience} story={story} onResult={resultAction} onRestart={restartPlayerShow} onClose={onClose} /></div></div>}</>}
+            canvas={<>{playerCanvas}{resultAction && snapshot.resultVisible && state.isComplete && <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-slate-950/80 p-3 sm:p-6"><div className="max-h-full w-full max-w-xl overflow-y-auto"><GigResultRevealOverlay visible experience={experience} story={story} onResult={resultAction} onRestart={stageReady ? restartPlayerShow : () => firstSong && playback.seekMs(firstSong.startMs)} onClose={onClose} /></div></div>}</>}
             controls={playerControls}
             timeline={<GigViewerTimeline events={playback.events} activeId={state.activeEvent?.id} completedIds={state.completedEventIds} onSelect={playback.seekToEvent} story={story} />}
             snapshot={snapshot}
