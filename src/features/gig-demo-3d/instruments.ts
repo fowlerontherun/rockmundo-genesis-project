@@ -380,8 +380,17 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         const vibratingStrings = electric ? g.children.filter(o => o.name.startsWith('instrument-string-')) : [];
         moving.push((t, e) => {
             vibratingStrings.forEach((string, index) => {
-                const rest = string.userData.stringRestX as number;
-                string.position.x = rest + stringResonance(t, bass, index, e);
+                if (!(string instanceof T.Mesh)) return;
+                const rest = string.userData.stringRestPositions as number[];
+                const position = string.geometry.attributes.position;
+                const length = bass ? Math.hypot(1.3, .03) : Math.hypot(1.17, .03);
+                const displacement = stringResonance(t, bass, index, e);
+                for (let vertex = 0; vertex < position.count; vertex++) {
+                    const y = rest[vertex * 3 + 1];
+                    const u = T.MathUtils.clamp(y / length + .5, 0, 1);
+                    position.setX(vertex, rest[vertex * 3] + Math.sin(Math.PI * u) * displacement);
+                }
+                position.needsUpdate = true;
             });
             const { pulse, accent, direction } = stringPickingMotion(t, bass);
             left.position.y = .71 + (fretPosition(t, bass) - .71) * e;
