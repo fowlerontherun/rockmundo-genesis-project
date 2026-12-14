@@ -225,10 +225,6 @@ export default function RecordingStudio() {
         return (
       <Tabs defaultValue="upcoming" className="space-y-6">
         <TabsList className="h-auto flex-wrap justify-start">
-          <TabsTrigger value="sessions" className="gap-2">
-            <ListMusic className="h-4 w-4" />
-            <span className="inline">All sessions</span>
-          </TabsTrigger>
           <TabsTrigger value="upcoming" className="gap-2">
             <CalendarClock className="h-4 w-4" />
             <span>Active & upcoming</span>
@@ -238,6 +234,7 @@ export default function RecordingStudio() {
               </Badge>
             )}
           </TabsTrigger>
+          <TabsTrigger value="sessions" className="gap-2"><ListMusic className="h-4 w-4" /><span>All sessions</span></TabsTrigger>
           <TabsTrigger value="recorded" className="gap-2">
             <Disc3 className="h-4 w-4" />
             <span>{t('recording.recordedSongs')}</span>
@@ -285,15 +282,15 @@ export default function RecordingStudio() {
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-2">
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
                               {getStatusIcon(recordingSession.status)}
-                              <h3 className="font-semibold truncate">
+                              <h3 className="font-semibold break-words">
                                 {recordingSession.songs?.title || 'Unknown Song'}
                               </h3>
                               {getStatusBadge(recordingSession.status)}
                             </div>
                             
-                            <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+                            <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                               <div>{t('recording.selectStudio', 'Studio')}: {recordingSession.city_studios?.name || 'N/A'}</div>
                               <div>{t('recording.selectSong', 'Producer')}: {recordingSession.recording_producers?.name || 'N/A'}</div>
                               <div>{t('recording.duration')}: {recordingSession.duration_hours} {t('time.hours')}</div>
@@ -391,12 +388,12 @@ export default function RecordingStudio() {
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-4 flex-wrap">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-2">
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
                               {getStatusIcon(recordingSession.status)}
-                              <h3 className="font-semibold truncate">{recordingSession.songs?.title || 'Unknown Song'}</h3>
+                              <h3 className="font-semibold break-words">{recordingSession.songs?.title || 'Unknown Song'}</h3>
                               {getStatusBadge(recordingSession.status)}
                             </div>
-                            <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+                            <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                               <div>Studio: {recordingSession.city_studios?.name || 'N/A'}</div>
                               <div>Producer: {recordingSession.recording_producers?.name || 'Self-produced'}</div>
                               <div>Duration: {recordingSession.duration_hours}h</div>
