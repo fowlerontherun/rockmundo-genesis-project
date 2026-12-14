@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,7 @@ const ClothingShop = () => {
   const [category, setCategory] = useState<string>("all");
   const [genre, setGenre] = useState<string>("all");
 
-  const { listings, loading, purchaseItem } = useClothingMarketplace({
+  const { listings, loading, isError, refetch, purchaseItem } = useClothingMarketplace({
     category: category === "all" ? undefined : category,
     genre: genre === "all" ? undefined : genre,
     search: search || undefined,
@@ -40,7 +41,7 @@ const ClothingShop = () => {
           <div className="flex items-center gap-2 flex-1 min-w-[200px]">
             <Search className="h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search items..."
+              placeholder="Search items..." aria-label="Search clothing"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-8"
@@ -79,14 +80,13 @@ const ClothingShop = () => {
       {/* Results */}
       {loading ? (
         <p className="text-center text-muted-foreground py-8">Loading marketplace...</p>
-      ) : listings.length === 0 ? (
+      ) : isError ? (<div role="alert" className="space-y-2 py-6 text-center">Clothing marketplace unavailable. <Button variant="outline" onClick={() => void refetch()}>Retry</Button></div>) : listings.length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center">
             <ShoppingBag className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-            <p className="text-muted-foreground">No items found. Be the first to list clothing!</p>
-            <Button variant="outline" className="mt-3" onClick={() => window.location.href = "/clothing-designer"}>
-              Open Designer
-            </Button>
+            <p className="text-muted-foreground">No clothing matches the current filters.</p>
+            <Button variant="outline" className="mt-3" onClick={() => { setSearch(""); setCategory("all"); setGenre("all"); }}>Clear filters</Button>
+            <Button asChild variant="outline" className="mt-3 ml-2"><Link to="/clothing-designer">Open Designer</Link></Button>
           </CardContent>
         </Card>
       ) : (
@@ -95,7 +95,7 @@ const ClothingShop = () => {
             <ClothingItemCard
               key={item.id}
               item={item}
-              onPurchase={() => purchaseItem.mutate(item)}
+              onPurchase={() => { if (!purchaseItem.isPending && !isError) purchaseItem.mutate(item); }}
             />
           ))}
         </div>
