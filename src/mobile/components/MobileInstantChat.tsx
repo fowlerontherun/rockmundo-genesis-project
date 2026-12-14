@@ -1,3 +1,4 @@
+import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
 import { ChatOnlinePlayers, useChatPresenceHeartbeat } from "@/components/chat/ChatOnlinePlayers";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -112,6 +113,8 @@ export function MobileInstantChat() {
         )}
         {!showOnline && activeRoom === "friends" && (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2">
+            {profileId && <ChatRecentConversations key={profileId} profileId={profileId} onOpen={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
+            <p className="px-2 py-1 text-xs font-semibold">Friends</p>
             {loading ? (
               <div className="flex flex-1 items-center justify-center text-xs text-fm-fg-muted">
                 <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Loading…
