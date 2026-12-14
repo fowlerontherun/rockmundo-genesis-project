@@ -36,12 +36,11 @@ import {
   Filter,
   Send,
   TrendingUp,
-  Loader2,
   Handshake,
 } from "lucide-react";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { supabase } from "@/integrations/supabase/client";
-import { useGameData } from "@/hooks/useGameData";
+import { PageLoadingState, PageErrorState, PageEmptyState } from "@/components/ui/page-state";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 
 interface UnifiedOffer {
@@ -77,19 +76,20 @@ const OffersDashboard = () => {
   const { profileId } = useActiveProfile();
   const [sourceFilter, setSourceFilter] = useState<string>("all");
 
-  const userId = profileId;
+  
 
   // Fetch user's band id
-  const { data: bandData } = useQuery({
+  const { data: bandData, isLoading: loadingBand, isError: errorBand, refetch: retryBand } = useQuery({
     queryKey: ["user-band-id", profileId],
     queryFn: async () => {
       if (!profileId) return null;
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("band_members")
         .select("band_id")
         .eq("profile_id", profileId)
         .limit(1)
-        .single();
+        .maybeSingle();
+      if (error) throw error;
       return data?.band_id || null;
     },
     enabled: !!profileId,
@@ -97,14 +97,15 @@ const OffersDashboard = () => {
   const bandId = bandData;
 
   // Fetch all offer sources in parallel
-  const { data: modelingOffers, isLoading: loadingModeling } = useQuery({
+  const { data: modelingOffers, isLoading: loadingModeling, isError: errorModeling, refetch: retryModeling } = useQuery({
     queryKey: ["offers-modeling", profileId],
     queryFn: async () => {
       if (!profileId) return [];
-      const { data } = await (supabase as any)
+      const { data, error } = await (supabase as any)
         .from("player_modeling_contracts")
         .select("id, status, compensation, fame_boost, created_at, gig:modeling_gigs(title)")
         .eq("profile_id", profileId);
+      if (error) throw error;
       return (data || []).map((r: any) => ({
         id: r.id,
         source: "Modeling",
@@ -118,14 +119,15 @@ const OffersDashboard = () => {
     enabled: !!profileId,
   });
 
-  const { data: mediaOffers, isLoading: loadingMedia } = useQuery({
+  const { data: mediaOffers, isLoading: loadingMedia, isError: errorMedia, refetch: retryMedia } = useQuery({
     queryKey: ["offers-media", profileId],
     queryFn: async () => {
       if (!profileId) return [];
-      const { data } = await (supabase as any)
+      const { data, error } = await (supabase as any)
         .from("pr_media_offers")
         .select("id, status, compensation, fame_boost, created_at, show_name, outlet_name")
         .eq("profile_id", profileId);
+      if (error) throw error;
       return (data || []).map((r: any) => ({
         id: r.id,
         source: "Media",
@@ -139,14 +141,15 @@ const OffersDashboard = () => {
     enabled: !!profileId,
   });
 
-  const { data: gigOffers, isLoading: loadingGigs } = useQuery({
+  const { data: gigOffers, isLoading: loadingGigs, isError: errorGigs, refetch: retryGigs } = useQuery({
     queryKey: ["offers-gigs", bandId],
     queryFn: async () => {
       if (!bandId) return [];
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("gig_offers")
         .select("id, status, base_payout, offer_reason, created_at, metadata")
         .eq("band_id", bandId);
+      if (error) throw error;
       return (data || []).map((r: any) => ({
         id: r.id,
         source: "Gig",
@@ -160,14 +163,15 @@ const OffersDashboard = () => {
     enabled: !!bandId,
   });
 
-  const { data: sponsorshipOffers, isLoading: loadingSponsors } = useQuery({
+  const { data: sponsorshipOffers, isLoading: loadingSponsors, isError: errorSponsors, refetch: retrySponsors } = useQuery({
     queryKey: ["offers-sponsorships", bandId],
     queryFn: async () => {
       if (!bandId) return [];
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("sponsorship_offers")
         .select("id, status, payout, total_value, created_at, metadata")
         .eq("band_id", bandId);
+      if (error) throw error;
       return (data || []).map((r: any) => ({
         id: r.id,
         source: "Sponsorship",
@@ -181,7 +185,10 @@ const OffersDashboard = () => {
     enabled: !!bandId,
   });
 
-  const isLoading = loadingModeling || loadingMedia || loadingGigs || loadingSponsors;
+  const isLoading = loadingBand || loadingModeling || loadingMedia || loadingGigs || loadingSponsors;
+
+  const hasError = errorBand || errorModeling || errorMedia || errorGigs || errorSponsors;
+  const retry = () => { void Promise.all([retryBand(), retryModeling(), retryMedia(), ...(bandId ? [retryGigs(), retrySponsors()] : [])]); };
 
   const allOffers: UnifiedOffer[] = useMemo(() => {
     const combined = [
@@ -191,7 +198,7 @@ const OffersDashboard = () => {
       ...(sponsorshipOffers || []),
     ];
     if (sourceFilter !== "all") {
-      return combined.filter(o => o.source === sourceFilter);
+      return combined.filter(o => o.source === sourceFilter).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }
     return combined.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [modelingOffers, mediaOffers, gigOffers, sponsorshipOffers, sourceFilter]);
@@ -233,7 +240,7 @@ const OffersDashboard = () => {
 
   if (!profileId) {
     return (
-      <FMPageScaffold title="Partnership Dashboard" icon={Handshake} backTo="/hub/career-business">
+      <FMPageScaffold title="Career Offers" icon={Handshake} backTo="/hub/career-business">
         <p className="text-muted-foreground">Please log in to view your offers.</p>
       </FMPageScaffold>
     );
@@ -242,20 +249,26 @@ const OffersDashboard = () => {
   return (
     <FMPageScaffold
       title="Partnership Dashboard"
-      subtitle="Offer & Contract Intelligence"
+      subtitle="Review offers received, accepted contracts and their stated value."
       icon={Handshake}
       backTo="/hub/career-business"
-      backLabel="Back to Career & Business"
-      headerActions={isLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : undefined}
+      backLabel="Back to Career"
+      kpis={isLoading || hasError ? undefined : [
+        { label: "Offers received", value: offersSent, icon: Send },
+        { label: "Accepted or completed", value: offersAccepted, icon: CheckCircle2 },
+        { label: "Acceptance rate", value: `${acceptanceRate}%`, icon: TrendingUp },
+        { label: "Accepted offer value", value: formatCurrency(totalPayout), icon: Banknote },
+      ]}
     >
 
+      {isLoading ? <PageLoadingState title="Loading offers" /> : hasError ? <PageErrorState title="Offers could not be loaded" description="At least one offer source failed to load. Totals are hidden to avoid misleading results." onRetry={retry} /> : <>
       {/* Filter */}
       <Card>
         <CardContent className="p-4">
           <div className="flex items-center gap-4">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <Select value={sourceFilter} onValueChange={setSourceFilter}>
-              <SelectTrigger className="w-48">
+              <SelectTrigger className="w-48" aria-label="Filter offers by source">
                 <SelectValue placeholder="All Sources" />
               </SelectTrigger>
               <SelectContent>
@@ -268,57 +281,6 @@ const OffersDashboard = () => {
           </div>
         </CardContent>
       </Card>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm font-medium">
-              <Send className="h-4 w-4 text-primary" />
-              Total Offers
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{offersSent}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm font-medium">
-              <CheckCircle2 className="h-4 w-4 text-success" />
-              Accepted
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{offersAccepted}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm font-medium">
-              <TrendingUp className="h-4 w-4 text-warning" />
-              Accept Rate
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{acceptanceRate}%</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm font-medium">
-              <Banknote className="h-4 w-4 text-success" />
-              Total Payout
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{formatCurrency(totalPayout)}</p>
-          </CardContent>
-        </Card>
-      </div>
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -335,7 +297,7 @@ const OffersDashboard = () => {
                   <YAxis tick={{ fontSize: 12 }} />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="sent" name="Sent" stroke="hsl(var(--primary))" />
+                  <Line type="monotone" dataKey="sent" name="Received" stroke="hsl(var(--primary))" />
                   <Line type="monotone" dataKey="accepted" name="Accepted" stroke="hsl(var(--success, 142 76% 36%))" />
                 </LineChart>
               </ResponsiveContainer>
@@ -346,7 +308,7 @@ const OffersDashboard = () => {
         {sourceBreakdown.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Payout by Source</CardTitle>
+              <CardTitle className="text-sm">Accepted offer value by source</CardTitle>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={260}>
@@ -364,7 +326,7 @@ const OffersDashboard = () => {
       </div>
 
       {/* Offers Table */}
-      <Card>
+      {allOffers.length === 0 ? <PageEmptyState title="No matching offers" description="Try another source filter or check back when you receive new offers." /> : <Card>
         <CardHeader>
           <CardTitle className="text-sm">All Offers ({allOffers.length})</CardTitle>
         </CardHeader>
@@ -406,7 +368,8 @@ const OffersDashboard = () => {
             </TableBody>
           </Table>
         </ScrollArea>
-      </Card>
+      </Card>}
+      </>}
     </FMPageScaffold>
   );
 };
