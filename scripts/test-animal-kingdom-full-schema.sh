@@ -60,6 +60,8 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_care_skill_xp_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_university_courses.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_university_courses_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_mentors.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_mentors_harness.sql
 "${psql_cmd[@]}" <<'SQL'
 do $$
 begin
@@ -69,6 +71,9 @@ begin
     or exists(select 1 from animal_kingdom.emergency_boarding)
     or exists(select 1 from animal_kingdom.pet_lifetimes)
     or exists(select 1 from public.pet_appearances)
+    or exists(select 1 from public.education_mentors where left(focus_skill,7)='animal_' and (is_active is distinct from false or is_discoverable is distinct from false))
+    or exists(select 1 from public.player_master_discoveries d join public.education_mentors m on m.id=d.mentor_id where left(m.focus_skill,7)='animal_')
+    or exists(select 1 from public.player_mentor_sessions s join public.education_mentors m on m.id=s.mentor_id where left(m.focus_skill,7)='animal_')
     or exists(select 1 from public.skill_books where left(skill_slug,7)='animal_' and is_active is distinct from false)
     or exists(select 1 from public.player_book_purchases p join public.skill_books b on b.id=p.book_id where left(b.skill_slug,7)='animal_')
     or exists(select 1 from public.player_book_reading_sessions s join public.skill_books b on b.id=s.book_id where left(b.skill_slug,7)='animal_')
