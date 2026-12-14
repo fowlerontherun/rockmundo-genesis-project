@@ -6,6 +6,8 @@ import { PetBreedPortrait } from "./PetBreedPortrait";
 import { PetIndividualPortrait,PetCoatDetails } from "./PetIndividualPortrait";
 import { PetWelfareCard } from "./PetWelfareCard";
 import { CompanionBenefitsCard } from "./CompanionBenefitsCard";
+import { CareSkillProgressCard } from "./CareSkillProgressCard";
+import type { CareSkillStatus } from "./careSkillStatus";
 import type { CompanionBenefitStatus } from "./companionBenefits";
 import { PetLifeDetails,PetMemorialGallery } from "./PetLifeDetails";
 
@@ -13,6 +15,7 @@ export type PetManagementProps={
   enabled:boolean;
   pets:OwnedPet[]|undefined;
   companionBenefit?:CompanionBenefitStatus;
+  careSkillStatus?:CareSkillStatus;
   loading:boolean;
   failed:boolean;
   refresh:()=>unknown;
@@ -89,6 +92,7 @@ export function PetManagementPanel(props:PetManagementProps) {
           </form>:<Button size="sm" variant="outline" disabled={busy} onClick={()=>{setNewName(p.name);setRenaming(p.id);}}>Rename</Button>}
         </li>)}</ul>}
       {ready&&((livingPets?.length??0)>0||props.companionBenefit?.last_reward)&&<CompanionBenefitsCard benefit={props.companionBenefit}/>}
+      {ready&&((livingPets?.length??0)>0||props.careSkillStatus?.skills.some(s=>s.progress!==null))&&<CareSkillProgressCard data={props.careSkillStatus}/>}
       {ready&&<PetMemorialGallery pets={memorials}/>}
       <form className="space-y-2 rounded-md border p-3" onSubmit={e=>{e.preventDefault();void adopt();}}>
         <h3 className="font-medium">Adopt a pet</h3>
