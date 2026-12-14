@@ -85,7 +85,7 @@ const WellnessPage = () => {
     return (
       <div className="space-y-4 p-6">
         <Skeleton className="h-8 w-64" />
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
         </div>
         <Skeleton className="h-64" />
@@ -134,8 +134,6 @@ const WellnessPage = () => {
       <CharacterDevelopmentNav current="wellness" />
       {(catalogError || supplementalError) && <Alert variant="destructive"><AlertTitle>Some wellness information is unavailable</AlertTitle><AlertDescription>Activities, cooldowns or restrictions could not be verified. <Button size="sm" variant="outline" onClick={() => void refresh()}>Retry</Button></AlertDescription></Alert>}
       <WellnessVitalsPanel vitals={vitals} fame={profile?.fame ?? 0} />
-      <LifestylePickerPanel />
-      <HabitsPanel profileId={profileId} />
 
 
 
@@ -148,7 +146,7 @@ const WellnessPage = () => {
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {blocks.map((b) => (
-              <div key={b.id} className="flex items-center justify-between gap-3">
+              <div key={b.id} className="flex flex-wrap items-center justify-between gap-3">
                 <span>{b.reason}</span>
                 <span className="text-xs text-muted-foreground">
                   until {new Date(b.expires_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -160,6 +158,8 @@ const WellnessPage = () => {
       )}
 
       <AilmentsPanel ailments={ailments} catalog={catalog} onTreat={handlePerform} />
+
+      <details className="rounded-xl border bg-card p-4"><summary className="cursor-pointer font-semibold">Lifestyle and long-term habits</summary><div className="mt-4 space-y-4"><LifestylePickerPanel /><HabitsPanel profileId={profileId} /></div></details>
 
       <WellnessProfessionalsPanel />
 

@@ -26,7 +26,8 @@ const labelForValue = (value: number, invert?: boolean) => {
 };
 
 export const WellnessVitalsPanel = ({ vitals, fame = 0 }: { vitals: Vitals | null; fame?: number }) => {
-  const core: WellnessCoreValues = vitals ? wellnessVitalsToCore(vitals) : wellnessVitalsToCore({ health: 80, energy: 80, mood: 72, stress: 28 });
+  if (!vitals) return <Card><CardContent className="p-4 text-sm text-muted-foreground" role="status">Wellness information unavailable.</CardContent></Card>;
+  const core: WellnessCoreValues = wellnessVitalsToCore(vitals);
   const overall = vitals?.overall_wellness ?? calculateOverallWellness(core);
   const state = getWellnessState(overall);
   const warnings = getWellnessWarnings(core);
@@ -41,10 +42,10 @@ export const WellnessVitalsPanel = ({ vitals, fame = 0 }: { vitals: Vitals | nul
               <CardDescription>Wellness command centre</CardDescription>
               <CardTitle className="mt-1 text-3xl">{overall}/100 · {state}</CardTitle>
               <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                {warning ? warning.impact : "You are ready for rehearsals, recording, gigs and travel. Keep recovery scheduled around demanding work."}
+                {warning ? warning.impact : "No wellness warning identified. Check your schedule and other activity requirements separately."}
               </p>
             </div>
-            <Badge variant={state === "Critical" || state === "Struggling" ? "destructive" : "secondary"} className="w-fit">Recent trend: stable</Badge>
+            <Badge variant={state === "Critical" || state === "Struggling" ? "destructive" : "secondary"} className="w-fit">Current status: {state}</Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -56,7 +57,7 @@ export const WellnessVitalsPanel = ({ vitals, fame = 0 }: { vitals: Vitals | nul
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {statMeta.map((meta) => {
           const unlocked = isWellnessStatUnlocked(meta.key, fame);
           const value = meta.key === "overall_wellness" ? overall : core[meta.key as keyof WellnessCoreValues];
@@ -64,7 +65,7 @@ export const WellnessVitalsPanel = ({ vitals, fame = 0 }: { vitals: Vitals | nul
           return (
             <Card key={meta.key} className={!unlocked ? "border-dashed opacity-80" : undefined}>
               <CardContent className="space-y-3 p-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-semibold">{meta.icon}{meta.label}</span>
                   {!unlocked ? <Lock className="h-4 w-4 text-muted-foreground" /> : <Badge variant="outline">{labelForValue(value, meta.invert)}</Badge>}
                 </div>

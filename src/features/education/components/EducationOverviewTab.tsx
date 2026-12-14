@@ -101,7 +101,7 @@ export const EducationOverviewTab = () => {
           const progress = percentComplete(book.days_read, targetDays);
           return (
             <Card key={book.id}><CardContent className="p-4 space-y-3">
-              <div className="flex items-start gap-3">
+              <div className="flex flex-wrap items-start gap-3">
                 <BookOpen className="h-5 w-5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{book.skill_books?.title ?? "Current book"}</p>
@@ -112,7 +112,7 @@ export const EducationOverviewTab = () => {
                 </Badge>
               </div>
               <Progress value={progress} aria-label={"Book reading " + progress + "% complete"} />
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>+{book.total_skill_xp_earned} skill XP earned</span>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {!book.auto_read && (
@@ -158,13 +158,13 @@ export const EducationOverviewTab = () => {
 
       <section className="space-y-3" aria-label="Skill progress">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-lg">My skills</h2>
+          <h2 className="font-semibold text-lg">Closest to your next skill level</h2>
           <Button variant="link" size="sm" asChild><Link to={`${educationBase}?tab=skills`}>View all skills</Link></Button>
         </div>
         <Card><CardContent className="p-4 space-y-4">
           {closest.length === 0 ? <p className="text-sm text-muted-foreground">Learn a skill to start tracking progress towards the next level.</p> : closest.map((skill) => (
             <div key={skill.slug} className="space-y-1.5">
-              <div className="flex justify-between text-sm gap-2">
+              <div className="flex flex-wrap justify-between text-sm gap-2">
                 <span className="font-medium">{formatEducationSkillName(skill.slug)}</span>
                 <span className="text-muted-foreground">Level {skill.current_level} · {Math.round(skill.progress_percent)}%</span>
               </div>

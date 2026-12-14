@@ -79,14 +79,14 @@ export function PetManagementPanel(props:PetManagementProps) {
         : props.loading ? <p role="status">Loading your pets…</p>
         : props.failed ? <div role="alert"><p>Unable to load your pets. No changes can be made.</p><Button onClick={()=>void props.refresh()}>Retry</Button></div>
         : ready && livingPets?.length===0 ? <p>You do not have a living companion.</p>
-        : ready && <ul className="space-y-2">{livingPets?.map(p=><li className="rounded-md border p-3" key={p.id}>
-          <div className="flex items-center gap-3"><PetIndividualPortrait pet={p} className="max-w-20 shrink-0"/><div><p className="font-medium">{p.name}</p><p className="text-sm text-muted-foreground">{petBreedLabel(p.breed_id)}</p><PetCoatDetails pet={p}/></div></div>
+        : ready && <ul className="space-y-2">{livingPets?.map(p=><li className="space-y-3 rounded-xl border border-border/70 bg-card p-4" key={p.id}>
+          <div className="flex flex-wrap items-center gap-4"><PetIndividualPortrait pet={p} className="max-w-28 shrink-0"/><div className="min-w-0"><p className="text-lg font-semibold break-words">{p.name}</p><p className="text-sm text-muted-foreground">{petBreedLabel(p.breed_id)}</p><PetCoatDetails pet={p}/></div></div>
           <p className="text-sm" role="status">{p.care_status==="approved_home"?"Approved accommodation":p.care_status==="temporary_care_required"?"Temporary care required — your pet remains yours.":p.care_status==="temporary_boarding"?"In emergency boarding — no charge.":p.care_status==="return_home_available"?"Approved home available — arrange return.":"Care status unavailable — refresh to check."}</p>
           {props.reconcileBoarding&&(p.care_status==="temporary_care_required"||p.care_status==="return_home_available")&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void reconcileBoarding()}>{p.care_status==="return_home_available"?"Return home":"Arrange free emergency boarding"}</Button>}
           <PetLifeDetails pet={p}/>
           <PetWelfareCard pet={p} busy={busy} onCare={props.performCare?action=>void careForPet(p.id,action):undefined}/>
           {renaming===p.id ? <form className="space-y-2" onSubmit={e=>{e.preventDefault();void rename(p.id);}}>
-            <label className="block text-sm">New name<input className="block w-full rounded border bg-background p-2" value={newName} onChange={e=>setNewName(e.target.value)} disabled={busy}/></label>
+            <label className="block text-sm">New name<input className="block min-h-11 w-full rounded-lg border bg-background p-2" value={newName} onChange={e=>setNewName(e.target.value)} disabled={busy}/></label>
             <Button type="submit" disabled={busy||!normalizePetName(newName)}>Save name</Button>{" "}
             <Button type="button" variant="outline" disabled={busy} onClick={()=>setRenaming(null)}>Cancel</Button>
           </form>:<Button size="sm" variant="outline" disabled={busy} onClick={()=>{setNewName(p.name);setRenaming(p.id);}}>Rename</Button>}
@@ -94,11 +94,11 @@ export function PetManagementPanel(props:PetManagementProps) {
       {ready&&((livingPets?.length??0)>0||props.companionBenefit?.last_reward)&&<CompanionBenefitsCard benefit={props.companionBenefit}/>}
       {ready&&((livingPets?.length??0)>0||props.careSkillStatus?.skills.some(s=>s.progress!==null))&&<CareSkillProgressCard data={props.careSkillStatus}/>}
       {ready&&<PetMemorialGallery pets={memorials}/>}
-      <form className="space-y-2 rounded-md border p-3" onSubmit={e=>{e.preventDefault();void adopt();}}>
+      <form className="space-y-3 rounded-xl border border-border/70 p-4" onSubmit={e=>{e.preventDefault();void adopt();}}>
         <h3 className="font-medium">Adopt a pet</h3>
         <PetBreedPortrait breedId={pilot} className="max-w-28"/>
         <p className="text-sm text-muted-foreground">Initial pilot: Syrian hamster. Your companion’s individual coat is assigned at adoption. Server approval and available housing capacity are required.</p>
-        <label className="block text-sm">Pet name<input className="block w-full rounded border bg-background p-2" value={name} onChange={e=>setName(e.target.value)} disabled={!ready||busy||livingPets?.length!==0}/></label>
+        <label className="block text-sm">Pet name<input className="block min-h-11 w-full rounded-lg border bg-background p-2" value={name} onChange={e=>setName(e.target.value)} disabled={!ready||busy||livingPets?.length!==0}/></label>
         <Button type="submit" disabled={!ready||busy||livingPets?.length!==0||!normalizePetName(name)}>Adopt Syrian hamster</Button>
       </form>
       {message&&<p role="status">{message}</p>}
