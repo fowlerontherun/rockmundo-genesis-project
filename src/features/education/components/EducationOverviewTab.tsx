@@ -136,18 +136,18 @@ export const EducationOverviewTab = () => {
           const progress = percentComplete(enrollment.days_attended, scheduledDays);
           return (
             <Card key={enrollment.id}><CardContent className="p-4 space-y-3">
-              <div className="flex items-start gap-3">
+              <div className="flex flex-wrap items-start gap-3">
                 <GraduationCap className="h-5 w-5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{enrollment.university_courses?.name ?? "Current course"}</p>
                   <p className="text-xs text-muted-foreground">{enrollment.universities?.name ?? "University"} · Day {enrollment.days_attended} of {scheduledDays}</p>
                 </div>
                 <Badge variant={attendedToday ? "default" : "secondary"}>
-                  {!todayAttendanceVerified ? "Checking today" : attendedToday ? "Attended today" : enrollment.auto_attend ? "Auto-attend scheduled" : "Class not yet attended"}
+                  {!todayAttendanceVerified ? "Attendance unverified" : attendedToday ? "Attended today" : enrollment.auto_attend ? "Auto-attend scheduled" : "Class not yet attended"}
                 </Badge>
               </div>
               <Progress value={progress} aria-label={"University course " + progress + "% complete"} />
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>+{enrollment.total_xp_earned} skill XP earned</span>
                 <Button size="sm" asChild><Link to={universityBase + enrollment.university_id}>Manage course</Link></Button>
               </div>
@@ -157,12 +157,12 @@ export const EducationOverviewTab = () => {
       </section>
 
       <section className="space-y-3" aria-label="Skill progress">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold text-lg">Closest to your next skill level</h2>
           <Button variant="link" size="sm" asChild><Link to={`${educationBase}?tab=skills`}>View all skills</Link></Button>
         </div>
         <Card><CardContent className="p-4 space-y-4">
-          {closest.length === 0 ? <p className="text-sm text-muted-foreground">Learn a skill to start tracking progress towards the next level.</p> : closest.map((skill) => (
+          {closest.length === 0 ? <p className="text-sm text-muted-foreground">{incomplete ? "Skill progress could not be verified." : "No skills with a recorded next-level target."}</p> : closest.map((skill) => (
             <div key={skill.slug} className="space-y-1.5">
               <div className="flex flex-wrap justify-between text-sm gap-2">
                 <span className="font-medium">{formatEducationSkillName(skill.slug)}</span>
@@ -174,15 +174,15 @@ export const EducationOverviewTab = () => {
         </CardContent></Card>
       </section>
 
-      <EducationRecommendations activeSkills={[
+      <details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer font-medium">Recommended learning</summary><div className="mt-3"><EducationRecommendations activeSkills={[
         ...activeBooks.map((book) => book.skill_books?.skill_slug).filter((slug): slug is string => Boolean(slug)),
         ...activeEnrollments.map((course) => course.university_courses?.skill_slug).filter((slug): slug is string => Boolean(slug)),
-      ]} />
+      ]} /></div></details>
 
       <EducationLearningActions
         isMobile={isMobile}
-        canTeach={skills.some((skill) => skill.current_level >= 5)}
-        certificatesEarned={visibleCompleted.length}
+        canTeach={incomplete ? null : skills.some((skill) => skill.current_level >= 5)}
+        certificatesEarned={incomplete ? null : visibleCompleted.length}
       />
 
       {visibleCompleted.length > 0 && (
