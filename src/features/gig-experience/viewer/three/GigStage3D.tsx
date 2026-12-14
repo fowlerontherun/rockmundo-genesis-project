@@ -142,11 +142,11 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
     let alive = true;
     onStageReady?.(false);
     setStatus('loading'); setMessage('');
-    const watchdog = window.setTimeout(() => { if (alive) { setStatus(current => current === 'loading' ? 'error' : current); setMessage('The stage is taking longer than expected. Try again or continue without graphics.'); } }, 20000);
+    const watchdog = window.setTimeout(() => { if (alive) { setStatus('error'); setMessage('The stage is taking longer than expected. Try again or continue without graphics.'); } }, 20000);
     try {
-      const scene = new ConcertScene(canvas.current, latest.current.settings, () => {}, (state, error) => { if (alive) { setStatus(state); setMessage(error ?? ''); } }, options);
+      const scene = new ConcertScene(canvas.current, latest.current.settings, () => {}, (state, error) => { if (alive) { if (state !== 'loading') window.clearTimeout(watchdog); setStatus(state); setMessage(error ?? ''); } }, options);
       renderer.current = scene; scene.setFrame(latest.current.frame); scene.setEffects(latest.current.pyrotechnics, latest.current.pyroIntensity); scene.setCrowdTuning(latest.current.tuning); scene.setTelevisionMonitorContent(totpMonitorPrimary, totpMonitorSecondary, totpCueType);
-    } catch { setStatus('error'); setMessage('3D graphics could not start on this device. Try again or use the timeline and playback controls below.'); }
+    } catch { window.clearTimeout(watchdog); setStatus('error'); setMessage('3D graphics could not start on this device. Try again or use the timeline and playback controls below.'); }
     return () => { alive = false; window.clearTimeout(watchdog); renderer.current?.destroy(); renderer.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionsKey, attempt, waiting]);
