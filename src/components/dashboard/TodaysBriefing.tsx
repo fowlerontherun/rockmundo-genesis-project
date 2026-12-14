@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format, formatDistanceToNow, isAfter } from "date-fns";
 import { AlertTriangle, Bell, CalendarClock, ExternalLink, Globe2, HeartPulse, Inbox, Music2, Radio, TrendingUp, Users, Zap } from "lucide-react";
@@ -124,6 +124,7 @@ export function TodaysBriefing({ profile, userId }: TodaysBriefingProps) {
     },
   });
 
+  const [showAll, setShowAll] = useState(false);
   const items = useMemo<BriefingItem[]>(() => {
     const next: BriefingItem[] = [];
     if ((profile?.health ?? 100) <= 35) next.push({ id: "health", title: "Health needs attention", description: `Health is at ${profile.health}%. Rest before booking high-pressure work.`, href: "/wellness", tone: "warning", icon: HeartPulse });
@@ -219,7 +220,7 @@ export function TodaysBriefing({ profile, userId }: TodaysBriefingProps) {
           <PageEmptyState title={data?.partialFailure ? "No available updates" : "A quiet day so far"} description={data?.partialFailure ? "Some sources failed to load; check the schedule and inbox directly." : "No urgent personal updates or major world activity need your attention yet."} />
         ) : (
           <div className="grid gap-2 md:grid-cols-2">
-            {items.map((item) => {
+            {(showAll ? items : items.slice(0, 4)).map((item) => {
               const Icon = item.icon;
               const row = <div className={`flex h-full items-start gap-3 rounded-md border p-3 transition-colors hover:bg-accent/40 ${item.tone === "warning" ? "border-warning/40 bg-warning/5" : item.tone === "good" ? "border-green-500/30 bg-green-500/5" : "bg-card/50"}`}>
                 <Icon className={`mt-0.5 h-4 w-4 flex-shrink-0 ${item.tone === "warning" ? "text-warning" : item.tone === "good" ? "text-green-500" : "text-primary"}`} />
@@ -230,6 +231,7 @@ export function TodaysBriefing({ profile, userId }: TodaysBriefingProps) {
             })}
           </div>
         )}
+        {items.length > 4 && <Button type="button" variant="ghost" className="mt-2 w-full" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? "Show fewer updates" : `Show ${items.length - 4} more updates`}</Button>}
         {items.length > 0 && <div className="mt-3 flex flex-wrap justify-end gap-2"><Button asChild size="sm" variant="outline"><Link to="/world-pulse">World Pulse</Link></Button><Button asChild size="sm" variant="outline"><Link to="/inbox">Open inbox</Link></Button></div>}
       </CardContent>
     </Card>
