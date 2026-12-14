@@ -136,3 +136,24 @@ describe('dense anatomical audiences', () => {
         disposeModel(root);
     });
 });
+it('marks only phone screen vertices and enables emissive glow through crowd cues', () => {
+    for (const kind of [0, 1, 2, 3]) {
+        const geometry = audienceHumanGeometry(kind);
+        const mask = geometry.attributes.audienceScreen;
+        expect(mask.count).toBe(geometry.attributes.position.count);
+        expect(Array.from(mask.array).filter(value => value === 1).length).toBe(kind === 2 ? 36 : 0);
+        geometry.dispose();
+    }
+    const root = new T.Group(), audience = buildVenueAudience(root, resolveVenueProfile({ type: 'stadium' }), 123, []);
+    const material = (audience.children[0] as T.InstancedMesh).material as T.MeshStandardMaterial;
+    const shader = { uniforms: {}, vertexShader: T.ShaderLib.standard.vertexShader, fragmentShader: T.ShaderLib.standard.fragmentShader };
+    material.onBeforeCompile(shader as never, {} as never);
+    expect(shader.vertexShader).toContain('audienceScreenGlow=audienceScreen*phoneCue');
+    expect(shader.fragmentShader).toContain('totalEmissiveRadiance += vec3(.48,.74,1.) * audienceScreenGlow');
+    updateVenueAudience(audience, 1, 10, false, .7, 160, 'phone_lights');
+    expect(audience.userData.reaction.value).toBe(4);
+    updateVenueAudience(audience, 1, 10, true, .7, 160, 'phone_lights');
+    expect(audience.userData.reaction.value).toBe(0);
+    expect(audience.userData.previousReaction.value).toBe(0);
+    disposeModel(root);
+});
