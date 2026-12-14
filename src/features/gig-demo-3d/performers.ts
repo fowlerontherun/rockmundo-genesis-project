@@ -104,6 +104,7 @@ export class Musician {
     private hoodieCords: { mesh: T.Mesh; side: number; rest: number }[] = [];
     private hemTargets: { mesh: T.Mesh; a: number; b: number }[] = [];
     private outerwearTargets: { mesh: T.Mesh; index: number }[] = [];
+    private necklaceTargets: { mesh: T.Mesh; index: number }[] = [];
     private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
     constructor(source: T.Object3D, public role: Role, position: [
@@ -146,6 +147,9 @@ export class Musician {
                 }
                 if (role !== 'fan' && object.morphTargetInfluences && object.morphTargetDictionary?.outerwearHem !== undefined) {
                     this.outerwearTargets.push({ mesh: object, index: object.morphTargetDictionary.outerwearHem });
+                }
+                if (role !== 'fan' && object.morphTargetInfluences && object.morphTargetDictionary?.necklaceSway !== undefined) {
+                    this.necklaceTargets.push({ mesh: object, index: object.morphTargetDictionary.necklaceSway });
                 }
                 object.geometry = object.geometry.clone();
                 object.castShadow = true;
@@ -213,6 +217,9 @@ export class Musician {
                 });
                 for (const piece of pieces) {
                     piece.frustumCulled = false;
+                    if (role !== 'fan' && piece.morphTargetInfluences && piece.morphTargetDictionary?.necklaceSway !== undefined) {
+                        this.necklaceTargets.push({ mesh: piece, index: piece.morphTargetDictionary.necklaceSway });
+                    }
                     const anchorName = String(piece.userData.rigAnchor || 'Torso') as GarmentRigAnchor;
                     const anchor = this.bones.get(anchorName);
                     if (anchor)
@@ -357,6 +364,10 @@ export class Musician {
         const hemMotion = outerwearHemMotion(seconds, this.phase, energy, this.walking, performing, reduced);
         for (const { mesh, index } of this.outerwearTargets) {
             if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = hemMotion;
+        }
+        const chainSway = reduced || (!this.walking && !performing) ? 0 : Math.sin(seconds * (this.walking ? 6.2 : 3.1) + this.phase - .7) * (this.walking ? .8 : .5 * T.MathUtils.clamp(energy, 0, 1));
+        for (const { mesh, index } of this.necklaceTargets) {
+            if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = chainSway;
         }
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
