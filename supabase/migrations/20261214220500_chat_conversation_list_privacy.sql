@@ -71,7 +71,6 @@ BEGIN
 
   RETURN v_items;
 END;
-$function$
-
+$function$;
 revoke execute on function public.list_social_conversations_v2(boolean,text,integer,timestamptz) from public,anon;
 grant execute on function public.list_social_conversations_v2(boolean,text,integer,timestamptz) to authenticated,service_role;
