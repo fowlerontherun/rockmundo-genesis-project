@@ -21,6 +21,7 @@ export const EducationMySkillsTab = () => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "mine" | "available">("mine");
   const [limit, setLimit] = useState(40);
+  const [sort, setSort] = useState<"level" | "progress">("level");
 
   const catalogue = useEducationSkillDefinitions();
   const definitions = catalogue.data ?? [];
@@ -52,7 +53,7 @@ export const EducationMySkillsTab = () => {
     if (filter === "available" && row.progress.is_unlocked) return false;
     if (search.trim() && !(row.name + " " + row.slug).toLowerCase().includes(search.trim().toLowerCase())) return false;
     return true;
-  }), [rows, filter, search]);
+  }).sort((a, b) => sort === "progress" ? Number(b.progress.is_unlocked && !b.progress.is_max_level && b.progress.xp_required_for_next_level !== null) - Number(a.progress.is_unlocked && !a.progress.is_max_level && a.progress.xp_required_for_next_level !== null) || b.progress.progress_percent - a.progress.progress_percent : 0), [rows, filter, search, sort]);
 
   if (catalogue.isLoading || progressLoading || tierAccess.isLoading) return <p className="py-12 text-center text-muted-foreground">Loading your skills...</p>;
   if (catalogue.isError || tierAccess.isError || progressError) {
@@ -81,6 +82,7 @@ export const EducationMySkillsTab = () => {
           <Button key={value} size="sm" className="min-h-10" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => { setFilter(value); setLimit(40); }}>{label}</Button>
         ))}
       </div>
+      <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">Sort by</span><Button size="sm" variant={sort === "level" ? "secondary" : "outline"} aria-pressed={sort === "level"} onClick={() => { setSort("level"); setLimit(40); }}>Level</Button><Button size="sm" variant={sort === "progress" ? "secondary" : "outline"} aria-pressed={sort === "progress"} onClick={() => { setSort("progress"); setLimit(40); }}>Next level progress</Button></div>
       <p className="text-xs text-muted-foreground">{filtered.length} visible skills · {rows.filter((skill) => skill.progress.is_unlocked).length} learned</p>
       {filtered.length === 0 && (
         <Card className="border-dashed"><CardContent className="py-6 text-sm text-muted-foreground">
@@ -92,7 +94,7 @@ export const EducationMySkillsTab = () => {
           <Card key={skill.slug}><CardContent className="p-4 space-y-3">
             <div className="flex flex-wrap items-start gap-3 justify-between">
               <div className="min-w-0">
-                <p className="font-semibold">{skill.name}</p>
+                <p className="font-semibold break-words">{skill.name}</p>
                 <p className="text-xs text-muted-foreground">{skill.tier === "basic" ? "Foundation" : skill.tier === "professional" ? "Professional" : "Mastery"} tier</p>
               </div>
               <Badge variant={skill.progress.is_unlocked ? "secondary" : "outline"}>
@@ -101,10 +103,11 @@ export const EducationMySkillsTab = () => {
             </div>
             {skill.progress.is_unlocked && (
               <div className="space-y-1">
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
                   <span>{skill.progress.is_max_level ? "Maximum level" : "Progress towards level " + skill.progress.next_level}</span>
                   <span>{skill.progress.is_max_level ? <CheckCircle2 className="h-4 w-4" /> : Math.round(skill.progress.progress_percent) + "%"}</span>
                 </div>
+                {!skill.progress.is_max_level && skill.progress.xp_required_for_next_level !== null && <p className="text-xs text-muted-foreground">{skill.progress.xp_into_level.toLocaleString()} / {skill.progress.xp_required_for_next_level.toLocaleString()} XP</p>}
                 <Progress value={skill.progress.is_max_level ? 100 : skill.progress.progress_percent} aria-label={skill.name + " level progress"} />
               </div>
             )}
