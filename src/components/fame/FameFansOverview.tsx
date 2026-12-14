@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { NationalTrophyCabinet } from "./NationalTrophyCabinet";
 import { InternationalPerformance } from "./InternationalPerformance";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -232,6 +233,7 @@ export function FameFansOverview({ bandId }: FameFansOverviewProps) {
 
       <TopOfThePopsStatsCard bandId={bandId} />
       <InternationalPerformance key={bandId} bandId={bandId} />
+      <NationalTrophyCabinet key={bandId} bandId={bandId} />
 
       {/* Detailed Tabs */}
       <Tabs defaultValue="countries" className="w-full">
