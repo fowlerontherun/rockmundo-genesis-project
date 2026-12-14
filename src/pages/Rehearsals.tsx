@@ -1,4 +1,5 @@
 import { RehearsalSessionHeading } from '@/components/game-art/RehearsalSessionHeading';
+import { partitionRehearsals, rehearsalStatusLabel } from "@/lib/rehearsalPresentation";
 import { useState } from "react";
 import { useGameData } from "@/hooks/useGameData";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -90,6 +91,7 @@ const Rehearsals = () => {
     data: userBands = [],
     isLoading: isLoadingBands,
     error: bandsError,
+    refetch: retryBands,
   } = useQuery({
     queryKey: ["user-bands", profileId],
     queryFn: async () => {
@@ -161,7 +163,7 @@ const Rehearsals = () => {
 
   const { data: bandSongs = [] } = useBandAvailableSongs(selectedBand?.id);
 
-  const { data: myBookedRehearsalIds = [] } = useQuery({
+  const { data: myBookedRehearsalIds = [], isLoading: attendanceLoading, isError: attendanceError, refetch: retryAttendance } = useQuery({
     queryKey: ["my-rehearsal-schedule", profileId],
     queryFn: async () => {
       if (!profileId) return [] as string[];
@@ -172,7 +174,7 @@ const Rehearsals = () => {
         .eq("activity_type", "rehearsal")
         .neq("status", "cancelled")
         .not("linked_rehearsal_id", "is", null);
-      if (error) return [] as string[];
+      if (error) throw error;
       return (data || []).map((row: any) => row.linked_rehearsal_id as string);
     },
     enabled: !!profileId,
@@ -202,7 +204,7 @@ const Rehearsals = () => {
     }
   };
 
-  const { data: rehearsals = [], isLoading } = useQuery({
+  const { data: rehearsals = [], isLoading, isError: rehearsalsError, refetch: retryRehearsals } = useQuery({
     queryKey: ["all-rehearsals", bandIds],
     queryFn: async () => {
       if (bandIds.length === 0) return [];
@@ -222,7 +224,7 @@ const Rehearsals = () => {
     enabled: bandIds.length > 0,
   });
 
-  const { data: familiarityData = [] } = useQuery({
+  const { data: familiarityData = [], isError: familiarityError, refetch: retryFamiliarity } = useQuery({
     queryKey: ["band-song-familiarity", bandIds],
     queryFn: async () => {
       if (bandIds.length === 0) return [];
@@ -237,13 +239,9 @@ const Rehearsals = () => {
   });
 
   const now = new Date();
-  const upcomingRehearsals = rehearsals.filter(
-    (r) => new Date(r.scheduled_start) >= now && r.status !== "completed",
-  );
-  const completedRehearsals = rehearsals.filter(
-    (r) => new Date(r.scheduled_start) < now || r.status === "completed",
-  );
-  const displayRehearsals = activeTab === "upcoming" ? upcomingRehearsals : completedRehearsals;
+  const { active: upcomingRehearsals, completed: completedRehearsals, history } = partitionRehearsals(rehearsals);
+  const displayRehearsals = activeTab === "upcoming" ? upcomingRehearsals : history;
+  const summaryUnavailable = isLoadingBands || !!bandsError || isLoading || rehearsalsError;
 
   const totalSpent = completedRehearsals.reduce((sum, r) => sum + r.total_cost, 0);
   const upcomingCost = upcomingRehearsals.reduce((sum, r) => sum + r.total_cost, 0);
@@ -349,7 +347,7 @@ const Rehearsals = () => {
           <Card className="bg-primary/5 border-primary/20">
             <CardContent className="p-4 text-center text-muted-foreground">{t("rehearsals.loadingBands")}</CardContent>
           </Card>
-        ) : userBands.length > 0 ? (
+        ) : bandsError ? (<Card role="alert"><CardContent className="p-4">Band memberships unavailable. <Button variant="outline" onClick={() => void retryBands()}>Retry</Button></CardContent></Card>) : userBands.length > 0 ? (
           <Card className="bg-primary/5 border-primary/20">
             <CardContent className="p-4">
               <div className="flex flex-col gap-4">
@@ -400,12 +398,14 @@ const Rehearsals = () => {
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
-        <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{t("rehearsals.upcoming")}</CardTitle><Calendar className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{upcomingRehearsals.length}</div><p className="text-xs text-muted-foreground">${upcomingCost.toFixed(2)} {t("rehearsals.committed")}</p></CardContent></Card>
-        <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{t("rehearsals.completed")}</CardTitle><Music2 className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{completedRehearsals.length}</div><p className="text-xs text-muted-foreground">{t("rehearsals.sessionsTotal")}</p></CardContent></Card>
-        <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{t("rehearsals.totalSpent")}</CardTitle><DollarSign className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">${totalSpent.toFixed(2)}</div><p className="text-xs text-muted-foreground">{t("rehearsals.allTimeRehearsals")}</p></CardContent></Card>
-        <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{t("rehearsals.avgChemistry")}</CardTitle><Music2 className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">+{avgChemistryGain.toFixed(1)}</div><p className="text-xs text-muted-foreground">{t("rehearsals.perSession")}</p></CardContent></Card>
+        <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Active & upcoming</CardTitle><Calendar className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{summaryUnavailable ? "—" : upcomingRehearsals.length}</div><p className="text-xs text-muted-foreground">{summaryUnavailable ? "—" : "$" + upcomingCost.toFixed(2)} {t("rehearsals.committed")}</p></CardContent></Card>
+        <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{t("rehearsals.completed")}</CardTitle><Music2 className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{summaryUnavailable ? "—" : completedRehearsals.length}</div><p className="text-xs text-muted-foreground">{t("rehearsals.sessionsTotal")}</p></CardContent></Card>
+        <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Completed session costs</CardTitle><DollarSign className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{summaryUnavailable ? "—" : "$" + totalSpent.toFixed(2)}</div><p className="text-xs text-muted-foreground">Recorded session costs, not ledger debits</p></CardContent></Card>
+        <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{t("rehearsals.avgChemistry")}</CardTitle><Music2 className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{summaryUnavailable || completedRehearsals.length === 0 ? "—" : "+" + avgChemistryGain.toFixed(1)}</div><p className="text-xs text-muted-foreground">{t("rehearsals.perSession")}</p></CardContent></Card>
       </div>
 
+      {familiarityError && <p role="alert" className="text-sm">Familiarity unavailable. <Button variant="outline" size="sm" onClick={() => void retryFamiliarity()}>Retry</Button></p>}
+      {attendanceError && <p role="alert" className="text-sm">Your rehearsal attendance could not be verified. <Button variant="outline" size="sm" onClick={() => void retryAttendance()}>Retry</Button></p>}
       {familiarityData.length > 0 && (
         <Card>
           <CardHeader>
@@ -428,14 +428,14 @@ const Rehearsals = () => {
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
         <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="upcoming">{t("rehearsals.upcoming")} ({upcomingRehearsals.length})</TabsTrigger>
-          <TabsTrigger value="completed">{t("rehearsals.completed")} ({completedRehearsals.length})</TabsTrigger>
+          <TabsTrigger value="upcoming">Active & upcoming ({summaryUnavailable ? "—" : upcomingRehearsals.length})</TabsTrigger>
+          <TabsTrigger value="completed">History ({summaryUnavailable ? "—" : history.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value={activeTab} className="mt-6">
           {isLoading ? (
             <Card><CardContent className="p-12 text-center text-muted-foreground">{t("rehearsals.loadingRehearsals")}</CardContent></Card>
-          ) : displayRehearsals.length === 0 ? (
+          ) : rehearsalsError || bandsError ? (<Card role="alert"><CardContent className="p-4">Rehearsals unavailable. <Button variant="outline" onClick={() => { void retryBands(); void retryRehearsals(); }}>Retry</Button></CardContent></Card>) : displayRehearsals.length === 0 ? (
             <Card><CardContent className="p-12 text-center text-muted-foreground">{activeTab === "upcoming" ? t("rehearsals.noUpcoming") : t("rehearsals.noCompleted")}</CardContent></Card>
           ) : (
             <div className="space-y-4">
@@ -447,7 +447,7 @@ const Rehearsals = () => {
                       band={rehearsal.bands?.name || "Unknown Band"}
                       title={rehearsal.rehearsal_rooms?.name || "Unknown Venue"}
                       location={rehearsal.rehearsal_rooms?.location}
-                      status={getStatusBadge(rehearsal.status)}
+                      status={rehearsalStatusLabel(rehearsal, now.getTime()) === "Awaiting outcome" ? <Badge variant="outline">Awaiting outcome</Badge> : getStatusBadge(rehearsal.status)}
                     />
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -458,7 +458,7 @@ const Rehearsals = () => {
                       <div className="space-y-1"><div className="flex items-center gap-1 text-muted-foreground"><Music2 className="h-3 w-3" />{t("music.songs")}</div><div className="font-medium truncate">{rehearsal.songs?.title || "General Practice"}</div></div>
                     </div>
 
-                    {rehearsal.status === "scheduled" && !myBookedRehearsalIds.includes(rehearsal.id) && (
+                    {rehearsal.status === "scheduled" && Date.parse(rehearsal.scheduled_end) > now.getTime() && !attendanceLoading && !attendanceError && !myBookedRehearsalIds.includes(rehearsal.id) && (
                       <div className="flex flex-col gap-2 rounded-md border border-dashed border-destructive/40 bg-destructive/5 p-3 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-xs text-muted-foreground">You are not booked into this session — the band went ahead without you.</p>
                         <Button size="sm" variant="outline" onClick={() => handleJoinRehearsal(rehearsal)}><CalendarPlus className="mr-2 h-4 w-4" />Join session</Button>
