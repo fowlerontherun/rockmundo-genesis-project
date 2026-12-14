@@ -25,7 +25,7 @@ export const EducationOverviewTab = () => {
   const educationBase = isMobile ? "/mobile/education" : "/education";
   const universityBase = isMobile ? "/mobile/university/" : "/university/";
   const { profileId } = useActiveProfile();
-  const { skillProgress: rawSkills, loading: skillsLoading } = useGameData();
+  const { skillProgress: rawSkills, loading: skillsLoading, error: skillsError } = useGameData();
   const definitions = useEducationSkillDefinitions();
   const { activeBooks, activeEnrollments, completedEnrollments, yesterdayProgress, todayAttendance, todayAttendanceVerified, isLoading, hasError } = useEducationSummary();
   const { processAttendance: recordReading, isProcessing: recordingReading } = useBookReading();
@@ -61,11 +61,12 @@ export const EducationOverviewTab = () => {
     .slice(0, 5), [skills]);
 
   const loading = isLoading || skillsLoading || tierAccess.isLoading || definitions.isLoading;
+  const incomplete = Boolean(hasError || tierAccess.isError || definitions.isError || skillsError);
   if (loading) return <p className="py-12 text-center text-sm text-muted-foreground">Loading your learning dashboard...</p>;
 
   return (
     <div className="space-y-6">
-      {(hasError || tierAccess.isError || definitions.isError) && (
+      {incomplete && (
         <Alert variant="destructive" role="alert">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>Some education or skill eligibility records could not be verified. Refresh to see an accurate learning overview.</AlertDescription>
@@ -76,10 +77,10 @@ export const EducationOverviewTab = () => {
         <Alert role="status"><AlertDescription>Some legacy learning activities need additional skill prerequisites before they can continue. You can manage existing reading or courses from Find Learning.</AlertDescription></Alert>
       )}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{skills.length}</p><p className="text-xs text-muted-foreground">Skills learned</p></CardContent></Card>
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{visibleBooks.length + visibleEnrollments.length}</p><p className="text-xs text-muted-foreground">In progress</p></CardContent></Card>
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{visibleCompleted.length}</p><p className="text-xs text-muted-foreground">Course certificates</p></CardContent></Card>
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="break-words text-xl sm:text-2xl font-bold">+{yesterdayProgress.totalXp.toLocaleString()}</p><p className="text-xs text-muted-foreground">XP yesterday</p></CardContent></Card>
+        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : skills.length}</p><p className="text-xs text-muted-foreground">Skills learned</p></CardContent></Card>
+        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : visibleBooks.length + visibleEnrollments.length}</p><p className="text-xs text-muted-foreground">In progress</p></CardContent></Card>
+        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : visibleCompleted.length}</p><p className="text-xs text-muted-foreground">Course certificates</p></CardContent></Card>
+        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="break-words text-xl sm:text-2xl font-bold">{incomplete ? "—" : "+" + yesterdayProgress.totalXp.toLocaleString()}</p><p className="text-xs text-muted-foreground">XP yesterday</p></CardContent></Card>
       </div>
 
       <section className="space-y-3" aria-label="Current learning">
@@ -87,7 +88,7 @@ export const EducationOverviewTab = () => {
           <h2 className="font-semibold text-lg">Continue learning</h2>
           <Button asChild size="sm" variant="outline"><Link to={`${educationBase}?tab=find`}>Find learning <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link></Button>
         </div>
-        {visibleBooks.length === 0 && visibleEnrollments.length === 0 && (
+        {!incomplete && visibleBooks.length === 0 && visibleEnrollments.length === 0 && (
           <Card className="border-dashed"><CardContent className="py-6">
             <p className="font-medium">No learning activities underway</p>
             <p className="mt-1 text-sm text-muted-foreground">Choose a skill to find a book, university course, video or mentor.</p>
