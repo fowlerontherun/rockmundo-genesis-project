@@ -32,13 +32,16 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_boarding_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1o_offline_boarding.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_offline_boarding_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_phase1p_scheduler.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_scheduler_harness.sql
 "${psql_cmd[@]}" <<'SQL'
 do $$
 begin
   if exists(select 1 from public.player_pets) or exists(select 1 from public.pet_breeds where adoption_enabled)
     or exists(select 1 from animal_kingdom.adoption_capacity)
     or exists(select 1 from animal_kingdom.housing_approvals)
-    or exists(select 1 from animal_kingdom.emergency_boarding) then
+    or exists(select 1 from animal_kingdom.emergency_boarding)
+    or exists(select 1 from animal_kingdom.boarding_scheduler_control where enabled or next_after is not null or last_tick_at is not null) then
     raise exception 'fixture_left_adoption_enabled';
   end if;
 end $$;
