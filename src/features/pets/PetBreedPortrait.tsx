@@ -2,6 +2,7 @@ import { PET_BREEDS } from "./catalog";
 import { GuineaPigPortrait,hasGuineaPigPortrait } from "./GuineaPigPortrait";
 import { RabbitPortrait,hasRabbitPortrait } from "./RabbitPortrait";
 import { CatPortrait,hasCatPortrait } from "./CatPortrait";
+import { DogPortrait,hasDogPortrait } from "./DogPortrait";
 
 /** Original, editable vector artwork for the first four catalogue entries.
  * Illustrative breed portraits, not a claim about an individual animal's coat.
@@ -15,7 +16,7 @@ const HAMSTER_ART = {
 } as const;
 
 export function hasPetBreedPortrait(breedId:string):boolean {
-  return Object.prototype.hasOwnProperty.call(HAMSTER_ART,breedId)||hasGuineaPigPortrait(breedId)||hasRabbitPortrait(breedId)||hasCatPortrait(breedId);
+  return Object.prototype.hasOwnProperty.call(HAMSTER_ART,breedId)||hasGuineaPigPortrait(breedId)||hasRabbitPortrait(breedId)||hasCatPortrait(breedId)||hasDogPortrait(breedId);
 }
 
 export function PetBreedPortrait({breedId,className=""}:{breedId:string;className?:string}){
@@ -25,6 +26,7 @@ export function PetBreedPortrait({breedId,className=""}:{breedId:string;classNam
   if(hasGuineaPigPortrait(breedId)) return <GuineaPigPortrait breedId={breedId} name={name} className={className}/>;
   if(hasRabbitPortrait(breedId)) return <RabbitPortrait breedId={breedId} name={name} className={className}/>;
   if(hasCatPortrait(breedId)) return <CatPortrait breedId={breedId} name={name} className={className}/>;
+  if(hasDogPortrait(breedId)) return <DogPortrait breedId={breedId} name={name} className={className}/>;
   const a=HAMSTER_ART[breedId as keyof typeof HAMSTER_ART];
   return <svg viewBox="0 0 160 144" role="img" aria-label={name+" illustrative breed portrait"} className={"aspect-square w-full rounded-md bg-muted/30 "+className}>
     <rect width="160" height="144" rx="12" fill="#e6e5db"/>
