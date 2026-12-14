@@ -947,6 +947,32 @@ function addV1OuterwearFrontDetail(root: T.Object3D, appearance: PlayerAppearanc
     : itemId === 'starter.top.denim-jacket'
       ? 'avatar-v1-denim-jacket-seam'
       : 'avatar-v1-flannel-placket';
+  if (itemId === 'starter.top.zip-hoodie') {
+    // A single surface-bound strip carries alternating teeth, tape and puller.
+    // Avoid a separate mesh per tooth, especially in multi-performer scenes.
+    const width = 32, height = 256;
+    const pixels = new Uint8Array(width * height * 4);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const centre = Math.abs(x - 15.5);
+      const tooth = centre < 5 && (y + (x < 16 ? 0 : 3)) % 8 < 4;
+      const puller = y >= 223 && y <= 245 && centre < 9;
+      const edge = puller && (centre > 5 || y < 227 || y > 241);
+      const shade = edge ? 190 : puller ? 60 : tooth ? 156 + (y % 4) * 12 : centre < 6 ? 45 : 85;
+      const offset = (y * width + x) * 4;
+      pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = shade;
+      pixels[offset + 3] = 255;
+    }
+    const texture = new T.DataTexture(pixels, width, height, T.RGBAFormat);
+    texture.name = 'avatar-v1-zipper-teeth-and-pull';
+    texture.colorSpace = T.SRGBColorSpace;
+    texture.magFilter = T.LinearFilter;
+    texture.minFilter = T.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    line.material.map = texture;
+    line.material.color.set('#ffffff');
+    line.material.needsUpdate = true;
+  }
   line.renderOrder = 2;
   attachSurfaceGraphic(root, chest, line, attachment, .0004);
 }
