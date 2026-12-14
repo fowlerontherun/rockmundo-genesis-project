@@ -161,23 +161,33 @@ export default function PerformGig() {
     loadGig(); // Reload after fixing
   };
 
-  // Determine if we should show live viewer or final report
+  // Keep polling while results are pending, but don't show an expired performance as live.
+  const [clock, setClock] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const awaitingResults = useMemo(() => {
+    if (!gig || outcome || gig.status === 'cancelled') return false;
+    if (gig.status === 'ready_for_completion' || gig.status === 'completed' || String(gig.status) === 'processing_outcome') return true;
+    const end = Date.parse((gig as any).scheduled_end ?? '');
+    return gig.status === 'in_progress' && Number.isFinite(end) && clock >= end;
+  }, [gig, outcome, clock]);
   const shouldShowLiveViewer = useMemo(() => {
-    if (!gig) return false;
-    
-    const now = new Date();
+    if (!gig || outcome || awaitingResults) return false;
+    const now = new Date(clock);
     const scheduledDate = new Date(gig.scheduled_date);
-    // Show live viewer if gig starts within 10 minutes
-    const isWithin10MinutesOfStart = differenceInMinutes(scheduledDate, now) <= 10 && isBefore(now, scheduledDate);
-    
-    // Show live viewer if gig is in progress
-    const isInProgress = gig.status === 'in_progress' || gig.status === 'ready_for_completion';
-    
-    return isWithin10MinutesOfStart || isInProgress;
-  }, [gig]);
+    return gig.status === 'in_progress' ||
+      (gig.status === 'scheduled' && differenceInMinutes(scheduledDate, now) <= 10 && isBefore(now, scheduledDate));
+  }, [gig, outcome, awaitingResults, clock]);
 
-  const isLiveStateEnabled = shouldShowLiveViewer && !showOutcome;
+  const isLiveStateEnabled = (shouldShowLiveViewer || awaitingResults) && !showOutcome;
   useLiveGigState(gigId || null, isLiveStateEnabled, loadGig);
+  useEffect(() => {
+    if (!awaitingResults) return;
+    const timer = window.setInterval(() => { void loadGig(); }, 30000);
+    return () => window.clearInterval(timer);
+  }, [awaitingResults, loadGig]);
 
   const handleStartGig = async () => {
     if (!gigId || !profileId) return;
@@ -375,7 +385,7 @@ export default function PerformGig() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Badge variant="outline">{setlistSongs.length} songs</Badge>
-              <Badge variant={gig.status === 'completed' ? 'secondary' : gig.status === 'cancelled' ? 'destructive' : 'outline'}>{gig.status.replace(/_/g, ' ')}</Badge>
+              <Badge variant={gig.status === 'completed' ? 'secondary' : gig.status === 'cancelled' ? 'destructive' : 'outline'}>{awaitingResults ? 'Processing results' : gig.status.replace(/_/g, ' ')}</Badge>
             </div>
           </CardContent>
         </Card>
@@ -440,15 +450,15 @@ export default function PerformGig() {
       )}
 
       {/* Finalize Gig CTA */}
-      {gig.status === 'ready_for_completion' && (
+      {awaitingResults && gig.status !== 'completed' && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Flag className="h-4 w-4 text-primary" />
-              Finalize Performance
+              Processing Results
             </CardTitle>
             <CardDescription>
-              The band has wrapped the set. The server is generating the results report.
+              The scheduled performance has ended. The server is preparing the results report.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -471,7 +481,7 @@ export default function PerformGig() {
               Processing Results
             </CardTitle>
             <CardDescription>
-              The gig just wrapped up! We're processing the performance data and will have your report ready in a few minutes.
+              The performance has ended. Results will appear when server processing finishes.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
