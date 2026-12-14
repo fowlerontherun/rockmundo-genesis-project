@@ -901,23 +901,19 @@ serve(async (req) => {
       }
     }
 
-    // Record the calculated conversion using the actual database schema.
-    try {
-      const { error: conversionError } = await supabaseClient
-        .from('gig_fan_conversions')
-        .insert({
-          gig_id: gigId,
-          band_id: gig.band_id,
-          attendance_count: outcome.actual_attendance,
-          new_fans_gained: newFansTotal,
-          superfans_converted: superfans,
-          conversion_rate: conversionRate,
-          fan_demographics: { casual_fans: casualFans, dedicated_fans: dedicatedFans, performance_grade: performanceGrade }
-        });
-      if (conversionError) console.error('[complete-gig] Fan conversion record failed:', conversionError);
-    } catch (conversionError) {
-      console.error('[complete-gig] Fan conversion request failed:', conversionError);
-    }
+    // Record conversion using canonical schema; never overwrite an existing receipt.
+    const { error: conversionError } = await supabaseClient
+      .from('gig_fan_conversions')
+      .upsert({
+        gig_id: gigId,
+        band_id: gig.band_id,
+        attendance_count: outcome.actual_attendance,
+        new_fans_gained: newFansTotal,
+        superfans_converted: superfans,
+        conversion_rate: conversionRate,
+        fan_demographics: { casual_fans: casualFans, dedicated_fans: dedicatedFans, performance_grade: performanceGrade }
+      }, { onConflict: 'gig_id', ignoreDuplicates: true });
+    if (conversionError) console.error('[complete-gig] Fan conversion record failed:', conversionError);
 
     // === EQUIPMENT DEGRADATION (v1.0.937) ===
     try {
