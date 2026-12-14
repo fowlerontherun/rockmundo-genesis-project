@@ -13,6 +13,7 @@ declare
   receipt jsonb;
   v_variant text;
   v_catalog uuid;
+  v_benefit jsonb;
 begin
   if exists(select 1 from public.player_pets where profile_id=p)
     or exists(select 1 from animal_kingdom.housing_approvals where profile_id=p)
@@ -62,11 +63,18 @@ begin
   select * into strict stats from public.get_pet_health(p);
   if stats.energy<>80 or stats.health<>100 or stats.last_wellness_check_at is null then raise exception 'initial_health_failed'; end if;
   if (select variant_id from public.pet_appearances where pet_id=pet.id) is distinct from v_variant then raise exception 'appearance_changed_on_care_or_retry'; end if;
+  v_benefit:=public.get_pet_companion_benefit_status(p);
+  if v_benefit->>'status' is distinct from 'disabled' or v_benefit->'last_reward' is distinct from 'null'::jsonb then raise exception 'disabled_status_invalid'; end if;
   -- A different authenticated character cannot read or mutate the companion.
   perform set_config('request.jwt.claim.sub',other_u::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',other_u,'role','authenticated')::text,true);
   if exists(select 1 from public.player_pets where id=pet.id) then raise exception 'foreign_pet_visible'; end if;
   if exists(select 1 from public.pet_appearances where pet_id=pet.id) then raise exception 'foreign_appearance_visible'; end if;
+  begin
+    perform public.get_pet_companion_benefit_status(p);
+    raise exception 'foreign_benefit_status_visible';
+  exception when insufficient_privilege then null;
+  end;
   begin
     perform public.rename_pet(other_p,pet.id,'Stolen');
     raise exception 'foreign_rename_allowed';
@@ -122,7 +130,12 @@ begin
     raise exception 'forged_receipt_allowed';
   exception when insufficient_privilege then null;
   end;
+  v_benefit:=public.get_pet_companion_benefit_status(p);
+  if v_benefit->>'status' is distinct from 'within_limit' then raise exception 'available_status_invalid'; end if;
   if not public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'reward_play_failed'; end if;
+  v_benefit:=public.get_pet_companion_benefit_status(p);
+  if v_benefit->>'status' is distinct from 'cooldown' or v_benefit->>'next_reward_at' is null
+    or v_benefit->'last_reward'->>'happiness' is distinct from '1' or v_benefit->'last_reward'->>'stress' is distinct from '-1' then raise exception 'earned_status_invalid'; end if;
   if public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'duplicate_play_allowed'; end if;
   reset role;
   if not exists(select 1 from public.profiles where id=p and happiness=51 and mood=51 and stress=49)
@@ -139,6 +152,8 @@ begin
   update public.player_pets set bond=50,last_played_at=clock_timestamp()-interval '5 hours' where id=pet.id;
   set local role authenticated;
   if not public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'bonded_play_failed'; end if;
+  v_benefit:=public.get_pet_companion_benefit_status(p);
+  if v_benefit->'last_reward'->>'happiness' is distinct from '1' or v_benefit->'last_reward'->>'mood' is distinct from '1' or v_benefit->'last_reward'->>'stress' is distinct from '-1' then raise exception 'clamped_receipt_invalid'; end if;
   reset role;
   if not exists(select 1 from public.profiles where id=p and happiness=100 and mood=100 and stress=0)
     or (select count(*) from public.wellness_activity_log where profile_id=p and catalog_slug='pet-companionship-v1')<>2 then raise exception 'bounded_benefit_failed'; end if;
