@@ -51,6 +51,8 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_skill_catalogue.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_skill_write_guard.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_skill_write_guard_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_skill_books.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_skill_books_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_care_skill_xp.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_care_skill_status.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_care_skill_xp_harness.sql
@@ -65,6 +67,10 @@ begin
     or exists(select 1 from animal_kingdom.emergency_boarding)
     or exists(select 1 from animal_kingdom.pet_lifetimes)
     or exists(select 1 from public.pet_appearances)
+    or exists(select 1 from public.skill_books where left(skill_slug,7)='animal_' and is_active is distinct from false)
+    or exists(select 1 from public.player_book_purchases p join public.skill_books b on b.id=p.book_id where left(b.skill_slug,7)='animal_')
+    or exists(select 1 from public.player_book_reading_sessions s join public.skill_books b on b.id=s.book_id where left(b.skill_slug,7)='animal_')
+    or exists(select 1 from public.player_skill_books where left(skill_focus,7)='animal_')
     or exists(select 1 from public.skill_progress where left(skill_slug::text,7)='animal_')
     or exists(select 1 from animal_kingdom.care_skill_control where enabled)
     or exists(select 1 from animal_kingdom.care_skill_cooldowns)

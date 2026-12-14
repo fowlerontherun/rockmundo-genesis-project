@@ -298,6 +298,20 @@ export function addHair(
       material.transparent=true;
       material.alphaTest=.42;
     }
+    if (name === 'Hair' && quality !== 'crowd' && ['long','layered_long','long_waves','shoulder','ponytail','high_ponytail','side_braid','twin_ponytails','mullet','box_braids','locs_long'].includes(cut)) {
+      const position = geometry.attributes.position;
+      const lateral = new Float32Array(position.count * 3), depth = new Float32Array(position.count * 3);
+      for (let i = 0; i < position.count; i++) {
+        // Crown stays anchored. Increase deformation towards the loose ends.
+        const weight = T.MathUtils.smoothstep(top - position.getY(i), h * .35, h * .8);
+        lateral[i * 3] = h * .055 * weight;
+        depth[i * 3 + 2] = -h * .045 * weight;
+      }
+      const sway = new T.BufferAttribute(lateral, 3), swing = new T.BufferAttribute(depth, 3);
+      sway.name = 'hairSway'; swing.name = 'hairSwing';
+      geometry.morphAttributes.position = [sway, swing];
+      geometry.morphTargetsRelative = true;
+    }
     const mesh=new T.Mesh(geometry,material);mesh.name=name==='Hair'?'avatar-hairstyle':'avatar-facial-hair';mesh.castShadow=true;anchor.add(mesh);
   };
   anchor.userData.rockmundoScalpStrandDetail = { quality, clumps: scalpClumps, ribbons: scalpRibbons };

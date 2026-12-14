@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, hoodieCordSway } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -260,4 +260,14 @@ it('keeps hoodie cord sway bounded, independent and replay deterministic', () =>
     for (let t = 0; t < 10; t += .1) {
         expect(Math.abs(hoodieCordSway(t, .4, -1, .8, true, false, false))).toBeLessThanOrEqual(.12);
     }
+});
+
+it('keeps secondary hair motion bounded and deterministic during walking and performance', () => {
+    const pose = stageHairMotion(1.2, .4, .8, false, true, false);
+    expect(pose.some(value => Math.abs(value) > .01)).toBe(true);
+    expect(pose.every(value => Math.abs(value) <= .6)).toBe(true);
+    expect(stageHairMotion(1.2, .4, .8, false, true, false)).toEqual(pose);
+    expect(stageHairMotion(1.2, .4, .8, false, false, false)).toEqual([0, 0]);
+    expect(stageHairMotion(1.2, .4, .8, true, true, true)).toEqual([0, 0]);
+    expect(stageHairMotion(1.2, .4, .8, true, false, false)).not.toEqual([0, 0]);
 });
