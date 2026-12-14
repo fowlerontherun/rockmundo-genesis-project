@@ -22,7 +22,7 @@ const StatCard = ({ label, value, icon: Icon }: { label: string; value: string |
         <Icon className="h-4 w-4 text-primary" aria-hidden />
         {label}
       </div>
-      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      <p className="mt-2 text-xl font-semibold tabular-nums break-words text-foreground">{value}</p>
     </CardContent>
   </Card>
 );
@@ -121,20 +121,20 @@ export default function CharacterOverview() {
   return (
     <HubLayout {...hubProps}>
     <div className="space-y-6">
-      <section className="rounded-xl border bg-card/80 p-5 shadow-sm">
+      <section className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 to-card p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
-            <Avatar className="h-20 w-20 border-2 border-primary/30">
+            <Avatar className="h-24 w-24 shrink-0 border-2 border-primary/30">
               <AvatarImage src={profile.avatar_url || undefined} alt={displayName} />
               <AvatarFallback><User className="h-9 w-9" aria-hidden /></AvatarFallback>
             </Avatar>
             <div>
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="outline">Character</Badge>
+                <Badge variant="outline">Career level {profile.level == null ? "unavailable" : `${profile.level}/100`}</Badge>
                 <Badge variant="secondary"><Cake className="mr-1 h-3 w-3" />Age {characterAge}</Badge>
                 {isBirthday && <Badge>🎂 Birthday today</Badge>}
               </div>
-              <h2 className="text-3xl font-bold tracking-tight">{displayName}</h2>
+              <h2 className="text-2xl sm:text-3xl font-semibold break-words tracking-tight">{displayName}</h2>
               <p className="mt-1 text-sm text-muted-foreground">Age {characterAge} · Birthday {birthdayLabel}</p>
             </div>
           </div>
@@ -145,14 +145,12 @@ export default function CharacterOverview() {
         </div>
       </section>
 
-      {profile.id && <PinnedBadgesPanel profileId={profile.id} isOwn />}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6" aria-label="Character status">
-        <StatCard label="Age" value={characterAge} icon={Cake} />
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Character status">
         <StatCard label="Health" value={profile.health == null ? "Unavailable" : `${profile.health}%`} icon={Heart} />
         <StatCard label="Energy" value={profile.energy == null ? "Unavailable" : `${profile.energy}%`} icon={Zap} />
         <Link to="/finances" className="block"><StatCard label="Personal finances" value="View wallet" icon={Wallet} /></Link>
-        <StatCard label="Level" value={profile.level ?? "Unavailable"} icon={Trophy} />
+        <StatCard label="Level" value={profile.level == null ? "Unavailable" : `${profile.level}/100`} icon={Trophy} />
         <StatCard label="Skill XP" value={xpWallet?.skill_xp_balance ?? xpWallet?.xp_balance ?? "Unavailable"} icon={Sparkles} />
       </section>
 
@@ -189,12 +187,13 @@ export default function CharacterOverview() {
         </Card>
       </div>
 
+      {profile.id && <PinnedBadgesPanel profileId={profile.id} isOwn />}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Skills summary</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {topSkills.length ? topSkills.map((skill) => (
-              <div key={skill.id} className="flex items-center justify-between rounded-lg border p-3">
+              <div key={skill.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
                 <span className="font-medium">{skill.skill_slug.replace(/[-_]/g, " ")}</span>
                 <Badge variant="secondary">Level {skill.current_level ?? 0}</Badge>
               </div>
