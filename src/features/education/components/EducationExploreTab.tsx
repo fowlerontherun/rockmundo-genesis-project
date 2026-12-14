@@ -73,7 +73,7 @@ export const EducationExploreTab = () => {
       {access.isError && <div role="alert" className="text-sm text-muted-foreground">Skill access could not be verified. <Button variant="outline" size="sm" onClick={() => void access.refetch()}>Retry</Button></div>}
       {skillVisible && (
         <p className="text-xs text-muted-foreground" role="status">
-          {counts.isError ? "Resource counts unavailable. You can still browse learning methods." : counts.isLoading ? "Checking learning resources..." : "Resource counts show catalogue entries, not guaranteed class places or mentor bookings."}
+          {(counts.isError || (counts.data && Object.values(counts.data).some(count => count === null))) ? "Some resource counts are unavailable. You can still browse learning methods." : counts.isLoading ? "Checking learning resources..." : "Resource counts show catalogue entries, not guaranteed class places or mentor bookings."}
         </p>
       )}
       {skillVisible && !counts.isLoading && hasNoListedEducationResources(counts.data) && (
