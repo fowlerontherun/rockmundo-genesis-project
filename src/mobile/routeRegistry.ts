@@ -23,6 +23,22 @@ export const mobileRouteRegistry: MobileRouteMeta[] = [
   { pattern: "/about", section: "schedule", bottomNav: "schedule", auth: "public", shell: "none", component: "About", showActivityBar: false, showFab: false, fullscreenAllowed: true, fallbackStatus: "public" },
 ];
 export function getMobileRouteMeta(pathname: string): MobileRouteMeta | undefined { return mobileRouteRegistry.find((route) => matchPath({ path: route.pattern, end: true }, pathname)); }
+export type CompanionNavSection = "schedule" | "music" | "career" | "social" | "more";
+export function getCompanionNavSection(pathname: string): CompanionNavSection {
+  const meta = getMobileRouteMeta(pathname);
+  switch (meta?.component) {
+    case "MobileMusicProgress":
+    case "MobileBand":
+    case "MobileGigDay":
+    case "MobileResults": return "music";
+    case "MobileShare": return "social";
+    case "MobileAlerts": return "schedule";
+  }
+  if (meta?.section === "education" || meta?.section === "progression") return "career";
+  if (meta?.section === "chat" || meta?.section === "inbox") return "social";
+  if (meta?.pattern === "/mobile") return "schedule";
+  return "more";
+}
 export function getMobileDestination(pathname: string): MobileDestination { return getMobileRouteMeta(pathname)?.bottomNav ?? "schedule"; }
 export function resolveCompanionPath(path?: string | null): string {
   if (!path) return "/mobile";
@@ -54,7 +70,7 @@ export function resolveNotificationActionPath(path?: string | null): string | nu
     if (!getMobileRouteMeta(clean) || companion !== clean) return null;
     return clean + suffix;
   }
-  if (companion !== "/mobile" || clean === "/schedule" || clean.startsWith("/schedule/") || clean.startsWith("/booking/")) {
+  if (companion !== "/mobile" || clean === "/schedule" || clean.startsWith("/schedule/") ) {
     return companion + suffix;
   }
   return path;
