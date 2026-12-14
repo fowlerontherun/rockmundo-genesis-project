@@ -1,3 +1,4 @@
+import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
@@ -31,6 +32,7 @@ export function ChatRoomView({
   const { messages, loading, sending, error, sendMessage, refetch } = useChatRoom(
     lockedMessage ? null : channelKey,
   );
+  const reactionState = useChatReactions(messages, profileId);
   const [draft, setDraft] = useState("");
 
   useEffect(() => {
@@ -123,6 +125,7 @@ export function ChatRoomView({
                         </div>
                       )}
                       <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fm-fg">{msg.message}</div>
+                      <ChatReactions messageId={msg.id} state={reactionState} />
                       {!mine && (
                         <div className="flex justify-end">
                           <ReportSocialTargetDialog
