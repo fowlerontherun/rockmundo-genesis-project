@@ -84,6 +84,11 @@ serve(async (req) => {
         if (rewardRetryError) throw rewardRetryError;
         if (!['applied', 'already_applied'].includes(rewardRetry?.status)) throw new Error('Band reward settlement not ready');
       }
+      if ((outcome.production_breakdown as any)?.health_reward_version === 'atomic_v1') {
+        const { data: healthRetry, error: healthRetryError } = await supabaseClient.rpc('settle_gig_band_health', { p_gig_id: gigId });
+        if (healthRetryError) throw healthRetryError;
+        if (!['applied', 'already_applied'].includes(healthRetry?.status)) throw new Error('Band health settlement not ready');
+      }
       if ((outcome.production_breakdown as any)?.regional_reward_version === 'atomic_v1') {
         const { data: regionalRetry, error: regionalRetryError } = await supabaseClient.rpc('settle_gig_regional_rewards', { p_gig_id: gigId });
         if (regionalRetryError) throw regionalRetryError;
@@ -624,6 +629,74 @@ serve(async (req) => {
       seenRewardProfiles.add(member.profile_id);
       personalRewardRecipients.push({ profile_id: member.profile_id, user_id: rewardProfile.user_id, touring: Boolean(member.is_touring_member) });
     }
+    // Calculate immutable band health deltas before saving the outcome
+
+    // === MORALE POST-GIG UPDATE (v1.0.958) ===
+    let moraleChange = 0;
+    if (avgRating >= 22) moraleChange = 8;      // Amazing show
+    else if (avgRating >= 18) moraleChange = 4;  // Great show
+    else if (avgRating >= 14) moraleChange = 1;  // Decent show
+    else if (avgRating < 8) moraleChange = -10;  // Terrible show
+    else if (avgRating < 12) moraleChange = -5;  // Bad show
+
+    // === RIDER FULFILLMENT → MORALE (v1.0.960) ===
+    let riderMoraleChange = 0;
+    try {
+      const { data: defaultRider } = await supabaseClient
+        .from('band_riders')
+        .select('id, tier, total_cost_estimate')
+        .eq('band_id', gig.band_id)
+        .eq('is_default', true)
+        .maybeSingle();
+
+      if (defaultRider) {
+        const riderCost = defaultRider.total_cost_estimate || 0;
+        // Simple fulfillment check: can the gig's net revenue cover the rider cost?
+        // Higher-tier venues are more likely to fulfill rider requests
+        const venueCapacity = gig.venues?.capacity || 100;
+        const venueTierScore = venueCapacity >= 5000 ? 3 : venueCapacity >= 1000 ? 2 : venueCapacity >= 300 ? 1 : 0;
+        const riderTierScore = defaultRider.tier === 'platinum' ? 3 : defaultRider.tier === 'gold' ? 2 : defaultRider.tier === 'silver' ? 1 : 0;
+
+        const fulfilled = venueTierScore >= riderTierScore || netProfit > riderCost * 2;
+        if (fulfilled) {
+          riderMoraleChange = 5;
+          console.log(`Rider fulfilled (venue tier ${venueTierScore} >= rider tier ${riderTierScore}): morale +5`);
+        } else {
+          riderMoraleChange = -5;
+          console.log(`Rider NOT fulfilled (venue tier ${venueTierScore} < rider tier ${riderTierScore}): morale -5`);
+        }
+      }
+    } catch (riderErr) {
+      console.log('Rider fulfillment check skipped:', riderErr);
+    }
+
+    moraleChange += riderMoraleChange;
+
+    // === GIG PERFORMANCE → REPUTATION (v1.0.981) ===
+    // Great gigs build public image; terrible gigs damage it
+    let repChange = 0;
+    if (avgRating >= 22) repChange = 5;        // Amazing show → strong rep boost
+    else if (avgRating >= 18) repChange = 3;    // Great show
+    else if (avgRating >= 14) repChange = 1;    // Decent show
+    else if (avgRating < 8) repChange = -6;     // Terrible show → rep damage
+    else if (avgRating < 12) repChange = -3;    // Bad show
+    // Large attendance amplifies reputation effect
+    if (outcome.actual_attendance >= 5000) repChange = Math.round(repChange * 1.5);
+    else if (outcome.actual_attendance >= 1000) repChange = Math.round(repChange * 1.2);
+
+    // === GIG PERFORMANCE → FAN SENTIMENT (v1.0.983) ===
+    // Live shows are the most direct fan interaction — sentiment swings hard
+    let sentChange = 0;
+    if (avgRating >= 22) sentChange = 10;       // Amazing show → fans ecstatic
+    else if (avgRating >= 18) sentChange = 5;    // Great show
+    else if (avgRating >= 14) sentChange = 2;    // Decent
+    else if (avgRating < 8) sentChange = -12;    // Terrible → fans angry
+    else if (avgRating < 12) sentChange = -6;    // Bad show
+    // Oversold/undersold affects sentiment
+    const capacityRatio = outcome.actual_attendance / Math.max(1, gig.venues?.capacity || 100);
+    if (capacityRatio > 1.1) sentChange -= 3;    // Oversold/overcrowded
+
+
     // Update outcome with final calculations including fan conversion and tout impact
     const { error: updateError } = await supabaseClient
       .from('gig_outcomes')
@@ -657,6 +730,8 @@ serve(async (req) => {
           band_reward_version: 'atomic_v1',
           personal_reward_version: 'atomic_v1',
           regional_reward_version: 'atomic_v1',
+          health_reward_version: 'atomic_v1',
+          health_reward_deltas: { morale: moraleChange, reputation: repChange, sentiment: sentChange },
           personal_reward_recipients: personalRewardRecipients,
           event_security: finance.eventSecurity, event_staffing: finance.eventStaffing,
           insurance: finance.insurance, stage_infrastructure: finance.stageInfrastructure,
@@ -710,102 +785,9 @@ serve(async (req) => {
       console.warn('Could not preserve final gig forecast snapshot', forecastError);
     }
 
-    // Update band stats including total fans
-    const newChemistry = Math.max(0, Math.min(100, (gig.bands.chemistry_level || 50) + chemistryChange));
-
-    // === MORALE POST-GIG UPDATE (v1.0.958) ===
-    let moraleChange = 0;
-    if (avgRating >= 22) moraleChange = 8;      // Amazing show
-    else if (avgRating >= 18) moraleChange = 4;  // Great show
-    else if (avgRating >= 14) moraleChange = 1;  // Decent show
-    else if (avgRating < 8) moraleChange = -10;  // Terrible show
-    else if (avgRating < 12) moraleChange = -5;  // Bad show
-
-    // === RIDER FULFILLMENT → MORALE (v1.0.960) ===
-    let riderMoraleChange = 0;
-    try {
-      const { data: defaultRider } = await supabaseClient
-        .from('band_riders')
-        .select('id, tier, total_cost_estimate')
-        .eq('band_id', gig.band_id)
-        .eq('is_default', true)
-        .maybeSingle();
-
-      if (defaultRider) {
-        const riderCost = defaultRider.total_cost_estimate || 0;
-        // Simple fulfillment check: can the gig's net revenue cover the rider cost?
-        // Higher-tier venues are more likely to fulfill rider requests
-        const venueCapacity = gig.venues?.capacity || 100;
-        const venueTierScore = venueCapacity >= 5000 ? 3 : venueCapacity >= 1000 ? 2 : venueCapacity >= 300 ? 1 : 0;
-        const riderTierScore = defaultRider.tier === 'platinum' ? 3 : defaultRider.tier === 'gold' ? 2 : defaultRider.tier === 'silver' ? 1 : 0;
-
-        const fulfilled = venueTierScore >= riderTierScore || netProfit > riderCost * 2;
-        if (fulfilled) {
-          riderMoraleChange = 5;
-          console.log(`Rider fulfilled (venue tier ${venueTierScore} >= rider tier ${riderTierScore}): morale +5`);
-        } else {
-          riderMoraleChange = -5;
-          console.log(`Rider NOT fulfilled (venue tier ${venueTierScore} < rider tier ${riderTierScore}): morale -5`);
-        }
-      }
-    } catch (riderErr) {
-      console.log('Rider fulfillment check skipped:', riderErr);
-    }
-
-    moraleChange += riderMoraleChange;
-    const newMorale = Math.max(0, Math.min(100, bandMorale + moraleChange));
-
-    // === GIG PERFORMANCE → REPUTATION (v1.0.981) ===
-    // Great gigs build public image; terrible gigs damage it
-    let repChange = 0;
-    if (avgRating >= 22) repChange = 5;        // Amazing show → strong rep boost
-    else if (avgRating >= 18) repChange = 3;    // Great show
-    else if (avgRating >= 14) repChange = 1;    // Decent show
-    else if (avgRating < 8) repChange = -6;     // Terrible show → rep damage
-    else if (avgRating < 12) repChange = -3;    // Bad show
-    // Large attendance amplifies reputation effect
-    if (outcome.actual_attendance >= 5000) repChange = Math.round(repChange * 1.5);
-    else if (outcome.actual_attendance >= 1000) repChange = Math.round(repChange * 1.2);
-    const bandRep = (gig.bands as any)?.reputation_score ?? 0;
-    const newRep = Math.max(-100, Math.min(100, bandRep + repChange));
-
-    // === GIG PERFORMANCE → FAN SENTIMENT (v1.0.983) ===
-    // Live shows are the most direct fan interaction — sentiment swings hard
-    let sentChange = 0;
-    if (avgRating >= 22) sentChange = 10;       // Amazing show → fans ecstatic
-    else if (avgRating >= 18) sentChange = 5;    // Great show
-    else if (avgRating >= 14) sentChange = 2;    // Decent
-    else if (avgRating < 8) sentChange = -12;    // Terrible → fans angry
-    else if (avgRating < 12) sentChange = -6;    // Bad show
-    // Oversold/undersold affects sentiment
-    const capacityRatio = outcome.actual_attendance / Math.max(1, gig.venues?.capacity || 100);
-    if (capacityRatio > 1.1) sentChange -= 3;    // Oversold/overcrowded
-    const bandSent = (gig.bands as any)?.fan_sentiment_score ?? 0;
-    const newSent = Math.max(-100, Math.min(100, bandSent + sentChange));
-
-    const { error: bandError } = await supabaseClient
-      .from('bands')
-      .update({
-        chemistry_level: newChemistry,
-        morale: newMorale,
-        reputation_score: newRep,
-        fan_sentiment_score: newSent,
-      } as any)
-      .eq('id', gig.band_id);
-
-    console.log(`Post-gig: morale ${bandMorale}→${newMorale} (${moraleChange > 0 ? '+' : ''}${moraleChange}), rep ${bandRep}→${newRep} (${repChange > 0 ? '+' : ''}${repChange}), sent ${bandSent}→${newSent} (${sentChange > 0 ? '+' : ''}${sentChange}) [${performanceGrade}-grade, ${outcome.actual_attendance} attendance]`);
-
-    // Log health events for all 3 stats
-    const healthEvents: any[] = [];
-    const gigDesc = `${performanceGrade}-grade gig (${outcome.actual_attendance} attendance)`;
-    if (moraleChange !== 0) healthEvents.push({ band_id: gig.band_id, event_type: 'morale', delta: moraleChange, new_value: newMorale, source: 'gig_completion', description: gigDesc });
-    if (repChange !== 0) healthEvents.push({ band_id: gig.band_id, event_type: 'reputation', delta: repChange, new_value: newRep, source: 'gig_completion', description: gigDesc });
-    if (sentChange !== 0) healthEvents.push({ band_id: gig.band_id, event_type: 'sentiment', delta: sentChange, new_value: newSent, source: 'gig_completion', description: gigDesc });
-    if (healthEvents.length > 0) {
-      await supabaseClient.from('band_health_events').insert(healthEvents);
-    }
-
-    if (bandError) throw bandError;
+    const { data: healthReceipt, error: healthError } = await supabaseClient.rpc('settle_gig_band_health', { p_gig_id: gigId });
+    if (healthError) throw healthError;
+    if (!['applied', 'already_applied'].includes(healthReceipt?.status)) throw new Error('Band health settlement not ready');
 
     // Atomically settle city, country, demographic rewards and fame history.
     const { data: regionalReceipt, error: regionalError } = await supabaseClient.rpc('settle_gig_regional_rewards', { p_gig_id: gigId });
