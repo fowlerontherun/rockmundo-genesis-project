@@ -33,3 +33,31 @@ insert into public.profiles(id,user_id,is_active) values
 ('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001',true),
 ('10000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000002',true),
 ('10000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000001',false);
+
+-- Minimal canonical wellness contract for the companion integration.
+alter table public.profiles
+  add column happiness integer not null default 72,add column mood integer not null default 70,
+  add column stress integer not null default 30,add column overall_wellness integer not null default 70,
+  add column health integer not null default 80,add column energy integer not null default 80,
+  add column physical_health integer not null default 80,add column sleep_quality integer not null default 72,
+  add column nutrition integer not null default 68,add column fitness integer not null default 55,
+  add column motivation integer not null default 72,add column fatigue integer not null default 35,
+  add column burnout_risk integer not null default 18;
+create table public.wellness_activity_catalog(
+  id uuid primary key default gen_random_uuid(),slug text unique not null,name text not null,category text not null,
+  description text,duration_minutes integer not null,cooldown_hours integer not null,stamina_cost integer not null,
+  cost_cents integer not null,stat_effects jsonb not null,is_active boolean not null
+);
+create table public.wellness_activity_log(
+  id uuid primary key default gen_random_uuid(),user_id uuid not null,profile_id uuid not null references public.profiles(id),
+  catalog_id uuid not null references public.wellness_activity_catalog(id),catalog_slug text not null,category text not null,
+  performed_at timestamptz not null default now(),completed_at timestamptz,cooldown_until timestamptz not null,
+  stat_delta jsonb not null,cost_cents integer not null
+);
+alter table public.wellness_activity_catalog enable row level security;
+alter table public.wellness_activity_log enable row level security;
+grant select on public.wellness_activity_catalog to authenticated;
+grant select,insert on public.wellness_activity_log to authenticated;
+create policy fixture_catalog_read on public.wellness_activity_catalog for select using(true);
+create policy fixture_log_read on public.wellness_activity_log for select to authenticated using(user_id=auth.uid());
+create policy fixture_log_insert on public.wellness_activity_log for insert to authenticated with check(user_id=auth.uid());

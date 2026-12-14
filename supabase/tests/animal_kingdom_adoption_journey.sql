@@ -12,6 +12,7 @@ declare
   stats record;
   receipt jsonb;
   v_variant text;
+  v_catalog uuid;
 begin
   if exists(select 1 from public.player_pets where profile_id=p)
     or exists(select 1 from animal_kingdom.housing_approvals where profile_id=p)
@@ -107,4 +108,38 @@ begin
   if not exists(select 1 from public.player_pets where id=pet.id and name='Ziggy' and bond=2) then raise exception 'pet_history_lost'; end if;
   reset role;
   if (select count(*) from animal_kingdom.emergency_boarding where pet_id=pet.id and returned_at is not null)<>1 then raise exception 'boarding_history_invalid'; end if;
+  -- Free play above must not grant a benefit with the release switch off.
+  if exists(select 1 from public.wellness_activity_log where profile_id=p and catalog_slug='pet-companionship-v1') then raise exception 'disabled_benefit_awarded'; end if;
+  if has_function_privilege('authenticated','animal_kingdom.apply_companion_benefit(uuid,uuid,timestamptz)','execute') then raise exception 'direct_benefit_claim_exposed'; end if;
+  select id into strict v_catalog from public.wellness_activity_catalog where slug='pet-companionship-v1' and not is_active;
+  update public.profiles set happiness=50,mood=50,stress=50 where id=p;
+  update animal_kingdom.companion_benefit_control set enabled=true where singleton;
+  update public.player_pets set last_played_at=clock_timestamp()-interval '5 hours',last_fed_at=clock_timestamp()-interval '1 hour' where id=pet.id;
+  set local role authenticated;
+  begin
+    insert into public.wellness_activity_log(user_id,profile_id,catalog_id,catalog_slug,category,cooldown_until,stat_delta,cost_cents)
+    values(u,p,v_catalog,'pet-companionship-v1','recovery',now(),'{}',0);
+    raise exception 'forged_receipt_allowed';
+  exception when insufficient_privilege then null;
+  end;
+  if not public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'reward_play_failed'; end if;
+  if public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'duplicate_play_allowed'; end if;
+  reset role;
+  if not exists(select 1 from public.profiles where id=p and happiness=51 and mood=51 and stress=49)
+    or (select count(*) from public.wellness_activity_log where profile_id=p and catalog_slug='pet-companionship-v1')<>1 then raise exception 'first_benefit_invalid'; end if;
+  update public.player_pets set last_played_at=clock_timestamp()-interval '5 hours' where id=pet.id;
+  set local role authenticated;
+  if not public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'care_blocked_by_benefit_cap'; end if;
+  reset role;
+  if not exists(select 1 from public.profiles where id=p and happiness=51 and mood=51 and stress=49)
+    or (select count(*) from public.wellness_activity_log where profile_id=p and catalog_slug='pet-companionship-v1')<>1 then raise exception 'daily_benefit_cap_failed'; end if;
+  -- Simulate the next eligible day and a stronger bond; clamp actual deltas.
+  update public.wellness_activity_log set performed_at=clock_timestamp()-interval '25 hours' where profile_id=p and catalog_slug='pet-companionship-v1';
+  update public.profiles set happiness=99,mood=99,stress=1 where id=p;
+  update public.player_pets set bond=50,last_played_at=clock_timestamp()-interval '5 hours' where id=pet.id;
+  set local role authenticated;
+  if not public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'bonded_play_failed'; end if;
+  reset role;
+  if not exists(select 1 from public.profiles where id=p and happiness=100 and mood=100 and stress=0)
+    or (select count(*) from public.wellness_activity_log where profile_id=p and catalog_slug='pet-companionship-v1')<>2 then raise exception 'bounded_benefit_failed'; end if;
 end $journey$;
