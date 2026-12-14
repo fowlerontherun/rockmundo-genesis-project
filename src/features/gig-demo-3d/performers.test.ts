@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -223,4 +223,16 @@ it('coordinates chorus harmonies and leaves backing singers quiet during solos',
     expect(ensembleVocalPhrase(4.5, 4, 'verse', .5, 'backing').opening).toBeGreaterThan(0);
     expect(ensembleVocalPhrase(2, 4, 'chorus', 0, 'backing').opening).toBe(0);
     expect(ensembleVocalPhrase(2, 4, 'chorus', 1, 'backing').opening).toBe(0);
+});
+
+it('keeps mutual duet gestures bounded by spacing, floor height and chorus energy', () => {
+    const a = [-1, 0, 0], b = [1, 0, 0];
+    expect(duetInteraction(a, b, .5, 1)).toBeCloseTo(.7);
+    expect(duetInteraction(b, a, .5, 1)).toEqual(duetInteraction(a, b, .5, 1));
+    expect(duetInteraction(a, b, 0, 1)).toBe(0);
+    expect(duetInteraction(a, b, 1, 1)).toBe(0);
+    expect(duetInteraction(a, b, .5, .2)).toBe(0);
+    expect(duetInteraction(a, [0, 0, 0], .5, 1)).toBe(0);
+    expect(duetInteraction(a, [3, 0, 0], .5, 1)).toBe(0);
+    expect(duetInteraction(a, [1, .4, 0], .5, 1)).toBe(0);
 });
