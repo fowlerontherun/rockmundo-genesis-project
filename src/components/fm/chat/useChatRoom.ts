@@ -1,3 +1,4 @@
+import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdentity } from "@/components/chat/chatIdentityCache";
 import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -31,11 +32,15 @@ export function useChatRoom(channelKey: string | null) {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const nameCacheRef = useRef<Record<string, string>>({});
+  const identityCacheRef = useRef<{scope:string; entries:Map<string,ChatIdentity>}>({scope:"",entries:new Map()});
   const requestIdRef = useRef(0);
 
   const fetchMessages = useCallback(async () => {
     const requestId = ++requestIdRef.current;
+    const scope=JSON.stringify([userId,profileId]);
+    if(identityCacheRef.current.scope!==scope)identityCacheRef.current={scope,entries:new Map()};
+    const cache=identityCacheRef.current.entries;
+    pruneChatIdentities(cache);
     if (!channelKey) {
       if (requestId === requestIdRef.current) {
         setMessages([]);
@@ -56,61 +61,25 @@ export function useChatRoom(channelKey: string | null) {
       if (error) throw error;
 
       const rows = ((data ?? []) as any[]).slice().reverse();
-      // Re-fetch names on each refresh: profile renames and character switches must be visible.
-      nameCacheRef.current = {};
-      const avatars: Record<string, string | null> = {};
-
-      const missingProfileIds = Array.from(
-        new Set(
-          rows
-            .map((row) => row.profile_id as string | null)
-            .filter((id): id is string => Boolean(id) && !nameCacheRef.current[id]),
-        ),
-      );
-      const missingUserIds = Array.from(
-        new Set(
-          rows
-            .filter((row) => !row.profile_id)
-            .map((row) => row.user_id as string)
-            .filter((id) => !nameCacheRef.current[id]),
-        ),
-      );
-
-      if (missingProfileIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("id, display_name, username, avatar_url")
-          .in("id", missingProfileIds);
-        (profiles ?? []).forEach((p: any) => {
-          avatars[p.id] = p.avatar_url ?? null;
-          nameCacheRef.current[p.id] =
-            p.display_name?.trim() || p.username?.trim() || String(p.id).slice(0, 8);
-        });
-      }
-
-      if (missingUserIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("user_id, display_name, username")
-          .in("user_id", missingUserIds);
-        (profiles ?? []).forEach((p: any) => {
-          if (!p?.user_id) return;
-          nameCacheRef.current[p.user_id] =
-            p.display_name?.trim() || p.username?.trim() || String(p.user_id).slice(0, 8);
-        });
-      }
-
       if (requestId !== requestIdRef.current) return;
-      setMessages(
-        rows.map((row) => {
-          const key = (row.profile_id as string | null) ?? (row.user_id as string);
-          return {
-            ...row,
-            displayName: nameCacheRef.current[key] ?? String(key).slice(0, 8),
-            avatarUrl: row.profile_id ? avatars[row.profile_id] ?? null : null,
-          } as ChatRoomMessage;
-        }),
-      );
+      const expires=Date.now()+CHAT_IDENTITY_TTL;
+      const profileIds=Array.from(new Set<string>(rows.map(row=>row.profile_id).filter((id):id is string=>typeof id==="string"))).filter(id=>!getChatIdentity(cache,"p:"+id));
+      const userIds=Array.from(new Set<string>(rows.filter(row=>!row.profile_id).map(row=>row.user_id))).filter(id=>!getChatIdentity(cache,"u:"+id));
+      if(profileIds.length){
+        const {data,error}=await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id",profileIds);
+        if(requestId!==requestIdRef.current)return;
+        if(!error)for(const p of data??[])cache.set("p:"+p.id,{name:p.display_name?.trim()||p.username?.trim()||"Player",avatar:p.avatar_url??null,expires});
+      }
+      if(userIds.length){
+        const {data,error}=await supabase.from("profiles").select("user_id,display_name,username").in("user_id",userIds);
+        if(requestId!==requestIdRef.current)return;
+        if(!error)for(const p of data??[])if(p.user_id)cache.set("u:"+p.user_id,{name:p.display_name?.trim()||p.username?.trim()||"Player",avatar:null,expires});
+      }
+      if(requestId!==requestIdRef.current)return;
+      setMessages(rows.map(row=>{
+        const identity=getChatIdentity(cache,row.profile_id?"p:"+row.profile_id:"u:"+row.user_id);
+        return {...row,displayName:identity?.name??"Player",avatarUrl:identity?.avatar??null} as ChatRoomMessage;
+      }));
       setError(null);
     } catch (loadError) {
       if (requestId !== requestIdRef.current) return;
@@ -124,6 +93,7 @@ export function useChatRoom(channelKey: string | null) {
   useEffect(() => {
     const refreshSafety = (event: Event) => {
       if ((event as CustomEvent<{profileId:string}>).detail?.profileId !== profileId) return;
+      identityCacheRef.current.entries.clear();
       setMessages([]);
       void fetchMessages();
     };
@@ -132,6 +102,7 @@ export function useChatRoom(channelKey: string | null) {
   }, [profileId, fetchMessages]);
 
   useEffect(() => {
+    setMessages([]);
     setLoading(true);
     setError(null);
     void fetchMessages();
@@ -163,7 +134,7 @@ export function useChatRoom(channelKey: string | null) {
 
     // Reconcile periodically and whenever the tab becomes visible again so a
     // temporary websocket disconnect cannot leave chat silently stale.
-    const timer = window.setInterval(() => void fetchMessages(), 15000);
+    const timer = window.setInterval(() => { if(document.visibilityState==="visible")void fetchMessages(); }, 15000);
     const onVisible = () => {
       if (document.visibilityState === "visible") void fetchMessages();
     };
