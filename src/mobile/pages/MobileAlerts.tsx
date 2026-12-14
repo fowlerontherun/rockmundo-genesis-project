@@ -129,7 +129,7 @@ export default function MobileAlerts() {
         <div className="flex items-start gap-3 rounded-xl bg-muted/40 p-3">
           {preferences.enabled && permission === "granted" ? <Bell className="mt-0.5 h-5 w-5 text-primary" /> : <BellOff className="mt-0.5 h-5 w-5 text-muted-foreground" />}
           <div className="min-w-0"><p className="text-sm font-semibold">{preferences.enabled && permission === "granted" ? "Alerts are on" : "Alerts are off"}</p>
-            <p className="text-xs text-muted-foreground">{!supported ? "This browser or connection does not support notifications." : permission === "denied" ? "Blocked by browser settings. Allow notifications for RockMundo to enable alerts." : "These alerts work while RockMundo is open and running. Background delivery is a separate opt-in below."}</p>
+            <p className="text-xs text-muted-foreground">{!supported ? "This browser or connection does not support notifications." : permission === "denied" ? "Blocked by browser settings. Allow notifications for RockMundo to enable alerts." : "These alerts work while the companion is visible and connected. Enable background delivery separately below for alerts when the app is hidden or closed."}</p>
           </div>
         </div>
         {!preferences.enabled || permission !== "granted" ? <Button className="min-h-11 w-full" disabled={!supported || !scope || busy || permission === "denied"} onClick={() => void enable()}><Bell className="mr-2 h-4 w-4" />{busy ? "Enabling…" : "Enable notifications"}</Button>
