@@ -27,3 +27,7 @@ export function ChatMentionSuggestions({ draft, messages, profileId, onChange }:
     <button type="button" className="px-2 py-1 text-xs text-muted-foreground" onClick={() => setDismissed(draft)}>Dismiss</button>
   </div>;
 }
+
+export function displayChatMentions(text: string): string {
+  return text.replace(/@\[([^\]\r\n]+)\]\(([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\)/gi, "@$1");
+}
