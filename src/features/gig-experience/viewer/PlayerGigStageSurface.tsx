@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import type { StorySnapshot } from "./engine/StoryEngine";
 import { formatTime } from "./GigViewerTimeline";
@@ -20,6 +21,7 @@ export function PlayerGigStageSurface({
   songCount,
   fullscreen,
 }: PlayerGigStageSurfaceProps) {
+  const [cinema, setCinema] = useState(false);
   const song = snapshot.song;
   const songDuration = song ? song.elapsedMs + song.remainingMs : 0;
   const progress = song ? Math.min(100, Math.round((song.elapsedMs / Math.max(1, songDuration)) * 100)) : 0;
@@ -37,9 +39,10 @@ export function PlayerGigStageSurface({
     >
       <div className="relative min-h-0 flex-1 overflow-hidden" data-player-stage-viewport>
         {canvas}
+        <Button variant="secondary" size="sm" className="absolute bottom-3 left-3 z-20" onClick={() => setCinema(value => !value)} aria-pressed={cinema}>{cinema ? "Show controls" : "Hide controls"}</Button>
       </div>
 
-      <div className="max-h-[36dvh] shrink-0 overflow-y-auto border-t border-white/10 bg-slate-950/95 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:pl-[max(1.25rem,env(safe-area-inset-left))] sm:pr-[max(1.25rem,env(safe-area-inset-right))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:pt-2">
+      <div hidden={cinema} className="max-h-[36dvh] shrink-0 overflow-y-auto border-t border-white/10 bg-slate-950/95 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:pl-[max(1.25rem,env(safe-area-inset-left))] sm:pr-[max(1.25rem,env(safe-area-inset-right))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:pt-2">
         <div className="mx-auto max-w-7xl">
           <div className="min-w-0" aria-live="polite">
             <div className="flex items-end justify-between gap-3">
