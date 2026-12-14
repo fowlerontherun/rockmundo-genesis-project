@@ -90,7 +90,7 @@ function GigViewerShellContent({
 
   if (!replayOverride && query.isLoading) {
     return (
-      mode === "player" ? <GigEntryLoading onClose={onClose} stage="Loading the performance" /> : <GigViewerFallback title="Loading replay" body="Opening the stored read-only replay payload." onResult={resultAction} onClose={onClose} />
+      mode === "player" ? <GigEntryLoading onClose={onClose} stage="Loading the performance" venueName={experience?.gig.venue.name ?? undefined} venueType={experience?.gig.venue.type} capacity={experience?.gig.venue.capacity} reducedMotion={prefs.reducedMotion} /> : <GigViewerFallback title="Loading replay" body="Opening the stored read-only replay payload." onResult={resultAction} onClose={onClose} />
     );
   }
 
@@ -513,6 +513,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
   const playerControls = (
     <GigViewerControls
       player
+      audioControls={<><GigViewerAudioControls audio={audio} /><CrowdVolumeControl /></>}
       playing={state.isPlaying}
       complete={state.isComplete}
       speed={playback.speed}
@@ -575,6 +576,7 @@ function ReadyReplay({ replay, experience, open, prefs, mode, onViewResult, onCl
             timeline={<GigViewerTimeline events={playback.events} activeId={state.activeEvent?.id} completedIds={state.completedEventIds} onSelect={playback.seekToEvent} story={story} />}
             snapshot={snapshot}
             songCount={story.songs.length}
+            playing={state.isPlaying}
             fullscreen
           />
         </div>

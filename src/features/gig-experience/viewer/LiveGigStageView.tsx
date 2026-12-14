@@ -64,7 +64,7 @@ export function LiveGigStageView({
 
   if (!replay) {
     return (
-      <GigEntryLoading onClose={onClose} stage="Preparing the setlist and performers" />
+      <GigEntryLoading onClose={onClose} stage="Preparing the setlist and performers" venueName={experience.gig.venue.name ?? undefined} venueType={experience.gig.venue.type} capacity={experience.gig.venue.capacity} />
     );
   }
 
