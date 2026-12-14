@@ -1,3 +1,4 @@
+import { CHAT_FULL_REFRESH_MS, mergeChatTail } from "@/components/chat/chatHistoryTail";
 import { stableChatHistory } from "@/components/chat/chatHistory";
 import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdentity } from "@/components/chat/chatIdentityCache";
 import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
@@ -35,8 +36,9 @@ export function useChatRoom(channelKey: string | null) {
   const [error, setError] = useState<string | null>(null);
   const identityCacheRef = useRef<{scope:string; entries:Map<string,ChatIdentity>}>({scope:"",entries:new Map()});
   const requestIdRef = useRef(0);
+  const historyRef=useRef<{scope:string;fullAt:number;rows:ChatRoomMessage[]}|null>(null);
 
-  const fetchMessages = useCallback(async () => {
+  const fetchMessages = useCallback(async (incremental=false) => {
     const requestId = ++requestIdRef.current;
     const scope=JSON.stringify([userId,profileId]);
     if(identityCacheRef.current.scope!==scope)identityCacheRef.current={scope,entries:new Map()};
@@ -51,17 +53,26 @@ export function useChatRoom(channelKey: string | null) {
       return;
     }
 
+    const historyScope=JSON.stringify([userId,profileId,channelKey]);
+    const prior=historyRef.current;
+    const cursor=incremental && prior?.scope===historyScope && Date.now()-prior.fullAt<CHAT_FULL_REFRESH_MS ? prior.rows[prior.rows.length-1]?.created_at : undefined;
+    if(!cursor)historyRef.current=null;
     try {
-      const { data, error } = await (supabase as any)
+      let query=(supabase as any)
         .from("global_chat")
         .select("id, user_id, profile_id, channel, message, created_at, reply_to_id")
         .eq("channel", channelKey)
         .order("created_at", { ascending: false }).order("id", { ascending: false })
         .limit(MESSAGE_LIMIT);
+      if(cursor)query=query.gte("created_at",cursor);
+      const {data,error}=await query;
 
       if (error) throw error;
 
-      const rows = ((data ?? []) as any[]).slice().reverse();
+      const tail = ((data ?? []) as ChatRoomMessage[]).slice().reverse();
+      if(requestId!==requestIdRef.current)return;
+      const rows=cursor && prior ? mergeChatTail(prior.rows,tail,MESSAGE_LIMIT) : tail;
+      historyRef.current={scope:historyScope,fullAt:cursor&&prior?prior.fullAt:Date.now(),rows:rows};
       if (requestId !== requestIdRef.current) return;
       const expires=Date.now()+CHAT_IDENTITY_TTL;
       const profileIds=Array.from(new Set<string>(rows.map(row=>row.profile_id).filter((id):id is string=>typeof id==="string"))).filter(id=>!getChatIdentity(cache,"p:"+id));
@@ -94,6 +105,7 @@ export function useChatRoom(channelKey: string | null) {
   useEffect(() => {
     const refreshSafety = (event: Event) => {
       if ((event as CustomEvent<{profileId:string}>).detail?.profileId !== profileId) return;
+      historyRef.current=null;
       identityCacheRef.current.entries.clear();
       setMessages([]);
       void fetchMessages();
@@ -103,6 +115,7 @@ export function useChatRoom(channelKey: string | null) {
   }, [profileId, fetchMessages]);
 
   useEffect(() => {
+    historyRef.current=null;
     setMessages([]);
     setLoading(true);
     setError(null);
@@ -126,7 +139,7 @@ export function useChatRoom(channelKey: string | null) {
           filter: `channel=eq.${channelKey}`,
         },
         () => {
-          void fetchMessages();
+          void fetchMessages(true);
         },
       )
       .subscribe((status) => {

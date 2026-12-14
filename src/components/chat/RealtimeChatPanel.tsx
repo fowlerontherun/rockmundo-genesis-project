@@ -1,3 +1,4 @@
+import { CHAT_FULL_REFRESH_MS, mergeChatTail } from "@/components/chat/chatHistoryTail";
 import { stableChatHistory, useChatFollowBottom } from "@/components/chat/chatHistory";
 import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdentity } from "@/components/chat/chatIdentityCache";
 import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
@@ -72,11 +73,12 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   const [participantCount, setParticipantCount] = useState(0);
   const identityCacheRef = useRef<{scope:string;entries:Map<string,ChatIdentity>}>({scope:"",entries:new Map()});
   const requestIdRef = useRef(0);
+  const historyRef=useRef<{scope:string;fullAt:number;rows:SupabaseMessage[]}|null>(null);
   const lastMessageAt = messages[messages.length - 1]?.created_at ?? null;
   const showStarterPrompts = isConnected && shouldOfferWorldChatStarters(channelKey, lastMessageAt);
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
 
-  const fetchMessages = useCallback(async () => {
+  const fetchMessages = useCallback(async (incremental=false) => {
     if (!profileId || !userId) return;
     const requestId=++requestIdRef.current;
     const scope=JSON.stringify([userId,profileId]);
@@ -84,8 +86,12 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
     const cache=identityCacheRef.current.entries;
     pruneChatIdentities(cache);
 
+    const historyScope=JSON.stringify([userId,profileId,channelKey]);
+    const prior=historyRef.current;
+    const cursor=incremental && prior?.scope===historyScope && Date.now()-prior.fullAt<CHAT_FULL_REFRESH_MS ? prior.rows[prior.rows.length-1]?.created_at : undefined;
+    if(!cursor)historyRef.current=null;
     try {
-      const { data: messageData, error: messageError } = await (supabase as any)
+      let query=(supabase as any)
         .from('global_chat')
         .select(`
           id,
@@ -100,10 +106,15 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .limit(100);
+      if(cursor)query=query.gte("created_at",cursor);
+      const {data: messageData,error: messageError}=await query;
 
       if (messageError) throw messageError;
 
-      const typedMessageData = ((messageData || []) as SupabaseMessage[]).slice().reverse();
+      const tail = ((messageData || []) as SupabaseMessage[]).slice().reverse();
+      if(requestId!==requestIdRef.current)return;
+      const typedMessageData=cursor && prior ? mergeChatTail(prior.rows,tail,100) : tail;
+      historyRef.current={scope:historyScope,fullAt:cursor&&prior?prior.fullAt:Date.now(),rows:typedMessageData};
 
       if(requestId!==requestIdRef.current)return;
       const expires=Date.now()+CHAT_IDENTITY_TTL;
@@ -135,6 +146,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   useEffect(() => {
     const refreshSafety = (event: Event) => {
       if ((event as CustomEvent<{profileId:string}>).detail?.profileId !== profileId) return;
+      historyRef.current=null;
       identityCacheRef.current.entries.clear();
       setMessages([]);
       setReply(null);
@@ -170,6 +182,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   }, [channelKey, fetchMessages, message, profileId, userId, selectedReply]);
 
   useEffect(() => {
+    historyRef.current=null;
     setMessages([]);
     if(profileId && userId)void fetchMessages();
     return ()=>{requestIdRef.current++;};
@@ -222,7 +235,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
           filter: `channel=eq.${channelKey}`
         },
         () => {
-          void fetchMessages();
+          void fetchMessages(true);
         }
       )
       .on('presence', { event: 'sync' }, updatePresence)
