@@ -1,5 +1,6 @@
-import { ChatGigCards, ChatGigPicker, useChatGigPreviews } from "@/components/chat/ChatGigShare";
-import { ChatReleaseCards, ChatReleasePicker, useChatReleasePreviews } from "@/components/chat/ChatReleaseShare";
+import { ChatFestivalCards, ChatShareMenu } from "@/components/chat/ChatFestivalShare";
+import { ChatGigCards, useChatGigPreviews } from "@/components/chat/ChatGigShare";
+import { ChatReleaseCards, useChatReleasePreviews } from "@/components/chat/ChatReleaseShare";
 import { ChatMentionSuggestions, displayChatMentions } from "@/components/chat/ChatMentionSuggestions";
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { Reply, X } from "lucide-react";
@@ -392,6 +393,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
                       <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{displayChatMentions(msg.message)}</div>
                       <ChatReleaseCards text={msg.message} releases={releasePreviews.data ?? []} />
                       <ChatGigCards text={msg.message} gigs={gigPreviews.data ?? []} />
+                      <ChatFestivalCards text={msg.message} />
                       <div className="flex items-center gap-2"><ChatReactions messageId={msg.id} state={reactionState} /><button type="button" aria-label="Reply to message" className="rounded p-1 text-muted-foreground hover:text-foreground" onClick={() => setReply(msg)}><Reply className="h-4 w-4" /></button></div>
                     </div>
                   </div>
@@ -425,8 +427,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
           </div>
         )}
         {selectedReply && <div className="flex items-center gap-2 border-t px-2 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {displayChatMentions(selectedReply.message)}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
-        <ChatGigPicker key={JSON.stringify([channelKey, profileId])} draft={message} onChange={setMessage} profileId={profileId} />
-      <ChatReleasePicker key={JSON.stringify([channelKey, profileId])} draft={message} onChange={setMessage} profileId={profileId} />
+        <ChatShareMenu key={JSON.stringify([channelKey, profileId])} draft={message} onChange={setMessage} profileId={profileId} />
       <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={message} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setMessage} />
         <div className="flex items-center gap-2">
           <Input
