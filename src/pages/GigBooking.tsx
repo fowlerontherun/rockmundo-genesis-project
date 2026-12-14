@@ -89,6 +89,7 @@ const GigBooking = () => {
   const [loading, setLoading] = useState(true);
   const [venues, setVenues] = useState<VenueWithCity[]>([]);
   const [band, setBand] = useState<BandRow | null>(null);
+  const [upcomingGigsError, setUpcomingGigsError] = useState(false);
   const [upcomingGigs, setUpcomingGigs] = useState<GigWithVenue[]>([]);
   const {
     data: allFestivalAppearances = [],
@@ -288,6 +289,7 @@ const GigBooking = () => {
         .order('scheduled_date', { ascending: true });
 
       if (!error) {
+        setUpcomingGigsError(false);
         setUpcomingGigs((data ?? []) as any);
         return;
       }
@@ -308,6 +310,7 @@ const GigBooking = () => {
       }
     }
 
+    setUpcomingGigsError(true);
     console.error('Error loading gigs after retries:', lastError);
     toast({
       title: 'Unable to load gigs',
@@ -921,6 +924,7 @@ const GigBooking = () => {
               </div>
             </CardHeader>
             <CardContent>
+              {upcomingGigsError && <Alert className="mb-3"><AlertTitle>Gig bookings could not be refreshed</AlertTitle><AlertDescription>Previously loaded bookings may be out of date. Use Refresh to try again.</AlertDescription></Alert>}
               {festivalAppearancesUnavailable && (
                 <Alert className="mb-4 border-amber-500/50 bg-amber-500/5">
                   <AlertTitle>Festival bookings could not be loaded</AlertTitle>
@@ -1054,7 +1058,7 @@ const GigBooking = () => {
                         </div>
                       );
                     })
-                  ) : !upcomingFestivals.length ? (
+                  ) : !upcomingFestivals.length && !upcomingGigsError && !festivalAppearancesUnavailable ? (
                     <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
                       <CheckCircle className="h-5 w-5 text-primary" />
                       No gigs or festivals scheduled yet. Book a venue or apply to perform at a Festival.
