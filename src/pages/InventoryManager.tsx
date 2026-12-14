@@ -40,10 +40,12 @@ const InventoryManager = () => {
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const { inventoryItems, inventoryLoading, useItem } = useUnderworldInventory();
+  const { inventoryItems, inventoryLoading, inventoryError, retryInventory, useItem } = useUnderworldInventory();
   const {
     data: festivalMemorabilia = [],
     isLoading: festivalMemorabiliaLoading,
+    isError: festivalMemorabiliaError,
+    refetch: retryFestivalMemorabilia,
   } = useMyFestivalMemorabilia(Boolean(profileId));
 
   // Personal instruments / gear (e.g. from blind boxes)
@@ -105,6 +107,7 @@ const InventoryManager = () => {
           `)
           .eq("profile_id", profileId)
           .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
           .range(offset, offset + 499);
         if (error) throw error;
         for (const purchase of data ?? []) {
@@ -158,14 +161,16 @@ const InventoryManager = () => {
     enabled: !!profileId,
   });
 
+  useEffect(() => { setSelectedItem(null); setDetailOpen(false); }, [profileId]);
+  const currentItem = selectedItem ? inventoryItems.find(item => item.id === selectedItem.id) ?? null : null;
   const handleItemClick = (item: InventoryItem) => {
     setSelectedItem(item);
     setDetailOpen(true);
   };
 
   const handleUseItem = () => {
-    if (selectedItem) {
-      useItem.mutate(selectedItem.id, {
+    if (currentItem && !inventoryError && !inventoryLoading && (!currentItem.expires_at || Date.parse(currentItem.expires_at) > Date.now())) {
+      useItem.mutate(currentItem.id, {
         onSuccess: () => {
           setDetailOpen(false);
           setSelectedItem(null);
@@ -232,7 +237,7 @@ const InventoryManager = () => {
                 <Guitar className="h-5 w-5 text-primary" /> My Instruments
               </CardTitle>
               <CardDescription>
-                Personal instruments and gear — including items pulled from blind boxes. Sell back for 50% of value.
+                Personal instruments and gear — including items pulled from blind boxes. The server calculates the final refund when you sell an item.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -265,15 +270,15 @@ const InventoryManager = () => {
                         <CardContent className="space-y-2">
                           <div className="flex justify-between text-xs">
                             <span className="text-muted-foreground">Quality</span>
-                            <span className="font-medium">{g.quality_rating ?? 0}/100</span>
+                            <span className="font-medium">{g.quality_rating == null ? "Unknown" : `${g.quality_rating}/100`}</span>
                           </div>
                           <div className="flex justify-between text-xs">
                             <span className="text-muted-foreground">Condition</span>
-                            <span className="font-medium">{g.condition_rating ?? 0}/100</span>
+                            <span className="font-medium">{g.condition_rating == null ? "Unknown" : `${g.condition_rating}/100`}</span>
                           </div>
                           <div className="flex justify-between text-xs">
                             <span className="text-muted-foreground">Original Cost</span>
-                            <span className="font-medium">${(g.purchase_cost ?? 0).toLocaleString()}</span>
+                            <span className="font-medium">{g.purchase_cost == null ? "Unknown" : "$" + g.purchase_cost.toLocaleString()}</span>
                           </div>
                           <Button
                             size="sm"
@@ -316,7 +321,7 @@ const InventoryManager = () => {
                 <p className="text-sm text-muted-foreground">Sign in to view your festival keepsakes.</p>
               ) : festivalMemorabiliaLoading ? (
                 <p className="text-sm text-muted-foreground">Loading festival keepsakes...</p>
-              ) : festivalMemorabilia.length === 0 ? (
+              ) : festivalMemorabiliaError ? (<div role="alert">Festival keepsakes unavailable. <Button size="sm" variant="outline" onClick={() => void retryFestivalMemorabilia()}>Retry</Button></div>) : festivalMemorabilia.length === 0 ? (
                 <div className="text-center py-8">
                   <Ticket className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
                   <p className="text-muted-foreground">No festival keepsakes yet.</p>
@@ -378,7 +383,7 @@ const InventoryManager = () => {
                 <p className="text-sm text-muted-foreground">Sign in to view your inventory.</p>
               ) : inventoryLoading ? (
                 <p className="text-sm text-muted-foreground">Loading your items...</p>
-              ) : inventoryItems.length === 0 ? (
+              ) : inventoryError ? (<div role="alert">Items unavailable. <Button size="sm" variant="outline" onClick={() => void retryInventory()}>Retry</Button></div>) : inventoryItems.length === 0 ? (
                 <div className="text-center py-8">
                   <Package className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
                   <p className="text-muted-foreground">No items in your inventory yet.</p>
@@ -668,8 +673,8 @@ const InventoryManager = () => {
       </Tabs>
 
       <ItemDetailDialog
-        item={selectedItem}
-        open={detailOpen}
+        item={currentItem}
+        open={detailOpen && !!currentItem && !inventoryError}
         onOpenChange={setDetailOpen}
         onUse={handleUseItem}
         isUsing={useItem.isPending}
