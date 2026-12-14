@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 
 const CATEGORY_COLORS: Record<TraitCategory, string> = {
-  creative: "bg-violet-500/20 text-violet-500 border-violet-500/30",
-  social: "bg-sky-500/20 text-sky-500 border-sky-500/30",
-  work_ethic: "bg-amber-500/20 text-amber-500 border-amber-500/30",
-  emotional: "bg-rose-500/20 text-rose-500 border-rose-500/30",
+  creative: "bg-violet-500/20 text-violet-400 border-violet-500/30",
+  social: "bg-sky-500/20 text-sky-400 border-sky-500/30",
+  work_ethic: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+  emotional: "bg-rose-500/20 text-rose-400 border-rose-500/30",
 };
 
 interface CharacterIdentityCardProps {
@@ -103,14 +103,14 @@ export const CharacterIdentityCard = ({ compact = false }: CharacterIdentityCard
 
           {/* Musical Style & Career Goal */}
           {!compact && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               {identity?.musical_style && (
                 <div className="p-2 rounded-md bg-muted/50">
                   <div className="flex items-center gap-1.5 mb-1">
                     <Music className="h-3 w-3 text-muted-foreground" />
                     <span className="text-xs text-muted-foreground">Style</span>
                   </div>
-                  <p className="text-sm font-medium truncate">{identity.musical_style}</p>
+                  <p className="text-sm font-medium break-words">{identity.musical_style}</p>
                 </div>
               )}
               {identity?.career_goal && (

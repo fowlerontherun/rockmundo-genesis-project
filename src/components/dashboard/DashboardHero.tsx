@@ -348,24 +348,15 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
   const cash = profile?.cash ?? 0;
   const fans = profile?.fans ?? 0;
   const fame = profile?.fame ?? 0;
-  const level = profile?.level ?? 1;
-  const experience = profile?.experience ?? 0;
-  const xpForNext = Math.pow(level + 1, 2) * 100;
-  const xpForCurrent = Math.pow(level, 2) * 100;
-  const xpPct = Math.max(
-    0,
-    Math.min(
-      100,
-      ((experience - xpForCurrent) / (xpForNext - xpForCurrent)) * 100,
-    ),
-  );
+  const rawLevel = profile?.level == null ? NaN : Number(profile.level);
+  const level = Number.isFinite(rawLevel) ? Math.max(1, Math.min(100, Math.trunc(rawLevel))) : null;
 
   const goals = [
     {
       icon: Trophy,
-      label: `Level ${level} → ${level + 1}`,
-      value: xpPct,
-      hint: `${compact.format(Math.max(0, experience - xpForCurrent))} / ${compact.format(xpForNext - xpForCurrent)} XP`,
+      label: "Career level",
+      value: level ?? 0,
+      hint: level === null ? "Unavailable" : level === 100 ? "Maximum level" : `${level} / 100`,
     },
     {
       icon: Users,
@@ -387,7 +378,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     <div className="space-y-4">
       {(unreadError || inboxError || gigsError || offersError || projectError || songCountError) && <p role="status" className="text-sm text-muted-foreground">Some recommendations may be incomplete because an update could not be loaded.</p>}
       {/* Next Best Action — dominant CTA + ranked follow-ups */}
-      <Card className="relative overflow-hidden border-primary/40 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent">
+      <Card className="relative overflow-hidden rounded-2xl border-primary/25 bg-gradient-to-br from-primary/15 via-card to-card">
         <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
         <CardContent className="relative p-5 sm:p-6 space-y-4">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -397,9 +388,9 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-primary">
-                  What to do next
+                  Your next move
                 </p>
-                <h2 className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight truncate">
+                <h2 className="mt-0.5 text-2xl sm:text-3xl font-semibold tracking-tight break-words">
                   {primary.label}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -416,7 +407,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
           </div>
 
           {rest.length > 0 && (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <details className="rounded-xl border border-border/60 p-3"><summary className="cursor-pointer text-sm font-medium">More suggested actions ({rest.length})</summary><div className="mt-3 grid gap-2 sm:grid-cols-2">
               {rest.map((a) => {
                 const RowIcon = a.icon;
                 return (
@@ -431,10 +422,10 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
                     <div className="flex items-center gap-2 min-w-0">
                       <RowIcon className="h-4 w-4 flex-shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-sm font-medium leading-tight truncate text-foreground">
+                        <p className="text-sm font-medium leading-tight break-words text-foreground">
                           {a.label}
                         </p>
-                        <p className="text-xs text-muted-foreground truncate">
+                        <p className="text-xs text-muted-foreground break-words">
                           {a.description}
                         </p>
                       </div>
@@ -443,7 +434,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
                   </Link>
                 );
               })}
-            </div>
+            </div></details>
           )}
         </CardContent>
       </Card>
@@ -506,7 +497,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
                       {goal.hint}
                     </span>
                   </div>
-                  <Progress value={goal.value} className="h-2" />
+                  {goal.label !== "Career level" || level !== null ? <Progress value={goal.value} className="h-2" aria-label={goal.label} /> : null}
                 </div>
               );
             })}

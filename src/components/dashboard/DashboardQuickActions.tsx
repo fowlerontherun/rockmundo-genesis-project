@@ -15,8 +15,8 @@ export function DashboardQuickActions() {
     <h2 className="text-sm font-semibold">Quick actions</h2>
     <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
       {DASHBOARD_QUICK_ACTIONS.map(({ label, to, icon: Icon }) => (
-        <Link key={to} to={to} className="flex min-w-0 items-center gap-2 rounded-lg border bg-card p-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <Link key={to} to={to} className="flex min-w-0 items-center gap-2 min-h-14 rounded-xl border border-border/60 bg-card p-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10"><Icon className="h-5 w-5 text-primary" aria-hidden="true" /></span>
           <span className="min-w-0 break-words">{label}</span>
         </Link>
       ))}
