@@ -19,7 +19,7 @@ export function PageLoadingState({ title = "Loading", description = "Getting eve
     <Card className={cn("overflow-hidden", className)} role="status" aria-live="polite" aria-busy="true">
       <CardContent className="space-y-5 p-6">
         <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none text-primary" aria-hidden="true" />
           <div>
             <p className="font-medium text-foreground">{title}</p>
             {description && <p className="text-sm">{description}</p>}
@@ -44,7 +44,7 @@ export function PageEmptyState({ title, description, className, action }: PageSt
   return (
     <Card className={className}>
       <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-        <Inbox className="h-10 w-10 text-muted-foreground" />
+        <Inbox className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
         <div className="space-y-1">
           <p className="font-medium">{title}</p>
           {description && <p className="max-w-md text-sm text-muted-foreground">{description}</p>}
@@ -62,7 +62,7 @@ type PageErrorStateProps = PageStateProps & {
 
 export function PageErrorState({
   title,
-  description = "Something interrupted the encore. Please try again.",
+  description = "We could not load this information. Please try again.",
   className,
   action,
   onRetry,
