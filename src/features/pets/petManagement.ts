@@ -1,6 +1,7 @@
 import { PET_BREEDS } from "./catalog";
 
-export type OwnedPet = {id:string; profile_id:string; breed_id:string; name:string; adopted_at:string};
+export type PetCareStatus = "approved_home" | "temporary_care_required";
+export type OwnedPet = {id:string; profile_id:string; breed_id:string; name:string; adopted_at:string; care_status?:PetCareStatus};
 export type AdoptionRequest = {breedId:string; name:string; requestId:string};
 
 /** Match the SQL candidate's ASCII-space trim and character limit. */
