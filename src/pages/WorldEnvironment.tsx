@@ -1,3 +1,4 @@
+import { WorldDiscoveryNav } from "@/components/world/WorldDiscoveryNav";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Globe2, MapPin, Users, TrendingUp, DollarSign, Music } from "lucide-react";
@@ -76,7 +77,9 @@ export default function WorldEnvironment() {
     return (
       <FMPageScaffold title="Global Cities" subtitle="Explore music hubs around the world" icon={Globe2} backTo="/hub/world-social">
         <Skeleton className="h-12 w-64" />
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {!cityError && <p className="text-sm text-muted-foreground">{filteredCities.length} cities found</p>}
+      {!cityError && filteredCities.length === 0 && <Card><CardContent className="py-6 text-center text-sm text-muted-foreground">No cities match these filters. Try another search or country.</CardContent></Card>}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[...Array(6)].map((_, i) => (
             <Skeleton key={i} className="h-64" />
           ))}
@@ -92,6 +95,7 @@ export default function WorldEnvironment() {
       icon={Globe2}
       backTo="/hub/world-social"
     >
+      <WorldDiscoveryNav current="cities" />
       {cityError && (
         <Card role="alert" className="border-destructive/50">
           <CardContent className="py-4 text-sm">
@@ -124,6 +128,7 @@ export default function WorldEnvironment() {
 
       <div className="grid gap-3 md:grid-cols-4">
         <Input
+          aria-label="Search cities"
           placeholder="Search cities..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
