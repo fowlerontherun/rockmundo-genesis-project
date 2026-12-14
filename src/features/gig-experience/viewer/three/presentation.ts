@@ -519,8 +519,8 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
       }))) : null;
   return {
     positionMs,
-    genre: recentSong?.visualPayload.type === 'song_start' && recentSong.visualPayload.songId
-      ? experience?.songs?.find(song => song.songId === recentSong.visualPayload.songId)?.genre ?? null : null,
+    genre: recentSong?.visualPayload.type === 'song_start'
+      ? experience?.songs?.find(song => song.songId === (recentSong.visualPayload.type === 'song_start' ? recentSong.visualPayload.songId : null))?.genre ?? null : null,
     section,
     sectionProgress,
     occupancy: attendance.state === 'valid' ? clamp(attendance.value / profile.capacity) * filling * dispersed : 0,
