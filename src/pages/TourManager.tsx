@@ -587,7 +587,7 @@ const TourManager = () => {
     bandTotals?.totalRevenue ??
     myTours.reduce((sum, t) => sum + (t.total_revenue || 0), 0);
   const totalFame = bandTotals?.totalFame ?? 0;
-  const upcomingShows = myTours.filter(
+  const upcomingTourCount = myTours.filter(
     (t) => !["cancelled", "completed"].includes(t.status) && localTourDate(t.start_date) > new Date(),
   ).length;
 
@@ -846,11 +846,11 @@ const TourManager = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{activeTourCount}</div>
+            <div className="text-2xl font-bold">{loadingMyTours || loadingPrimaryBand ? "…" : myToursError ? "Unavailable" : activeTourCount}</div>
             <p className="text-xs text-muted-foreground">
               {activeTourCount === 0
                 ? "No tours scheduled"
-                : "In progress or planned"}
+                : "Currently active"}
             </p>
           </CardContent>
         </Card>
@@ -863,11 +863,11 @@ const TourManager = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{upcomingShows}</div>
+            <div className="text-2xl font-bold">{loadingMyTours || loadingPrimaryBand ? "…" : myToursError ? "Unavailable" : upcomingTourCount}</div>
             <p className="text-xs text-muted-foreground">
-              {upcomingShows === 0
+              {upcomingTourCount === 0
                 ? "Plan your first tour"
-                : "Upcoming show count"}
+                : "Tours starting soon"}
             </p>
           </CardContent>
         </Card>
