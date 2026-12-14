@@ -1,3 +1,4 @@
+import { ChatRecruitmentCards, useChatRecruitmentPreviews } from "@/components/chat/ChatRecruitmentShare";
 import { ChatAchievementCards, useChatAchievementPreviews } from "@/components/chat/ChatAchievementShare";
 import { ChatFestivalCards, ChatShareMenu } from "@/components/chat/ChatFestivalShare";
 import { ChatGigCards, useChatGigPreviews } from "@/components/chat/ChatGigShare";
@@ -63,6 +64,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [messages, setMessages] = useState<Message[]>([]);
+  const recruitmentPreviews = useChatRecruitmentPreviews(messages.filter(msg => msg.channel === channelKey), profileId);
   const achievementPreviews = useChatAchievementPreviews(messages.filter(msg => msg.channel === channelKey), profileId);
   const gigPreviews = useChatGigPreviews(messages.filter(msg => msg.channel === channelKey), profileId);
   const releasePreviews = useChatReleasePreviews(messages.filter(msg => msg.channel === channelKey), profileId);
@@ -397,6 +399,7 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
                       <ChatGigCards text={msg.message} gigs={gigPreviews.data ?? []} />
                       <ChatFestivalCards text={msg.message} />
                       <ChatAchievementCards text={msg.message} senderProfileId={msg.profile_id} achievements={achievementPreviews.data ?? []} />
+                      <ChatRecruitmentCards text={msg.message} adverts={recruitmentPreviews.data ?? []} />
                       <div className="flex items-center gap-2"><ChatReactions messageId={msg.id} state={reactionState} /><button type="button" aria-label="Reply to message" className="rounded p-1 text-muted-foreground hover:text-foreground" onClick={() => setReply(msg)}><Reply className="h-4 w-4" /></button></div>
                     </div>
                   </div>
