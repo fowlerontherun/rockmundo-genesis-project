@@ -137,7 +137,7 @@ const WorldMap = () => {
       title="World Map"
       subtitle="Survey Rockmundo's global network of music cities — each hub reveals its dominant genre and unlocks travel planning data."
       icon={Globe2}
-      backTo="/hub/world-social"
+      backTo="/home"
     >
       <WorldDiscoveryNav current="map" />
       {renderMap()}
