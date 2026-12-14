@@ -991,23 +991,34 @@ serve(async (req) => {
       const personalFameTouring = Math.max(0, Math.round(fameGained * 0.1));
 
       for (const member of coreMembers) {
-        // XP ledger (existing behaviour)
-        await supabaseClient
-          .from('experience_ledger')
-          .insert({
-            user_id: member.user_id,
-            activity_type: 'gig_performance',
-            xp_amount: xpPerMember,
-            metadata: {
-              gig_id: gigId,
-              band_id: gig.band_id,
-              rating: avgRating.toFixed(1),
-              attendance: outcome.actual_attendance,
-              personal_fame_gained: personalFamePerCore,
-              personal_fans_gained: personalFansPerCore,
-              clothing_performance_pct: clothingPerformancePct,
-            }
-          });
+        // Resolve the character's authoritative account, not a nullable membership user ID.
+        if (member.profile_id) {
+          const { data: xpProfile, error: xpProfileError } = await supabaseClient
+            .from('profiles').select('user_id').eq('id', member.profile_id).maybeSingle();
+          if (xpProfileError || !xpProfile?.user_id || (member.user_id && member.user_id !== xpProfile.user_id)) {
+            console.error('[complete-gig] XP character attribution failed:', gigId, member.profile_id, xpProfileError);
+          } else {
+            const { error: xpError } = await supabaseClient
+              .from('experience_ledger')
+              .insert({
+                user_id: xpProfile.user_id,
+                profile_id: member.profile_id,
+                activity_type: 'gig_performance',
+                xp_amount: xpPerMember,
+                metadata: {
+                  gig_id: gigId,
+                  band_id: gig.band_id,
+                  transaction_ref: 'gig-xp:' + gigId,
+                  rating: avgRating.toFixed(1),
+                  attendance: outcome.actual_attendance,
+                  personal_fame_gained: personalFamePerCore,
+                  personal_fans_gained: personalFansPerCore,
+                  clothing_performance_pct: clothingPerformancePct,
+                }
+              });
+            if (xpError && xpError.code !== '23505') console.error('[complete-gig] XP award failed:', gigId, member.profile_id, xpError);
+          }
+        }
 
         // Personal fame + fans on the member's profile
         if (member.profile_id && (personalFamePerCore > 0 || personalFansPerCore > 0)) {
