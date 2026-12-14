@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -211,4 +211,16 @@ it('coordinates opposite string-player turns only within safe spacing and energe
     expect(pairedStringYaw(left, [0, 0, 0], .5, 1)).toBe(0);
     expect(pairedStringYaw(left, [4, 0, 0], .5, 1)).toBe(0);
     expect(pairedStringYaw(left, [-1, 0, 2], .5, 1)).toBe(0);
+});
+
+it('coordinates chorus harmonies and leaves backing singers quiet during solos', () => {
+    const lead = ensembleVocalPhrase(2, 2, 'chorus', .5, 'lead');
+    const backing = ensembleVocalPhrase(2, 4, 'chorus', .5, 'backing');
+    expect(backing.opening).toBeCloseTo(lead.opening * .85);
+    expect(backing.singing).toBeCloseTo(lead.singing * .85);
+    expect(ensembleVocalPhrase(2, 4, 'solo', .5, 'backing').opening).toBe(0);
+    expect(ensembleVocalPhrase(1, 4, 'verse', .5, 'backing').opening).toBe(0);
+    expect(ensembleVocalPhrase(4.5, 4, 'verse', .5, 'backing').opening).toBeGreaterThan(0);
+    expect(ensembleVocalPhrase(2, 4, 'chorus', 0, 'backing').opening).toBe(0);
+    expect(ensembleVocalPhrase(2, 4, 'chorus', 1, 'backing').opening).toBe(0);
 });
