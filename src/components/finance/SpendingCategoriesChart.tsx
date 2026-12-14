@@ -35,7 +35,7 @@ export const SpendingCategoriesChart = ({ transactions, currencyCode }: Spending
   const currencyFormatter = useMemo(() => createCurrencyFormatter(currencyCode), [currencyCode]);
   const byCategory: Record<string, number> = {};
   transactions
-    .filter((transaction) => transaction.type === "expense" && transaction.externalCashFlow)
+    .filter((transaction) => transaction.type === "expense" && transaction.externalCashFlow && transaction.currencyCode === currencyCode)
     .forEach((transaction) => {
       const label = SOURCE_LABELS[transaction.source] || transaction.source.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
       byCategory[label] = (byCategory[label] || 0) + transaction.amount;
@@ -50,8 +50,8 @@ export const SpendingCategoriesChart = ({ transactions, currencyCode }: Spending
   if (!data.length) {
     return (
       <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5 text-destructive" /> Spending Categories</CardTitle><CardDescription>External spending by ledger category</CardDescription></CardHeader>
-        <CardContent className="flex h-[200px] items-center justify-center"><p className="text-sm text-muted-foreground">No external expenses recorded yet.</p></CardContent>
+        <CardHeader><CardTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5 text-destructive" /> Spending Categories</CardTitle><CardDescription>External spending in loaded transactions only</CardDescription></CardHeader>
+        <CardContent className="flex h-[200px] items-center justify-center"><p className="text-sm text-muted-foreground">No matching external expenses in the loaded transactions.</p></CardContent>
       </Card>
     );
   }
@@ -60,7 +60,7 @@ export const SpendingCategoriesChart = ({ transactions, currencyCode }: Spending
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5 text-destructive" /> Spending Categories</CardTitle>
-        <CardDescription>{currencyFormatter.format(total)} spent across {data.length} categories</CardDescription>
+        <CardDescription>{currencyFormatter.format(total)} across top {data.length} categories · {currencyCode} · loaded transactions only</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="h-[200px]">
