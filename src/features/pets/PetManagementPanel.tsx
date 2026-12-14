@@ -1,7 +1,8 @@
 import { useRef,useState } from "react";
 import { Card,CardHeader,CardTitle,CardDescription,CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { normalizePetName,prepareAdoptionRequest,petBreedLabel,type AdoptionRequest,type OwnedPet } from "./petManagement";
+import { normalizePetName,prepareAdoptionRequest,petBreedLabel,canPerformPetCare,type AdoptionRequest,type OwnedPet,type PetCareAction } from "./petManagement";
+import { PetWelfareCard } from "./PetWelfareCard";
 
 export type PetManagementProps={
   enabled:boolean;
@@ -10,6 +11,7 @@ export type PetManagementProps={
   failed:boolean;
   refresh:()=>unknown;
   reconcileBoarding?:()=>Promise<unknown>;
+  performCare?:(request:{petId:string;action:PetCareAction})=>Promise<boolean>;
   adopt:(request:AdoptionRequest)=>Promise<unknown>;
   rename:(request:{petId:string;name:string})=>Promise<unknown>;
 };
@@ -49,6 +51,16 @@ export function PetManagementPanel(props:PetManagementProps) {
     catch {setMessage("Boarding could not be confirmed. Refresh and retry.");}
     finally {lock.current=false;setBusy(false);}
   }
+  async function careForPet(petId:string,action:PetCareAction){
+    const pet=props.pets?.find(p=>p.id===petId);
+    if(!ready||!pet||!canPerformPetCare(pet,action)||lock.current||!props.performCare) return;
+    lock.current=true;setBusy(true);setMessage("");
+    try {
+      const applied=await props.performCare({petId,action});
+      setMessage(applied?(action==="feed"?"Pet fed.":"Play session completed."):"Care is on cooldown. Check the updated statistics.");
+    } catch {setMessage("Care could not be confirmed. Refresh and retry.");}
+    finally {lock.current=false;setBusy(false);}
+  }
   return <Card>
     <CardHeader><CardTitle>My Pets</CardTitle><CardDescription>{props.enabled?"Manage your character's companions.":"Admin preview — live adoption and management are not enabled."}</CardDescription></CardHeader>
     <CardContent className="space-y-4">
@@ -60,6 +72,7 @@ export function PetManagementPanel(props:PetManagementProps) {
           <p className="font-medium">{p.name}</p><p className="text-sm text-muted-foreground">{petBreedLabel(p.breed_id)}</p>
           <p className="text-sm" role="status">{p.care_status==="approved_home"?"Approved accommodation":p.care_status==="temporary_care_required"?"Temporary care required — your pet remains yours.":p.care_status==="temporary_boarding"?"In emergency boarding — no charge.":p.care_status==="return_home_available"?"Approved home available — arrange return.":"Care status unavailable — refresh to check."}</p>
           {props.reconcileBoarding&&(p.care_status==="temporary_care_required"||p.care_status==="return_home_available")&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void reconcileBoarding()}>{p.care_status==="return_home_available"?"Return home":"Arrange free emergency boarding"}</Button>}
+          <PetWelfareCard pet={p} busy={busy} onCare={props.performCare?action=>void careForPet(p.id,action):undefined}/>
           {renaming===p.id ? <form className="space-y-2" onSubmit={e=>{e.preventDefault();void rename(p.id);}}>
             <label className="block text-sm">New name<input className="block w-full rounded border bg-background p-2" value={newName} onChange={e=>setNewName(e.target.value)} disabled={busy}/></label>
             <Button type="submit" disabled={busy||!normalizePetName(newName)}>Save name</Button>{" "}

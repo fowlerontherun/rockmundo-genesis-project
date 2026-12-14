@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { AdoptionRequest, OwnedPet, PetCareStatus } from "./petManagement";
+import { parsePetWelfare, type AdoptionRequest, type OwnedPet, type PetCareStatus, type PetCareAction, type PetWelfare } from "./petManagement";
 
 // Deliberate release lock. No requests run until the schema, housing and
 // welfare gates are certified and a subsequent release explicitly enables it.
@@ -15,6 +15,7 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
   const query=useQuery({
     queryKey:key,
     enabled,
+    refetchInterval:enabled?60_000:false,
     queryFn:async():Promise<OwnedPet[]>=>{
       if(!enabled || !profileId) throw new Error("Pet management is not enabled.");
       const {data,error}=await db.from("player_pets")
@@ -26,7 +27,17 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
       for(const row of (care??[]) as {pet_id:string;care_status:string}[]){
         if(row.care_status==="approved_home" || row.care_status==="temporary_care_required" || row.care_status==="temporary_boarding" || row.care_status==="return_home_available") states.set(row.pet_id,row.care_status);
       }
-      return ((data??[]) as OwnedPet[]).map(p=>({...p,care_status:states.get(p.id)}));
+      // Do not hide owned pets if welfare retrieval fails; missing scores
+      // disable care actions until a successful refresh.
+      const {data:welfare,error:welfareError}=await db.rpc("get_pet_welfare",{p_profile_id:profileId});
+      const scores=new Map<string,PetWelfare>();
+      if(!welfareError && Array.isArray(welfare)){
+        for(const row of welfare){
+          const parsed=parsePetWelfare(row);
+          if(parsed && typeof row.pet_id==="string") scores.set(row.pet_id,parsed);
+        }
+      }
+      return ((data??[]) as OwnedPet[]).map(p=>({...p,care_status:states.get(p.id),welfare:scores.get(p.id)}));
     },
   });
   const adopt=useMutation({
@@ -56,6 +67,17 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
     },
     onSuccess:()=>client.invalidateQueries({queryKey:key,exact:true}),
   });
-  return {reconcileBoarding:boarding.mutateAsync,enabled,pets:enabled?query.data:undefined,loading:enabled&&query.isLoading,failed:enabled&&query.isError,
+  const care=useMutation({
+    retry:false,
+    mutationFn:async({petId,action}:{petId:string;action:PetCareAction}):Promise<boolean>=>{
+      if(!enabled || !profileId) throw new Error("Pet care is not enabled.");
+      const {data,error}=await db.rpc("perform_pet_basic_care",{p_profile_id:profileId,p_pet_id:petId,p_action:action});
+      if(error) throw error;
+      if(typeof data!=="boolean") throw new Error("Unconfirmed care result.");
+      return data;
+    },
+    onSettled:()=>client.invalidateQueries({queryKey:key,exact:true}),
+  });
+  return {performCare:care.mutateAsync,reconcileBoarding:boarding.mutateAsync,enabled,pets:enabled?query.data:undefined,loading:enabled&&query.isLoading,failed:enabled&&query.isError,
     refresh:query.refetch,adopt:adopt.mutateAsync,rename:rename.mutateAsync};
 }
