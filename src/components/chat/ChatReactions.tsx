@@ -7,18 +7,28 @@ import { cn } from "@/lib/utils";
 const EMOJIS = ["🔥", "🤘", "👏", "❤️", "🎸", "😂"] as const;
 type Reaction = { message_id: string; profile_id: string; emoji: string };
 
-export function useChatReactions(messages: { id: string }[], profileId: string | null | undefined, tableName: "global_chat_reactions" | "direct_message_reactions" = "global_chat_reactions") {
+export function useChatReactions(messages: { id: string }[], profileId: string | null | undefined, tableName: "global_chat_reactions" | "direct_message_reactions" = "global_chat_reactions", groupConversationId?: string | null) {
   const key = messages.map(m => m.id).join(",");
   const ids = useMemo(() => key ? key.split(",") : [], [key]);
   const [snapshot, setSnapshot] = useState<{ key: string; rows: Reaction[] }>({ key: "", rows: [] });
   const [busy, setBusy] = useState<string | null>(null);
   const pending = useRef(false);
   const request = useRef(0);
-  const scope = JSON.stringify([profileId, key, tableName]);
+  const scope = JSON.stringify([profileId, key, tableName, groupConversationId]);
   const refresh = useCallback(async () => {
     const version = ++request.current;
     if (!profileId || !ids.length) { setSnapshot({ key: scope, rows: [] }); return; }
     const rows: Reaction[] = [];
+    if (groupConversationId) {
+      for (let offset = 0; offset < ids.length; offset += 100) {
+        const {data,error} = await (supabase as any).rpc("chat_group_reactions",{p_conversation:groupConversationId,p_messages:ids.slice(offset,offset+100)});
+        if(version!==request.current)return;
+        if(error){setSnapshot({key:scope,rows:[]});return;}
+        rows.push(...(data??[]));
+      }
+      if(version===request.current)setSnapshot({key:scope,rows});
+      return;
+    }
     for (let offset = 0; ; offset += 500) {
       const { data, error } = await (supabase as any).from(tableName)
         .select("message_id, profile_id, emoji").in("message_id", ids)
@@ -28,7 +38,7 @@ export function useChatReactions(messages: { id: string }[], profileId: string |
       if (!data || data.length < 500) break;
     }
     if (version === request.current) setSnapshot({ key: scope, rows });
-  }, [ids, profileId, scope, tableName]);
+  }, [ids, profileId, scope, tableName, groupConversationId]);
   useEffect(() => {
     void refresh();
     if (!ids.length || !profileId) return;
@@ -42,6 +52,11 @@ export function useChatReactions(messages: { id: string }[], profileId: string |
     setBusy(messageId);
     try {
       const mine = rows.some(r => r.message_id === messageId && r.profile_id === profileId && r.emoji === emoji);
+      if(groupConversationId){
+        const {data,error}=await (supabase as any).rpc("chat_set_group_reaction",{p_conversation:groupConversationId,p_message:messageId,p_emoji:emoji,p_enabled:!mine});
+        if(error||!data)throw new Error("Reaction unavailable");
+        await refresh();return;
+      }
       const table = (supabase as any).from(tableName);
       const { error } = mine
         ? await table.delete().eq("message_id", messageId).eq("profile_id", profileId).eq("emoji", emoji)
