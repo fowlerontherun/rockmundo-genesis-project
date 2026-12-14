@@ -1,5 +1,6 @@
 /** Phase 1 seed candidates. Not a live catalog or an aging engine. */
-export const ANIMAL_YEAR_DAYS = 30;
+// Default preview rate only; runtime uses the canonical server calendar.
+export const ANIMAL_YEAR_DAYS = 120;
 export type PetSpecies = "dog" | "cat" | "rabbit" | "guinea-pig" | "hamster";
 export type PetBreed = Readonly<{ id: string; name: string; species: PetSpecies; lifespanYears: readonly [number, number] }>;
 const group = (species: PetSpecies, rows: readonly (readonly [string, string, number, number])[]): PetBreed[] =>

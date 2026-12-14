@@ -17,7 +17,7 @@ describe("animal kingdom catalog candidates", () => {
   it("retains longer cat than hamster lifespans", () => {
     const cat=PET_BREEDS.find(b=>b.id==="cat:domestic-shorthair")!;
     const hamster=PET_BREEDS.find(b=>b.id==="hamster:syrian")!;
-    expect(plannedLifespanDays(cat)).toEqual([360,540]);
-    expect(plannedLifespanDays(hamster)).toEqual([60,90]);
+    expect(plannedLifespanDays(cat)).toEqual([1440,2160]);
+    expect(plannedLifespanDays(hamster)).toEqual([240,360]);
   });
 });
