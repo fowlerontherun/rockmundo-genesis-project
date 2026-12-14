@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Sparkles, Trophy, MapPin, Radio, Globe, Star, Lock, CheckCircle2, ArrowUpRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { CharacterDevelopmentNav } from "@/components/character/CharacterDevelopmentNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -164,6 +165,7 @@ export default function ProgressionPanel() {
       subtitle="How local, regional and national reach unlock — and what fame you need next"
       icon={Trophy}
     >
+      <CharacterDevelopmentNav current="progression" />
       <div className="space-y-4">
         {/* Headline status card */}
         <Card>

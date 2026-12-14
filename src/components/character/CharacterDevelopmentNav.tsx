@@ -1,0 +1,20 @@
+import { Link } from "react-router-dom";
+import { User, GraduationCap, Sparkles, TrendingUp, Heart, Backpack } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export const CHARACTER_DEVELOPMENT_LINKS = [
+  { id: "character", label: "Character", path: "/character", icon: User },
+  { id: "education", label: "Learning", path: "/education", icon: GraduationCap },
+  { id: "skills", label: "Skills & attributes", path: "/skills", icon: Sparkles },
+  { id: "progression", label: "XP & progression", path: "/progression", icon: TrendingUp },
+  { id: "wellness", label: "Wellness", path: "/wellness", icon: Heart },
+  { id: "inventory", label: "Inventory", path: "/inventory", icon: Backpack },
+] as const;
+
+export function CharacterDevelopmentNav({ current }: { current: typeof CHARACTER_DEVELOPMENT_LINKS[number]["id"] }) {
+  return <nav aria-label="Character development" className="rounded-lg border bg-card p-2">
+    <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 xl:grid-cols-6">
+      {CHARACTER_DEVELOPMENT_LINKS.map(({ id, label, path, icon: Icon }) => <Link key={id} to={path} aria-current={current === id ? "page" : undefined} className={cn("flex min-w-0 items-center gap-2 rounded-md p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", current === id ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground")}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="break-words">{label}</span></Link>)}
+    </div>
+  </nav>;
+}

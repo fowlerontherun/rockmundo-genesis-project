@@ -64,15 +64,16 @@ export const EducationExploreTab = () => {
       ) : (
         <Card className="border-dashed"><CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm">
-            <p className="font-medium">{skill ? "Checking skill access..." : "Not sure what to learn?"}</p>
+            <p className="font-medium">{skill ? access.isError ? "Skill access unavailable" : "Checking skill access..." : "Not sure what to learn?"}</p>
             <p className="text-muted-foreground">{skill ? "Only previously unlocked skills can be selected here." : "Start with a skill and the available learning options will follow."}</p>
           </div>
           <Button asChild size="sm" variant="outline"><Link to={`${educationBase}?tab=skills`}><Search className="mr-2 h-4 w-4" /> Choose skill</Link></Button>
         </CardContent></Card>
       )}
+      {access.isError && <div role="alert" className="text-sm text-muted-foreground">Skill access could not be verified. <Button variant="outline" size="sm" onClick={() => void access.refetch()}>Retry</Button></div>}
       {skillVisible && (
         <p className="text-xs text-muted-foreground" role="status">
-          {counts.isLoading ? "Checking learning resources..." : "Resource counts show catalogue entries, not guaranteed class places or mentor bookings."}
+          {(counts.isError || (counts.data && Object.values(counts.data).some(count => count === null))) ? "Some resource counts are unavailable. You can still browse learning methods." : counts.isLoading ? "Checking learning resources..." : "Resource counts show catalogue entries, not guaranteed class places or mentor bookings."}
         </p>
       )}
       {skillVisible && !counts.isLoading && hasNoListedEducationResources(counts.data) && (

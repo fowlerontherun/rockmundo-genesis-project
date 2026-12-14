@@ -17,9 +17,9 @@ import { formatEducationSkillName } from "../utils/educationUi";
 export const EducationMySkillsTab = () => {
   const educationBase = useLocation().pathname.startsWith("/mobile") ? "/mobile/education" : "/education";
   const { profileId } = useActiveProfile();
-  const { skillProgress, loading: progressLoading } = useGameData();
+  const { skillProgress, loading: progressLoading, error: progressError, refetch: retryProgress } = useGameData();
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "mine" | "available">("all");
+  const [filter, setFilter] = useState<"all" | "mine" | "available">("mine");
   const [limit, setLimit] = useState(40);
 
   const catalogue = useEducationSkillDefinitions();
@@ -55,10 +55,10 @@ export const EducationMySkillsTab = () => {
   }), [rows, filter, search]);
 
   if (catalogue.isLoading || progressLoading || tierAccess.isLoading) return <p className="py-12 text-center text-muted-foreground">Loading your skills...</p>;
-  if (catalogue.isError || tierAccess.isError) {
+  if (catalogue.isError || tierAccess.isError || progressError) {
     return <Alert variant="destructive" role="alert"><AlertDescription>
       Skill availability could not be verified. Locked skills remain hidden.
-      <Button size="sm" variant="outline" onClick={() => { void catalogue.refetch(); void tierAccess.refetch(); }} className="ml-2">Retry</Button>
+      <Button size="sm" variant="outline" onClick={() => { void catalogue.refetch(); void tierAccess.refetch(); void retryProgress(); }} className="ml-2">Retry</Button>
     </AlertDescription></Alert>;
   }
 
@@ -78,13 +78,13 @@ export const EducationMySkillsTab = () => {
           ["mine", "Skills I know"],
           ["available", "New to learn"],
         ] as const).map(([value, label]) => (
-          <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} onClick={() => { setFilter(value); setLimit(40); }}>{label}</Button>
+          <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => { setFilter(value); setLimit(40); }}>{label}</Button>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">{filtered.length} visible skills · {rows.filter((skill) => skill.progress.is_unlocked).length} learned</p>
       {filtered.length === 0 && (
         <Card className="border-dashed"><CardContent className="py-6 text-sm text-muted-foreground">
-          No skills match this view. Try a different search or filter.
+          No skills match this view. Try a different search or select New to learn.
         </CardContent></Card>
       )}
       <div className="grid gap-3 md:grid-cols-2">

@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { BookOpen, CheckCircle2, Clock, Package, Zap, Sparkles, Heart, Star, KeyRound, Home, Guitar, DollarSign, Store, Ticket } from "lucide-react";
+import { CharacterDevelopmentNav } from "@/components/character/CharacterDevelopmentNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { useUnderworldInventory, type InventoryItem } from "@/hooks/useUnderworldInventory";
 import { ItemDetailDialog } from "@/components/inventory/ItemDetailDialog";
@@ -181,6 +182,7 @@ const InventoryManager = () => {
       backTo="/hub/career-business"
       backLabel="Back to Career & Business"
     >
+      <CharacterDevelopmentNav current="inventory" />
 
 
       <Tabs defaultValue="instruments" className="w-full">
