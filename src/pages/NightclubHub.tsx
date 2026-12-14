@@ -60,7 +60,7 @@ const NightclubHub = () => {
     return m;
   }, [reputations]);
 
-  const { data: clubs = [], isLoading } = useQuery({
+  const { data: clubs = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["all-nightclubs"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -97,7 +97,7 @@ const NightclubHub = () => {
   return (
     <FMPageScaffold
       title="Nightclubs"
-      subtitle={`${clubs.length} venues worldwide · nightlife, underground scene and recovery`}
+      subtitle={`${isLoading || isError ? "Venue directory" : `${clubs.length} venues worldwide`} · nightlife, underground scene and recovery`}
       icon={Disc3}
       backTo="/hub/world-social"
       backLabel="Back to World"
@@ -118,6 +118,7 @@ const NightclubHub = () => {
 
       {activeProfile?.id && <DjCareerOverview profileId={activeProfile.id} clubs={clubs} />}
 
+      <details className="rounded-xl border bg-card p-4"><summary className="cursor-pointer font-semibold">Nightlife, contacts and recovery</summary><div className="mt-4 space-y-4">
       <SceneStoriesPanel profileId={activeProfile?.id ?? null} surface="nightclub" />
       <UndergroundScenePanel profileId={activeProfile?.id ?? null} age={Number(activeProfile?.age ?? 0)} />
       {activeProfile?.id && <SubstancePanel profileId={activeProfile.id} age={Number(activeProfile?.age ?? 0)} />}
@@ -125,11 +126,12 @@ const NightclubHub = () => {
       {activeProfile?.id && <SceneContactsPanel profileId={activeProfile.id} age={Number(activeProfile?.age ?? 0)} />}
       {activeProfile?.id && <ScandalHeatPanel profileId={activeProfile.id} />}
 
+      </div></details>
       <Card>
         <CardContent className="pt-4 space-y-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search clubs or cities..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+            <Input placeholder="Search clubs or cities..." value={search} onChange={(e) => setSearch(e.target.value)} className="min-h-11 pl-9" aria-label="Search nightclubs" />
           </div>
           <div className="flex gap-2">
             <Select value={qualityFilter} onValueChange={setQualityFilter}>
@@ -146,7 +148,7 @@ const NightclubHub = () => {
 
       {isLoading ? (
         <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-      ) : filtered.length === 0 ? (
+      ) : isError ? (<div role="alert">Nightclub directory unavailable. <Button variant="outline" onClick={() => void refetch()}>Retry</Button></div>) : filtered.length === 0 ? (
         <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">No nightclubs match your filters.</CardContent></Card>
       ) : (
         <div className="space-y-2">
@@ -159,15 +161,15 @@ const NightclubHub = () => {
             return (
               <Card key={club.id} className="cursor-pointer transition-colors hover:border-primary/50" onClick={() => navigate(`/nightclub/${club.id}`)}>
                 <CardContent className="py-3 px-4">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium text-sm truncate">{club.name}</span>
+                        <span className="font-semibold break-words">{club.name}</span>
                         <Badge variant="secondary" className="text-[10px]">{qualityLabel}</Badge>
                         {owned && <Badge className="text-[10px] bg-primary/20 text-primary border-primary/30"><Building2 className="h-2.5 w-2.5 mr-0.5" /> Owned</Badge>}
                         {rep && <Badge variant="outline" className={`text-[10px] ${getTierColor(rep.reputation_tier)}`}><Crown className="h-2.5 w-2.5 mr-0.5" />{getTierLabel(rep.reputation_tier)}</Badge>}
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-0.5">
                         <MapPin className="h-3 w-3" />
                         <span>{club.cityName}</span>
                         {club.coverCharge ? <span>• Cover {currencyFormatter.format(club.coverCharge)}</span> : null}

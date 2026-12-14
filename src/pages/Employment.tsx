@@ -534,7 +534,7 @@ export default function Employment() {
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="flex h-auto w-full flex-wrap justify-start">
             <TabsTrigger value="jobs" className="flex items-center gap-2">
               <Briefcase className="h-4 w-4" />
               <span className="hidden sm:inline">Find Jobs</span>
@@ -645,7 +645,7 @@ export default function Employment() {
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
-                                <CardTitle className="text-lg">{vacancy.job_title}</CardTitle>
+                                <CardTitle className="text-lg break-words">{vacancy.job_title}</CardTitle>
                                 {isAdvertised && <Badge className="text-[10px] gap-1"><Megaphone className="h-3 w-3" />Featured</Badge>}
                               </div>
 
@@ -697,7 +697,7 @@ export default function Employment() {
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between">
                         <div>
-                          <CardTitle className="text-lg">{job.title}</CardTitle>
+                          <CardTitle className="text-lg break-words">{job.title}</CardTitle>
                           <CardDescription className="text-xs">{job.company_name}</CardDescription>
                         </div>
                         <StandardStatusBadge tone="muted">

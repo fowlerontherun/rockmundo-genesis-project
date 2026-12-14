@@ -62,7 +62,7 @@ export default function MayorDashboard() {
       <FMPageScaffold title="City Hall" subtitle="Loading the Mayor's Office" icon={Crown} backTo={`/cities/${cityId}`} backLabel="Back to City">
         <div className="space-y-3 animate-pulse">
           <div className="h-20 rounded-lg bg-muted" />
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <div className="h-28 rounded-lg bg-muted" />
             <div className="h-28 rounded-lg bg-muted" />
             <div className="h-28 rounded-lg bg-muted" />
@@ -101,7 +101,7 @@ export default function MayorDashboard() {
       headerActions={
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">
-            <TrendingUp className="mr-1 h-3 w-3" /> {Number(mayor.approval_rating ?? 50).toFixed(0)}% approval
+            <TrendingUp className="mr-1 h-3 w-3" /> {mayor.approval_rating == null ? "Approval unavailable" : `${Number(mayor.approval_rating).toFixed(0)}% approval`}
           </Badge>
           <Button size="sm" variant="outline" asChild>
             <Link to={`/cities/${cityId}/election`}>Election</Link>
@@ -112,7 +112,7 @@ export default function MayorDashboard() {
         </div>
       }
     >
-      <div className="mb-5 rounded-lg border bg-muted/15 px-4 py-3">
+      <div className="mb-5 rounded-xl border border-border/60 bg-card px-4 py-4">
         <div className="text-lg font-semibold">{MAYOR_OFFICE_SECTION_TITLES[section]}</div>
         <div className="mt-0.5 text-sm text-muted-foreground">{MAYOR_OFFICE_SECTION_DESCRIPTIONS[section]}</div>
       </div>
