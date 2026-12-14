@@ -38,18 +38,22 @@ export function crowdEventPlan(seconds: number, density: number, energy: number,
 
 export function circlePitSlots(fans: { rank: number; x: number; z: number }[], event: CrowdEventPlan) {
   const runners = fans.filter(fan => Math.hypot(fan.x - event.centerX, fan.z - event.centerZ) < event.radius + .38);
-  runners.sort((a, b) => Math.atan2(a.z - event.centerZ, a.x - event.centerX) - Math.atan2(b.z - event.centerZ, b.x - event.centerX));
+  const capacity = Math.max(1, Math.floor(Math.PI / Math.asin(Math.min(1, .65 / (2 * Math.max(.65, event.radius))))));
+  runners.sort((a, b) => Math.hypot(a.x - event.centerX, a.z - event.centerZ) - Math.hypot(b.x - event.centerX, b.z - event.centerZ) || a.rank - b.rank);
+  runners.splice(capacity);
+  runners.sort((a, b) => Math.atan2(a.z - event.centerZ, a.x - event.centerX) - Math.atan2(b.z - event.centerZ, b.x - event.centerX) || a.rank - b.rank);
   return new Map(runners.map((fan, index) => [fan.rank, -Math.PI + index / runners.length * Math.PI * 2]));
 }
 
-export function circlePitPosition(x: number, z: number, personality: number, event: CrowdEventPlan, slotAngle?: number) {
+export function circlePitPosition(x: number, z: number, personality: number, event: CrowdEventPlan, slotAngle?: number, assignedOnly = false) {
   const dx = x - event.centerX, dz = z - event.centerZ, distance = Math.hypot(dx, dz);
-  const runner = event.pit > 0 && distance < event.radius + .38;
+  const runner = event.pit > 0 && distance < event.radius + .38 && (!assignedOnly || slotAngle !== undefined);
   if (!runner) {
     // Spectators step back to leave a visible ring, instead of standing in the
     // runners' path. They return to their original place when the pit closes.
     const clearance = event.pit * Math.max(0, event.radius + 1 - distance);
-    return { x: x + dx / Math.max(.001, distance) * clearance, z: z + dz / Math.max(.001, distance) * clearance, yaw: Math.PI, running: 0 };
+    const angle = distance < .001 ? personality * Math.PI * 2 : Math.atan2(dz, dx);
+    return { x: x + Math.cos(angle) * clearance, z: z + Math.sin(angle) * clearance, yaw: Math.PI, running: 0 };
   }
   const angle = (slotAngle ?? Math.atan2(dz, dx)) + event.turn;
   const radius = event.radius + personality * .28;

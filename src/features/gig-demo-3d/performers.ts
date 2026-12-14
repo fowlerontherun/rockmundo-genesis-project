@@ -989,7 +989,7 @@ export class DemoCrowd {
         const basePosition = (fan: Fan) => ({
             rank: fan.rank,
             x: T.MathUtils.clamp(fan.x * Math.min(1.1, tuning.lateralSpread ?? 1) + Math.sin(fan.phase) * (tuning.randomness ?? 0) * .2, -7.5, 7.5) * width,
-            z: area.front + (fan.z - area.front) * eventArea.depth / 13,
+            z: 2.15 + (fan.z - 2.15) * eventArea.depth / 13,
         });
         const pitSlots = event.pit > 0 ? circlePitSlots(this.allFans.filter(fan => fan.rank < target).map(basePosition), event) : undefined;
         const surfer = this.allFans.find(fan => fan.rank === event.surferRank);
@@ -1052,7 +1052,7 @@ export class DemoCrowd {
                 this.transform.rotation.set(active && mode === 7 ? Math.max(0, Math.sin(phase * 4)) * .1 : 0, fan.yaw + (active ? Math.sin(phase * 1.4) * .04 : 0), active ? Math.sin(phase * 1.7) * (mode === 1 ? .055 : .016) * fanEnergy : 0);
                 this.transform.scale.setScalar(fan.scale * Math.min(1.15, tuning.fanScale ?? 1));
                 let amount = reduced ? 0 : reaction === 'wave' ? waveAmount(t, fan.x, 13) : mode === 5 ? 1 : mode === 0 ? .4 : Math.max(.3, fanEnergy);
-                const pit = circlePitPosition(this.transform.position.x, this.transform.position.z, fan.personality, event, pitSlots?.get(fan.rank));
+                const pit = circlePitPosition(this.transform.position.x, this.transform.position.z, fan.personality, event, pitSlots?.get(fan.rank), true);
                 this.transform.position.x = pit.x;
                 this.transform.position.z = pit.z;
                 if (pit.running > 0) {

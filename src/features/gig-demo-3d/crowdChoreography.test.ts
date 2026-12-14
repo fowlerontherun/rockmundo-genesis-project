@@ -41,3 +41,21 @@ describe('localized crowd events', () => {
     expect(spectator.x - event.centerX).toBeGreaterThanOrEqual(event.radius + .99);
   });
 });
+
+it('limits dense circle pits to spaced runners and clears unassigned spectators', () => {
+  const event = crowdEventPlan(12, 1, 1, 'mosh_pit', false, area);
+  const fans = Array.from({ length: 45 }, (_, rank) => ({
+    rank, x: event.centerX + Math.cos(rank * .7) * .8, z: event.centerZ + Math.sin(rank * .7) * .8,
+  }));
+  const slots = circlePitSlots(fans, event);
+  expect(slots.size).toBeLessThan(fans.length);
+  expect([...circlePitSlots([...fans].reverse(), event)]).toEqual([...slots]);
+  const runners = fans.filter(fan => slots.has(fan.rank)).map(fan =>
+    circlePitPosition(fan.x, fan.z, 0, event, slots.get(fan.rank), true));
+  for (const [i, runner] of runners.entries()) {
+    for (const other of runners.slice(i + 1)) expect(Math.hypot(runner.x - other.x, runner.z - other.z)).toBeGreaterThanOrEqual(.64999);
+  }
+  const spectator = circlePitPosition(event.centerX, event.centerZ, .5, event, undefined, true);
+  expect(spectator.running).toBe(0);
+  expect(Math.hypot(spectator.x - event.centerX, spectator.z - event.centerZ)).toBeCloseTo(event.radius + 1);
+});
