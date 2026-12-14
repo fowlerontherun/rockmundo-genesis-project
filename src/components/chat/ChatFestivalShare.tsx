@@ -1,3 +1,4 @@
+import { ChatRecruitmentPicker } from "./ChatRecruitmentShare";
 import { ChatAchievementPicker } from "./ChatAchievementShare";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -59,6 +60,7 @@ export function ChatShareMenu(props: PickerProps) {
       <ChatReleasePicker {...props} onChange={select}/>
       <ChatGigPicker {...props} onChange={select}/>
       <ChatAchievementPicker {...props} onChange={select}/>
+      <ChatRecruitmentPicker {...props} onChange={select}/>
       <button type="button" aria-expanded={festival} className="flex items-center gap-1 px-3 py-1 text-xs text-muted-foreground hover:text-foreground" onClick={()=>setFestival(v=>!v)}><Tent className="h-4 w-4"/> Share festival</button>
       {festival && <FestivalPicker {...props} onChange={select}/>}
     </div>}
