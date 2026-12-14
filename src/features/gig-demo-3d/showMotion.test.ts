@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rhythmSeconds, reactionBlend, waveAmount, sectionLight } from './showMotion';
-import { directGigCamera } from './gigCameraSequence';
+import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { venueBeamCue, genreLightAccent } from './venueLightShow';
 import { resolveVenueProfile } from './venueProfile';
 
@@ -66,4 +66,20 @@ it('directs featured soloists to role-appropriate cameras with legacy and access
   expect(directGigCamera(45, 'solo', .5, true, false, 'keyboard')).toBe('guitar');
   expect(directGigCamera(45, 'solo', .5, true, false)).toBe('guitar');
   expect(directGigCamera(45, 'solo', .5, true, true, 'bass')).toBe('front');
+});
+
+it('keeps tracking offsets bounded, continuous and replay deterministic', () => {
+  const magnitude = (p: readonly number[]) => Math.hypot(...p);
+  for (const shot of ['crane', 'side_pit', 'side_stage', 'lead_close', 'bass_close', 'guitar', 'drums'] as const) {
+    for (let t = 0; t < 20; t += .25) {
+      const pose = gigTrackingOffset(shot, t, false);
+      const next = gigTrackingOffset(shot, t + .01, false);
+      expect(magnitude(pose)).toBeLessThan(.8);
+      expect(magnitude(next.map((v, i) => v - pose[i]))).toBeLessThan(.01);
+      expect(gigTrackingOffset(shot, t, false)).toEqual(pose);
+      expect(gigTrackingOffset(shot, t, true)).toEqual([0, 0, 0]);
+    }
+  }
+  expect(gigTrackingOffset('front', 10, false)).toEqual([0, 0, 0]);
+  expect(gigTrackingOffset('crane', NaN, false)).toEqual([0, 0, 0]);
 });

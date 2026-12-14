@@ -22,7 +22,7 @@ import type { ConcertOptions, ConcertFrame } from './liveTypes';
 import type { AvatarVisualQuality } from '@/features/player-model/avatarVisualQuality';
 import { DEFAULT_SETTINGS, LOOKS, seededRandom, type DemoSettings, type DemoStats, type CameraShot } from './config';
 import { sectionLight } from './showMotion';
-import { directGigCamera } from './gigCameraSequence';
+import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { frameVenueBand, frameVenuePerformer } from './venueCameraAngles';
 import { frameTvPerformance, studioPerformerMotion, TV_PERFORMANCE_SHOTS } from './tvPerformanceDirection';
 import { buildFestivalOutdoorAtmosphere } from './festivalOutdoorAtmosphere';
@@ -322,7 +322,7 @@ export class ConcertScene {
       if (actor) { this.targetPos.copy(actor.root.position).add(new T.Vector3(0, 1.2, .1)); this.cameraPos.copy(this.targetPos).add(selected === 'drums' ? new T.Vector3(2.4, 1.6, -1.5) : new T.Vector3(-1.8, .45, 3.1)); }
       else { selected = 'front'; this.cameraPos.fromArray(CAMERAS.front.position); this.targetPos.fromArray(CAMERAS.front.target); }
     }
-    if (!reducedMotion) {
+    if (!reducedMotion && (this.options?.television || !this.venueProfile)) {
       const drift = TV_CAMERA_SHOTS.has(selected) ? 0.055 : 0.16;
       this.cameraPos.x += Math.sin(this.seconds * 0.15) * drift;
       this.cameraPos.y += Math.sin(this.seconds * 0.13) * (TV_CAMERA_SHOTS.has(selected) ? 0.018 : 0.035);
@@ -528,6 +528,10 @@ export class ConcertScene {
         if (sightline.lengthSq() < 0.0001) sightline.set(0, .2, 1);
         this.cameraPos.copy(this.targetPos).add(sightline.normalize().multiplyScalar(minimumLensDistance));
       }
+    }
+
+    if (this.venueProfile && !this.options?.television && !this.options?.djClub && camera === 'director') {
+      this.cameraPos.add(new T.Vector3(...gigTrackingOffset(selected, this.seconds, reducedMotion)));
     }
 
     // Guard the extra stage-level gig lenses against passing through performers.
