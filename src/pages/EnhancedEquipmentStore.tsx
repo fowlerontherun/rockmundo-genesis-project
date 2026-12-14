@@ -59,7 +59,11 @@ const EnhancedEquipmentStore = () => {
             </Card>
           ) : catalogError ? (<div role="alert">Equipment catalogue unavailable. <Button variant="outline" onClick={() => void retryCatalog()}>Retry</Button></div>) : filteredCatalog.length === 0 ? (<p className="py-6 text-center text-muted-foreground">No equipment matches this category.</p>) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredCatalog.map((item) => (
+              {filteredCatalog.map((item) => {
+                const owned = inventory.some(entry => entry.equipment_id === item.id);
+                const stock = (item as typeof item & { stock_quantity?: number | null }).stock_quantity;
+                const soldOut = stock != null && stock <= 0;
+                return (
                 <Card key={item.id} className="overflow-hidden">
                   <div className="h-36 bg-muted/30"><img loading="lazy" src={getGearImage(item.category, item.subcategory)} alt={item.name} className="h-full w-full object-contain" /></div>
                   <CardHeader>
@@ -70,14 +74,14 @@ const EnhancedEquipmentStore = () => {
                     <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>
                     <div className="flex flex-wrap justify-between items-center gap-2">
                       <span className="text-lg font-bold">${item.base_price.toLocaleString()}</span>
-                      <Button size="sm" className="min-h-10" onClick={() => purchaseEquipment(item.id)} disabled={isPurchasing || !profileId}>
+                      <Button size="sm" className="min-h-10" onClick={() => purchaseEquipment(item.id)} disabled={isPurchasing || !profileId || inventoryLoading || inventoryError || owned || soldOut}>
                         <ShoppingCart className="h-4 w-4 mr-1" />
-                        Buy
+                        {soldOut ? "Sold out" : inventoryLoading || inventoryError ? "Ownership unavailable" : owned ? "Owned" : "Buy"}
                       </Button>
                     </div>
                   </CardContent>
                 </Card>
-              ))}
+              ); })}
             </div>
           )}
         </TabsContent>
@@ -114,7 +118,7 @@ const EnhancedEquipmentStore = () => {
                         disabled={isMaintaining || !profileId}
                       >
                         <Wrench className="h-4 w-4 mr-1" />
-                        Maintain
+                        Maintain · ${Math.floor(item.equipment.base_price * 0.1).toLocaleString()}
                       </Button>
                     )}
                   </CardContent>
