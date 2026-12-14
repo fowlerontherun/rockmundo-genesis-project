@@ -11,6 +11,7 @@ declare
   retried public.player_pets;
   stats record;
   receipt jsonb;
+  v_variant text;
 begin
   if exists(select 1 from public.player_pets where profile_id=p)
     or exists(select 1 from animal_kingdom.housing_approvals where profile_id=p)
@@ -37,6 +38,7 @@ begin
     raise exception 'adoption_identity_missing';
   end if;
   if (select count(*) from public.player_pets where profile_id=p)<>1 then raise exception 'pet_not_visible'; end if;
+  select variant_id into strict v_variant from public.pet_appearances where pet_id=pet.id;
   perform public.rename_pet(p,pet.id,'Ziggy');
   retried:=public.adopt_pet(p,'hamster:syrian','Bowie',req);
   if retried.id is distinct from pet.id or retried.name is distinct from 'Ziggy' then raise exception 'adoption_retry_lost_rename'; end if;
@@ -58,10 +60,12 @@ begin
   if stats.bond<>2 or stats.nutrition<>100 or stats.happiness<>100 then raise exception 'initial_welfare_failed'; end if;
   select * into strict stats from public.get_pet_health(p);
   if stats.energy<>80 or stats.health<>100 or stats.last_wellness_check_at is null then raise exception 'initial_health_failed'; end if;
+  if (select variant_id from public.pet_appearances where pet_id=pet.id) is distinct from v_variant then raise exception 'appearance_changed_on_care_or_retry'; end if;
   -- A different authenticated character cannot read or mutate the companion.
   perform set_config('request.jwt.claim.sub',other_u::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',other_u,'role','authenticated')::text,true);
   if exists(select 1 from public.player_pets where id=pet.id) then raise exception 'foreign_pet_visible'; end if;
+  if exists(select 1 from public.pet_appearances where pet_id=pet.id) then raise exception 'foreign_appearance_visible'; end if;
   begin
     perform public.rename_pet(other_p,pet.id,'Stolen');
     raise exception 'foreign_rename_allowed';
@@ -99,6 +103,7 @@ begin
   perform public.reconcile_pet_boarding(p);
   select * into strict stats from public.get_pet_care_status(p);
   if stats.care_status is distinct from 'approved_home' then raise exception 'return_home_failed'; end if;
+  if (select variant_id from public.pet_appearances where pet_id=pet.id) is distinct from v_variant then raise exception 'appearance_changed_on_boarding'; end if;
   if not exists(select 1 from public.player_pets where id=pet.id and name='Ziggy' and bond=2) then raise exception 'pet_history_lost'; end if;
   reset role;
   if (select count(*) from animal_kingdom.emergency_boarding where pet_id=pet.id and returned_at is not null)<>1 then raise exception 'boarding_history_invalid'; end if;
