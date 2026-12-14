@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { parsePetAppearance,type PetAppearance } from "./petAppearance";
 import { parseCompanionBenefitStatus,type CompanionBenefitStatus } from "./companionBenefits";
+import { parseCareSkillStatus,type CareSkillStatus } from "./careSkillStatus";
 import { parsePetWelfare, parsePetHealth, parsePetLifeStage, type PetLifeStage, type PetHealth, type AdoptionRequest, type OwnedPet, type PetCareStatus, type PetCareAction, type PetWelfare } from "./petManagement";
 
 // Deliberate release lock. No requests run until the schema, housing and
@@ -18,7 +19,7 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
     queryKey:key,
     enabled,
     refetchInterval:enabled?60_000:false,
-    queryFn:async():Promise<{pets:OwnedPet[];companionBenefit?:CompanionBenefitStatus}>=>{
+    queryFn:async():Promise<{pets:OwnedPet[];companionBenefit?:CompanionBenefitStatus;careSkillStatus?:CareSkillStatus}>=>{
       if(!enabled || !profileId) throw new Error("Pet management is not enabled.");
       const {data,error}=await db.from("player_pets")
         .select("id,profile_id,breed_id,name,adopted_at,memorialized_at,memorial_age_game_days").eq("profile_id",profileId).order("adopted_at");
@@ -69,7 +70,8 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
         }
       }
       const {data:benefit,error:benefitError}=await db.rpc("get_pet_companion_benefit_status",{p_profile_id:profileId});
-      return {pets:pets.map(p=>({...p,care_status:states.get(p.id),welfare:scores.get(p.id),health:healthScores.get(p.id),life:stages.get(p.id),appearance:appearances.get(p.id)})),companionBenefit:benefitError?undefined:parseCompanionBenefitStatus(benefit)};
+      const {data:skills,error:skillError}=await db.rpc("get_pet_care_skill_status",{p_profile_id:profileId});
+      return {careSkillStatus:skillError?undefined:parseCareSkillStatus(skills),pets:pets.map(p=>({...p,care_status:states.get(p.id),welfare:scores.get(p.id),health:healthScores.get(p.id),life:stages.get(p.id),appearance:appearances.get(p.id)})),companionBenefit:benefitError?undefined:parseCompanionBenefitStatus(benefit)};
     },
   });
   const adopt=useMutation({
@@ -110,6 +112,6 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
     },
     onSettled:()=>client.invalidateQueries({queryKey:key,exact:true}),
   });
-  return {performCare:care.mutateAsync,reconcileBoarding:boarding.mutateAsync,enabled,pets:enabled?query.data?.pets:undefined,companionBenefit:enabled?query.data?.companionBenefit:undefined,loading:enabled&&query.isLoading,failed:enabled&&query.isError,
+  return {performCare:care.mutateAsync,reconcileBoarding:boarding.mutateAsync,enabled,pets:enabled?query.data?.pets:undefined,companionBenefit:enabled?query.data?.companionBenefit:undefined,careSkillStatus:enabled?query.data?.careSkillStatus:undefined,loading:enabled&&query.isLoading,failed:enabled&&query.isError,
     refresh:query.refetch,adopt:adopt.mutateAsync,rename:rename.mutateAsync};
 }
