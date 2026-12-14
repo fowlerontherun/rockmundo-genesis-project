@@ -42,7 +42,7 @@ interface CompanyFinanceDialogProps {
 }
 
 const MINIMUM_BALANCE = 10_000;
-const OUTGOING_TRANSACTION_TYPES = new Set(["expense", "salary", "dividend", "transfer_out"]);
+const OUTGOING_TRANSACTION_TYPES = new Set(["expense", "salary", "dividend", "transfer_out", "tax"]);
 
 export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyName }: CompanyFinanceDialogProps) {
   const [depositAmount, setDepositAmount] = useState("");
@@ -51,9 +51,9 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
   const [targetCompanyId, setTargetCompanyId] = useState("");
   const { userId } = useActiveProfile();
 
-  const { data: companyData, isLoading: loadingCompany } = useCompanyBalance(companyId);
-  const { data: profileData } = useUserCashBalance();
-  const { data: transactions = [] } = useCompanyTransactions(companyId);
+  const { data: companyData, isLoading: loadingCompany, isError: companyError, refetch: retryCompany } = useCompanyBalance(companyId);
+  const { data: profileData, isLoading: loadingCash, isError: cashError, refetch: retryCash } = useUserCashBalance();
+  const { data: transactions = [], isLoading: loadingTransactions, isError: transactionsError, refetch: retryTransactions } = useCompanyTransactions(companyId);
 
   const depositMutation = useDepositToCompany();
   const withdrawMutation = useWithdrawFromCompany();
@@ -77,6 +77,7 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
 
   const balance = Number(companyData?.balance ?? 0);
   const personalBalance = Number(profileData?.cash ?? 0);
+  const cashReady = !loadingCash && !cashError && profileData?.cash != null;
   const selectedTarget = ownedCompanies.find((company) => company.id === targetCompanyId);
   const maxTransfer = Math.max(0, balance - MINIMUM_BALANCE);
   const isNegative = balance < 0;
@@ -99,7 +100,7 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
 
   const handleDeposit = async () => {
     const amount = Number(depositAmount);
-    if (!amount || amount <= 0 || !profileData?.id) return;
+    if (!cashReady || !amount || amount <= 0 || !profileData?.id) return;
     await depositMutation.mutateAsync({ companyId, amount, profileId: profileData.id });
     setDepositAmount("");
   };
@@ -148,7 +149,7 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
-        ) : (
+        ) : companyError || !companyData ? (<div role="alert" className="space-y-2">Company balance unavailable. <Button variant="outline" onClick={() => void retryCompany()}>Retry</Button></div>) : (
           <Tabs defaultValue="overview" className="space-y-4">
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -186,17 +187,18 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
                   <CardTitle className="text-sm">Your Personal Cash</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-xl font-bold text-emerald-500">{formatCurrency(personalBalance)}</p>
+                  <p className="text-xl font-bold text-emerald-500">{loadingCash ? "…" : cashReady ? formatCurrency(personalBalance) : "Unavailable"}</p>
                 </CardContent>
               </Card>
 
+              {!cashReady && !loadingCash && <Alert><AlertDescription>Personal cash unavailable. <Button size="sm" variant="outline" onClick={() => void retryCash()}>Retry</Button></AlertDescription></Alert>}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Recent Transactions</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ScrollArea className="h-[200px]">
-                    {transactions.length === 0 ? (
+                    {loadingTransactions ? <p>Loading transactions…</p> : transactionsError ? <p role="alert">Transactions unavailable. <Button variant="outline" size="sm" onClick={() => void retryTransactions()}>Retry</Button></p> : transactions.length === 0 ? (
                       <p className="text-sm text-muted-foreground text-center py-4">No transactions yet</p>
                     ) : (
                       <div className="space-y-2">
@@ -236,7 +238,7 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
                 <CardContent className="space-y-4">
                   <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                     <span className="text-sm">Your Cash:</span>
-                    <span className="font-medium">{formatCurrency(personalBalance)}</span>
+                    <span className="font-medium">{loadingCash ? "…" : cashReady ? formatCurrency(personalBalance) : "Unavailable"}</span>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="deposit">Amount to Deposit</Label>
@@ -252,7 +254,7 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
                       </Button>
                     ))}
                   </div>
-                  <Button className="w-full" onClick={handleDeposit} disabled={depositMutation.isPending || !depositAmount || Number(depositAmount) <= 0 || Number(depositAmount) > personalBalance}>
+                  <Button className="w-full" onClick={handleDeposit} disabled={!cashReady || depositMutation.isPending || !depositAmount || Number(depositAmount) <= 0 || Number(depositAmount) > personalBalance}>
                     {depositMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <ArrowUpCircle className="h-4 w-4 mr-2" />}
                     Deposit {depositAmount ? formatCurrency(Number(depositAmount)) : ""}
                   </Button>
@@ -284,7 +286,7 @@ export function CompanyFinanceDialog({ open, onOpenChange, companyId, companyNam
                       <Button variant="outline" onClick={() => setWithdrawAmount(String(maxWithdraw))} disabled={maxWithdraw <= 0}>Max</Button>
                     </div>
                   </div>
-                  <Button className="w-full" variant="secondary" onClick={handleWithdraw} disabled={withdrawMutation.isPending || !withdrawAmount || Number(withdrawAmount) <= 0 || Number(withdrawAmount) > maxWithdraw}>
+                  <Button className="w-full" variant="secondary" onClick={handleWithdraw} disabled={!cashReady || withdrawMutation.isPending || !withdrawAmount || Number(withdrawAmount) <= 0 || Number(withdrawAmount) > maxWithdraw}>
                     {withdrawMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <ArrowDownCircle className="h-4 w-4 mr-2" />}
                     Withdraw {withdrawAmount ? formatCurrency(Number(withdrawAmount)) : ""}
                   </Button>
