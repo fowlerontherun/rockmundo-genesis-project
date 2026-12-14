@@ -534,7 +534,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
 
       {/* Filter Tabs */}
       <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-        <TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="all">All ({stats.total})</TabsTrigger>
           <TabsTrigger value="released">
             Released ({stats.released})
@@ -706,11 +706,11 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
   return (
     <>
     <Card className="overflow-hidden">
-      <div className="flex gap-3 p-3">
+      <div className="flex flex-wrap gap-4 p-4 sm:flex-nowrap">
         <ReleaseArtwork id={release.id} title={release.title} artist={release.artist_name || release.bands?.name} artworkUrl={release.artwork_url} releaseType={release.release_type} />
-        <div className="flex-1 min-w-0 space-y-1.5">
+        <div className="flex-1 min-w-[min(100%,220px)] space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-semibold text-sm truncate">{release.title}</h3>
+            <h3 className="font-semibold text-lg break-words">{release.title}</h3>
             <Badge variant={statusConfig.variant} className="text-[10px] px-1.5 py-0 h-4 flex items-center gap-0.5">
               <StatusIcon className="h-2.5 w-2.5" />
               {statusConfig.label}
@@ -754,7 +754,7 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
                       {fmt.format_type}{isPhysical && <span className="ml-1">{isSoldOut ? '∅' : fmt.quantity}</span>}
                     </Badge>
                     {release.release_status === "released" && isPhysical && (isSoldOut || isLowStock) && (
-                      <Button variant="ghost" size="sm" className="text-[9px] px-1 h-4 text-primary" onClick={(e) => { e.stopPropagation(); onReorder?.(fmt); }}>
+                      <Button variant="ghost" size="sm" aria-label={`Restock ${fmt.format_type}`} className="min-h-9 px-2 text-primary" onClick={(e) => { e.stopPropagation(); onReorder?.(fmt); }}>
                         <RefreshCw className="h-2.5 w-2.5" />
                       </Button>
                     )}
@@ -777,7 +777,7 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
           {release.release_status === "manufacturing" && onReleaseNow && (
             <Button
               size="sm"
-              className="text-[10px] px-2 h-6 w-full"
+              className="text-xs px-3 min-h-9 w-full"
               disabled={isReleasing}
               onClick={(e) => { e.stopPropagation(); onReleaseNow(); }}
             >
@@ -785,30 +785,30 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
               {isReleasing ? "Releasing..." : "Release Now"}
             </Button>
           )}
-          <div className="flex flex-wrap gap-1 pt-1">
-            <Button variant="default" size="sm" className="text-[10px] px-2 h-6" onClick={onViewDetails}>Details</Button>
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button variant="default" size="sm" className="text-xs px-3 min-h-9" onClick={onViewDetails}>Details</Button>
             {release.release_status !== "cancelled" && (
-              <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onPromo}><Megaphone className="h-2.5 w-2.5 mr-0.5" />Promo</Button>
+              <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onPromo}><Megaphone className="h-2.5 w-2.5 mr-0.5" />Promo</Button>
             )}
             {release.release_status !== "cancelled" && onSharePoster && (
-              <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onSharePoster}><Share2 className="h-2.5 w-2.5 mr-0.5" />Poster</Button>
+              <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onSharePoster}><Share2 className="h-2.5 w-2.5 mr-0.5" />Poster</Button>
             )}
             {release.release_status === "released" && (
               <>
-                <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onAnalytics}><BarChart3 className="h-2.5 w-2.5 mr-0.5" />Analytics</Button>
+                <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onAnalytics}><BarChart3 className="h-2.5 w-2.5 mr-0.5" />Analytics</Button>
                 {(() => {
                   const ep = release.release_formats?.filter((f: any) => ["cd", "vinyl", "cassette"].includes(f.format_type)) || [];
-                  return ep.length < 3 ? <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onAddPhysical}><Plus className="h-2.5 w-2.5 mr-0.5" />Physical</Button> : null;
+                  return ep.length < 3 ? <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onAddPhysical}><Plus className="h-2.5 w-2.5 mr-0.5" />Physical</Button> : null;
                 })()}
               </>
             )}
             {(release.release_status === "released" || release.release_status === "manufacturing") && !release.release_party_done && (
-              <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onParty}><PartyPopper className="h-2.5 w-2.5 mr-0.5" />Party</Button>
+              <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onParty}><PartyPopper className="h-2.5 w-2.5 mr-0.5" />Party</Button>
             )}
             {release.release_status !== "released" && release.release_status !== "cancelled" && (
               <>
-                <Button variant="outline" size="sm" className="text-[10px] px-2 h-6" onClick={onEdit}>Edit</Button>
-                <Button variant="destructive" size="sm" className="text-[10px] px-2 h-6" onClick={onCancel}><XCircle className="h-2.5 w-2.5 mr-0.5" />Cancel</Button>
+                <Button variant="outline" size="sm" className="text-xs px-3 min-h-9" onClick={onEdit}>Edit</Button>
+                <Button variant="destructive" size="sm" className="text-xs px-3 min-h-9" onClick={onCancel}><XCircle className="h-2.5 w-2.5 mr-0.5" />Cancel</Button>
               </>
             )}
           </div>
