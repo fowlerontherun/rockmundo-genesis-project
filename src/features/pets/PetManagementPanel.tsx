@@ -50,6 +50,7 @@ export function PetManagementPanel(props:PetManagementProps) {
         : ready && props.pets?.length===0 ? <p>You have not adopted a pet yet.</p>
         : ready && <ul className="space-y-2">{props.pets?.map(p=><li className="rounded-md border p-3" key={p.id}>
           <p className="font-medium">{p.name}</p><p className="text-sm text-muted-foreground">{petBreedLabel(p.breed_id)}</p>
+          <p className="text-sm" role="status">{p.care_status==="approved_home"?"Approved accommodation":p.care_status==="temporary_care_required"?"Temporary care required — your pet remains yours.":"Care status unavailable — refresh to check."}</p>
           {renaming===p.id ? <form className="space-y-2" onSubmit={e=>{e.preventDefault();void rename(p.id);}}>
             <label className="block text-sm">New name<input className="block w-full rounded border bg-background p-2" value={newName} onChange={e=>setNewName(e.target.value)} disabled={busy}/></label>
             <Button type="submit" disabled={busy||!normalizePetName(newName)}>Save name</Button>{" "}
