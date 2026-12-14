@@ -383,8 +383,15 @@ export function concertOptions(
         location: experience?.gig.venue.location ?? null,
       };
   const profile = resolveVenueProfile(venue);
+  const genreCounts = new Map<string, number>();
+  for (const song of experience?.songs ?? []) {
+    const genre = song.genre?.trim().toLowerCase();
+    if (genre) genreCounts.set(genre, (genreCounts.get(genre) ?? 0) + 1);
+  }
+  const crowdGenre = [...genreCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
   return {
     externalClock: true,
+    crowdGenre: totp ? null : crowdGenre,
     venue,
     performers: plan.entities.map(p => {
       const profileId = p.profileId ?? p.id;
