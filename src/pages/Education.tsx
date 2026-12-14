@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CharacterDevelopmentNav } from "@/components/character/CharacterDevelopmentNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { GraduationCap, LayoutDashboard, ListChecks, Search } from "lucide-react";
 import { EducationOverviewTab } from "@/features/education/components/EducationOverviewTab";
@@ -39,6 +40,7 @@ const Education = () => {
       backTo="/hub/character"
       backLabel="Back to Character Hub"
     >
+      <CharacterDevelopmentNav current="education" />
       {luthieryFocus && (
         <Alert className="mt-6 border-primary/30 bg-primary/5">
           <AlertTitle>Learning Luthiery</AlertTitle>
@@ -46,16 +48,16 @@ const Education = () => {
         </Alert>
       )}
 
-      <Tabs value={activeTab} onValueChange={switchTab} className="mt-6 space-y-5">
+      <Tabs value={activeTab} onValueChange={switchTab} className="space-y-4">
         <TabsList className="grid grid-cols-3 w-full h-auto gap-1 p-1">
           <TabsTrigger value="overview" className="flex items-center justify-center gap-1.5 py-3 text-xs sm:text-sm">
-            <LayoutDashboard className="h-4 w-4" /> Overview
+            <LayoutDashboard className="h-4 w-4" /> My learning
           </TabsTrigger>
           <TabsTrigger value="skills" className="flex items-center justify-center gap-1.5 py-3 text-xs sm:text-sm">
-            <ListChecks className="h-4 w-4" /> My Skills
+            <ListChecks className="h-4 w-4" /> My skills
           </TabsTrigger>
           <TabsTrigger value="find" className="flex items-center justify-center gap-1.5 py-3 text-xs sm:text-sm">
-            <Search className="h-4 w-4" /> Find Learning
+            <Search className="h-4 w-4" /> Find learning
           </TabsTrigger>
         </TabsList>
 
