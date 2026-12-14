@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Radio, Ticket } from "lucide-react";
@@ -15,6 +16,9 @@ const db = supabase as any;
 export default function LiveGigs() {
   const { profileId } = useActiveProfile() as { profileId?: string | null };
   const qc = useQueryClient();
+  const [params] = useSearchParams();
+  const requested = params.get("gig");
+  const sharedId = requested && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requested) ? requested : null;
   const [selected, setSelected] = useState<string | null>(null);
 
   const gigs = useQuery({
@@ -27,6 +31,15 @@ export default function LiveGigs() {
       if (error) throw error;
       return (data ?? []) as LiveGig[];
     },
+  });
+  const shared = useQuery({
+    queryKey: ["shared-gig", profileId, sharedId], enabled: !!profileId && !!sharedId,
+    refetchInterval: 30000,
+    queryFn: async () => {
+      const { data, error } = await db.from("gigs").select("id,status,scheduled_date,band:bands!gigs_band_id_fkey(id,name),venue:venues!gigs_venue_id_fkey(name)").eq("id", sharedId).in("status", ["scheduled","in_progress","completed","cancelled"]).maybeSingle();
+      if (error) throw error;
+      return data as LiveGig | null;
+    }
   });
   const mine = useQuery({
     queryKey: ["live-gigs-mine", profileId],
@@ -48,7 +61,9 @@ export default function LiveGigs() {
     await qc.invalidateQueries({ queryKey: ["live-gigs-mine", profileId] });
   };
 
-  const current = (gigs.data ?? []).find((g) => g.id === selected);
+  const liveList = [...(gigs.data ?? [])];
+  if (shared.data?.status === "in_progress" && !liveList.some(g => g.id === shared.data?.id)) liveList.unshift(shared.data);
+  const current = liveList.find((g) => g.id === (selected ?? sharedId));
   const isBand = !!current?.band && !!mine.data?.bands.has(current.band.id);
 
   return (
@@ -57,12 +72,13 @@ export default function LiveGigs() {
         <h1 className="flex items-center gap-2 text-xl font-semibold"><Radio className="h-5 w-5 text-primary" /> Live gigs</h1>
         <p className="text-xs text-muted-foreground">Join the crowd at a show happening now and vote in crowd polls to shape the night.</p>
       </div>
+      {sharedId && <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Shared gig</CardTitle></CardHeader><CardContent className="space-y-1 text-sm">{shared.isLoading ? <p>Loading event…</p> : shared.data ? <><p className="font-semibold">{shared.data.band?.name ?? "Band"} · {shared.data.venue?.name ?? "Venue"}</p><p>{new Date(shared.data.scheduled_date).toLocaleString()}</p><Badge variant="secondary">{shared.data.status === "in_progress" ? "Live now" : shared.data.status}</Badge></> : <p>Event unavailable.</p>}</CardContent></Card>}
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-sm">On stage now</CardTitle></CardHeader>
         <CardContent className="space-y-1 text-xs">
           {gigs.isLoading && <p className="text-muted-foreground">Loading…</p>}
-          {!gigs.isLoading && (gigs.data ?? []).length === 0 && <p className="text-muted-foreground">No gigs are live right now. Check back later.</p>}
-          {(gigs.data ?? []).map((g) => {
+          {!gigs.isLoading && liveList.length === 0 && <p className="text-muted-foreground">No gigs are live right now. Check back later.</p>}
+          {liveList.map((g) => {
             const inCrowd = mine.data?.checkedIn.has(g.id);
             const ownBand = !!g.band && !!mine.data?.bands.has(g.band.id);
             return (
