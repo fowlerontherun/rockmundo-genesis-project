@@ -14,7 +14,7 @@ const EnhancedEquipmentStore = () => {
   const { profileId } = useActiveProfile();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
-  const { catalog, inventory, isLoading, purchaseEquipment, maintainEquipment, isPurchasing, isMaintaining } =
+  const { catalog, inventory, catalogLoading, inventoryLoading, catalogError, inventoryError, retryCatalog, retryInventory, purchaseEquipment, maintainEquipment, isPurchasing, isMaintaining } =
     useEquipmentStore(profileId ?? undefined);
 
   const filteredCatalog = catalog.filter((item) =>
@@ -32,7 +32,7 @@ const EnhancedEquipmentStore = () => {
       <Tabs defaultValue="store">
         <TabsList>
           <TabsTrigger value="store">Store</TabsTrigger>
-          <TabsTrigger value="inventory">Inventory ({inventory.length})</TabsTrigger>
+          <TabsTrigger value="inventory">Inventory ({inventoryLoading || inventoryError ? "—" : inventory.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="store" className="space-y-4">
@@ -52,11 +52,11 @@ const EnhancedEquipmentStore = () => {
             </CardContent>
           </Card>
 
-          {isLoading ? (
+          {catalogLoading ? (
             <Card>
               <CardContent className="p-6">Loading...</CardContent>
             </Card>
-          ) : (
+          ) : catalogError ? (<div role="alert">Equipment catalogue unavailable. <Button variant="outline" onClick={() => void retryCatalog()}>Retry</Button></div>) : filteredCatalog.length === 0 ? (<p className="py-6 text-center text-muted-foreground">No equipment matches this category.</p>) : (
             <div className="grid gap-4 md:grid-cols-3">
               {filteredCatalog.map((item) => (
                 <Card key={item.id}>
@@ -68,7 +68,7 @@ const EnhancedEquipmentStore = () => {
                     <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>
                     <div className="flex justify-between items-center">
                       <span className="text-lg font-bold">${item.base_price.toLocaleString()}</span>
-                      <Button size="sm" onClick={() => purchaseEquipment(item.id)} disabled={isPurchasing}>
+                      <Button size="sm" onClick={() => purchaseEquipment(item.id)} disabled={isPurchasing || !profileId}>
                         <ShoppingCart className="h-4 w-4 mr-1" />
                         Buy
                       </Button>
@@ -81,7 +81,7 @@ const EnhancedEquipmentStore = () => {
         </TabsContent>
 
         <TabsContent value="inventory">
-          {inventory.length === 0 ? (
+          {inventoryLoading ? <p role="status">Loading equipment…</p> : inventoryError ? <div role="alert">Owned equipment unavailable. <Button variant="outline" onClick={() => void retryInventory()}>Retry</Button></div> : inventory.length === 0 ? (
             <Card>
               <CardContent className="p-6 text-center">
                 <Package className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
@@ -93,23 +93,23 @@ const EnhancedEquipmentStore = () => {
               {inventory.map((item) => (
                 <Card key={item.id}>
                   <CardHeader>
-                    <CardTitle className="text-base">{item.equipment.name}</CardTitle>
+                    <CardTitle className="text-base">{item.equipment?.name ?? "Equipment details unavailable"}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     <div>
                       <div className="flex justify-between text-sm mb-1">
                         <span>Condition</span>
-                        <span>{item.condition}%</span>
+                        <span>{item.condition == null ? "Unknown" : `${item.condition}%`}</span>
                       </div>
-                      <Progress value={item.condition} />
+                      {item.condition != null && <Progress value={item.condition} aria-label="Equipment condition" />}
                     </div>
-                    {item.condition < 100 && (
+                    {item.equipment && item.condition != null && item.condition < 100 && (
                       <Button
                         size="sm"
                         variant="outline"
                         className="w-full"
                         onClick={() => maintainEquipment(item.id)}
-                        disabled={isMaintaining}
+                        disabled={isMaintaining || !profileId}
                       >
                         <Wrench className="h-4 w-4 mr-1" />
                         Maintain
