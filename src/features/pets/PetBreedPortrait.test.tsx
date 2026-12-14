@@ -72,10 +72,37 @@ describe("pet breed portraits",()=>{
     expect(screen.getAllByRole("img")).toHaveLength(1);
     expect(screen.getByRole("img",{name:"Maine Coon illustrative breed portrait"})).toBeTruthy();
   });
+  it("renders twenty distinct dog breed illustrations",()=>{
+    const breeds=PET_BREEDS.filter(b=>b.species==="dog");
+    expect(breeds).toHaveLength(20);
+    const {container}=render(<>{breeds.map(b=><PetBreedPortrait key={b.id} breedId={b.id}/>)}</>);
+    expect(screen.getAllByRole("img")).toHaveLength(20);
+    for(const b of breeds) expect(screen.getByRole("img",{name:b.name+" illustrative breed portrait"})).toBeTruthy();
+    const svgs=Array.from(container.querySelectorAll("svg"));
+    expect(new Set(svgs.map(s=>s.innerHTML)).size).toBe(20);
+    expect(new Set(svgs.map(s=>s.querySelector("path")?.getAttribute("d"))).size).toBe(20);
+    expect(container.querySelector("image")).toBeNull();
+  });
+  it("displays all dog portraits and keeps adoption unavailable",()=>{
+    render(<PetCataloguePreview housing="unknown"/>);
+    fireEvent.click(screen.getByRole("button",{name:/^dogs?$/i}));
+    expect(screen.getAllByRole("img")).toHaveLength(20);
+    expect(screen.getAllByText("Not available for adoption")).toHaveLength(20);
+    fireEvent.change(screen.getByLabelText("Find a breed"),{target:{value:"Dalmatian"}});
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getByRole("img",{name:"Dalmatian illustrative breed portrait"})).toBeTruthy();
+  });
+  it("has one distinct local image for every catalogue entry",()=>{
+    expect(PET_BREEDS.every(b=>hasPetBreedPortrait(b.id))).toBe(true);
+    const {container}=render(<>{PET_BREEDS.map(b=><PetBreedPortrait key={b.id} breedId={b.id}/>)}</>);
+    expect(screen.getAllByRole("img")).toHaveLength(50);
+    expect(new Set(Array.from(container.querySelectorAll("svg")).map(s=>s.innerHTML)).size).toBe(50);
+    expect(screen.queryByText("Portrait pending")).toBeNull();
+  });
   it("does not misrepresent unsupported or unknown breeds",()=>{
-    expect(PET_BREEDS.filter(b=>hasPetBreedPortrait(b.id))).toHaveLength(30);
+    expect(PET_BREEDS.filter(b=>hasPetBreedPortrait(b.id))).toHaveLength(50);
     expect(hasPetBreedPortrait("__proto__")).toBe(false);
-    render(<><PetBreedPortrait breedId="dog:labrador"/><PetBreedPortrait breedId="not-a-breed"/></>);
+    render(<><PetBreedPortrait breedId="dog:unknown"/><PetBreedPortrait breedId="not-a-breed"/></>);
     expect(screen.queryAllByRole("img")).toHaveLength(0);
     expect(screen.getAllByText("Portrait pending")).toHaveLength(2);
   });
