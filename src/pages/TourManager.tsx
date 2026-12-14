@@ -739,10 +739,11 @@ const TourManager = () => {
               </Badge>
             )}
           </div>
-          <div className="flex items-center gap-1 text-sm">
+          <div className="flex flex-wrap items-center gap-1 text-sm">
+            <span className="text-muted-foreground">Recorded revenue</span>
             <DollarSign className="h-4 w-4 text-green-500" />
             <span className="font-bold tabular-nums text-green-500">
-              ${(tour.total_revenue || 0).toLocaleString()}
+              {tour.total_revenue == null ? "Unavailable" : `${tour.total_revenue.toLocaleString()}`}
             </span>
           </div>
           {tour.description && (
@@ -750,8 +751,8 @@ const TourManager = () => {
               {tour.description}
             </p>
           )}
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="flex-1" onClick={() => openTourDetails(tour)}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" className="flex-1 min-h-10" onClick={() => openTourDetails(tour)}>
               View Details
               <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
@@ -908,11 +909,11 @@ const TourManager = () => {
         </TabsList>
 
         <TabsContent value="my-tours" className="space-y-6">
-          {loadingMyTours ? (
+          {loadingPrimaryBand || loadingMyTours ? (
             <div className="flex justify-center py-12" role="status"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
           ) : myToursError ? (
             <div role="alert" className="p-4 text-destructive">Your tours could not be loaded. <Button variant="outline" size="sm" onClick={() => void retryMyTours()}>Retry</Button></div>
-          ) : currentTours.length === 0 && upcomingTours.length === 0 && historicTours.length === 0 ? (
+          ) : !currentBandId ? (<EmptyState icon={Users} title="Join or select a band" description="Select a character with a band to manage its tours." />) : currentTours.length === 0 && upcomingTours.length === 0 && historicTours.length === 0 ? (
             <EmptyState icon={MapPin} title="No tours yet" description="Create your first tour or explore destinations to get started."
               action={<Button disabled={!currentBandId} onClick={() => { setDraftRouteCityIds([]); setWizardOpen(true); }}><Plus className="mr-2 h-4 w-4" />Create Tour</Button>} />
           ) : (
@@ -1003,8 +1004,8 @@ const TourManager = () => {
             </CardHeader>
             <CardContent>
               <WorldAtlas cities={atlasCities} bandId={currentBandId} mode="tour"
-                onPlanRoute={ids => { setDraftRouteCityIds(ids); setWizardOpen(true); }} />
-              <div className="mt-4"><Button onClick={() => { setDraftRouteCityIds([]); setWizardOpen(true); }}>Create tour from destinations</Button></div>
+                onPlanRoute={ids => { if (!currentBandId) return; setDraftRouteCityIds(ids); setWizardOpen(true); }} />
+              <div className="mt-4"><Button disabled={!currentBandId} onClick={() => { setDraftRouteCityIds([]); setWizardOpen(true); }}>Create tour from destinations</Button>{!currentBandId && <p className="mt-2 text-sm text-muted-foreground">Join or select a band to plan a tour.</p>}</div>
             </CardContent>
           </Card>
 
@@ -1096,7 +1097,7 @@ const TourManager = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => setOtherToursPage((p) => Math.max(1, p - 1))}
-                    disabled={otherToursPage === 1}
+                    aria-label="Previous tours page" disabled={otherToursPage === 1}
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
@@ -1111,7 +1112,7 @@ const TourManager = () => {
                         Math.min(otherToursTotalPages, p + 1),
                       )
                     }
-                    disabled={otherToursPage === otherToursTotalPages}
+                    aria-label="Next tours page" disabled={otherToursPage === otherToursTotalPages}
                   >
                     <ChevronRight className="h-4 w-4" />
                   </Button>
