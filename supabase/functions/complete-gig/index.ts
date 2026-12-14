@@ -84,6 +84,11 @@ serve(async (req) => {
         if (rewardRetryError) throw rewardRetryError;
         if (!['applied', 'already_applied'].includes(rewardRetry?.status)) throw new Error('Band reward settlement not ready');
       }
+      if ((outcome.production_breakdown as any)?.personal_reward_version === 'atomic_v1') {
+        const { data: personalRetry, error: personalRetryError } = await supabaseClient.rpc('settle_gig_personal_rewards', { p_gig_id: gigId });
+        if (personalRetryError) throw personalRetryError;
+        if (!['applied', 'already_applied'].includes(personalRetry?.status)) throw new Error('Personal reward settlement not ready');
+      }
       if (gig.status !== 'completed') {
         const { error: retryStatusError } = await supabaseClient
           .from('gigs')
@@ -501,7 +506,6 @@ serve(async (req) => {
     console.log(`Progression modifiers: slot=${slotKey} ${slotProgressionMultiplier.toFixed(2)}x, fame=${fameDiminishingMultiplier.toFixed(2)}x, fans=${fanbaseDiminishingMultiplier.toFixed(2)}x`);
     
     // Calculate individual member XP (higher for good performances)
-    const memberXpBase = Math.floor(fameGained * 1.5);
 
     // Calculate chemistry impact (-2 to +3 based on performance)
     let chemistryChange = 0;
@@ -582,6 +586,38 @@ serve(async (req) => {
 
     console.log(`Fan conversion: ${newFansTotal} new fans (${casualFans} casual, ${dedicatedFans} dedicated, ${superfans} super)${toutAttendanceReduction > 0 ? ` [tout reduction: ${toutAttendanceReduction}]` : ''}`);
 
+    // Freeze eligible recipients before publishing the immutable outcome.
+    // Finalised lineups use performed characters; legacy lineups use active members.
+    const { data: rewardMembers, error: rewardMembersError } = await supabaseClient
+      .from('band_members').select('profile_id,user_id,is_touring_member,member_status')
+      .eq('band_id', gig.band_id);
+    if (rewardMembersError) throw rewardMembersError;
+    const { data: rewardLineup, error: rewardLineupError } = await supabaseClient
+      .from('gig_lineup_state').select('status').eq('gig_id', gigId).maybeSingle();
+    if (rewardLineupError) throw rewardLineupError;
+    let performedIds: Set<string> | null = null;
+    if (rewardLineup?.status === 'finalised') {
+      const { data: performers, error: performersError } = await supabaseClient
+        .from('gig_performers').select('profile_id').eq('gig_id', gigId)
+        .eq('lineup_status', 'performed').not('performed_at', 'is', null);
+      if (performersError) throw performersError;
+      performedIds = new Set((performers ?? []).map((p: any) => p.profile_id));
+    }
+    const personalRewardRecipients: { profile_id: string; user_id: string; touring: boolean }[] = [];
+    const seenRewardProfiles = new Set<string>();
+    for (const member of rewardMembers ?? []) {
+      if (!member.profile_id || seenRewardProfiles.has(member.profile_id)) continue;
+      if (performedIds ? !performedIds.has(member.profile_id) : member.member_status !== 'active') continue;
+      const { data: rewardProfile, error: rewardProfileError } = await supabaseClient
+        .from('profiles').select('user_id').eq('id', member.profile_id).maybeSingle();
+      if (rewardProfileError) throw rewardProfileError;
+      if (!rewardProfile?.user_id || (member.user_id && member.user_id !== rewardProfile.user_id)) {
+        console.warn('[complete-gig] Unverified personal reward recipient:', gigId, member.profile_id);
+        continue;
+      }
+      seenRewardProfiles.add(member.profile_id);
+      personalRewardRecipients.push({ profile_id: member.profile_id, user_id: rewardProfile.user_id, touring: Boolean(member.is_touring_member) });
+    }
     // Update outcome with final calculations including fan conversion and tout impact
     const { error: updateError } = await supabaseClient
       .from('gig_outcomes')
@@ -613,6 +649,8 @@ serve(async (req) => {
           audience_modifier: audienceProductionBonus, complexity: productionComplexity,
           finance_version: 'arena_stadium_v2',
           band_reward_version: 'atomic_v1',
+          personal_reward_version: 'atomic_v1',
+          personal_reward_recipients: personalRewardRecipients,
           event_security: finance.eventSecurity, event_staffing: finance.eventStaffing,
           insurance: finance.insurance, stage_infrastructure: finance.stageInfrastructure,
           venue_ticket_share: finance.venueShare,
@@ -968,95 +1006,10 @@ serve(async (req) => {
       console.log('Media cycle update skipped:', mediaErr);
     }
 
-    // Distribute XP, personal fame, and personal fans to band members
-    const { data: members } = await supabaseClient
-      .from('band_members')
-      .select('user_id, profile_id, is_touring_member')
-      .eq('band_id', gig.band_id);
-
-    if (members && members.length > 0) {
-      // Only non-touring members get XP and personal fame/fans
-      const coreMembers = members.filter((m: any) => !m.is_touring_member);
-      const touringMembers = members.filter((m: any) => m.is_touring_member);
-      const xpPerMember = coreMembers.length > 0 ? Math.floor(memberXpBase / coreMembers.length) : 0;
-
-      // Personal fame: each core member gets 60% of the band's fame gain (it's a shared accomplishment)
-      // Personal fans: each core member gets a 30% share of new fans, split across the lineup
-      const personalFamePerCore = Math.max(0, Math.round(fameGained * 0.6));
-      const personalFansPerCore = coreMembers.length > 0
-        ? Math.max(0, Math.round((newFansTotal * 0.3) / coreMembers.length))
-        : 0;
-      // Touring members get a token slice (10% fame, no personal fans) — they passed through
-      const personalFameTouring = Math.max(0, Math.round(fameGained * 0.1));
-
-      for (const member of coreMembers) {
-        // Resolve the character's authoritative account, not a nullable membership user ID.
-        if (member.profile_id) {
-          const { data: xpProfile, error: xpProfileError } = await supabaseClient
-            .from('profiles').select('user_id').eq('id', member.profile_id).maybeSingle();
-          if (xpProfileError || !xpProfile?.user_id || (member.user_id && member.user_id !== xpProfile.user_id)) {
-            console.error('[complete-gig] XP character attribution failed:', gigId, member.profile_id, xpProfileError);
-          } else {
-            const { error: xpError } = await supabaseClient
-              .from('experience_ledger')
-              .insert({
-                user_id: xpProfile.user_id,
-                profile_id: member.profile_id,
-                activity_type: 'gig_performance',
-                xp_amount: xpPerMember,
-                metadata: {
-                  gig_id: gigId,
-                  band_id: gig.band_id,
-                  transaction_ref: 'gig-xp:' + gigId,
-                  rating: avgRating.toFixed(1),
-                  attendance: outcome.actual_attendance,
-                  personal_fame_gained: personalFamePerCore,
-                  personal_fans_gained: personalFansPerCore,
-                  clothing_performance_pct: clothingPerformancePct,
-                }
-              });
-            if (xpError && xpError.code !== '23505') console.error('[complete-gig] XP award failed:', gigId, member.profile_id, xpError);
-          }
-        }
-
-        // Personal fame + fans on the member's profile
-        if (member.profile_id && (personalFamePerCore > 0 || personalFansPerCore > 0)) {
-          const { data: memberProfile } = await supabaseClient
-            .from('profiles')
-            .select('fame, fans')
-            .eq('id', member.profile_id)
-            .maybeSingle();
-          if (memberProfile) {
-            await supabaseClient
-              .from('profiles')
-              .update({
-                fame: clampInt4((memberProfile.fame || 0) + personalFamePerCore),
-                fans: clampInt4((memberProfile.fans || 0) + personalFansPerCore),
-              })
-              .eq('id', member.profile_id);
-          }
-        }
-      }
-
-      // Touring members: small personal fame slice, no fans
-      for (const member of touringMembers) {
-        if (member.profile_id && personalFameTouring > 0) {
-          const { data: memberProfile } = await supabaseClient
-            .from('profiles')
-            .select('fame')
-            .eq('id', member.profile_id)
-            .maybeSingle();
-          if (memberProfile) {
-            await supabaseClient
-              .from('profiles')
-              .update({ fame: clampInt4((memberProfile.fame || 0) + personalFameTouring) })
-              .eq('id', member.profile_id);
-          }
-        }
-      }
-
-      console.log(`Member rewards: ${coreMembers.length} core got +${personalFamePerCore} fame / +${personalFansPerCore} fans each, ${touringMembers.length} touring got +${personalFameTouring} fame each`);
-    }
+    // Settle character XP, fame and fans together, using the saved recipient snapshot.
+    const { data: personalReceipt, error: personalError } = await supabaseClient.rpc('settle_gig_personal_rewards', { p_gig_id: gigId });
+    if (personalError) throw personalError;
+    if (!['applied', 'already_applied'].includes(personalReceipt?.status)) throw new Error('Personal reward settlement not ready');
 
     // Mark gig as completed
     const { error: gigUpdateError } = await supabaseClient
