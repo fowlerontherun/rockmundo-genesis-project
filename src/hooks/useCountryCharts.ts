@@ -81,6 +81,14 @@ export const getMetricLabels = (chartType: ChartType, timeRange: ChartTimeRange 
   }
 };
 
+export const resolveChartEditionType = (chartType: ChartType, category: ReleaseCategory, country: string): string => {
+  // The worldwide generator publishes record_sales and album_physical.
+  if (chartType === "physical_sales" && country === "Global") {
+    return category === "album" ? "album_physical" : category === "all" ? "record_sales" : `record_sales_${category}`;
+  }
+  return category === "all" ? chartType : `${chartType}_${category}`;
+};
+
 export const useCountryCharts = (
   country: string,
   genre: string,
@@ -130,43 +138,9 @@ export const useCountryCharts = (
 
       // Build chart_type values to query - use STRICT scoped types only
       // FIX: No longer merge base type with scoped types to prevent category contamination
-      let chartTypeFilter: string[] = [];
+
       
-      // Handle physical_sales as a special combined type
-      if (chartType === "physical_sales" as any) {
-        if (releaseCategory === "all") {
-          chartTypeFilter = [
-            "cd_sales", "vinyl_sales", "cassette_sales", "record_sales",
-            "cd_sales_single", "cd_sales_album", "cd_sales_ep",
-            "vinyl_sales_single", "vinyl_sales_album", "vinyl_sales_ep",
-            "cassette_sales_single", "cassette_sales_album", "cassette_sales_ep",
-            "record_sales_single", "record_sales_album", "record_sales_ep"
-          ];
-        } else if (releaseCategory === "single") {
-          chartTypeFilter = [
-            "cd_sales_single",
-            "vinyl_sales_single",
-            "cassette_sales_single",
-            "record_sales_single"
-          ];
-        } else {
-          chartTypeFilter = [
-            `cd_sales_${releaseCategory}`,
-            `vinyl_sales_${releaseCategory}`,
-            `cassette_sales_${releaseCategory}`,
-            `record_sales_${releaseCategory}`
-          ];
-        }
-      } else if (releaseCategory === "all") {
-        // Base chart already includes all eligible tracks.
-        chartTypeFilter = [chartType];
-      } else if (releaseCategory === "single") {
-        // FIX: Only query the scoped single type — base type contains all songs and contaminates
-        chartTypeFilter = [`${chartType}_single`];
-      } else {
-        // FIX: Only query scoped type for ep/album — no base type fallback
-        chartTypeFilter = [`${chartType}_${releaseCategory}`];
-      }
+      const chartTypeFilter = [resolveChartEditionType(chartType, releaseCategory, country)];
 
       // Never substitute a worldwide chart for a national chart.
       const scopeCountry = country === "Global" ? "all" : country;
@@ -587,16 +561,17 @@ function transformAndDeduplicateEntries(data: any[], chartType: ChartType, relea
 }
 
 // Hook to fetch chart history for a specific song
-export const useChartHistory = (songId: string, chartType: ChartType) => {
+export const useChartHistory = (songId: string, chartType: ChartType, country = "Global", category: ReleaseCategory = "all", releaseId?: string) => {
   return useQuery({
-    queryKey: ["chart-history", songId, chartType],
+    queryKey: ["chart-history", songId, chartType, country, category, releaseId],
     queryFn: async (): Promise<ChartHistoryPoint[]> => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("chart_entries")
         .select("chart_date, rank, plays_count")
-        .eq("song_id", songId)
-        .eq("chart_type", chartType)
-        .eq("country", "all")
+        .eq("chart_type", resolveChartEditionType(chartType, category, country))
+        .eq("country", country === "Global" ? "all" : country);
+      query = releaseId ? query.eq("release_id", releaseId) : query.eq("song_id", songId);
+      const { data, error } = await query
         .order("chart_date", { ascending: false })
         .limit(90); // Fetch newest 90 dates, then display oldest to newest
 

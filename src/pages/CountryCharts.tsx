@@ -133,6 +133,7 @@ const formatNumber = (num: number): string => {
 };
 
 interface ChartTableProps {
+  country: string;
   entries: ChartEntry[];
   isLoading: boolean;
   chartType: ChartType;
@@ -141,6 +142,7 @@ interface ChartTableProps {
 }
 
 const ChartTable = ({
+  country,
   entries,
   isLoading,
   chartType,
@@ -149,6 +151,7 @@ const ChartTable = ({
 }: ChartTableProps) => {
   const labels = getMetricLabels(chartType, timeRange);
   const [selectedSongId, setSelectedSongId] = useState<string | null>(null);
+  const [selectedReleaseId, setSelectedReleaseId] = useState<string | undefined>(undefined);
   const isAlbumView = releaseCategory === "album" || releaseCategory === "ep";
 
   if (isLoading) {
@@ -258,7 +261,7 @@ const ChartTable = ({
                 entry.rank <= 3 && "bg-accent/30",
                 entry.is_fake && "opacity-70",
               )}
-              onClick={() => setSelectedSongId(entry.song_id)}
+              onClick={() => (setSelectedReleaseId(entry.release_id ?? undefined), setSelectedSongId(entry.song_id))}
             >
               {/* Rank */}
               <div className="col-span-1">
@@ -389,6 +392,9 @@ const ChartTable = ({
       {selectedSongId && (
         <ChartHistoryDialog
           songId={selectedSongId}
+          country={country}
+          category={releaseCategory}
+          releaseId={selectedReleaseId}
           chartType={chartType}
           isOpen={!!selectedSongId}
           onClose={() => setSelectedSongId(null)}
@@ -601,6 +607,8 @@ export default function CountryCharts() {
               </CardHeader>
               <CardContent>
                 <ChartTable
+                  key={`${country}:${chartType}:${releaseCategory}`}
+                  country={country}
                   entries={entries}
                   isLoading={isLoading}
                   chartType={chartType}
