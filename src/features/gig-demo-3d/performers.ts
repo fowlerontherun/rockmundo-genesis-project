@@ -1008,7 +1008,10 @@ export class DemoCrowd {
                 const phase = (transition.rhythmSeconds ?? t) * fan.pace + fan.phase, active = !reduced && mode !== 0;
                 let blend = reduced ? 1 : reactionBlend(transition.reactionElapsed, fan.personality);
                 let previous = crowdMotion(transition.previousReaction ?? reaction, fanEnergy, fan.personality, t, transition.genre);
-                const previousAmount = transition.previousReaction === 'wave' ? waveAmount(t, fan.x, 13) : previous === 5 ? 1 : Math.max(.3, fanEnergy);
+                const waveX = basePosition(fan).x;
+                const waveWidth = this.venue?.crowdWidth ?? area.width;
+                const waveClock = transition.rhythmSeconds ?? t;
+                const previousAmount = transition.previousReaction === 'wave' ? waveAmount(waveClock, waveX, waveWidth) : previous === 5 ? 1 : Math.max(.3, fanEnergy);
                 if (blend === 1 && !reduced && !/^(tv_|still|disperse|phone_lights|wave)|applause|clap|jump|mosh|sway|singalong|cheer|roar/.test(reaction)) {
                     const boundary = (Math.floor(t / 7 + fan.personality * 13) - fan.personality * 13) * 7;
                     previous = crowdMotion(reaction, fanEnergy, fan.personality, boundary - .001, transition.genre);
@@ -1051,7 +1054,7 @@ export class DemoCrowd {
                 }
                 this.transform.rotation.set(active && mode === 7 ? Math.max(0, Math.sin(phase * 4)) * .1 : 0, fan.yaw + (active ? Math.sin(phase * 1.4) * .04 : 0), active ? Math.sin(phase * 1.7) * (mode === 1 ? .055 : .016) * fanEnergy : 0);
                 this.transform.scale.setScalar(fan.scale * Math.min(1.15, tuning.fanScale ?? 1));
-                let amount = reduced ? 0 : reaction === 'wave' ? waveAmount(t, fan.x, 13) : mode === 5 ? 1 : mode === 0 ? .4 : Math.max(.3, fanEnergy);
+                let amount = reduced ? 0 : reaction === 'wave' ? waveAmount(waveClock, waveX, waveWidth) : mode === 5 ? 1 : mode === 0 ? .4 : Math.max(.3, fanEnergy);
                 const pit = circlePitPosition(this.transform.position.x, this.transform.position.z, fan.personality, event, pitSlots?.get(fan.rank), true);
                 this.transform.position.x = pit.x;
                 this.transform.position.z = pit.z;
