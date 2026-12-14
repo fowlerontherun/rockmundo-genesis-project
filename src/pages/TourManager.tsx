@@ -79,6 +79,7 @@ import { useBandTourTotals } from "@/hooks/useTourStats";
 import { useTourTravelRepair } from "@/hooks/useTourTravelRepair";
 import { useTourCatchUp } from "@/hooks/useTourCatchUp";
 import { useTourCancellation } from "@/hooks/useTourCancellation";
+import { BandLiveWorkflowNav } from "@/components/band/BandLiveWorkflowNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { shouldOfferSharePrompt } from "@/features/shareable-moments/prompts";
 import { referralAwareDestination } from "@/features/shareable-moments/referralDestination";
@@ -151,7 +152,7 @@ interface TourVenue {
 const OTHER_TOURS_PER_PAGE = 10;
 
 const TourManager = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const requestedCityId = searchParams.get("cityId");
   const inviteBandId = searchParams.get("inviteBand");
   const inviteTourId = searchParams.get("tour") ?? undefined;
@@ -803,6 +804,7 @@ const TourManager = () => {
         </Button>
       }
     >
+      <BandLiveWorkflowNav current="tours" />
       {inviteBandId && (
         <div className="mb-4">
           {loadingPrimaryBand || loadingMyTours ? (
@@ -865,7 +867,7 @@ const TourManager = () => {
             <p className="text-xs text-muted-foreground">
               {upcomingShows === 0
                 ? "Plan your first tour"
-                : "Tours starting soon"}
+                : "Upcoming show count"}
             </p>
           </CardContent>
         </Card>
@@ -881,7 +883,7 @@ const TourManager = () => {
             <div className="text-2xl font-black tabular-nums tracking-tight text-green-500">
               ${totalRevenue.toLocaleString()}
             </div>
-            <p className="text-xs text-muted-foreground">Lifetime earnings</p>
+            <p className="text-xs text-muted-foreground">Reported tour revenue</p>
           </CardContent>
         </Card>
 
@@ -901,7 +903,7 @@ const TourManager = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue={searchParams.get('tab') === 'play-together' ? 'play-together' : 'my-tours'} className="space-y-4">
+      <Tabs value={["explore", "play-together"].includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "my-tours"} onValueChange={(tab) => { const next = new URLSearchParams(searchParams); if (tab === "my-tours") next.delete("tab"); else next.set("tab", tab); setSearchParams(next); }} className="space-y-4">
         <TabsList className="grid h-auto w-full grid-cols-3">
           <TabsTrigger value="my-tours">My Tours</TabsTrigger>
           <TabsTrigger value="explore">Explore</TabsTrigger>
