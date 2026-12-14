@@ -29,7 +29,7 @@ export function DirectMessageThread({
     myProfileId,
     otherProfileId,
   );
-  const reactionState = useChatReactions(messages.filter(m => m.recipient_profile_id && (m.sender_profile_id === myProfileId || m.recipient_profile_id === myProfileId)), myProfileId, "direct_message_reactions");
+  const reactionState = useChatReactions(messages.filter(m => isGroupConversation ? !!conversationId && m.conversation_id === conversationId : m.recipient_profile_id && (m.sender_profile_id === myProfileId || m.recipient_profile_id === myProfileId)), myProfileId, "direct_message_reactions", isGroupConversation ? conversationId : null);
   const [draft, setDraft] = useState("");
   const [reply, setReply] = useState<DirectMessageRow | null>(null);
   const selectedReply = reply && conversationId && reply.conversation_id === conversationId ? reply : null;
@@ -167,7 +167,7 @@ export function DirectMessageThread({
                       {isGroupConversation && !grouped && !isSelf && <p className="mb-1 break-words text-xs font-semibold">{senderName}</p>}
                       {m.reply_to_message_id && <div className="mb-1 border-l-2 border-current pl-2 text-xs opacity-80"><span className="block font-semibold">{quoted ? quoted.sender_profile_id === myProfileId ? "You" : quoted.sender_display_name || (otherProfileId.startsWith("group-") ? "Participant" : otherDisplayName) : "Earlier message"}</span><span className="line-clamp-2 break-words">{quoted?.body ?? "Original message not loaded"}</span></div>}
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                      {m.recipient_profile_id && <ChatReactions messageId={m.id} state={reactionState} />}
+                      {(m.recipient_profile_id || (isGroupConversation && conversationId && m.conversation_id === conversationId)) && <ChatReactions messageId={m.id} state={reactionState} />}
                       {conversationId && m.conversation_id === conversationId && <button type="button" disabled={sendMessage.isPending} className="mt-1 text-xs underline opacity-80" onClick={()=>setReply(m)}>Reply</button>}
                       <div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-80">
                         <time dateTime={m.created_at}>{format(date, "HH:mm")}</time>
