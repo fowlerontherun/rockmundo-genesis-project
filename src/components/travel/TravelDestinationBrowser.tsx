@@ -31,6 +31,8 @@ export function TravelDestinationBrowser({
 }: TravelDestinationBrowserProps) {
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
   const [filters, setFilters] = useState<TravelFiltersState>(defaultFilters);
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
 
@@ -38,19 +40,21 @@ export function TravelDestinationBrowser({
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setFailed(false);
+      setDestinations([]);
       try {
         const baseQuotes = await getDestinationsFromCity(currentCityId);
         const data = await applyCityDevelopmentToTravelQuotes(currentCityId, baseQuotes);
         if (!cancelled) setDestinations(data);
       } catch (error) {
-        if (!cancelled) console.error("Error loading destinations:", error);
+        if (!cancelled) { setFailed(true); console.error("Error loading destinations:", error); }
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
     void load();
     return () => { cancelled = true; };
-  }, [currentCityId]);
+  }, [currentCityId, retryKey]);
 
   const filteredDestinations = useMemo(() => {
     let filtered = destinations;
@@ -157,10 +161,12 @@ export function TravelDestinationBrowser({
     );
   }
 
+  if (failed) return <Card><CardContent className="space-y-3 p-4" role="alert"><p>Travel destinations could not be verified.</p><Button variant="outline" onClick={() => setRetryKey(key => key + 1)}>Retry destinations</Button></CardContent></Card>;
+
   return (
     <Card>
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <Globe className="h-5 w-5" />
@@ -176,14 +182,14 @@ export function TravelDestinationBrowser({
             <Button
               variant={viewMode === "list" ? "default" : "outline"}
               size="sm"
-              onClick={() => setViewMode("list")}
+              aria-label="List view" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}
             >
               <List className="h-4 w-4" />
             </Button>
             <Button
               variant={viewMode === "map" ? "default" : "outline"}
               size="sm"
-              onClick={() => setViewMode("map")}
+              aria-label="Map view" aria-pressed={viewMode === "map"} onClick={() => setViewMode("map")}
             >
               <MapIcon className="h-4 w-4" />
             </Button>
@@ -209,7 +215,7 @@ export function TravelDestinationBrowser({
         </div>
 
         {viewMode === "list" ? (
-          <ScrollArea className="h-[500px] pr-4">
+          <ScrollArea className="h-[min(60vh,500px)] pr-2">
             <div className="space-y-3">
               {filteredDestinations.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
