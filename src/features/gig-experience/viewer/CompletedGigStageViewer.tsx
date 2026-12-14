@@ -1,3 +1,4 @@
+import { GigEntryLoading } from "./GigEntryLoading";
 import { useGigExperience, useGigViewerReplay } from "../hooks";
 import { GigViewerShell } from "./GigViewerShell";
 import { LiveGigStageView } from "./LiveGigStageView";
@@ -26,11 +27,7 @@ export function CompletedGigStageViewer({
 
   if (isLoading) {
     return (
-      <GigViewerFallback
-        title="Loading stage view"
-        body="Loading the saved gig and its presentation data."
-        onClose={onClose}
-      />
+      <GigEntryLoading onClose={onClose} stage="Loading gig details" />
     );
   }
 
