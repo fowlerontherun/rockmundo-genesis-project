@@ -34,9 +34,9 @@ export default function MobileEducation() {
       )}
       <Tabs value={activeTab} onValueChange={switchTab} className="min-w-0 space-y-4">
         <TabsList className="grid h-auto w-full grid-cols-3 gap-1 p-1">
-          <TabsTrigger value="overview" className="min-w-0 gap-1 px-1 py-3 text-xs"><LayoutDashboard className="h-4 w-4 shrink-0" />Overview</TabsTrigger>
-          <TabsTrigger value="skills" className="min-w-0 gap-1 px-1 py-3 text-xs"><ListChecks className="h-4 w-4 shrink-0" />My Skills</TabsTrigger>
-          <TabsTrigger value="find" className="min-w-0 gap-1 px-1 py-3 text-xs"><Search className="h-4 w-4 shrink-0" />Find Learning</TabsTrigger>
+          <TabsTrigger value="overview" className="min-w-0 min-h-11 flex-col gap-1 whitespace-normal px-1 py-2 text-xs sm:flex-row"><LayoutDashboard className="h-4 w-4 shrink-0" />My learning</TabsTrigger>
+          <TabsTrigger value="skills" className="min-w-0 gap-1 px-1 py-3 text-xs"><ListChecks className="h-4 w-4 shrink-0" />My skills</TabsTrigger>
+          <TabsTrigger value="find" className="min-w-0 gap-1 px-1 py-3 text-xs"><Search className="h-4 w-4 shrink-0" />Find learning</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="min-w-0 space-y-4"><EducationOverviewTab /></TabsContent>
         <TabsContent value="skills" className="min-w-0 space-y-4"><EducationMySkillsTab /></TabsContent>
