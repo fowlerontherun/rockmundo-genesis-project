@@ -1071,6 +1071,10 @@ serve(async (req) => {
 
     if (gigUpdateError) throw gigUpdateError;
 
+    // Publish actual ledger totals before processing result consequences.
+    const { error: xpTotalError } = await supabaseClient.rpc('sync_gig_xp_totals');
+    if (xpTotalError) console.error('[complete-gig] XP totals sync failed:', gigId, xpTotalError);
+
     await processConsequences(supabaseClient, gigId);
 
     // The completed-status trigger settles crew atomically with the status change.
