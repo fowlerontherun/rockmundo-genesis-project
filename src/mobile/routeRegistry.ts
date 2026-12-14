@@ -46,20 +46,16 @@ export const mobileRouteAuditSummary = { authenticatedRoutesAudited: 17, unauthe
 /** Follow a notification's actual in-game route instead of silently routing every
  * unsupported action to the mobile schedule. Only internal absolute paths are valid. */
 export function resolveNotificationActionPath(path?: string | null): string | null {
-  if (!path || !path.startsWith("/") || path.startsWith("//") || path.includes("\\")) return null;
-  const companion = resolveCompanionPath(path);
-  const clean = path.split("?")[0].split("#")[0];
-  // Existing mobile destinations remain on the lightweight companion routes.
-  if (clean === "/education" || clean === "/mobile/education" || clean === "/booking/education" || clean.startsWith("/university/") || clean.startsWith("/mobile/university/")) {
-    return `${companion}${path.includes("?") ? path.slice(path.indexOf("?")) : ""}`;
+  if (!path || !path.startsWith("/") || path.startsWith("//") || /[\\\u0000-\u0020\u007f]/.test(path)) return null;
+  const clean = path.split(/[?#]/)[0];
+  const suffix = path.slice(clean.length);
+  const companion = resolveCompanionPath(clean);
+  if (clean === "/mobile" || clean.startsWith("/mobile/")) {
+    if (!getMobileRouteMeta(clean) || companion !== clean) return null;
+    return clean + suffix;
   }
-  if (clean === "/world/festivals" || clean === "/mobile/festivals" || /^\/(?:world\/festivals|mobile\/festivals)\/[^/]+$/.test(clean)) {
-    return `${companion}${path.includes("?") ? path.slice(path.indexOf("?")) : ""}`;
+  if (companion !== "/mobile" || clean === "/schedule" || clean.startsWith("/schedule/") || clean.startsWith("/booking/")) {
+    return companion + suffix;
   }
-  if (clean === "/inbox" || clean === "/social/chat" || clean === "/chat" ||
-      clean === "/skills" || clean === "/character/skills" || clean === "/progression" ||
-      clean === "/schedule" || clean.startsWith("/schedule/") || clean.startsWith("/booking/") ||
-      clean.startsWith("/mobile")) return companion;
-  // The main responsive application owns the remaining game actions.
   return path;
 }

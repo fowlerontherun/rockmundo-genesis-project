@@ -34,6 +34,16 @@ Record route, canonical destination, audience/permissions, primary task, next ac
 - The route inventory below remains pending for full individual page audit; do not convert these entries to passed on the basis of the static check.
 - Remaining gates: typecheck, lint, targeted tests, authenticated desktop/mobile journeys, authoritative personal/band/company balance reconciliation, XP and gig outcome reconciliation, accessibility and performance checks.
 
+## Detailed validation checkpoint — 14 December 2026
+
+Merged targeted validation PRs: #4991, #4997, #5001, #5008, #5015, #5023, #5032, #5037, #5042, #5049, #5059 and #5063. These address shared navigation, music, charts, gigs, tours, education, finance, company management, inventory, wellness, travel and media. They do not establish full page coverage.
+
+Final static scan: 469 literal route declarations including admin and mobile; 78 literal redirects, no direct self-redirects. Three unmatched targets use festivalRoutePatterns.admin, verified in App.tsx and festivals/routes.ts. Nested, dynamic and authenticated routing still requires browser verification.
+
+Final navigation regression branch: prefer specific hub destinations, preserve mobile notification query/fragment, reject unknown mobile notification actions. Regression cases added; not executed.
+
+Outstanding high-priority backend work: atomic equipment maintenance and clothing purchase/payment; reconcile live XP, gig, travel, media rewards, payroll, tax and treasury records. Pets, properties and remaining individual pages still require inspection. Do not treat merged PRs as passing CI or completed page audits. No database changes in these UI batches.
+
 ## Initial static route inventory
 Generated from literal inline route declarations in App.tsx (364 non-admin declarations, including aliases and mobile routes). Relative paths are not fully resolved; duplicates are retained. Dynamic expressions, multiline declarations and nested route context need manual expansion. This is an inventory, not a completed page audit.
 

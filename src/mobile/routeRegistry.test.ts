@@ -62,3 +62,16 @@ describe("mobile route registry", () => {
     expect(getMobileDestination("/unknown")).toBe("schedule");
   });
 });
+
+describe("notification destination integrity", () => {
+  it("preserves query and fragment on companion links", () => {
+    expect(resolveNotificationActionPath("/inbox?message=123#details")).toBe("/mobile/inbox?message=123#details");
+    expect(resolveNotificationActionPath("/mobile/gig-day?gig=abc#travel")).toBe("/mobile/gig-day?gig=abc#travel");
+    expect(resolveNotificationActionPath("/education#books")).toBe("/mobile/education#books");
+  });
+  it("rejects unrecognised mobile actions and unsafe paths", () => {
+    expect(resolveNotificationActionPath("/mobile/unknown")).toBeNull();
+    expect(resolveNotificationActionPath("/mobile/conversation/unsafe")).toBeNull();
+    expect(resolveNotificationActionPath("/\t/evil.example")).toBeNull();
+  });
+});
