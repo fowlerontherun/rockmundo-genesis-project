@@ -10,7 +10,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -669,8 +669,14 @@ export class Musician {
             this.hand('L', this.point(.28, .94, .12 + armSwing), this.point(.58, 1.12, .18));
             this.hand('R', this.point(-.28, .94, .12 - armSwing), this.point(-.58, 1.12, .18));
         }
-        if (this.action && !reduced && (!rig || rig.family === 'voice') && /wave|singalong|crowd_interaction|storytelling|mic_trick/.test(this.action))
-            this.hand('L', this.point(.3, 1.85, .2), this.point(.65, 1.4, .2));
+        if (this.action && !reduced && !this.walking && (!rig || rig.family === 'voice') && /wave|singalong|crowd_interaction|storytelling|mic_trick/.test(this.action)) {
+            const gesture = audienceSingerGesture(this.action, this.actionProgress, seconds);
+            const hand = this.bones.get('Hand.L');
+            if (gesture && hand && gesture.blend > 0) {
+                const target = hand.getWorldPosition(new T.Vector3()).lerp(this.point(...gesture.target), gesture.blend);
+                this.hand('L', target, this.point(.65, 1.4, .2));
+            }
+        }
         // Use the complete finger chains when they exist. V2 rigs therefore wrap
         // around the specific instrument contact while legacy rigs simply use the
         // joints they already expose.
