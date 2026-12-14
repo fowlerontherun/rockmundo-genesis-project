@@ -174,3 +174,11 @@ describe('section-aware stage expression', () => {
     ] as const) expect(stageExpression(...args)).toEqual({ headPitch: 0, torsoPitch: 0, stanceWidth: 0 });
   });
 });
+
+it('distinguishes genre intensity while keeping missing genres backward compatible', () => {
+    const pose = (genre?: string) => stageExpression('breakdown', .5, 1.25, 0, 1, true, genre);
+    expect(pose('Heavy Metal').headPitch).toBeGreaterThan(pose('Rock').headPitch);
+    expect(pose('Acoustic').stanceWidth).toBeLessThan(pose('Indie Rock').stanceWidth);
+    expect(pose()).toEqual(pose('Rock'));
+    expect(pose('unrecognised')).toEqual(pose());
+});

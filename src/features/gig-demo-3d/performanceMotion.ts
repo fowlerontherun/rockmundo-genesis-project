@@ -37,10 +37,15 @@ export function fretPosition(seconds: number, bass: boolean) {
 
 /** Section-aware expression, with a gentle envelope so gestures return to
  * neutral before section boundaries. Units: radians and stage metres. */
-export function stageExpression(section: string, progress: number, seconds: number, phase: number, energy: number, enabled: boolean) {
+export function stageExpression(section: string, progress: number, seconds: number, phase: number, energy: number, enabled: boolean, genre?: string | null) {
   const strength = enabled ? smoothMotion((energy - .35) / .65) * smoothMotion(progress / .12) * (1 - smoothMotion((progress - .84) / .16)) : 0;
   const intensity = section === 'breakdown' ? 1 : section === 'solo' ? .85 : section === 'chorus' ? .65 : 0;
-  const amount = strength * intensity;
+  const label = (genre ?? '').toLowerCase();
+  const style = /metal|hardcore|punk/.test(label) ? 1.3
+    : /jazz|acoustic|folk|classical/.test(label) ? .35
+    : /indie|alternative/.test(label) ? .75
+    : /pop|electronic|dance/.test(label) ? .65 : 1;
+  const amount = strength * intensity * style;
   const nod = .5 - .5 * Math.cos(seconds * Math.PI * 4 + phase);
   return { headPitch: amount * (.04 + nod * .18), torsoPitch: amount * (.025 + nod * .065), stanceWidth: amount * .08 };
 }

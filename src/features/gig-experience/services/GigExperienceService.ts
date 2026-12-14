@@ -388,6 +388,7 @@ export function mapGigExperience(input: { gig: GigRow; outcome: OutcomeRow | nul
       return {
         id: performance?.id ?? `gig-setlist-${stableFallbackIdentity}`,
         songId: itemType === "performance_item" ? null : (setlistRow?.song_id ?? performance?.song_id ?? null),
+        genre: itemType === "song" ? setlistRow?.songs?.genre ?? null : null,
         itemType,
         performanceItemId,
         performanceItemCategory: setlistRow?.performance_items_catalog?.item_category ?? null,

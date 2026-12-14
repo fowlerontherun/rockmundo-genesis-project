@@ -95,6 +95,7 @@ export class Musician {
     interactionStrength = 0;
     performanceSection: PerformanceSection = 'idle';
     sectionProgress = 0;
+    performanceGenre: string | null = null;
     private scale: number;
     private bodyBuild = 1;
     private vocalRole: VocalRole = null;
@@ -308,7 +309,7 @@ export class Musician {
         this.rest.forEach(({ bone, quaternion, position }) => { bone.quaternion.copy(quaternion); bone.position.copy(position); });
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
-            performing && !reduced && !this.walking && !vocalActive && (this.role === 'guitar' || this.role === 'bass'));
+            performing && !reduced && !this.walking && !vocalActive && (this.role === 'guitar' || this.role === 'bass'), this.performanceGenre);
         const vocals = vocalPhrase(t, this.phase);
         const phrase = Math.sin(t * .54 + this.phase);
         const vocalAccent = vocalActive ? Math.max(0, Math.sin(t * 1.08 + this.phase)) : 0;

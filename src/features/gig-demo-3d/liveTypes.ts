@@ -41,6 +41,7 @@ export interface ConcertVenue {
 export type PerformanceSection = 'idle' | 'intro' | 'verse' | 'chorus' | 'breakdown' | 'solo' | 'outro' | 'release';
 
 export interface ConcertFrame {
+  genre?: string | null;
   positionMs: number;
   section: PerformanceSection;
   sectionProgress: number;

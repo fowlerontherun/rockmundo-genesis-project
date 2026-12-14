@@ -54,6 +54,7 @@ export interface GigExperienceSongAudioDTO { available: boolean; sourceType: "ge
 export interface GigExperienceSongDTO {
   id: string;
   songId: string | null;
+  genre?: string | null;
   /** Additive compatibility fields for non-song entries in the saved setlist. */
   itemType?: "song" | "performance_item";
   performanceItemId?: string | null;
