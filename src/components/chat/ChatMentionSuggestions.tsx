@@ -1,6 +1,10 @@
 import { useState } from "react";
 
-type Participant = { profile_id: string | null; displayName: string };
+export type Participant = { profile_id: string | null; displayName: string };
+export function mentionToken(player: Participant) {
+  return `@[${player.displayName.replace(/[\\[\\]\\r\\n]/g, " ")}](${player.profile_id})`;
+}
+
 export function ChatMentionSuggestions({ draft, messages, profileId, onChange }: {
   draft: string; messages: Participant[]; profileId?: string | null; onChange: (value: string) => void;
 }) {
@@ -16,7 +20,7 @@ export function ChatMentionSuggestions({ draft, messages, profileId, onChange }:
   if (!choices.length) return null;
   return <div className="flex flex-wrap items-center gap-1 border-t px-3 py-2" role="group" aria-label="Mention a recent participant">
     {choices.map(p => <button key={p.profile_id} type="button" className="rounded-md border px-2 py-1 text-xs hover:bg-muted" onClick={() => {
-      const next = draft.slice(0, draft.length - match[1].length - 1) + "@" + p.displayName + " ";
+      const next = draft.slice(0, draft.length - match[1].length - 1) + mentionToken(p) + " ";
       if (next.length <= 500) onChange(next);
       setDismissed(next);
     }}>@{p.displayName}</button>)}
