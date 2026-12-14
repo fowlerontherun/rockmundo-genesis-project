@@ -34,6 +34,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useUserRole } from "@/hooks/useUserRole";
 import { PetCataloguePreview } from "@/features/pets/PetCataloguePreview";
+import { PetManagementPreview } from "@/features/pets/PetManagementPreview";
 import { assessPetHousingPreview } from "@/features/pets/housingPreview";
 
 function useCountriesWithHousing() {
@@ -87,7 +88,7 @@ function useCitiesInCountry(country: string | null) {
 
 const Housing = () => {
   const { currentCity } = useGameData();
-  const { profileId } = useActiveProfile();
+  const { profileId, userId } = useActiveProfile();
   const { isAdmin, loading: roleLoading } = useUserRole();
 
   // Filter state — defaults to player's current location
@@ -146,6 +147,8 @@ const Housing = () => {
         failed: propertiesError || rentalError,
       })}/>}
       
+      {!roleLoading && isAdmin() && <PetManagementPreview userId={userId} profileId={profileId}/>}
+
       {/* Country & City Filters */}
       <Card className="bg-muted/30">
         <CardContent className="py-4">
