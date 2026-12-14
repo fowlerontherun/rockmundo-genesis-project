@@ -65,3 +65,13 @@ export function stageBlink(seconds: number, phase: number, reduced: boolean) {
   const elapsed = time % 4.6 - onset;
   return smoothMotion(elapsed / .075) * (1 - smoothMotion((elapsed - .075) / .12));
 }
+
+/** Mutual stage pose: turn away from the other string player slightly, then
+ * return to neutral. Do not move either performer or their stage equipment. */
+export function pairedStringYaw(subject: readonly number[], partner: readonly number[], progress: number, energy: number) {
+  const dx = partner[0] - subject[0], dz = partner[2] - subject[2];
+  const distance = Math.hypot(dx, dz);
+  if (!Number.isFinite(distance) || distance < 1.65 || distance > 3.4 || Math.abs(dx) < Math.abs(dz) * 1.5) return 0;
+  const envelope = smoothMotion(progress / .2) * (1 - smoothMotion((progress - .72) / .28));
+  return -Math.sign(dx) * .42 * envelope * smoothMotion((energy - .4) / .6);
+}
