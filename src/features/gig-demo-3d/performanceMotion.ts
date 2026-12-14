@@ -131,3 +131,11 @@ export function stageHairMotion(seconds: number, phase: number, energy: number, 
   const rate = walking ? 6.2 : 3.2;
   return [Math.sin(seconds * rate + phase - .4) * strength, Math.sin(seconds * rate * .5 + phase - .7) * strength];
 }
+
+/** Small outward hem movement; never contract cloth into the legs. */
+export function skirtHemMotion(seconds: number, phase: number, energy: number, walking: boolean, performing: boolean, reduced: boolean): [number, number] {
+  if (reduced || (!walking && !performing) || ![seconds, phase, energy].every(Number.isFinite)) return [0, 0];
+  const strength = walking ? .85 : .55 * Math.max(0, Math.min(1, energy));
+  const pulse = .5 + .5 * Math.sin(seconds * (walking ? 6.2 : 3.1) + phase);
+  return [strength * pulse, strength * (1 - pulse)];
+}
