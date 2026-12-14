@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -189,4 +189,14 @@ it('varies vocal mouth width and opening with deterministic breath breaks', () =
     expect(poses.every(p => p.opening >= 0 && p.opening <= 1)).toBe(true);
     expect(vocalPhrase(6.3, 0)).toMatchObject({ opening: 0, width: 1, breath: 1 });
     expect(vocalPhrase(2, 0)).toEqual(vocalPhrase(2, 0));
+});
+
+it('uses brief, deterministic, independently phased blinks', () => {
+    const samples = Array.from({ length: 460 }, (_, i) => stageBlink(i / 100, 0, false));
+    expect(Math.max(...samples)).toBeGreaterThan(.95);
+    expect(samples.filter(value => value > 0).length).toBeLessThan(25);
+    expect(samples.every(value => value >= 0 && value <= 1)).toBe(true);
+    expect(stageBlink(1.575, 0, true)).toBe(0);
+    expect(stageBlink(1.575, 0, false)).toBeGreaterThan(.95);
+    expect(stageBlink(1.575, 2, false)).not.toBe(stageBlink(1.575, 0, false));
 });
