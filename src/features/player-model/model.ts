@@ -785,15 +785,14 @@ function loadMerchArtwork(src: string): Promise<HTMLImageElement | null> {
   return pending;
 }
 
-function rememberMerchTexture(key: string, texture: T.Texture) {
-  // Keep a bounded LRU of composite canvases. Do not dispose evicted textures here:
-  // already-assembled avatar materials can still reference them for the lifetime of a scene.
-  if (merchTextureCache.has(key)) merchTextureCache.delete(key);
-  rememberMerchTexture(key, texture);
-  while (merchTextureCache.size > MERCH_TEXTURE_CACHE_LIMIT) {
-    const oldest = merchTextureCache.keys().next().value;
+/** Cache entries are borrowed by assembled models: eviction must not dispose them. */
+export function rememberMerchTexture(key: string, texture: T.Texture, cache = merchTextureCache) {
+  cache.delete(key);
+  cache.set(key, texture);
+  while (cache.size > MERCH_TEXTURE_CACHE_LIMIT) {
+    const oldest = cache.keys().next().value;
     if (oldest === undefined) break;
-    merchTextureCache.delete(oldest);
+    cache.delete(oldest);
   }
 }
 
@@ -804,15 +803,14 @@ function merchCompositeTexture(merch: ResolvedMerchWearable): T.Texture | null {
   const key = merch.design_id + ':' + JSON.stringify(elements);
   const cached = merchTextureCache.get(key);
   if (cached) {
-    merchTextureCache.delete(key);
-    merchTextureCache.set(key, cached);
+    rememberMerchTexture(key, cached);
     return cached;
   }
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512;
   const ctx = canvas.getContext('2d'); if (!ctx) return null;
   const texture = new T.CanvasTexture(canvas); texture.colorSpace = T.SRGBColorSpace;
   texture.name = `BandMerchComposite-${merch.design_id}`; texture.wrapS = texture.wrapT = T.ClampToEdgeWrapping;
-  merchTextureCache.set(key, texture);
+  rememberMerchTexture(key, texture);
 
   const drawElement = (element: ReturnType<typeof merchFrontElements>[number], image?: HTMLImageElement) => {
     const printPosition = merchElementPrintPosition(element, merch.product_type);

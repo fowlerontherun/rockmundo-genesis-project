@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { assemblePlayerModel, disposeModel, type ModelLibrary } from './model';
+import { assemblePlayerModel, disposeModel, rememberMerchTexture, type ModelLibrary } from './model';
 import { appearanceSchema, defaultAppearance, resolveAppearance, STYLES, modelFile, SLOTS, STARTER_ITEMS, STARTER_VISUAL_FALLBACKS, starterItemsForWardrobe, visualEquipmentItem, equipmentStyle, resolveAppearance as roundTrip } from './appearance';
 import { Musician } from '@/features/gig-demo-3d/performers';
 
@@ -1033,4 +1033,20 @@ it('uses one two-tone split for separate feminine torso and arm meshes', () => {
   expect(ranges.length).toBeGreaterThan(1);
   expect(new Set(ranges).size).toBe(1);
   disposeModel(model);
+});
+
+it('bounds merchandise textures and refreshes recently used entries without disposing borrowed textures', () => {
+  const cache = new Map<string, T.Texture>();
+  const textures = Array.from({ length: 97 }, () => new T.Texture());
+  let disposed = false;
+  textures[1].addEventListener('dispose', () => { disposed = true; });
+  for (let i = 0; i < 96; i++) rememberMerchTexture(String(i), textures[i], cache);
+  rememberMerchTexture('0', textures[0], cache);
+  rememberMerchTexture('96', textures[96], cache);
+  expect(cache.size).toBe(96);
+  expect(cache.get('0')).toBe(textures[0]);
+  expect(cache.has('1')).toBe(false);
+  expect(cache.get('96')).toBe(textures[96]);
+  expect(disposed).toBe(false);
+  textures.forEach(texture => texture.dispose());
 });
