@@ -313,3 +313,16 @@ it('adds denim-specific pocket construction without changing other jacket fabric
   disposeProceduralGarment(model);
   disposeProceduralGarment(cotton);
 });
+
+it.each(['boots', 'trainers'])('adds independently anchored lace and tread details to %s', templateKey => {
+  const garment = buildProceduralGarment(item(templateKey, 'footwear', { templateKey }));
+  for (const [side, anchor] of [['left', 'Foot.L'], ['right', 'Foot.R']]) {
+    for (const part of ['laces', 'tread']) {
+      const mesh = garment.getObjectByName(`garment-shoe-${part}-${side}`) as T.Mesh;
+      expect(mesh.userData.rigAnchor).toBe(anchor);
+      expect(mesh.geometry.attributes.position.count).toBeGreaterThan(24);
+      expect(Array.from(mesh.geometry.attributes.position.array).every(Number.isFinite)).toBe(true);
+    }
+  }
+  disposeProceduralGarment(garment);
+});
