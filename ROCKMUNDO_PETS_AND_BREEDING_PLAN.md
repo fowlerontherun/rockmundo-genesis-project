@@ -1,5 +1,7 @@
 # RockMundo: Animal Kingdom
 
+- Animal books candidate: six inactive introductory books (two each for Basic Animal Care, Nutrition and Behaviour), fictional RockMundo Animal Press, proposed prices 60–110, two to three reading days, 30 minutes/day and existing skill_percentage_gain values 0.08–0.10. Read-only live schema and historical purchase/reading RPC review found current and legacy ownership paths. A server-side release guard denies animal book purchases, reading sessions and legacy ownership writes, including accidental activation; tests cover atomic purchase rollback and unchanged XP. No active books, charges, production writes or reward changes. Full-schema CI pending; #5131 university work remains separate and enrolment/reading activation needs certification.
+
 Status: Phase 1 in progress. Do not mark a phase complete until its acceptance criteria are verified and merged.
 
 ## Product rules
