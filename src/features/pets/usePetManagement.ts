@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { parsePetWelfare, parsePetHealth, type PetHealth, type AdoptionRequest, type OwnedPet, type PetCareStatus, type PetCareAction, type PetWelfare } from "./petManagement";
+import { parsePetWelfare, parsePetHealth, parsePetLifeStage, type PetLifeStage, type PetHealth, type AdoptionRequest, type OwnedPet, type PetCareStatus, type PetCareAction, type PetWelfare } from "./petManagement";
 
 // Deliberate release lock. No requests run until the schema, housing and
 // welfare gates are certified and a subsequent release explicitly enables it.
@@ -19,7 +19,7 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
     queryFn:async():Promise<OwnedPet[]>=>{
       if(!enabled || !profileId) throw new Error("Pet management is not enabled.");
       const {data,error}=await db.from("player_pets")
-        .select("id,profile_id,breed_id,name,adopted_at").eq("profile_id",profileId).order("adopted_at");
+        .select("id,profile_id,breed_id,name,adopted_at,memorialized_at,memorial_age_game_days").eq("profile_id",profileId).order("adopted_at");
       if(error) throw error;
       const {data:care,error:careError}=await db.rpc("get_pet_care_status",{p_profile_id:profileId});
       if(careError) throw careError;
@@ -45,7 +45,15 @@ export function usePetManagement(userId:string|null,profileId:string|null) {
           if(parsed && typeof row.pet_id==="string") healthScores.set(row.pet_id,parsed);
         }
       }
-      return ((data??[]) as OwnedPet[]).map(p=>({...p,care_status:states.get(p.id),welfare:scores.get(p.id),health:healthScores.get(p.id)}));
+      const {data:life,error:lifeError}=await db.rpc("get_pet_life_stage",{p_profile_id:profileId});
+      const stages=new Map<string,PetLifeStage>();
+      if(!lifeError && Array.isArray(life)){
+        for(const row of life){
+          const parsed=parsePetLifeStage(row);
+          if(parsed && typeof row.pet_id==="string") stages.set(row.pet_id,parsed);
+        }
+      }
+      return ((data??[]) as OwnedPet[]).map(p=>({...p,care_status:states.get(p.id),welfare:scores.get(p.id),health:healthScores.get(p.id),life:stages.get(p.id)}));
     },
   });
   const adopt=useMutation({
