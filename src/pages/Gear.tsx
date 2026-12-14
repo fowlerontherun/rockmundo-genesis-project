@@ -155,7 +155,7 @@ export default function Gear() {
   const {
     catalog,
     inventory,
-    isLoading, catalogError, inventoryError, retryCatalog, retryInventory,
+    catalogLoading, inventoryLoading, catalogError, inventoryError, retryCatalog, retryInventory,
     purchaseEquipment,
     maintainEquipment,
     isPurchasing,
@@ -169,7 +169,7 @@ export default function Gear() {
   const [brandFilter, setBrandFilter] = useState("all");
   const [sortBy, setSortBy] = useState("name");
 
-  const { data: bandRole } = useQuery({
+  const { data: bandRole, isLoading: roleLoading, isError: roleError } = useQuery({
     queryKey: ["personal-gear-band-role", profileId],
     enabled: !!profileId,
     queryFn: async () => {
@@ -228,6 +228,9 @@ export default function Gear() {
   }, [catalog, searchQuery, categoryFilter, rarityFilter, brandFilter, sortBy, bandRole]);
 
   const equippedItems = useMemo(() => inventory.filter((item) => item.is_equipped), [inventory]);
+  const unknownConditionCount = inventory.filter(item => item.condition == null).length;
+  const inventoryUnavailable = inventoryLoading || inventoryError || !profileId;
+  const roleBonusUnavailable = inventoryUnavailable || roleLoading || roleError;
   const needsMaintenance = useMemo(() => inventory.filter((item) => item.condition != null && item.condition < 70), [inventory]);
 
   const roleActiveEquipped = useMemo(
@@ -285,7 +288,7 @@ export default function Gear() {
       headerActions={
         <div className="text-right">
           <div className="text-[10px] text-muted-foreground tracking-wide">Balance</div>
-          <div className="text-base font-bold tabular-nums">{formatCurrency(profile?.cash || 0)}</div>
+          <div className="text-base font-bold tabular-nums">{profile?.cash == null ? "Unavailable" : formatCurrency(profile.cash)}</div>
         </div>
       }
     >
@@ -293,17 +296,17 @@ export default function Gear() {
         <CardContent className="grid gap-3 p-4 md:grid-cols-[1.2fr_1fr_1fr] md:items-center">
           <div>
             <div className="text-xs uppercase tracking-wide text-muted-foreground">Current band role</div>
-            <div className="text-xl font-bold">{bandRole || "No role set"}</div>
+            <div className="text-xl font-bold">{roleLoading || roleError ? "Unavailable" : bandRole || "No role set"}</div>
             <p className="mt-1 text-xs text-muted-foreground">Only compatible equipped gear contributes to your live musician-role calculation.</p>
           </div>
           <div className="rounded-md border bg-background/70 p-3">
             <div className="text-xs text-muted-foreground">Role-active equipped gear</div>
-            <div className="text-2xl font-bold">{roleActiveEquipped.length}</div>
-            <div className="text-xs text-muted-foreground">of {equippedItems.length} equipped item{equippedItems.length === 1 ? "" : "s"}</div>
+            <div className="text-2xl font-bold">{roleBonusUnavailable ? "—" : roleActiveEquipped.length}</div>
+            <div className="text-xs text-muted-foreground">{inventoryUnavailable ? "Inventory unavailable" : `of ${equippedItems.length} equipped item${equippedItems.length === 1 ? "" : "s"}`}</div>
           </div>
           <div className="rounded-md border bg-background/70 p-3">
             <div className="text-xs text-muted-foreground">Estimated personal gear bonus</div>
-            <div className="text-2xl font-bold">+{equippedRoleBonus}%</div>
+            <div className="text-2xl font-bold">{roleBonusUnavailable ? "—" : `+${equippedRoleBonus}%`}</div>
             <div className="text-xs text-muted-foreground">Applied to your role skill · capped at +50%</div>
           </div>
         </CardContent>
@@ -313,9 +316,9 @@ export default function Gear() {
         <TabsList className="flex h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="shop" className="shrink-0"><ShoppingCart className="mr-1.5 h-4 w-4" />Shop</TabsTrigger>
           <TabsTrigger value="marketplace" className="shrink-0"><Store className="mr-1.5 h-4 w-4" />Marketplace</TabsTrigger>
-          <TabsTrigger value="inventory" className="shrink-0"><Package className="mr-1.5 h-4 w-4" />My Gear ({inventory.length})</TabsTrigger>
-          <TabsTrigger value="equipped" className="shrink-0"><Guitar className="mr-1.5 h-4 w-4" />Equipped ({equippedItems.length})</TabsTrigger>
-          <TabsTrigger value="maintenance" className="shrink-0"><Wrench className="mr-1.5 h-4 w-4" />Maintenance ({needsMaintenance.length})</TabsTrigger>
+          <TabsTrigger value="inventory" className="shrink-0"><Package className="mr-1.5 h-4 w-4" />My Gear ({inventoryUnavailable ? "—" : inventory.length})</TabsTrigger>
+          <TabsTrigger value="equipped" className="shrink-0"><Guitar className="mr-1.5 h-4 w-4" />Equipped ({inventoryUnavailable ? "—" : equippedItems.length})</TabsTrigger>
+          <TabsTrigger value="maintenance" className="shrink-0"><Wrench className="mr-1.5 h-4 w-4" />Maintenance ({inventoryUnavailable ? "—" : needsMaintenance.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="shop" className="space-y-4">
@@ -358,7 +361,7 @@ export default function Gear() {
             }
           />
 
-          {isLoading ? (
+          {catalogLoading ? (
             <div className="py-12 text-center text-muted-foreground">Loading equipment…</div>
           ) : catalogError ? (<div role="alert">Catalogue unavailable. <Button variant="outline" onClick={() => void retryCatalog()}>Retry</Button></div>) : filteredCatalog.length === 0 ? (
             <Card><CardContent className="py-12 text-center text-muted-foreground">No gear matches these filters.</CardContent></Card>
@@ -387,8 +390,8 @@ export default function Gear() {
                       <Separator />
                       <div className="flex items-center justify-between gap-2">
                         <div className="font-bold">{formatCurrency(item.base_price)}</div>
-                        <Button size="sm" onClick={() => purchaseEquipment(item.id)} disabled={owned || soldOut || !canAfford || isPurchasing}>
-                          {soldOut ? "Sold out" : owned ? "Owned" : canAfford ? "Buy" : "Can't afford"}
+                        <Button size="sm" onClick={() => purchaseEquipment(item.id)} disabled={inventoryUnavailable || owned || soldOut || !canAfford || isPurchasing}>
+                          {soldOut ? "Sold out" : inventoryUnavailable ? "Checking ownership" : owned ? "Owned" : profile?.cash == null ? "Balance unavailable" : canAfford ? "Buy" : "Can't afford"}
                         </Button>
                       </div>
                     </CardContent>
@@ -413,7 +416,7 @@ export default function Gear() {
         </TabsContent>
 
         <TabsContent value="inventory" className="space-y-4">
-          {isLoading ? (
+          {inventoryLoading ? (
             <div className="py-12 text-center text-muted-foreground">Loading your gear…</div>
           ) : inventoryError ? (<div role="alert">Owned gear unavailable. <Button variant="outline" onClick={() => void retryInventory()}>Retry</Button></div>) : inventory.length === 0 ? (
             <Card><CardContent className="py-12 text-center"><Package className="mx-auto mb-4 h-14 w-14 text-muted-foreground" /><p className="text-muted-foreground">You don't own any personal gear yet.</p></CardContent></Card>
@@ -423,7 +426,7 @@ export default function Gear() {
                 <Card key={item.id} className={cn(item.is_equipped && "border-primary/50")}>
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-2">
-                      <div><CardTitle className="text-lg">{item.equipment.name}</CardTitle><CardDescription className="capitalize">{item.equipment.category}</CardDescription></div>
+                      <div><CardTitle className="text-lg break-words">{item.equipment.name}</CardTitle><CardDescription className="capitalize">{item.equipment.category}</CardDescription></div>
                       {item.is_equipped && <Badge>Equipped</Badge>}
                     </div>
                   </CardHeader>
@@ -435,7 +438,7 @@ export default function Gear() {
                     <Separator />
                     <div className="flex gap-2">
                       <Button className="flex-1" size="sm" variant={item.is_equipped ? "outline" : "default"} onClick={() => handleEquip(item, !item.is_equipped)} disabled={isUpdating}>{item.is_equipped ? "Unequip" : "Equip"}</Button>
-                      {item.condition != null && item.condition < 100 && <Button size="sm" variant="outline" aria-label={`Maintain ${item.equipment.name}`} onClick={() => maintainEquipment(item.id)} disabled={isMaintaining}><Wrench className="h-4 w-4" /></Button>}
+                      {item.condition != null && item.condition < 100 && <Button size="sm" variant="outline" aria-label={`Maintain ${item.equipment.name}`} onClick={() => maintainEquipment(item.id)} disabled={isMaintaining || profile?.cash == null || profile.cash < Math.floor(item.equipment.base_price * 0.1)}><Wrench className="h-4 w-4 mr-1" />{formatCurrency(Math.floor(item.equipment.base_price * 0.1))}</Button>}
                     </div>
                   </CardContent>
                 </Card>
@@ -454,7 +457,7 @@ export default function Gear() {
             </CardContent>
           </Card>
 
-          {isLoading ? <p role="status">Loading equipped gear…</p> : inventoryError ? <div role="alert">Equipped gear unavailable. <Button variant="outline" onClick={() => void retryInventory()}>Retry</Button></div> : equippedItems.length === 0 ? (
+          {inventoryLoading ? <p role="status">Loading equipped gear…</p> : inventoryError ? <div role="alert">Equipped gear unavailable. <Button variant="outline" onClick={() => void retryInventory()}>Retry</Button></div> : equippedItems.length === 0 ? (
             <Card><CardContent className="py-12 text-center text-muted-foreground">No personal gear currently equipped.</CardContent></Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -477,8 +480,8 @@ export default function Gear() {
           <Card>
             <CardHeader><CardTitle>Personal Gear Maintenance</CardTitle><CardDescription>Condition is tracked separately from the role-fit bonus shown above. Maintain worn gear to keep it ready for systems that use condition and reliability. Maintenance costs 10% of base price.</CardDescription></CardHeader>
           </Card>
-          {isLoading ? <p role="status">Checking gear condition…</p> : inventoryError ? <div role="alert">Gear condition unavailable. <Button variant="outline" onClick={() => void retryInventory()}>Retry</Button></div> : needsMaintenance.length === 0 ? (
-            <Card><CardContent className="py-12 text-center"><Wrench className="mx-auto mb-4 h-14 w-14 text-muted-foreground" /><p className="text-muted-foreground">All personal gear is in good condition.</p></CardContent></Card>
+          {inventoryLoading ? <p role="status">Checking gear condition…</p> : inventoryError ? <div role="alert">Gear condition unavailable. <Button variant="outline" onClick={() => void retryInventory()}>Retry</Button></div> : needsMaintenance.length === 0 ? (
+            <Card><CardContent className="py-12 text-center"><Wrench className="mx-auto mb-4 h-14 w-14 text-muted-foreground" /><p className="text-muted-foreground">{unknownConditionCount > 0 ? `Condition is unknown for ${unknownConditionCount} item(s). No verified item is below 70%.` : inventory.length === 0 ? "No personal gear to maintain." : "No personal gear is below the 70% maintenance threshold."}</p></CardContent></Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {needsMaintenance.map((item) => {
