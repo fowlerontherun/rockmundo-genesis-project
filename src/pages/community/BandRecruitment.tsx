@@ -25,6 +25,8 @@ export default function BandRecruitmentDiscovery() {
   const [commitment, setCommitment] = useState<string>("");
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [applying, setApplying] = useState(false);
   const [coverMessage, setCoverMessage] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -41,6 +43,8 @@ export default function BandRecruitmentDiscovery() {
       return;
     }
 
+    let cancelled = false;
+    setLeaderBandId(null);
     getUserBands(profileId)
       .then((memberships) => {
         const managementMembership = memberships.find((membership: any) => {
@@ -50,18 +54,23 @@ export default function BandRecruitmentDiscovery() {
             || band.leader_id === profileId
             || (userId && band.leader_id === userId);
         });
-        setLeaderBandId(managementMembership?.band_id ?? managementMembership?.bands?.id ?? null);
+        if (!cancelled) setLeaderBandId(managementMembership?.band_id ?? managementMembership?.bands?.id ?? null);
       })
-      .catch(() => setLeaderBandId(null));
+      .catch(() => { if (!cancelled) setLeaderBandId(null); });
+    return () => { cancelled = true; };
   }, [profileId, userId]);
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
+    setLoadError(false);
+    setVacancies([]);
     searchBandVacancies({ instrument: instrument || undefined, commitment_level: commitment || undefined })
-      .then((rows) => setVacancies(q ? rows.filter((v) => `${v.title} ${v.instrument} ${v.bands?.name ?? ""}`.toLowerCase().includes(q.toLowerCase())) : rows))
-      .catch((error) => toast.error(error.message ?? "Could not load vacancies"))
-      .finally(() => setLoading(false));
-  }, [instrument, commitment, q]);
+      .then((rows) => { if (!cancelled) setVacancies(q ? rows.filter((v) => `${v.title} ${v.instrument} ${v.bands?.name ?? ""}`.toLowerCase().includes(q.toLowerCase())) : rows); })
+      .catch(() => { if (!cancelled) setLoadError(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [instrument, commitment, q, retry]);
 
   useEffect(() => {
     setCoverMessage("");
@@ -113,6 +122,7 @@ export default function BandRecruitmentDiscovery() {
         )}
       </div>
 
+      <div className="mb-4 flex flex-wrap gap-2"><Button asChild variant="outline" size="sm"><Link to="/social">Community</Link></Button><Button asChild variant="outline" size="sm"><Link to="/social/players">Find musicians</Link></Button><Button asChild variant="outline" size="sm"><Link to="/social/messages">Messages</Link></Button></div>
       <section className="mb-6 grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-4" aria-label="Vacancy filters">
         <Input aria-label="Search by band or vacancy" placeholder="Search band or role" value={q} onChange={(e) => setQ(e.target.value)} />
         <Select value={instrument || "all"} onValueChange={(v) => setInstrument(v === "all" ? "" : v)}>
@@ -128,6 +138,8 @@ export default function BandRecruitmentDiscovery() {
 
       {loading ? (
         <p role="status">Loading open roles…</p>
+      ) : loadError ? (
+        <div role="alert" className="rounded-lg border p-4">Band roles could not be loaded. <Button variant="outline" size="sm" onClick={() => setRetry(n => n + 1)}>Retry</Button></div>
       ) : vacancies.length === 0 ? (
         <div className="rounded-xl border p-8 text-center">
           <h2 className="font-semibold">No matching band roles</h2>
@@ -139,9 +151,9 @@ export default function BandRecruitmentDiscovery() {
           )}
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div><p className="mb-3 text-sm text-muted-foreground">{vacancies.length} matching roles</p><div className="grid gap-4 md:grid-cols-2">
           {vacancies.map((vacancy) => <BandVacancyCard key={vacancy.id} vacancy={vacancy} onApply={openVacancy} />)}
-        </div>
+        </div></div>
       )}
 
       <Dialog open={!!selectedVacancy} onOpenChange={(open) => { if (!open) closeVacancy(); }}>
