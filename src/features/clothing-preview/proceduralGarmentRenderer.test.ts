@@ -326,3 +326,28 @@ it.each(['boots', 'trainers'])('adds independently anchored lace and tread detai
   }
   disposeProceduralGarment(garment);
 });
+
+it('keeps necklace upper arc fixed and excludes fitted chokers from sway', () => {
+  const chain = item('necklace', 'accessory');
+  const choker = item('choker', 'accessory');
+  const model = buildProceduralGarment(chain);
+  const fitted = buildProceduralGarment(choker);
+  const mesh = model.getObjectByName('garment-necklace') as T.Mesh;
+  expect(mesh.userData.rigAnchor).toBe('Torso');
+  expect(mesh.morphTargetDictionary?.necklaceSway).toBe(0);
+  const pos = mesh.geometry.attributes.position;
+  const morph = mesh.geometry.morphAttributes.position[0];
+  let anchored = 0, moving = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getX(i) * Math.sin(mesh.rotation.z) + pos.getY(i) * Math.cos(mesh.rotation.z);
+    const displacement = Math.hypot(morph.getX(i), morph.getY(i), morph.getZ(i));
+    expect(displacement).toBeLessThanOrEqual(.012001);
+    if (y >= 0) { expect(displacement).toBe(0); anchored++; }
+    if (displacement > .001) moving++;
+  }
+  expect(anchored).toBeGreaterThan(0);
+  expect(moving).toBeGreaterThan(0);
+  expect((fitted.getObjectByName('garment-necklace') as T.Mesh).morphTargetDictionary?.necklaceSway).toBeUndefined();
+  disposeProceduralGarment(model);
+  disposeProceduralGarment(fitted);
+});
