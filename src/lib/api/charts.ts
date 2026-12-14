@@ -71,7 +71,7 @@ export const fetchChartEntries = async (
     query = query.eq("genre", filters.genre);
   }
 
-  if (filters.country && filters.country !== "all") {
+  if (filters.country) {
     query = query.eq("country", filters.country);
   }
 
@@ -121,7 +121,7 @@ export const fetchChartAggregates = async (
     const trendByDate = new Map<string, { rankSum: number; count: number; playSum: number }>();
 
     for (const entry of chartEntries) {
-      const plays = entry.plays_count ?? entry.total_streams ?? 0;
+      const plays = entry.chart_type.startsWith("combined") ? (entry.combined_score ?? 0) : (entry.weekly_plays ?? 0);
       totalPlays += plays;
       rankSum += entry.rank ?? 0;
       weekSum += entry.weeks_on_chart ?? 0;
