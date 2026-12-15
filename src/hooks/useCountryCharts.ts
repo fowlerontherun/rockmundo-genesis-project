@@ -276,13 +276,11 @@ export const useCountryCharts = (
         if (latestDateData?.chart_date) {
           console.log("[useCountryCharts] Falling back to latest chart_date:", latestDateData.chart_date);
           
-          // For weekly fallback, get the 7 days ending at the latest available date
+          // Monthly/yearly fallback; weekly charts are handled above.
           const latestDate = new Date(latestDateData.chart_date + "T00:00:00Z");
           const fallbackStart = new Date(latestDate);
           
-          if (timeRange === "weekly") {
-            fallbackStart.setUTCDate(latestDate.getUTCDate() - 6);
-          } else if (timeRange === "monthly") {
+          if (timeRange === "monthly") {
             fallbackStart.setUTCMonth(latestDate.getUTCMonth() - 1);
           } else {
             fallbackStart.setUTCFullYear(latestDate.getUTCFullYear() - 1);
