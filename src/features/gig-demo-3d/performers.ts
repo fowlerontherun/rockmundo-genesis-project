@@ -101,6 +101,7 @@ export class Musician {
     private bodyBuild = 1;
     private vocalRole: VocalRole = null;
     private mouth: T.Mesh | null = null;
+    private trouserTargets: { mesh: T.Mesh; left: number; right: number }[] = [];
     private sleeveTargets: { mesh: T.Mesh; left: number; right: number }[] = [];
     private hairTargets: { mesh: T.Mesh; sway: number; swing: number }[] = [];
     private hoodieCords: { mesh: T.Mesh; side: number; rest: number }[] = [];
@@ -154,6 +155,8 @@ export class Musician {
                     this.necklaceTargets.push({ mesh: object, index: object.morphTargetDictionary.necklaceSway });
                 }
                 if (role !== 'fan' && object.morphTargetInfluences && object.morphTargetDictionary) {
+                    const { trouserBendL, trouserBendR } = object.morphTargetDictionary;
+                    if (trouserBendL !== undefined && trouserBendR !== undefined) this.trouserTargets.push({ mesh: object, left: trouserBendL, right: trouserBendR });
                     const { sleeveBendL, sleeveBendR } = object.morphTargetDictionary;
                     if (sleeveBendL !== undefined && sleeveBendR !== undefined) this.sleeveTargets.push({ mesh: object, left: sleeveBendL, right: sleeveBendR });
                 }
@@ -864,6 +867,26 @@ export class Musician {
                 const shaftAxis = (stick.userData.shaftAxis as T.Vector3 | undefined)
                     ?? new T.Vector3(0, 0, 1);
                 aimAttachedTool(stick, shaftAxis, rig.root.localToWorld(target.clone()));
+            }
+        }
+        if (this.trouserTargets.length) {
+            const bend = (side: 'L' | 'R') => {
+                if (reduced) return 0;
+                const hip = this.bones.get(`UpperLeg.${side}`);
+                const knee = this.bones.get(`LowerLeg.${side}`);
+                const foot = this.bones.get(`Foot.${side}`);
+                if (!hip || !knee || !foot) return 0;
+                const joint = knee.getWorldPosition(new T.Vector3());
+                const upper = joint.clone().sub(hip.getWorldPosition(new T.Vector3()));
+                const lower = foot.getWorldPosition(new T.Vector3()).sub(joint);
+                if (upper.lengthSq() < 1e-8 || lower.lengthSq() < 1e-8) return 0;
+                return sleeveBendWeight(upper.angleTo(lower), reduced);
+            };
+            const left = bend('L'), right = bend('R');
+            for (const target of this.trouserTargets) {
+                if (!target.mesh.morphTargetInfluences) continue;
+                target.mesh.morphTargetInfluences[target.left] = left;
+                target.mesh.morphTargetInfluences[target.right] = right;
             }
         }
         if (this.sleeveTargets.length) {
