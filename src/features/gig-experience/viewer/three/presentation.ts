@@ -1,3 +1,4 @@
+import { houseLighting } from "./houseLighting";
 import { finaleCues } from "./finaleCues";
 import { crowdPresentation } from './crowdPresentation';
 import { rhythmSeconds } from '@/features/gig-demo-3d/showMotion';
@@ -546,6 +547,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
     crowdCueProgress: item && /mosh_pit|crowd_surf/.test(itemPayload?.action ?? '') ? progress(item) : undefined,
     crowd: clamp(count / 160 * filling * Math.min(dispersed, finale?.crowdRetention ?? 1) * tuning.densityMultiplier / 2),
     look: /encore|finale/.test(playback.activePhase ?? '') ? 'encore' : songPlaying ? 'electric' : 'amber',
+    houseLight: presentationMode === 'gig' ? houseLighting(positionMs, replay.events.find(e => e.visualPayload.type === 'song_start')?.scheduledOffsetMs, finale && !finale.acknowledging ? replay.events.find(e => e.visualPayload.type === 'band_exit' && e.scheduledOffsetMs >= (replay.events.find(f => f.eventType === 'finale_started')?.scheduledOffsetMs ?? Infinity))?.scheduledOffsetMs : undefined, reducedMotion) : undefined,
     lightLevel: finale ? finale.lightLevel : releaseActive ? 1 - .32 * smoothStep(sectionProgress) : baseLightLevel,
     focusId,
     effect: fxPayload && fx ? { type: fxPayload.effect, intensity: clamp(fxPayload.intensity), progress: progress(fx) } : itemPayload?.action === 'special_effect' && item ? { type: 'special_effect', intensity: clamp(itemPayload.intensity), progress: progress(item) } : null,
