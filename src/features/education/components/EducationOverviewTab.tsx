@@ -104,7 +104,7 @@ export const EducationOverviewTab = () => {
               <div className="flex flex-wrap items-start gap-3">
                 <BookOpen className="h-5 w-5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{book.skill_books?.title ?? "Current book"}</p>
+                  <p className="font-medium [overflow-wrap:anywhere]">{book.skill_books?.title ?? "Current book"}</p>
                   <p className="text-xs text-muted-foreground">Book · {formatEducationSkillName(book.skill_books?.skill_slug)} · Day {book.days_read} of {targetDays}</p>
                 </div>
                 <Badge variant={recordedToday ? "default" : "secondary"}>
@@ -113,7 +113,7 @@ export const EducationOverviewTab = () => {
               </div>
               <Progress value={progress} aria-label={"Book reading " + progress + "% complete"} />
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>+{book.total_skill_xp_earned} skill XP earned</span>
+                <span className="tabular-nums">{progress}% complete · +{Number(book.total_skill_xp_earned ?? 0).toLocaleString()} skill XP earned</span>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {!book.auto_read && (
                     <Button size="sm" onClick={() => recordReading()} disabled={!todayAttendanceVerified || recordedToday || recordingReading} aria-label={"Record today's reading: " + (book.skill_books?.title ?? "Book")}>
@@ -139,7 +139,7 @@ export const EducationOverviewTab = () => {
               <div className="flex flex-wrap items-start gap-3">
                 <GraduationCap className="h-5 w-5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{enrollment.university_courses?.name ?? "Current course"}</p>
+                  <p className="font-medium [overflow-wrap:anywhere]">{enrollment.university_courses?.name ?? "Current course"}</p>
                   <p className="text-xs text-muted-foreground">{enrollment.universities?.name ?? "University"} · Day {enrollment.days_attended} of {scheduledDays}</p>
                 </div>
                 <Badge variant={attendedToday ? "default" : "secondary"}>
@@ -148,7 +148,7 @@ export const EducationOverviewTab = () => {
               </div>
               <Progress value={progress} aria-label={"University course " + progress + "% complete"} />
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>+{enrollment.total_xp_earned} skill XP earned</span>
+                <span className="tabular-nums">{progress}% complete · +{Number(enrollment.total_xp_earned ?? 0).toLocaleString()} skill XP earned</span>
                 <Button size="sm" asChild><Link to={universityBase + enrollment.university_id}>Manage course</Link></Button>
               </div>
             </CardContent></Card>
@@ -189,9 +189,9 @@ export const EducationOverviewTab = () => {
         <section className="space-y-2" aria-label="Recent achievements">
           <h2 className="font-semibold text-lg">Course certificates</h2>
           {visibleCompleted.slice(0, 3).map((enrollment) => (
-            <div key={enrollment.id} className="flex items-center gap-2 rounded-md border p-3 text-sm">
+            <div key={enrollment.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
               <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
-              <span className="flex-1">Completed: {enrollment.university_courses?.name ?? "University course"}</span>
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">Completed: {enrollment.university_courses?.name ?? "University course"}</span>
               <span className="text-muted-foreground">+{enrollment.total_xp_earned} XP</span>
             </div>
           ))}
