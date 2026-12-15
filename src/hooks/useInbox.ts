@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useEffect } from "react";
@@ -42,6 +42,42 @@ export function isInboxMessageForProfile(
   if (!profileId) return false;
   const targetProfileId = message.metadata?.profile_id;
   return targetProfileId === profileId || message.metadata?.scope === "account";
+}
+
+// One channel per account and query client, retained until the last consumer leaves.
+const inboxSubscriptions = new WeakMap<QueryClient, Map<string, { refs: number; dispose: () => void }>>();
+let inboxChannelSequence = 0;
+
+function retainInboxSubscription(client: QueryClient, userId: string) {
+  let subscriptions = inboxSubscriptions.get(client);
+  if (!subscriptions) {
+    subscriptions = new Map();
+    inboxSubscriptions.set(client, subscriptions);
+  }
+  const registry = subscriptions;
+  let entry = registry.get(userId);
+  if (!entry) {
+    const channel = supabase
+      .channel(`inbox-changes:${userId}:${++inboxChannelSequence}`)
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "player_inbox", filter: `user_id=eq.${userId}`,
+      }, () => {
+        for (const key of ["inbox", "inbox-archived", "inbox-unread-count"]) {
+          void client.invalidateQueries({ queryKey: [key, userId] });
+        }
+      })
+      .subscribe();
+    entry = { refs: 0, dispose: () => { void supabase.removeChannel(channel); } };
+    registry.set(userId, entry);
+  }
+  const retained = entry;
+  retained.refs++;
+  return () => {
+    if (--retained.refs === 0) {
+      registry.delete(userId);
+      retained.dispose();
+    }
+  };
 }
 
 export function useInbox(category?: InboxCategory | 'all') {
@@ -121,32 +157,10 @@ export function useInbox(category?: InboxCategory | 'all') {
     },
   });
 
-  // Real-time subscription for new messages
   useEffect(() => {
-    if (!userId) return;
-
-    const channel = supabase
-      .channel('inbox-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'player_inbox',
-          filter: `user_id=eq.${userId}`,
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ['inbox'] });
-          queryClient.invalidateQueries({ queryKey: ['inbox-archived'] });
-          queryClient.invalidateQueries({ queryKey: ['inbox-unread-count'] });
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [userId, queryClient]);
+    if (!userId || !profileId) return;
+    return retainInboxSubscription(queryClient, userId);
+  }, [userId, profileId, queryClient]);
 
   const markAsRead = useMutation({
     mutationFn: async (messageId: string) => {
