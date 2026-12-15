@@ -11,7 +11,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -877,7 +877,7 @@ export class Musician {
                 const upper = joint.clone().sub(shoulder.getWorldPosition(new T.Vector3()));
                 const lower = wrist.getWorldPosition(new T.Vector3()).sub(joint);
                 if (upper.lengthSq() < 1e-8 || lower.lengthSq() < 1e-8) return 0;
-                return smoothMotion((upper.angleTo(lower) - .2) / 1.5);
+                return sleeveBendWeight(upper.angleTo(lower), reduced);
             };
             const left = bend('L'), right = bend('R');
             for (const target of this.sleeveTargets) {
