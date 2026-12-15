@@ -1,13 +1,14 @@
 import { PET_BREEDS } from "./catalog";
 import type { PetAppearance } from "./petAppearance";
 import type { PetEnrichment } from "./petEnrichment";
+import type { PetPersonality } from "./petPersonality";
 
 export type PetCareStatus = "approved_home" | "temporary_care_required" | "temporary_boarding" | "return_home_available";
 export type PetCareAction = "feed" | "play" | "wellness_check";
 export type PetHealth = {health:number; energy:number; wellness_check_ready:boolean; last_wellness_check_at:string|null};
 export type PetWelfare = {nutrition:number; happiness:number; bond:number; feed_ready:boolean; play_ready:boolean};
 export type PetLifeStage = {age_game_days:number|null; life_stage:"young"|"adult"|"senior"|"memorial"|"calendar_review_required"; birthday_game_month:number; birthday_game_day:number; lifespan_min_game_days:number; lifespan_max_game_days:number; calendar_aligned:boolean};
-export type OwnedPet = {id:string; profile_id:string; breed_id:string; name:string; adopted_at:string; care_status?:PetCareStatus; welfare?:PetWelfare; health?:PetHealth; memorialized_at?:string|null; memorial_age_game_days?:number|null; life?:PetLifeStage; appearance?:PetAppearance; enrichment?:PetEnrichment};
+export type OwnedPet = {id:string; profile_id:string; breed_id:string; name:string; adopted_at:string; care_status?:PetCareStatus; welfare?:PetWelfare; health?:PetHealth; memorialized_at?:string|null; memorial_age_game_days?:number|null; life?:PetLifeStage; appearance?:PetAppearance; enrichment?:PetEnrichment; personality?:PetPersonality};
 export type AdoptionRequest = {breedId:string; name:string; requestId:string};
 
 /** Match the SQL candidate's ASCII-space trim and character limit. */
