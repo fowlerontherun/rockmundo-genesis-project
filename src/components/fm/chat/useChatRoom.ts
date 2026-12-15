@@ -31,7 +31,12 @@ export function useChatRoom(channelKey: string | null) {
   const { user } = useAuth();
   const { profileId } = useActiveProfile();
   const userId = user?.id ?? null;
-  const [messages, setMessages] = useState<ChatRoomMessage[]>([]);
+  const viewScope=JSON.stringify([userId,profileId,channelKey]);
+  const [snapshot,setSnapshot]=useState<{scope:string;rows:ChatRoomMessage[]}>({scope:"",rows:[]});
+  const messages=snapshot.scope===viewScope?snapshot.rows:[];
+  const setMessages=useCallback((next:ChatRoomMessage[]|((previous:ChatRoomMessage[])=>ChatRoomMessage[]))=>{
+    setSnapshot(previous=>({scope:viewScope,rows:typeof next==="function"?next(previous.scope===viewScope?previous.rows:[]):next}));
+  },[viewScope]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +50,7 @@ export function useChatRoom(channelKey: string | null) {
     if(identityCacheRef.current.scope!==scope)identityCacheRef.current={scope,entries:new Map()};
     const cache=identityCacheRef.current.entries;
     pruneChatIdentities(cache);
-    if (!channelKey) {
+    if (!channelKey || !profileId || !userId) {
       if (requestId === requestIdRef.current) {
         setMessages([]);
         setError(null);
@@ -101,7 +106,7 @@ export function useChatRoom(channelKey: string | null) {
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [channelKey, profileId, userId]);
+  }, [channelKey, profileId, userId, setMessages]);
 
   useEffect(() => {
     const refreshSafety = (event: Event) => {
@@ -113,7 +118,7 @@ export function useChatRoom(channelKey: string | null) {
     };
     window.addEventListener("rockmundo:chat-safety-changed", refreshSafety);
     return () => window.removeEventListener("rockmundo:chat-safety-changed", refreshSafety);
-  }, [profileId, fetchMessages]);
+  }, [profileId, fetchMessages, setMessages]);
 
   useEffect(() => {
     historyRef.current=null;
@@ -124,7 +129,7 @@ export function useChatRoom(channelKey: string | null) {
     return () => {
       requestIdRef.current += 1;
     };
-  }, [fetchMessages]);
+  }, [fetchMessages, setMessages]);
 
   useEffect(() => {
     if (!profileId || !channelKey) return;

@@ -37,8 +37,11 @@ export function buildChannelId(a: string, b: string) {
 export function useDirectMessages(myProfileId?: string | null, otherProfileId?: string | null) {
   const queryClient = useQueryClient();
   const retryIdentities = useRef(new MessageRetryIdentities());
-  const { profileId: activeProfileId } = useActiveProfile();
+  const { userId, profileId: activeProfileId } = useActiveProfile();
   const isCurrentCharacter = Boolean(myProfileId && activeProfileId === myProfileId);
+  const verifyCharacter = async () => {
+    if (!userId || !myProfileId || !isCurrentCharacter || (await getActiveProfile(userId))?.id !== myProfileId) throw new Error("Active character changed. Reopen this conversation.");
+  };
   const groupConversationId = otherProfileId?.startsWith("group-")
     ? otherProfileId.slice("group-".length)
     : null;
@@ -52,7 +55,10 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
     enabled: isCurrentCharacter && !!directOtherProfileId,
     queryFn: async () => {
       if (!directOtherProfileId) return null;
-      return startDirectConversation(directOtherProfileId);
+      await verifyCharacter();
+      const result=await startDirectConversation(directOtherProfileId);
+      await verifyCharacter();
+      return result;
     },
   });
 
@@ -64,12 +70,13 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
       (!!groupConversationId || !!conversationId || conversationQuery.isError),
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }): Promise<DirectMessageRow[]> => {
-      if (!isCurrentCharacter) throw new Error("Active character changed during message loading.");
+      await verifyCharacter();
       if (groupConversationId) {
         const messages = await getConversationMessages(groupConversationId, { limit: 100, cursor: pageParam });
         const {data:membership,error:membershipError}=await (supabase as any).from("conversation_participants").select("last_read_at").eq("conversation_id",groupConversationId).eq("profile_id",myProfileId).is("left_at",null).maybeSingle();
         if(membershipError)throw membershipError;
         if(!membership)throw new Error("Conversation membership unavailable");
+        await verifyCharacter();
         return messages.map((message) => ({
           id: message.id,
           channel_id: `group:${groupConversationId}`,
@@ -97,6 +104,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
       query = query.or(directMessageHistoryFilter(conversationId, directChannelId, pageParam));
       const { data, error } = await query;
       if (error) throw error;
+      await verifyCharacter();
       return ((data ?? []) as DirectMessageRow[]).reverse();
     },
     getNextPageParam: (lastPage) => groupConversationId
@@ -192,6 +200,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
         // persist a separate legacy fallback message.
         throw new Error("Conversation is still opening. Try sending again shortly.");
       }
+      await verifyCharacter();
       const trimmed = body.trim();
       let identity: string;
       if (conversationId) {
@@ -219,6 +228,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
   const markRead = useMutation({
     mutationFn: async () => {
       if (!isCurrentCharacter || !myProfileId) throw new Error("Active character changed during read.");
+      await verifyCharacter();
       if (conversationId) {
         const { error } = await (supabase as any).rpc("mark_conversation_read", { conversation_id: conversationId, read_message_id: null });
         if (error) throw error;
@@ -242,7 +252,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
   return {
     channelId,
     otherAvatarUrl: isCurrentCharacter && !groupConversationId ? conversationQuery.data?.other_avatar_url ?? null : null,
-    messages: isCurrentCharacter && !(groupConversationId && messagesQuery.isError) ? mergeMessagePages(messagesQuery.data?.pages ?? []) : [],
+    messages: isCurrentCharacter && !messagesQuery.isError ? mergeMessagePages(messagesQuery.data?.pages ?? []) : [],
     hasOlderMessages: isCurrentCharacter && Boolean(messagesQuery.hasNextPage),
     isLoadingOlderMessages: messagesQuery.isFetchingNextPage,
     loadOlderMessages: () => isCurrentCharacter

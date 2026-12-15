@@ -50,7 +50,7 @@ interface RealtimeChatPanelProps {
   onParticipantCountChange?: (count: number) => void;
 }
 
-export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
+const ScopedRealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   channelKey = 'world',
   className = '',
   title = 'Chat',
@@ -401,4 +401,9 @@ export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   );
 };
 
+export const RealtimeChatPanel: React.FC<RealtimeChatPanelProps> = props => {
+  const {profileId}=useActiveProfile();
+  const {user}=useAuth();
+  return <ScopedRealtimeChatPanel key={JSON.stringify([user?.id,profileId,props.channelKey??"world"])} {...props}/>;
+};
 export default RealtimeChatPanel;
