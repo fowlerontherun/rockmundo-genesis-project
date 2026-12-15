@@ -35,7 +35,12 @@ export function normalizeReplayStageEquipment(raw: unknown): GigViewerReplay["st
       if (!item || (item.role !== "amplifier" && item.role !== "accessory")) continue;
       if (!["band_owned", "member_owned", "rented", "venue_provided", "company_owned"].includes(item.source)) continue;
       if (typeof item.quality !== "number" || !Number.isFinite(item.quality) || item.quality < 0 || item.quality > 100) continue;
-      valid.push({ role: item.role, source: item.source, quality: item.quality });
+      const labels: { name?: string; brand?: string; category?: string; subcategory?: string } = {};
+      for (const key of ["name", "brand", "category", "subcategory"] as const) {
+        const value = item[key];
+        if (typeof value === "string" && value.trim()) labels[key] = value.trim().slice(0, 120);
+      }
+      valid.push({ role: item.role, source: item.source, quality: item.quality, ...labels });
     }
     if (valid.length) result[id] = valid;
   }
