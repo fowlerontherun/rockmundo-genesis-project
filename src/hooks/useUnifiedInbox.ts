@@ -136,8 +136,18 @@ export function useUnifiedInbox() {
       .filter((notification) => profileId && (notification.profile_id === profileId ||
         (notification.profile_id === null && notification.metadata?.profile_id == null)))
       .map(notificationToInboxMessage);
+    // Build the comparison pool once, then narrow candidates using the same
+    // category/title prefix required by messagesRepresentSameEvent.
+    const candidates = new Map<string, InboxMessage[]>();
+    const bucketKey = (message: InboxMessage) => `${message.category}|${message.title.trim().toLowerCase()}`;
+    for (const message of [...inbox.messages, ...inbox.archivedMessages, ...archivedNotificationMessages]) {
+      const key = bucketKey(message);
+      const bucket = candidates.get(key);
+      if (bucket) bucket.push(message);
+      else candidates.set(key, [message]);
+    }
     const uniqueNotifications = notificationMessages.filter(
-      (notification) => ![...inbox.messages, ...inbox.archivedMessages, ...archivedNotificationMessages]
+      (notification) => !(candidates.get(bucketKey(notification)) ?? [])
         .some((message) => messagesRepresentSameEvent(message, notification)),
     );
 
