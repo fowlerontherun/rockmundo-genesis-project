@@ -1,4 +1,4 @@
--- Shared disposable planning scenario; no offspring are created.
+-- Shared disposable planning scenario; all births roll back.
 do $planning$
 declare
   p uuid:=current_setting('animal_kingdom.journey_profile')::uuid;
@@ -239,13 +239,52 @@ begin
   exception when raise_exception then if sqlerrm<>'birth_not_due' then raise; end if;
   end;
   update animal_kingdom.pet_pregnancies set started_game_day=today_index-20 where id=pregnancy;
-  update animal_kingdom.breeding_housing_approvals set separate_enclosures=1 where profile_id=p;
+  if has_function_privilege('authenticated','animal_kingdom.nursery_home_ready(uuid)','EXECUTE') then
+    raise exception 'nursery_access_leak';
+  end if;
   begin
+    delete from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy;
     perform animal_kingdom.complete_pet_birth(pregnancy);
-    raise exception 'overcrowding_allowed';
-  exception when raise_exception then if sqlerrm<>'birth_housing_review_required' then raise; end if;
+    raise exception 'missing_commitment_accepted';
+  exception when raise_exception then if sqlerrm<>'birth_commitment_invalid' then raise; end if;
   end;
-  update animal_kingdom.breeding_housing_approvals set separate_enclosures=7 where profile_id=p;
+  -- Exercise the emergency path, then rewind to check normal placement too.
+  begin
+    delete from animal_kingdom.housing_approvals where profile_id=p;
+    perform animal_kingdom.complete_pet_birth(pregnancy);
+    perform animal_kingdom.complete_pet_birth(pregnancy);
+    if (select count(*) from animal_kingdom.emergency_boarding eb
+      join animal_kingdom.offspring_plans o on o.offspring_id=eb.pet_id
+      join public.player_pets pp on pp.id=eb.pet_id and pp.profile_id=p
+      where o.pregnancy_id=pregnancy and eb.nursery and eb.returned_at is null)<>plan_count
+      or exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy)
+      then raise exception 'nursery_admission_failed'; end if;
+    perform animal_kingdom.reconcile_emergency_boarding(p);
+    if not exists(select 1 from animal_kingdom.emergency_boarding where pet_id=a and not nursery
+      and returned_at is null) then raise exception 'ordinary_boarding_missing'; end if;
+    insert into animal_kingdom.housing_approvals(profile_id,property_id) values(p,home);
+    update animal_kingdom.breeding_housing_approvals set separate_enclosures=1 where profile_id=p;
+    perform animal_kingdom.reconcile_emergency_boarding(p);
+    if exists(select 1 from animal_kingdom.emergency_boarding eb
+      join animal_kingdom.offspring_plans o on o.offspring_id=eb.pet_id
+      where o.pregnancy_id=pregnancy and eb.returned_at is not null) then raise exception 'premature_return'; end if;
+    if exists(select 1 from animal_kingdom.emergency_boarding where pet_id=a and returned_at is null)
+      then raise exception 'ordinary_return_blocked'; end if;
+    update animal_kingdom.breeding_housing_approvals set separate_enclosures=7,nursery_approved=false where profile_id=p;
+    perform animal_kingdom.reconcile_emergency_boarding(p);
+    if exists(select 1 from animal_kingdom.emergency_boarding eb
+      join animal_kingdom.offspring_plans o on o.offspring_id=eb.pet_id
+      where o.pregnancy_id=pregnancy and eb.returned_at is not null) then raise exception 'unapproved_return'; end if;
+    update animal_kingdom.breeding_housing_approvals set nursery_approved=true where profile_id=p;
+    perform animal_kingdom.reconcile_emergency_boarding(p);
+    perform animal_kingdom.reconcile_emergency_boarding(p);
+    if (select count(*) from animal_kingdom.emergency_boarding eb
+      join animal_kingdom.offspring_plans o on o.offspring_id=eb.pet_id
+      where o.pregnancy_id=pregnancy and eb.nursery and eb.returned_at is not null)<>plan_count
+      then raise exception 'nursery_return_failed'; end if;
+    raise exception 'rewind_nursery';
+  exception when raise_exception then if sqlerrm<>'rewind_nursery' then raise; end if;
+  end;
   begin
     delete from animal_kingdom.offspring_personality_plans where pregnancy_id=pregnancy and ordinal=plan_count;
     perform animal_kingdom.complete_pet_birth(pregnancy);
@@ -257,7 +296,9 @@ begin
   update public.pet_breeds set lifespan_min_years=4,lifespan_max_years=5 where id='hamster:syrian';
   if animal_kingdom.complete_pet_birth(pregnancy) is distinct from plan_count then raise exception 'birth_failed'; end if;
   if animal_kingdom.complete_pet_birth(pregnancy) is distinct from plan_count then raise exception 'birth_retry_failed'; end if;
-  if (select count(*) from public.player_pets)<>before_count+plan_count
+  if exists(select 1 from animal_kingdom.emergency_boarding eb join animal_kingdom.offspring_plans o
+      on o.offspring_id=eb.pet_id where o.pregnancy_id=pregnancy)
+    or (select count(*) from public.player_pets)<>before_count+plan_count
     or exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy)
     or not exists(select 1 from animal_kingdom.pet_pregnancies where id=pregnancy
       and completed_game_day=today_index-2 and recovery_until_game_day=today_index+88)
