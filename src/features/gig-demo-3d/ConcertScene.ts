@@ -14,7 +14,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildVenue, cylinder, rod, matte } from './stage';
 import { loadBand, type Musician, type DemoCrowd } from './performers';
-import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset, pairedOutwardYaw } from './performanceMotion';
+import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset, pairedOutwardYaw, drumTransitionAccent } from './performanceMotion';
 import type { CrowdTuningOptions } from '@/features/gig-experience/viewer/engine/CrowdTuning';
 import { resolveVenueProfile, stagePosition, stageTransform, type VenueProfile } from './venueProfile';
 import { djClubCameraPose, type DjClubCameraShot } from './djClubCamera';
@@ -628,6 +628,7 @@ export class ConcertScene {
     const soloProgress = this.playback?.sectionProgress ?? 0;
     const soloWindow = active && section === 'solo'
       ? smoothMotion(soloProgress / .15) * (1 - smoothMotion((soloProgress - .82) / .18)) : 0;
+    const drumAccent = active && !this.options?.television && drummer?.instrumentRig?.family === 'kit' ? drumTransitionAccent(section ?? '', soloProgress) : 0;
     const fillWindow = !active || section === 'verse' ? 0
       : smoothMotion((interactionClock - 15.2) / .45) * (1 - smoothMotion((interactionClock - 17.5) / .55));
     const targetPosition = (actor: Musician, height: number) => {
@@ -677,6 +678,9 @@ export class ConcertScene {
         } else if (soloWindow > 0 && soloist && actor !== soloist) {
           partner = soloist;
           strength = soloWindow * .85;
+        } else if (drumAccent > 0 && drummer && stringPlayers.includes(actor) && !states.get(actor.id)?.action && !actor.hasVocals()) {
+          partner = drummer;
+          strength = drumAccent * .55;
         } else if (interactionWindow > 0 && !pair.includes(actor)) {
           const others = stringPlayers.filter(other => other !== actor);
           if (actor === singer && others.length) {
