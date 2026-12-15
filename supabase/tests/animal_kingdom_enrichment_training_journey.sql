@@ -6,6 +6,9 @@ declare
   home uuid:=current_setting('animal_kingdom.journey_home')::uuid;
   pet public.player_pets;
   progress animal_kingdom.pet_enrichment_progress;
+  v_trait text;
+  v_expected_bond integer;
+  v_expected_confidence integer;
   v_status record;
 begin
   update public.pet_breeds set adoption_enabled=true where id='hamster:syrian';
@@ -62,4 +65,30 @@ begin
   reset role;
   if not exists(select 1 from animal_kingdom.pet_enrichment_progress where pet_id=pet.id and confidence=100 and sessions=2) then raise exception 'mastered_training_changed'; end if;
   if exists(select 1 from public.skill_progress where profile_id=p and left(skill_slug::text,7)='animal_') then raise exception 'unexpected_training_xp'; end if;
+  -- Personality mechanics are independently disabled during the baseline test.
+  if animal_kingdom.personality_bonus(pet.id,'confidence',100)<>0
+    or animal_kingdom.personality_bonus(pet.id,'bond',100)<>0 then raise exception 'disabled_personality_bonus'; end if;
+  if has_function_privilege('authenticated','animal_kingdom.personality_bonus(uuid,text,integer)','execute')
+    or has_function_privilege('authenticated','animal_kingdom.personality_bonus_v1(text,text,integer)','execute') then raise exception 'personality_bonus_exposed'; end if;
+  if exists(select 1 from unnest(array['playful','curious','shy','affectionate','independent','energetic','calm']) t(trait)
+    cross join unnest(array['confidence','bond']) k(kind) cross join generate_series(0,100) b(bond)
+    where animal_kingdom.personality_bonus_v1(t.trait,k.kind,b.bond) not between 0 and 1) then raise exception 'personality_bonus_out_of_bounds'; end if;
+  if animal_kingdom.personality_bonus_v1('curious','confidence',0)<>1
+    or animal_kingdom.personality_bonus_v1('shy','confidence',74)<>0
+    or animal_kingdom.personality_bonus_v1('shy','confidence',75)<>1
+    or animal_kingdom.personality_bonus_v1('affectionate','bond',0)<>1
+    or animal_kingdom.personality_bonus_v1('unknown','bond',100)<>0 then raise exception 'personality_bonus_mapping_invalid'; end if;
+  update animal_kingdom.personality_effect_control set enabled=true where singleton;
+  select trait into strict v_trait from public.pet_personalities where pet_id=pet.id;
+  v_expected_bond:=82+case when v_trait='affectionate' then 1 else 0 end;
+  v_expected_confidence:=43+case when v_trait in ('curious','shy') then 1 else 0 end;
+  update public.player_pets set bond=80,last_played_at=clock_timestamp()-interval '5 hours',last_fed_at=clock_timestamp()-interval '1 hour' where id=pet.id;
+  update animal_kingdom.pet_enrichment_progress set confidence=40,last_session_at=clock_timestamp()-interval '5 hours' where pet_id=pet.id;
+  set local role authenticated;
+  if not public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'personality_play_failed'; end if;
+  if public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'personality_cooldown_bypassed'; end if;
+  reset role;
+  if not exists(select 1 from public.player_pets where id=pet.id and bond=v_expected_bond and energy_after_play=80)
+    or not exists(select 1 from animal_kingdom.pet_enrichment_progress where pet_id=pet.id and confidence=v_expected_confidence) then raise exception 'actual_personality_effect_invalid'; end if;
+
 end $training$;
