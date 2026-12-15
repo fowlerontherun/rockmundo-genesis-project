@@ -49,7 +49,7 @@ export const MobileActivityBar = () => {
         && Number.isFinite(ends)
         && starts <= now
         && ends > now
-        && ["scheduled", "in_progress"].includes(activity.status);
+        && activity.status === "in_progress";
     });
 
     if (scheduledNow) {
@@ -92,7 +92,7 @@ export const MobileActivityBar = () => {
     <Button variant="ghost"
       type="button"
       onClick={() => navigate(resolveCompanionPath(routeFor(type)))}
-      className="fixed left-3 right-[84px] z-30 flex min-h-12 items-center gap-2 rounded-2xl border border-primary/30 bg-background/95 px-3 py-2 text-left shadow-lg backdrop-blur active:scale-[0.99]"
+      className="fixed left-3 right-3 z-30 flex min-h-12 items-center gap-2 rounded-2xl border border-primary/30 bg-background/95 px-3 py-2 text-left shadow-lg backdrop-blur motion-safe:active:scale-[0.99]"
       style={{ bottom: "calc(var(--m-nav-h) + var(--m-safe-b) + 10px)" }}
       aria-label={`${t("playerControls.currentActivity")}: ${title}, ${formatRemaining(active.ends_at, t)}`}
     >
