@@ -102,6 +102,8 @@ export interface GigViewerReplay {
   crowdTuningRevision?: number | null;
   commerce?: GigReplayCommerceSnapshot | null;
   luthieryInstruments?: Record<string, GigReplayLuthieryInstrumentSnapshot> | null;
+  /** Frozen primary amplifier/accessory assignments, keyed by performer profile. */
+  stageEquipment?: Record<string, { role: 'amplifier' | 'accessory'; source: string; quality: number }[]> | null;
 }
 
 export type GigViewerReplayLoadState = "loading" | "ready" | "unavailable" | "generating" | "failed" | "unsupported_version";
