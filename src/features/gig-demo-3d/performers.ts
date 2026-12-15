@@ -129,17 +129,50 @@ export function pedalTap(seconds: number, enabled: boolean) {
     return smoothMotion((cycle - 1) / .35) * (1 - smoothMotion((cycle - 1.65) / .35));
 }
 
-export function buildStagePedalboard(bass: boolean) {
+/** Only explicit effects categories or recognized effect subcategories qualify.
+ * Unknown accessories must not be rendered as pedals. */
+export function stagePedalStyles(gear: StageGearVisual[] | undefined, bass: boolean) {
+    const fallback = bass ? ['#426552', '#a3a6a3'] : ['#b28737', '#526b91', '#a3a6a3'];
+    const styles: { kind: string; colour: string }[] = [];
+    const palette: [RegExp, string, string][] = [
+        [/multi.effects|multifx|multi.fx/, 'multi-effects', '#343945'],
+        [/overdrive|boost/, 'overdrive', '#527b45'],
+        [/distortion|fuzz/, 'distortion', '#9a513b'],
+        [/delay|echo/, 'delay', '#526b91'],
+        [/reverb/, 'reverb', '#705b91'],
+        [/compressor|compression/, 'compression', '#426552'],
+        [/chorus|flanger|phaser|modulation/, 'modulation', '#3c8182'],
+        [/tuner/, 'tuner', '#a3a6a3'],
+        [/wah|expression/, 'expression', '#353539'],
+    ];
+    for (const item of gear ?? []) {
+        if (item.role !== 'accessory') continue;
+        const category = (item.category ?? '').toLowerCase().trim();
+        const subcategory = (item.subcategory ?? '').toLowerCase().trim();
+        const explicit = /^(effects|effect|pedal|effects.pedal|effect.pedal|multi.effects)$/.test(category);
+        const subMatch = palette.find(([pattern]) => pattern.test(subcategory));
+        if (!explicit && !subMatch && !/^(pedal|effects.pedal|effect.pedal)$/.test(subcategory)) continue;
+        const match = subMatch ?? palette.find(([pattern]) => pattern.test((item.name ?? '').toLowerCase()));
+        styles.push(match ? { kind: match[1], colour: match[2] } : { kind: 'effect', colour: '#66676d' });
+        if (styles.length === 3) break;
+    }
+    return styles.length ? styles : fallback.map(colour => ({ kind: 'generic', colour }));
+}
+
+export function buildStagePedalboard(bass: boolean, gear?: StageGearVisual[]) {
     const group = new T.Group();
     group.name = 'playing-stage-pedalboard';
     const base = new T.Mesh(new T.BoxGeometry(.38, .035, .23), new T.MeshStandardMaterial({ color: '#222226', roughness: .9 }));
     base.position.y = .022;
     group.add(base);
     const controls: T.BufferGeometry[] = [];
-    const colours = bass ? ['#426552', '#a3a6a3'] : ['#b28737', '#526b91', '#a3a6a3'];
+    const styles = stagePedalStyles(gear, bass);
+    const colours = styles.map(style => style.colour);
+    group.userData.pedalStyles = styles.map(style => style.kind);
     colours.forEach((colour, i) => {
         const x = (i - (colours.length - 1) / 2) * .11;
         const pedal = new T.Mesh(new T.BoxGeometry(.09, .045, .15), new T.MeshStandardMaterial({ color: colour, roughness: .65 }));
+        pedal.name = 'stage-effect-' + styles[i].kind;
         pedal.position.set(x, .062, 0);
         group.add(pedal);
         const switchGeometry = new T.CylinderGeometry(.011, .011, .012, 10);
@@ -479,7 +512,7 @@ export class Musician {
                     this.stageAmplifier.position.set(-.65, 0, -.81);
                     this.equipment ??= new T.Group();
                     this.equipment.add(this.stageAmplifier);
-                    this.stagePedalboard = buildStagePedalboard(assignment.instrument === 'bass_guitar');
+                    this.stagePedalboard = buildStagePedalboard(assignment.instrument === 'bass_guitar', stageEquipment);
                     this.stagePedalboard.position.set(-.42, 0, .38);
                     this.equipment.add(this.stagePedalboard);
                     const patchStart = this.stagePedalboard.position.clone().add(new T.Vector3(.19, .055, 0));
