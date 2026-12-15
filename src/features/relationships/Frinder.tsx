@@ -107,6 +107,64 @@ const people = [
   ["Nia", 31, "Illustrator", "Outside music", "I sketch every city I visit. My favourite dates start in a gallery.", "Flexible travel", "Deadlines sometimes take over the weekend."],
 ] as const;
 
+type NpcResult = {
+  score: number; stage: string | null; declined?: boolean; commitment: number;
+  ready: boolean; next: string | null; last: string | null; gain: string | null;
+};
+
+function NpcDates({profileId, name}: {profileId: string; name: string}) {
+  const options = ["Coffee", "Walk", "Live gig"];
+  const [interest, setInterest] = useState("Coffee");
+  const client = useQueryClient();
+  const key = ["frinder-npc", profileId, name, interest];
+  async function request(action: string, outing?: string) {
+    const {data, error} = await supabase.rpc(asAny("frinder_npc"), asAny({
+      p_actor: profileId, p_name: name, p_interest: interest, p_action: action, p_date: outing ?? null
+    }));
+    if (error) throw error;
+    return data as unknown as NpcResult;
+  }
+  const query = useQuery({queryKey:key, queryFn:()=>request("read"), retry:false, gcTime:0,
+    refetchInterval: q => q.state.data?.ready === false ? 60000 : false});
+  const change = useMutation({
+    mutationFn:({action,outing}:{action:string;outing?:string})=>request(action,outing),
+    onMutate:async()=>{await client.cancelQueries({queryKey:key});},
+    onSuccess:data=>{
+      client.setQueryData(key,data);
+      client.invalidateQueries({queryKey:["romantic-relationships"]});
+    },
+    onError:()=>{void query.refetch();}
+  });
+  const result = query.data;
+  if(query.isError) return <p>Dating requires an active adult character and a connection to Frinder. <Button variant="outline" onClick={()=>query.refetch()}>Retry</Button></p>;
+  if(!result) return <p>Checking compatibility…</p>;
+  if(result.stage === "ended") return <p>This relationship has ended.</p>;
+  const available = ["flirting","dating","exclusive"].includes(result.stage ?? "");
+  return <fieldset disabled={change.isPending} className="space-y-3 border-t pt-4">
+    <p className="font-medium">{result.score}% compatibility · {result.stage ?? "First impressions"}</p>
+    {!result.stage ? <>
+      <p className="text-sm">Your ideal first date</p>
+      <div className="flex flex-wrap gap-2">{options.map(x=>
+        <Button key={x} size="sm" aria-pressed={interest===x} variant={interest===x?"default":"outline"}
+          onClick={()=>setInterest(x)}>{x}</Button>)}</div>
+      {result.declined ? <p>{name} prefers a different kind of date.</p> :
+        <Button onClick={()=>change.mutate({action:"like"})}>Like {name}</Button>}
+    </> : available ? <>
+      <p className="text-sm">Commitment · {result.commitment}/100</p>
+      {result.last && <p className="text-sm">Last date · {result.last} · +{result.gain} commitment</p>}
+      {result.ready ? <>
+        <p className="text-sm">Go on a date now. Free once every 24 hours with {name}.</p>
+        <div className="flex flex-wrap gap-2">{options.map(outing=>
+          <Button key={outing} size="sm" onClick={()=>change.mutate({action:"date",outing})}>{outing}</Button>)}</div>
+      </> : result.next && <p className="text-sm">Next date available {new Date(result.next).toLocaleString()}</p>}
+      <Button variant="ghost" onClick={()=>{
+        if(window.confirm("End this relationship permanently? You cannot rematch this character.")) change.mutate({action:"end"});
+      }}>End relationship</Button>
+    </> : <p>Manage this relationship in Romance.</p>}
+    {change.isError && <p role="alert">Couldn’t save that action. Check the updated relationship and try again.</p>}
+  </fieldset>;
+}
+
 function NpcDeck({ profileId }: { profileId: string }) {
   const key = "frinder:preview:v1:" + profileId;
   const [saved, setSaved] = useState<string[]>(() => {
@@ -129,8 +187,8 @@ function NpcDeck({ profileId }: { profileId: string }) {
   }
   return (
     <section className="mx-auto max-w-md space-y-4">
-      <h2 className="flex items-center gap-2 text-2xl font-bold"><Heart className="text-pink-500"/> Frinder <span className="text-xs text-muted-foreground">NPC preview</span></h2>
-      <p className="text-sm text-muted-foreground">Explore fictional profiles. Saves stay on this browser for this character. No likes are sent or relationships started.</p>
+      <h2 className="flex items-center gap-2 text-2xl font-bold"><Heart className="text-pink-500"/> Frinder <span className="text-xs text-muted-foreground">NPC dating</span></h2>
+      <p className="text-sm text-muted-foreground">Saves stay on this browser. A mutual like starts a romance for your character.</p>
       <div className="flex flex-wrap gap-2">
         {["Everyone", "Music", "Outside music", "Saved"].map(item => (
           <Button key={item} size="sm" variant={filter === item ? "default" : "outline"} aria-pressed={filter === item}
@@ -147,6 +205,7 @@ function NpcDeck({ profileId }: { profileId: string }) {
             <Button className="flex-1" variant="outline" disabled={deck.length < 2} onClick={() => setIndex(i => (i+1)%deck.length)}>Next profile</Button>
             <Button className="flex-1" aria-pressed={liked} onClick={() => toggle(person[0])}>{liked ? "Remove save" : "Save profile"}</Button>
           </div>
+          <NpcDates key={profileId + person[0]} profileId={profileId} name={person[0]}/>
         </article>
       ) : <p>No saved profiles yet. Browse Everyone to find a favourite.</p>}
       {temporary && <p role="status">Browser storage unavailable. Changes will only last while this panel is open.</p>}
