@@ -320,7 +320,7 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
   return (
     <div className="space-y-4">
       {hasTourTravel && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
           <div className="text-sm">
             <p className="font-medium">Out of sync with the tour?</p>
             <p className="text-xs text-muted-foreground">
@@ -376,8 +376,8 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
                 </div>
 
                 {/* Status & Actions */}
-                <div className="flex flex-col items-end gap-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-col items-start gap-2 sm:items-end">
+                  <div className="flex flex-wrap items-center gap-2">
                     {travel.source === "tour" && (
                       <Badge variant="outline" className="text-xs">
                         🎸 {travel.tour_name || "Tour"}
@@ -422,7 +422,7 @@ export const UpcomingTravelList = ({ userId }: UpcomingTravelListProps) => {
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel Travel Booking?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will cancel your travel and refund the full cost. This action cannot be undone.
+              This will cancel your travel. Any eligible refund is determined by the server. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
