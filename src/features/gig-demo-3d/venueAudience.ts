@@ -112,7 +112,7 @@ export function buildVenueAudience(parent: T.Group, p: VenueProfile, seed: numbe
     root.userData.clock = clock; root.userData.strength = strength; root.userData.televisionAudience = television; root.userData.maxCount = maximum; root.userData.capacity = p.capacity;
     if (merchColor && /^#[0-9a-f]{6}$/i.test(merchColor)) root.userData.merchColor = merchColor;
     const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, flatShading: true });
-    material.customProgramCacheKey = () => television ? 'anatomical-audience-tv-v6' : 'anatomical-audience-v6';
+    material.customProgramCacheKey = () => television ? 'anatomical-audience-tv-v7' : 'anatomical-audience-v7';
     material.onBeforeCompile = shader => {
         shader.uniforms.audienceTime = clock;
         shader.uniforms.audienceWidth = { value: p.crowdWidth };
@@ -135,11 +135,12 @@ vec3 audiencePose(float reaction, float phase) {
   if (reaction > 2.5 && reaction < 3.5) {
     pose = mix(position, audienceRaised, crowdWave(audienceTime, instanceMatrix[3].x, audienceWidth));
   }
-  if (reaction > 3.5) pose = mix(position, audienceRaised, smoothstep(.5,.8,pocket));
+  if (reaction > 3.5 && reaction < 4.5) pose = mix(position, audienceRaised, smoothstep(.5,.8,pocket));
+  if (reaction > 4.5) pose = mix(position, audienceRaised, smoothstep(.45,.8,pocket));
   return pose;
 }
 void main() {`);
-        shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `float phase=instanceMatrix[3].x*1.73+instanceMatrix[3].z*.91;\nvec3 transformed=mix(audiencePose(audiencePreviousReaction,phase),audiencePose(audienceReaction,phase),audienceBlend);\nfloat phoneCue=mix(step(3.5,audiencePreviousReaction),step(3.5,audienceReaction),audienceBlend);\naudienceScreenGlow=audienceScreen*phoneCue*(.82+.18*sin(audienceTime*2.2+phase))*(1.-audienceTelevision);\nfloat weight=smoothstep(.6,1.7,position.y);\nfloat tvPulse=(sin(audienceTime*2.1+phase)*.5+.5);\nfloat depth=clamp((instanceMatrix[3].z-2.0)/audienceDepth,0.,1.);\nfloat sectionPulse=.78+.22*sin(floor(instanceMatrix[3].x/5.)*1.7+floor(instanceMatrix[3].z/6.)*2.3+audienceTime*.55);\nfloat localEnergy=mix((1.-depth*.32)*sectionPulse,1.,audienceTelevision);\nfloat sway=(.028+audienceTelevision*.022)*localEnergy;\nfloat bounce=(.035+audienceTelevision*.035)*localEnergy;\ntransformed.x+=sin(audienceTime*(1.5+audienceTelevision*.55)+phase)*sway*weight*audienceMotion;\ntransformed.y+=max(0.,sin(audienceTime*(4.0+audienceTelevision*1.2)+phase))*bounce*audienceMotion*weight;\ntransformed.z+=cos(audienceTime*1.25+phase)*.018*audienceTelevision*weight*audienceMotion;\ntransformed.x+=sin(audienceTime*3.4+phase*1.7)*.018*tvPulse*audienceTelevision*weight*audienceMotion;\n`);
+        shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `float phase=instanceMatrix[3].x*1.73+instanceMatrix[3].z*.91;\nvec3 transformed=mix(audiencePose(audiencePreviousReaction,phase),audiencePose(audienceReaction,phase),audienceBlend);\nfloat phoneCue=mix((1.-step(.5,abs(audiencePreviousReaction-4.))),(1.-step(.5,abs(audienceReaction-4.))),audienceBlend);\naudienceScreenGlow=audienceScreen*phoneCue*(.82+.18*sin(audienceTime*2.2+phase))*(1.-audienceTelevision);\nfloat weight=smoothstep(.6,1.7,position.y);\nfloat tvPulse=(sin(audienceTime*2.1+phase)*.5+.5);\nfloat depth=clamp((instanceMatrix[3].z-2.0)/audienceDepth,0.,1.);\nfloat sectionPulse=.78+.22*sin(floor(instanceMatrix[3].x/5.)*1.7+floor(instanceMatrix[3].z/6.)*2.3+audienceTime*.55);\nfloat localEnergy=mix((1.-depth*.32)*sectionPulse,1.,audienceTelevision);\nfloat sway=(.028+audienceTelevision*.022)*localEnergy;\nfloat bounce=(.035+audienceTelevision*.035)*localEnergy;\ntransformed.x+=sin(audienceTime*(1.5+audienceTelevision*.55)+phase)*sway*weight*audienceMotion;\nfloat beatBounce=pow(max(0.,sin(audienceTime*12.5663706144+(fract(sin(phase)*43758.5453)-.5)*.8)),1.5);\nfloat beatMix=mix(1.-step(.5,abs(audiencePreviousReaction-5.)),1.-step(.5,abs(audienceReaction-5.)),audienceBlend)*(1.-audienceTelevision);\ntransformed.y+=mix(max(0.,sin(audienceTime*(4.0+audienceTelevision*1.2)+phase)),beatBounce,beatMix)*bounce*audienceMotion*weight;\ntransformed.z+=cos(audienceTime*1.25+phase)*.018*audienceTelevision*weight*audienceMotion;\ntransformed.x+=sin(audienceTime*3.4+phase*1.7)*.018*tvPulse*audienceTelevision*weight*audienceMotion;\n`);
     };
     for (let bucket = 0; bucket < 16; bucket++) {
         const rows = buckets[bucket]; if (!rows.length) continue;
@@ -167,7 +168,7 @@ void main() {`);
 export function updateVenueAudience(root: T.Group, occupancy: number, seconds: number, reduced: boolean, energy: number, frontCount = 0, reaction = 'still', transition: CrowdTransition = {}) {
     const safe = Number.isFinite(occupancy) ? T.MathUtils.clamp(occupancy, 0, 1) : 0, limit = Math.min(Math.round(root.userData.maxCount * safe), Math.max(0, Math.floor(root.userData.capacity * safe) - frontCount));
     const televisionBoost = root.userData.televisionAudience ? 1.35 : 1;
-    const mode = (cue: string) => /applause|clap/.test(cue) ? 2 : cue === 'wave' ? 3 : cue === 'phone_lights' ? 4 : /cheer|jump|bounce|roar|mosh/.test(cue) ? 1 : 0;
+    const mode = (cue: string) => /applause|clap/.test(cue) ? 2 : cue === 'wave' ? 3 : cue === 'phone_lights' ? 4 : /^(jump|bounce)$/.test(cue) ? 5 : /cheer|jump|bounce|roar|mosh/.test(cue) ? 1 : 0;
     root.userData.reaction.value = reduced ? 0 : mode(reaction);
     root.userData.previousReaction.value = reduced ? 0 : mode(transition.previousReaction ?? reaction);
     root.userData.blend.value = reduced ? 1 : reactionBlend(transition.reactionElapsed, .5);
