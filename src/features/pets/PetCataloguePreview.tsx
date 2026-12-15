@@ -10,6 +10,7 @@ import { RabbitCoatPreview } from "./RabbitCoatPreview";
 import { CatCoatPreview } from "./CatCoatPreview";
 import { DogCoatPreview } from "./DogCoatPreview";
 import { BreedTemperamentPreview } from "./BreedTemperamentPreview";
+import { SpeciesTrainingPreview } from "./SpeciesTrainingPreview";
 import { SPECIES_LABELS, type HousingPreviewResult } from "./housingPreview";
 
 export function PetCataloguePreview({housing}: {housing: HousingPreviewResult}) {
@@ -43,6 +44,7 @@ export function PetCataloguePreview({housing}: {housing: HousingPreviewResult}) 
           {SPECIES_LABELS[key]}
         </button>)}
       </div>
+      <SpeciesTrainingPreview species={species}/>
       <label className="block text-sm">Find a breed
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search breeds"
           className="mt-1 block w-full rounded-md border bg-background px-3 py-2"/>
