@@ -21,6 +21,7 @@ type ModerationPatch = {
   assignToSelf?: boolean;
   note?: string;
   resolution?: string;
+  duplicateOf?: string;
 };
 
 export default function AdminPlayerReports() {
@@ -30,6 +31,7 @@ export default function AdminPlayerReports() {
   const [search,setSearch]=useState("");
   const [notes,setNotes]=useState<Record<string,string>>({});
   const [resolutions,setResolutions]=useState<Record<string,string>>({});
+  const [duplicates,setDuplicates]=useState<Record<string,string>>({});
   const reports = useQuery({
     queryKey: ["admin-player-reports",statusFilter],
     queryFn: async () => {
@@ -51,12 +53,12 @@ export default function AdminPlayerReports() {
         p_resolution_summary: patch.resolution?.trim() || null,
         p_note: patch.note?.trim() || null,
         p_assign_to_self: patch.assignToSelf ?? false,
-        p_duplicate_of_report_id: null,
+        p_duplicate_of_report_id: patch.duplicateOf ?? null,
       });
       if (error) throw error;
     },
-    onSuccess: (_,variables) => { if(variables.patch.note)setNotes(prev=>({...prev,[variables.id]:""})); if(variables.patch.resolution)setResolutions(prev=>({...prev,[variables.id]:""})); toast.success("Moderation action saved"); return queryClient.invalidateQueries({ queryKey: ["admin-player-reports"] }); },
-    onError: ()=>toast.error("Could not save moderation action. Please retry."),
+    onSuccess: (_,variables) => { if(variables.patch.duplicateOf)setDuplicates(prev=>({...prev,[variables.id]:""})); if(variables.patch.note)setNotes(prev=>({...prev,[variables.id]:""})); if(variables.patch.resolution)setResolutions(prev=>({...prev,[variables.id]:""})); toast.success("Moderation action saved"); return queryClient.invalidateQueries({ queryKey: ["admin-player-reports"] }); },
+    onError: (error: unknown)=>{const message=(error as {message?:string})?.message??"";toast.error(/resolution summary/i.test(message)?"Enter a resolution summary before closing the report.":/valid original report|duplicate itself/i.test(message)?"Select a valid original report.":"Could not save moderation action. Please retry.");},
   });
 
   const label = (value: string) => REPORT_CATEGORIES.find((item) => item.value === value)?.label ?? value.replace(/_/g, " ");
@@ -97,17 +99,17 @@ export default function AdminPlayerReports() {
               </div>
 
               <p className="rounded-md bg-muted/40 p-3 text-sm whitespace-pre-wrap break-words">{report.description}</p>
-              <p className="text-xs text-muted-foreground">Report ID: {report.id}{report.created_at ? ` · ${new Date(report.created_at).toLocaleString()}` : ""}</p>
+              <p className="text-xs text-muted-foreground">Report ID: {report.id}{report.submitted_at ? ` · ${new Date(report.submitted_at).toLocaleString()}` : ""}</p>
 
               <div className="grid gap-2 sm:grid-cols-2">
                 <Select
                   value={report.status}
-                  onValueChange={(status) => update.mutate({ id: report.id, patch: { status } })}
+                  onValueChange={(status) => { if (["action_taken","no_action","closed","duplicate"].includes(status)) return; update.mutate({ id: report.id, patch: { status } }); }}
                   disabled={update.isPending}
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {STATUSES.map((status) => <SelectItem key={status} value={status}>{status.replace(/_/g, " ")}</SelectItem>)}
+                    {STATUSES.map((status) => <SelectItem key={status} value={status} disabled={["action_taken","no_action","closed","duplicate"].includes(status)}>{status.replace(/_/g, " ")}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <Select
@@ -136,7 +138,7 @@ export default function AdminPlayerReports() {
                 </pre>
               </details>
 
-              <div className="space-y-2 rounded border p-3"><Textarea aria-label="Internal moderator note" placeholder="Internal moderator note" value={notes[report.id]??""} maxLength={2000} onChange={e=>setNotes(prev=>({...prev,[report.id]:e.target.value}))}/><Button size="sm" variant="outline" disabled={update.isPending||!notes[report.id]?.trim()} onClick={()=>update.mutate({id:report.id,patch:{note:notes[report.id]}})}>Save audit note</Button><Textarea aria-label="Resolution summary" placeholder="Resolution summary" value={resolutions[report.id]??""} maxLength={2000} onChange={e=>setResolutions(prev=>({...prev,[report.id]:e.target.value}))}/><div className="flex flex-wrap gap-2">{["action_taken","no_action"].map(status=><Button key={status} size="sm" variant="outline" disabled={update.isPending||!resolutions[report.id]?.trim()} onClick={()=>update.mutate({id:report.id,patch:{status,resolution:resolutions[report.id]}})}>{status==="action_taken"?"Record action taken":"Resolve without action"}</Button>)}</div></div>
+              <div className="space-y-2 rounded border p-3"><Textarea aria-label="Internal moderator note" placeholder="Internal moderator note" value={notes[report.id]??""} maxLength={1000} onChange={e=>setNotes(prev=>({...prev,[report.id]:e.target.value}))}/><Button size="sm" variant="outline" disabled={update.isPending||!notes[report.id]?.trim()} onClick={()=>update.mutate({id:report.id,patch:{note:notes[report.id]}})}>Save audit note</Button><Textarea aria-label="Resolution summary" placeholder="Resolution summary" value={resolutions[report.id]??report.resolution_summary??""} maxLength={2000} onChange={e=>setResolutions(prev=>({...prev,[report.id]:e.target.value}))}/><div className="flex flex-wrap gap-2">{["action_taken","no_action","closed"].map(status=><Button key={status} size="sm" variant="outline" disabled={update.isPending||!(resolutions[report.id]??report.resolution_summary??"").trim()} onClick={()=>update.mutate({id:report.id,patch:{status,resolution:resolutions[report.id]??report.resolution_summary}})}>{status==="action_taken"?"Record action taken":status==="closed"?"Close report":"Resolve without action"}</Button>)}</div><p className="text-xs text-muted-foreground">Final decisions require a resolution summary. To mark a duplicate, enter the original report ID.</p><div className="flex flex-wrap items-center gap-2"><Input aria-label="Original report ID" placeholder="Original report UUID" className="flex-1 min-w-40" value={duplicates[report.id]??""} onChange={e=>setDuplicates(prev=>({...prev,[report.id]:e.target.value}))}/><Button size="sm" variant="outline" disabled={update.isPending||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test((duplicates[report.id]??"").trim()))||(duplicates[report.id]??"").trim().toLowerCase()===report.id.toLowerCase()} onClick={()=>update.mutate({id:report.id,patch:{status:"duplicate",duplicateOf:duplicates[report.id].trim(),resolution:resolutions[report.id]||undefined}})}>Mark duplicate</Button></div></div>
               <Button
                 size="sm"
                 variant="outline"
