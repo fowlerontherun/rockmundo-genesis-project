@@ -229,14 +229,48 @@ begin
     raise exception 'durable_space_lost_on_withdrawal'; end if;
   if exists(select 1 from animal_kingdom.offspring_space_reservations where profile_id=p)
     or (select count(*) from public.player_pets)<>before_count then raise exception 'opt_out_or_pet_count_invalid'; end if;
-  -- Rollback-only simulation of future birth inserts after a catalogue change.
-  update public.pet_breeds set lifespan_min_years=4,lifespan_max_years=5 where id='hamster:syrian';
-  insert into public.player_pets(id,profile_id,breed_id,name,adoption_name,adoption_request_id)
-    select offspring_id,p,'hamster:syrian','Pup '||ordinal,'Pup '||ordinal,gen_random_uuid()
-    from animal_kingdom.offspring_plans where pregnancy_id=pregnancy;
-  if (select count(*) from animal_kingdom.offspring_plans o
-      join animal_kingdom.pet_lifetimes l on l.pet_id=o.offspring_id
-      where o.pregnancy_id=pregnancy and l.lifespan_game_days=o.lifespan_game_days)<>plan_count then
-    raise exception 'planned_lifespan_not_preserved';
+  if has_function_privilege('authenticated','animal_kingdom.complete_pet_birth(uuid)','EXECUTE')
+    or has_function_privilege('service_role','animal_kingdom.complete_pet_birth(uuid)','EXECUTE') then
+    raise exception 'birth_access_leak';
   end if;
+  begin
+    perform animal_kingdom.complete_pet_birth(pregnancy);
+    raise exception 'early_birth_allowed';
+  exception when raise_exception then if sqlerrm<>'birth_not_due' then raise; end if;
+  end;
+  update animal_kingdom.pet_pregnancies set started_game_day=today_index-20 where id=pregnancy;
+  update animal_kingdom.breeding_housing_approvals set separate_enclosures=1 where profile_id=p;
+  begin
+    perform animal_kingdom.complete_pet_birth(pregnancy);
+    raise exception 'overcrowding_allowed';
+  exception when raise_exception then if sqlerrm<>'birth_housing_review_required' then raise; end if;
+  end;
+  update animal_kingdom.breeding_housing_approvals set separate_enclosures=7 where profile_id=p;
+  begin
+    delete from animal_kingdom.offspring_personality_plans where pregnancy_id=pregnancy and ordinal=plan_count;
+    perform animal_kingdom.complete_pet_birth(pregnancy);
+    raise exception 'partial_birth_allowed';
+  exception when raise_exception then if sqlerrm<>'birth_plan_incomplete' then raise; end if;
+  end;
+  if not exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy)
+    or (select count(*) from public.player_pets)<>before_count then raise exception 'birth_rollback_failed'; end if;
+  update public.pet_breeds set lifespan_min_years=4,lifespan_max_years=5 where id='hamster:syrian';
+  if animal_kingdom.complete_pet_birth(pregnancy) is distinct from plan_count then raise exception 'birth_failed'; end if;
+  if animal_kingdom.complete_pet_birth(pregnancy) is distinct from plan_count then raise exception 'birth_retry_failed'; end if;
+  if (select count(*) from public.player_pets)<>before_count+plan_count
+    or exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy)
+    or not exists(select 1 from animal_kingdom.pet_pregnancies where id=pregnancy
+      and completed_game_day=today_index-2 and recovery_until_game_day=today_index+88)
+    then raise exception 'birth_settlement_invalid'; end if;
+  if (select count(*) from animal_kingdom.offspring_plans o
+      join animal_kingdom.offspring_personality_plans t using(pregnancy_id,ordinal)
+      join public.player_pets pp on pp.id=o.offspring_id and pp.profile_id=p
+      join animal_kingdom.pet_lifetimes l on l.pet_id=pp.id and l.lifespan_game_days=o.lifespan_game_days
+      join public.pet_appearances v on v.pet_id=pp.id and v.variant_id=o.coat_id
+      join public.pet_personalities k on k.pet_id=pp.id and k.trait=t.trait
+      join animal_kingdom.pet_parentage r on r.pet_id=pp.id and r.parent_a=a and r.parent_b=c and r.generation=1
+      join animal_kingdom.pet_genomes z on z.pet_id=pp.id and z.origin='offspring'
+        and (z.sex,z.pigment_a,z.pigment_b,z.band_a,z.band_b)=(o.sex,o.pigment_a,o.pigment_b,o.band_a,o.band_b)
+      where o.pregnancy_id=pregnancy and pp.birth_game_day_index=today_index-2
+        and pp.birth_calendar_days_per_month=rate)<>plan_count then raise exception 'offspring_mismatch'; end if;
 end $planning$;
