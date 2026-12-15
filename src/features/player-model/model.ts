@@ -655,6 +655,33 @@ function addV1FittedLongSleeves(mesh: T.SkinnedMesh, materials: T.Material[], it
   sleeveMaterial.polygonOffsetUnits = -2;
   sleeveMaterial.roughness = Math.max(.82, sleeveMaterial.roughness);
 
+  // Separate left/right morphs preserve the existing skin weights and let
+  // the stage renderer drive creases from the final solved elbow angles.
+  if (sleeveNormal && !sleeveGeometry.morphAttributes.position?.length) {
+    const deltas = [new Float32Array(sleevePosition.count * 3), new Float32Array(sleevePosition.count * 3)];
+    for (const vertex of usedVertices) {
+      const { upper, lower, hand } = armWeights(vertex);
+      const joint = 4 * upper * lower * (1 - T.MathUtils.smoothstep(hand, .05, .28));
+      const offset = Math.min(1, joint) * (hoodie ? .004 : .002) / Math.max(.0001, donorScale);
+      for (let channel = 0; channel < 4; channel++) {
+        const bone = mesh.skeleton.bones[skinIndex.getComponent(vertex, channel)];
+        const name = bone?.name ?? '';
+        if (!/upperarm|lowerarm|forearm/i.test(name)) continue;
+        const side = /[._]?L$/i.test(name) ? 0 : /[._]?R$/i.test(name) ? 1 : -1;
+        if (side < 0) continue;
+        const amount = offset * skinWeight.getComponent(vertex, channel);
+        for (let axis = 0; axis < 3; axis++) deltas[side][vertex * 3 + axis] += sleeveNormal.getComponent(vertex, axis) * amount;
+      }
+    }
+    sleeveGeometry.morphAttributes.position = deltas.map((delta, index) => {
+      const attribute = new T.BufferAttribute(delta, 3);
+      attribute.name = index === 0 ? 'sleeveBendL' : 'sleeveBendR';
+      return attribute;
+    });
+    sleeveGeometry.morphTargetsRelative = true;
+    sleeveGeometry.computeBoundingBox();
+    sleeveGeometry.computeBoundingSphere();
+  }
   const sleeves = new T.SkinnedMesh(sleeveGeometry, sleeveMaterial);
   sleeves.name = itemId === 'starter.top.hoodie'
     ? 'avatar-v1-fitted-hoodie-sleeves'
