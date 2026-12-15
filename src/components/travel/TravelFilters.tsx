@@ -48,7 +48,7 @@ export const defaultFilters: TravelFiltersState = {
 export function TravelFilters({ filters, onFiltersChange, onReset }: TravelFiltersProps) {
   const [regions, setRegions] = useState<string[]>([]);
   const [countries, setCountries] = useState<string[]>([]);
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
     getUniqueRegions().then(setRegions);
@@ -79,8 +79,9 @@ export function TravelFilters({ filters, onFiltersChange, onReset }: TravelFilte
     filters.region !== "all" ? filters.region : null,
     filters.country !== "all" ? filters.country : null,
     filters.transportType !== "all" ? filters.transportType : null,
-    filters.maxPrice < 5000 ? filters.maxPrice : null,
-    filters.maxDuration < 48 ? filters.maxDuration : null,
+    filters.maxPrice < 5000 ? true : null,
+    filters.maxDuration < 48 ? true : null,
+    filters.sortBy !== "distance" ? true : null,
   ].filter(Boolean).length;
 
   return (
@@ -89,10 +90,10 @@ export function TravelFilters({ filters, onFiltersChange, onReset }: TravelFilte
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search cities..."
+          placeholder="Search cities..." aria-label="Search destination cities"
           value={filters.search}
           onChange={(e) => updateFilter("search", e.target.value)}
-          className="pl-10"
+          className="min-h-11 pl-10"
         />
       </div>
 
@@ -184,7 +185,7 @@ export function TravelFilters({ filters, onFiltersChange, onReset }: TravelFilte
               </span>
             </div>
             <Slider
-              value={[filters.maxPrice]}
+              aria-label="Maximum transport fare" value={[filters.maxPrice]}
               min={50}
               max={5000}
               step={50}
@@ -201,7 +202,7 @@ export function TravelFilters({ filters, onFiltersChange, onReset }: TravelFilte
               </span>
             </div>
             <Slider
-              value={[filters.maxDuration]}
+              aria-label="Maximum journey duration" value={[filters.maxDuration]}
               min={1}
               max={48}
               step={1}
