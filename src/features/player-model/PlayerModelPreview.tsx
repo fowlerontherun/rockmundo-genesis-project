@@ -13,6 +13,9 @@ import type { ResolvedMerchWearable } from './merchWearables';
 import type { LuthieryInstrumentVisual } from '@/features/luthiery/luthieryInstrument';
 import { avatarQualityProfile, recommendedAvatarPreviewQuality, type AvatarVisualQuality } from './avatarVisualQuality';
 
+const EMPTY_CLOTHING: ResolvedEquippedClothing[] = [];
+const EMPTY_TATTOOS: ResolvedTattooVisual[] = [];
+
 type TattooCameraPreset = 'neck' | 'torsoFront' | 'torsoBack' | 'leftArm' | 'rightArm' | 'legs';
 
 interface PreviewApi {
@@ -23,22 +26,22 @@ interface PreviewApi {
   focusHead: () => void;
   focusTattoo: (preset: TattooCameraPreset) => void;
 }
-export function PlayerModelPreview({ appearance, role = 'other', instrument, richClothing = [], tattoos = [], presentation = 'stage', merchWearable = null, luthieryInstrument = null, onCanvasReady, transparentCapture = false }: { appearance: PlayerAppearance; role?: StageRole; instrument?: InstrumentId; richClothing?: ResolvedEquippedClothing[]; tattoos?: ResolvedTattooVisual[]; presentation?: PlayerModelPresentation; merchWearable?: ResolvedMerchWearable | null; luthieryInstrument?: LuthieryInstrumentVisual | null; onCanvasReady?: (canvas: HTMLCanvasElement) => void; transparentCapture?: boolean }) {
+export function PlayerModelPreview({ appearance, role = 'other', instrument, richClothing = EMPTY_CLOTHING, tattoos = EMPTY_TATTOOS, presentation = 'stage', merchWearable = null, luthieryInstrument = null, onCanvasReady, transparentCapture = false }: { appearance: PlayerAppearance; role?: StageRole; instrument?: InstrumentId; richClothing?: ResolvedEquippedClothing[]; tattoos?: ResolvedTattooVisual[]; presentation?: PlayerModelPresentation; merchWearable?: ResolvedMerchWearable | null; luthieryInstrument?: LuthieryInstrumentVisual | null; onCanvasReady?: (canvas: HTMLCanvasElement) => void; transparentCapture?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), api = useRef<PreviewApi | null>(null), onCanvasReadyRef = useRef(onCanvasReady), latest = useRef({ appearance, role, instrument, richClothing, tattoos, presentation, merchWearable, luthieryInstrument }); latest.current = { appearance, role, instrument, richClothing, tattoos, presentation, merchWearable, luthieryInstrument };
   useEffect(() => { onCanvasReadyRef.current = onCanvasReady; }, [onCanvasReady]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading'), [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!canvas.current) return;
-    let alive = true, raf = 0, seconds = 0, last = 0, actor: Musician | null = null, equipment: T.Group | null = null, library: ModelLibrary | null = null;
+    let alive = true, contextLost = false, raf = 0, seconds = 0, last = 0, actor: Musician | null = null, equipment: T.Group | null = null, library: ModelLibrary | null = null;
     let renderer: T.WebGLRenderer | undefined, environment: T.WebGLRenderTarget | undefined, controls: OrbitControls | undefined, observer: ResizeObserver | undefined;
     const scene = new T.Scene(), camera = new T.PerspectiveCamera(35, 1, .05, 30), element = canvas.current;
     const visualQuality: AvatarVisualQuality = recommendedAvatarPreviewQuality();
     const qualityProfile = avatarQualityProfile(visualQuality);
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onLost = (event: Event) => { event.preventDefault(); cancelAnimationFrame(raf); if (alive) setStatus('error'); };
-    const onVisibility = () => { cancelAnimationFrame(raf); last = 0; if (!document.hidden && alive) raf = requestAnimationFrame(frame); };
+    const onLost = (event: Event) => { event.preventDefault(); contextLost = true; cancelAnimationFrame(raf); if (alive) setStatus('error'); };
+    const onVisibility = () => { cancelAnimationFrame(raf); last = 0; if (!document.hidden && alive && !contextLost) raf = requestAnimationFrame(frame); };
     const frame = (now: number) => {
-      if (!alive || document.hidden) return;
+      if (!alive || contextLost || document.hidden) return;
       seconds += last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
       actor?.update(seconds, .55, motion.matches); controls?.update(); renderer?.render(scene, camera); raf = requestAnimationFrame(frame);
     };
@@ -80,7 +83,7 @@ export function PlayerModelPreview({ appearance, role = 'other', instrument, ric
         ...(['masculine', 'feminine'] as const).flatMap(frame => STYLES.map(style => modelFile(frame, style))),
       ];
       void loadModelLibrary(previewFiles).then(loaded => {
-        if (!alive) { loaded.forEach(disposeModel); return; }
+        if (!alive || contextLost) { loaded.forEach(disposeModel); return; }
         library = loaded;
         api.current = {
           replace: (value, nextRole, nextInstrument, nextRichClothing = [], nextTattoos = [], nextPresentation = 'stage', nextMerchWearable = null, nextLuthieryInstrument = null) => {
@@ -140,7 +143,7 @@ export function PlayerModelPreview({ appearance, role = 'other', instrument, ric
             controls!.update();
           },
         };
-        api.current.replace(latest.current.appearance, latest.current.role, latest.current.instrument, latest.current.richClothing, latest.current.tattoos, latest.current.presentation, latest.current.merchWearable, latest.current.luthieryInstrument); setStatus('ready'); requestAnimationFrame(() => onCanvasReadyRef.current?.(element));
+        api.current.replace(latest.current.appearance, latest.current.role, latest.current.instrument, latest.current.richClothing, latest.current.tattoos, latest.current.presentation, latest.current.merchWearable, latest.current.luthieryInstrument); setStatus('ready'); requestAnimationFrame(() => { if (alive && !contextLost) onCanvasReadyRef.current?.(element); });
       }).catch(() => { if (alive) setStatus('error'); });
     } catch { setStatus('error'); }
     return () => {
