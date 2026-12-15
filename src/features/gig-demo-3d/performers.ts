@@ -34,6 +34,26 @@ import { crowdMerchChance, fanWearsBandMerch, type ResolvedMerchWearable } from 
 /** Approximate torso route with fixed attachment endpoints and bounded clothing ease. */
 /** Cable from output jack to the stage floor and a fixed offstage feed. */
 /** Small stage backline cabinet with a low input patch point. */
+/** Small deterministic woven grille texture, with speaker shadows. */
+export function stageAmplifierGrille(bass: boolean) {
+    const size = 64, data = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const dx = (x + .5) / size - .5, dy = (y + .5) / size - .5;
+        const radius = bass ? Math.min(Math.hypot(dx, dy - .23), Math.hypot(dx, dy + .23)) : Math.hypot(dx, dy);
+        const shadow = 1 - T.MathUtils.smoothstep(radius, bass ? .19 : .32, bass ? .24 : .39);
+        const weave = (x + y) % 2 === 0 ? 12 : -9;
+        const shade = Math.round(91 - 24 * shadow + weave);
+        data.set([shade, shade - 3, shade - 8, 255], (y * size + x) * 4);
+    }
+    const texture = new T.DataTexture(data, size, size, T.RGBAFormat);
+    texture.colorSpace = T.SRGBColorSpace;
+    texture.magFilter = T.LinearFilter;
+    texture.minFilter = T.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    return texture;
+}
+
 export function buildStageAmplifier(bass: boolean) {
     const group = new T.Group();
     group.name = 'playing-stage-amplifier';
@@ -41,12 +61,39 @@ export function buildStageAmplifier(bass: boolean) {
     const cabinet = new T.Mesh(new T.BoxGeometry(width, height, .28), new T.MeshStandardMaterial({ color: '#242326', roughness: .92 }));
     cabinet.position.y = height / 2;
     group.add(cabinet);
-    const grille = new T.Mesh(new T.BoxGeometry(width - .055, height - .115, .012), new T.MeshStandardMaterial({ color: '#55534e', roughness: 1 }));
+    const grille = new T.Mesh(new T.BoxGeometry(width - .055, height - .115, .012), new T.MeshStandardMaterial({ color: '#ffffff', map: stageAmplifierGrille(bass), roughness: 1 }));
     grille.position.set(0, height / 2 - .025, .145);
     group.add(grille);
     const panel = new T.Mesh(new T.BoxGeometry(width - .035, .065, .015), new T.MeshStandardMaterial({ color: '#807c70', roughness: .42, metalness: .5 }));
     panel.position.set(0, height - .045, .145);
     group.add(panel);
+    // Merge small dark hardware into one draw rather than one mesh per knob.
+    const parts: T.BufferGeometry[] = [];
+    for (let i = 0; i < 5; i++) {
+        const knob = new T.CylinderGeometry(.012, .012, .018, 12);
+        knob.rotateX(Math.PI / 2);
+        knob.translate(width * (.08 + i * .075), height - .045, .165);
+        parts.push(knob);
+    }
+    const handle = new T.BoxGeometry(width * .38, .025, .045);
+    handle.translate(0, height + .027, 0);
+    parts.push(handle);
+    for (const sign of [-1, 1]) {
+        const mount = new T.BoxGeometry(.035, .035, .045);
+        mount.translate(sign * width * .17, height + .012, 0);
+        parts.push(mount);
+    }
+    const hardwareGeometry = mergeGeometries(parts, false);
+    parts.forEach(part => part.dispose());
+    if (hardwareGeometry) {
+        const hardware = new T.Mesh(hardwareGeometry, new T.MeshStandardMaterial({ color: '#171719', roughness: .68 }));
+        hardware.name = 'amplifier-knobs-and-handle';
+        group.add(hardware);
+    }
+    const indicator = new T.Mesh(new T.SphereGeometry(.008, 8, 6), new T.MeshStandardMaterial({ color: '#d83b24', emissive: '#d83b24', emissiveIntensity: .7 }));
+    indicator.name = 'amplifier-power-light';
+    indicator.position.set(-width * .34, height - .045, .162);
+    group.add(indicator);
     const jack = new T.Object3D();
     jack.name = 'amplifier-input-anchor';
     jack.position.set(0, height - .045, .16);
