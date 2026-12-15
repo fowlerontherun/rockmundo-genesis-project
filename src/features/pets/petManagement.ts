@@ -55,7 +55,7 @@ export function parsePetHealth(value:unknown):PetHealth|undefined {
   const score=(n:unknown):n is number=>typeof n==="number"&&Number.isInteger(n)&&n>=0&&n<=100;
   if(!score(health)||!score(energy)||typeof wellness_check_ready!=="boolean") return undefined;
   if(last_wellness_check_at!==null&&(typeof last_wellness_check_at!=="string"||!Number.isFinite(Date.parse(last_wellness_check_at)))) return undefined;
-  return {health,energy,wellness_check_ready,last_wellness_check_at};
+  return {health,energy,wellness_check_ready,last_wellness_check_at:typeof last_wellness_check_at === 'string' ? last_wellness_check_at : null};
 }
 
 export function isPetMemorial(pet:OwnedPet):boolean {

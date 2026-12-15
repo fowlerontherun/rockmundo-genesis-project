@@ -1009,7 +1009,7 @@ export class DemoCrowd {
                 let mode: number = crowdMotion(reaction, fanEnergy, fan.personality, t, transition.genre);
                 const phase = (transition.rhythmSeconds ?? t) * fan.pace + fan.phase, active = !reduced && mode !== 0;
                 let blend = reduced ? 1 : reactionBlend(transition.reactionElapsed, fan.personality);
-                let previous = crowdMotion(transition.previousReaction ?? reaction, fanEnergy, fan.personality, t, transition.genre);
+                let previous: number = crowdMotion(transition.previousReaction ?? reaction, fanEnergy, fan.personality, t, transition.genre);
                 const waveX = basePosition(fan).x;
                 const waveWidth = this.venue?.crowdWidth ?? area.width;
                 const waveClock = transition.rhythmSeconds ?? t;

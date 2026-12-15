@@ -17,14 +17,14 @@ describe("pet health",()=>{
     const p=props();render(<PetManagementPanel {...p}/>);
     expect((screen.getByRole("progressbar",{name:"Energy"}) as HTMLProgressElement).value).toBe(80);
     expect((screen.getByRole("progressbar",{name:"Health"}) as HTMLProgressElement).value).toBe(100);
-    fireEvent.click(screen.getByRole("button",{name:"Wellness check",exact:true}));
+    fireEvent.click(screen.getByRole("button",{name:"Wellness check"}));
     await waitFor(()=>expect(p.performCare).toHaveBeenCalledWith({petId:"pet",action:"wellness_check"}));
     expect(await screen.findByText("Wellness check recorded.")).toBeTruthy();
   });
   it("does not permit checks during boarding, cooldown or missing health data",()=>{
     const p=props();
     const {rerender}=render(<PetManagementPanel {...p} pets={[{...pet,care_status:"temporary_boarding"}]}/>);
-    const disabled=()=>expect((screen.getByRole("button",{name:"Wellness check",exact:true}) as HTMLButtonElement).disabled).toBe(true);
+    const disabled=()=>expect((screen.getByRole("button",{name:"Wellness check"}) as HTMLButtonElement).disabled).toBe(true);
     disabled();rerender(<PetManagementPanel {...p} pets={[{...pet,health:undefined}]}/>);disabled();
     rerender(<PetManagementPanel {...p} pets={[{...pet,health:{...health,wellness_check_ready:false}}]}/>);disabled();
     expect(p.performCare).not.toHaveBeenCalled();
@@ -32,7 +32,7 @@ describe("pet health",()=>{
   it("does not claim a check succeeded if the server returns false",async()=>{
     const p=props();p.performCare=vi.fn().mockResolvedValue(false);
     render(<PetManagementPanel {...p}/>);
-    fireEvent.click(screen.getByRole("button",{name:"Wellness check",exact:true}));
+    fireEvent.click(screen.getByRole("button",{name:"Wellness check"}));
     expect(await screen.findByText("Care is on cooldown. Check the updated statistics.")).toBeTruthy();
     expect(screen.queryByText("Wellness check recorded.")).toBeNull();
   });

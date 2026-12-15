@@ -171,7 +171,7 @@ describe('section-aware stage expression', () => {
       ['verse', .5, 1.25, 0, 1, true],
       ['breakdown', .5, 1.25, 0, 1, false],
       ['breakdown', .5, 1.25, 0, .2, true],
-    ] as const) expect(stageExpression(...args)).toEqual({ headPitch: 0, torsoPitch: 0, stanceWidth: 0 });
+    ] as const) expect(stageExpression(args[0], args[1], args[2], args[3], args[4], args[5])).toEqual({ headPitch: 0, torsoPitch: 0, stanceWidth: 0 });
   });
 });
 

@@ -18,21 +18,21 @@ describe("pet welfare",()=>{
   it("renders actual server scores and calls feeding",async()=>{
     const p=props();render(<PetManagementPanel {...p}/>);
     expect((screen.getByRole("progressbar",{name:"Nutrition"}) as HTMLProgressElement).value).toBe(72);
-    fireEvent.click(screen.getByRole("button",{name:"Feed",exact:true}));
+    fireEvent.click(screen.getByRole("button",{name:"Feed"}));
     await waitFor(()=>expect(p.performCare).toHaveBeenCalledWith({petId:"pet",action:"feed"}));
     expect(await screen.findByText("Pet fed.")).toBeTruthy();
   });
   it("does not claim a successful play when server refuses on cooldown",async()=>{
     const p=props();p.performCare=vi.fn().mockResolvedValue(false);
     render(<PetManagementPanel {...p}/>);
-    fireEvent.click(screen.getByRole("button",{name:"Play",exact:true}));
+    fireEvent.click(screen.getByRole("button",{name:"Play"}));
     expect(await screen.findByText("Care is on cooldown. Check the updated statistics.")).toBeTruthy();
     expect(screen.queryByText("Play session completed.")).toBeNull();
   });
   it("blocks care when boarded, data missing or cooldown active",()=>{
     const p=props();
     const {rerender}=render(<PetManagementPanel {...p} pets={[{...pet,care_status:"temporary_boarding"}]}/>);
-    const disabled=()=>expect((screen.getByRole("button",{name:"Feed",exact:true}) as HTMLButtonElement).disabled).toBe(true);
+    const disabled=()=>expect((screen.getByRole("button",{name:"Feed"}) as HTMLButtonElement).disabled).toBe(true);
     disabled();rerender(<PetManagementPanel {...p} pets={[{...pet,welfare:undefined}]}/>);disabled();
     expect(screen.getByText("Welfare statistics unavailable — refresh to check.")).toBeTruthy();
     rerender(<PetManagementPanel {...p} pets={[{...pet,welfare:{...welfare,feed_ready:false}}]}/>);disabled();
@@ -40,6 +40,6 @@ describe("pet welfare",()=>{
   });
   it("does not expose care controls while release lock is off",()=>{
     render(<PetManagementPanel {...props()} enabled={false}/>);
-    expect(screen.queryByRole("button",{name:"Feed",exact:true})).toBeNull();
+    expect(screen.queryByRole("button",{name:"Feed"})).toBeNull();
   });
 });
