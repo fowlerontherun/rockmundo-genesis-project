@@ -515,3 +515,15 @@ it('recognizes instrument wireless gear without confusing monitors or vocal micr
   expect(buildInstrumentWirelessUnit(false).name).toBe('instrument-wireless-transmitter');
   expect(buildInstrumentWirelessUnit(true).name).toBe('instrument-wireless-receiver');
 });
+
+it('renders a dedicated multi-effects unit with existing cable and tap anchors', () => {
+  const board = buildStagePedalboard(false, [{ role: 'accessory', category: 'effects', subcategory: 'multi_effects' }]);
+  expect(board.userData.pedalStyles).toEqual(['multi-effects']);
+  expect(board.getObjectByName('floorboard-display')).toBeInstanceOf(T.Mesh);
+  expect(board.getObjectByName('floorboard-expression-pedal')).toBeInstanceOf(T.Mesh);
+  expect(board.getObjectByName('floorboard-switches-and-tread')).toBeInstanceOf(T.Mesh);
+  expect(board.getObjectByName('pedalboard-input-anchor')?.position.x).toBeCloseTo(-.19);
+  expect(board.getObjectByName('pedalboard-output-anchor')?.position.x).toBeCloseTo(.19);
+  expect(board.getObjectByName('pedalboard-tap-target')).toBeDefined();
+  expect(board.getObjectByName('pedalboard-indicators')).toBeInstanceOf(T.Points);
+});
