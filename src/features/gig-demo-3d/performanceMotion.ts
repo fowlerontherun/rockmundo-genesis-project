@@ -196,3 +196,8 @@ export function portableClothingClearance(family: string, starterTop: string | u
   }
   return clearance;
 }
+
+/** Convert final elbow bend in radians to a bounded crease morph weight. */
+export function sleeveBendWeight(angle: number, reduced: boolean) {
+  return reduced || !Number.isFinite(angle) ? 0 : smoothMotion((angle - .2) / 1.5);
+}

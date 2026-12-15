@@ -11,7 +11,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -101,6 +101,7 @@ export class Musician {
     private bodyBuild = 1;
     private vocalRole: VocalRole = null;
     private mouth: T.Mesh | null = null;
+    private sleeveTargets: { mesh: T.Mesh; left: number; right: number }[] = [];
     private hairTargets: { mesh: T.Mesh; sway: number; swing: number }[] = [];
     private hoodieCords: { mesh: T.Mesh; side: number; rest: number }[] = [];
     private hemTargets: { mesh: T.Mesh; a: number; b: number }[] = [];
@@ -151,6 +152,10 @@ export class Musician {
                 }
                 if (role !== 'fan' && object.morphTargetInfluences && object.morphTargetDictionary?.necklaceSway !== undefined) {
                     this.necklaceTargets.push({ mesh: object, index: object.morphTargetDictionary.necklaceSway });
+                }
+                if (role !== 'fan' && object.morphTargetInfluences && object.morphTargetDictionary) {
+                    const { sleeveBendL, sleeveBendR } = object.morphTargetDictionary;
+                    if (sleeveBendL !== undefined && sleeveBendR !== undefined) this.sleeveTargets.push({ mesh: object, left: sleeveBendL, right: sleeveBendR });
                 }
                 object.geometry = object.geometry.clone();
                 object.castShadow = true;
@@ -859,6 +864,26 @@ export class Musician {
                 const shaftAxis = (stick.userData.shaftAxis as T.Vector3 | undefined)
                     ?? new T.Vector3(0, 0, 1);
                 aimAttachedTool(stick, shaftAxis, rig.root.localToWorld(target.clone()));
+            }
+        }
+        if (this.sleeveTargets.length) {
+            const bend = (side: 'L' | 'R') => {
+                if (reduced) return 0;
+                const shoulder = this.bones.get(`UpperArm.${side}`);
+                const elbow = this.bones.get(`LowerArm.${side}`);
+                const wrist = this.bones.get(`Hand.${side}`);
+                if (!shoulder || !elbow || !wrist) return 0;
+                const joint = elbow.getWorldPosition(new T.Vector3());
+                const upper = joint.clone().sub(shoulder.getWorldPosition(new T.Vector3()));
+                const lower = wrist.getWorldPosition(new T.Vector3()).sub(joint);
+                if (upper.lengthSq() < 1e-8 || lower.lengthSq() < 1e-8) return 0;
+                return sleeveBendWeight(upper.angleTo(lower), reduced);
+            };
+            const left = bend('L'), right = bend('R');
+            for (const target of this.sleeveTargets) {
+                if (!target.mesh.morphTargetInfluences) continue;
+                target.mesh.morphTargetInfluences[target.left] = left;
+                target.mesh.morphTargetInfluences[target.right] = right;
             }
         }
 
