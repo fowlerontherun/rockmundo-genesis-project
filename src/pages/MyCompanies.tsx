@@ -84,7 +84,7 @@ export const CompanyDashboardContent = () => {
     if (value === "festivals") next.delete("tab"); else next.set("tab", value);
     navigate({ pathname: location.pathname, search: next.toString(), hash: value === "festivals" ? "#festivals" : "" }, { replace: true });
   };
-  const summaryUnavailable = summaryError || !financialSummary;
+  const summaryUnavailable = summaryLoading || summaryError || !financialSummary;
   const showSummary = activeTab === "finances" || activeTab === "reports";
   const totalPendingTax = pendingTaxes.reduce(
     (sum, tax) =>
@@ -311,7 +311,7 @@ export const CompanyDashboardContent = () => {
                   <p className="text-xs text-muted-foreground">
                     {taxesError || taxesLoading ? "—" : pendingTaxes.length} pending
                   </p>
-                  {overdueTaxCount > 0 ? (
+                  {!taxesLoading && !taxesError && overdueTaxCount > 0 ? (
                     <Badge
                       variant="destructive"
                       className="px-1 py-0 text-[10px]"
@@ -326,7 +326,7 @@ export const CompanyDashboardContent = () => {
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Burn Rate</CardTitle>
+                <CardTitle className="text-sm font-medium">Estimated cash runway</CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -345,7 +345,7 @@ export const CompanyDashboardContent = () => {
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {dailyBurn > 0
-                          ? `${formatCurrency(dailyBurn)}/day burn`
+                          ? `${formatCurrency(dailyBurn)}/day recorded expenses`
                           : "No recorded operating expenses; runway not estimated"}
                       </p>
                     </>
