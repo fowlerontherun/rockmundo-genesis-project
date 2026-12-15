@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { asAny } from "@/lib/type-helpers";
@@ -22,6 +22,45 @@ export interface PersistedNotification {
 }
 
 const QUERY_KEY = ["notifications-feed"] as const;
+
+// Share both change listeners across all mounted consumers of this character.
+const subscriptionsByClient = new WeakMap<QueryClient, Map<string, { refs: number; dispose: () => void }>>();
+let channelSequence = 0;
+
+function retainNotificationSubscription(client: QueryClient, userId: string, profileId: string) {
+  let subscriptions = subscriptionsByClient.get(client);
+  if (!subscriptions) {
+    subscriptions = new Map();
+    subscriptionsByClient.set(client, subscriptions);
+  }
+  const registry = subscriptions;
+  const key = JSON.stringify([userId, profileId]);
+  let entry = registry.get(key);
+  if (!entry) {
+    const invalidate = () => {
+      void client.invalidateQueries({ queryKey: [...QUERY_KEY, userId, profileId] });
+    };
+    const channel = supabase
+      .channel(`notification-feed:${userId}:${profileId}:${++channelSequence}`)
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}`,
+      }, invalidate)
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "notification_profile_states", filter: `profile_id=eq.${profileId}`,
+      }, invalidate)
+      .subscribe();
+    entry = { refs: 0, dispose: () => { void supabase.removeChannel(channel); } };
+    registry.set(key, entry);
+  }
+  const retained = entry;
+  retained.refs++;
+  return () => {
+    if (--retained.refs === 0) {
+      registry.delete(key);
+      retained.dispose();
+    }
+  };
+}
 
 export function useNotificationsFeed() {
   const { userId, profileId } = useActiveProfile();
@@ -81,27 +120,7 @@ export function useNotificationsFeed() {
 
   useEffect(() => {
     if (!userId || !profileId) return;
-    const channel = supabase
-      .channel(`notifications:${userId}:${profileId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-        () => {
-          qc.invalidateQueries({ queryKey: [...QUERY_KEY, userId, profileId] });
-        }
-      )
-      .subscribe();
-    const stateChannel = supabase
-      .channel(`notification-state:${userId}:${profileId}`)
-      .on("postgres_changes", {
-        event: "*", schema: "public", table: "notification_profile_states",
-        filter: `profile_id=eq.${profileId}`,
-      }, () => qc.invalidateQueries({ queryKey: [...QUERY_KEY, userId, profileId] }))
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-      void supabase.removeChannel(stateChannel);
-    };
+    return retainNotificationSubscription(qc, userId, profileId);
   }, [userId, profileId, qc]);
 
   const inActiveCharacter = (notification: PersistedNotification) =>
@@ -149,9 +168,21 @@ export function useNotificationsFeed() {
     onSuccess: invalidate,
   });
 
-  const notifications = (query.data ?? []).filter((n) => !n.deleted_at && !n.archived_at && inActiveCharacter(n));
-  const archivedNotifications = (query.data ?? []).filter((n) => !n.deleted_at && !!n.archived_at && inActiveCharacter(n));
-  const unreadCount = notifications.filter((n) => !n.read_at).length;
+  const { notifications, archivedNotifications, unreadCount } = useMemo(() => {
+    const notifications: PersistedNotification[] = [];
+    const archivedNotifications: PersistedNotification[] = [];
+    let unreadCount = 0;
+    for (const n of query.data ?? []) {
+      if (n.deleted_at || !(n.profile_id === profileId ||
+        (n.profile_id === null && (n.metadata?.profile_id == null || n.metadata.profile_id === profileId)))) continue;
+      if (n.archived_at) archivedNotifications.push(n);
+      else {
+        notifications.push(n);
+        if (!n.read_at) unreadCount++;
+      }
+    }
+    return { notifications, archivedNotifications, unreadCount };
+  }, [query.data, profileId]);
 
   return {
     notifications,
