@@ -12,6 +12,7 @@ declare
   stats record;
   receipt jsonb;
   v_variant text;
+  v_trait text;
   v_catalog uuid;
   v_benefit jsonb;
 begin
@@ -41,6 +42,7 @@ begin
   end if;
   if (select count(*) from public.player_pets where profile_id=p)<>1 then raise exception 'pet_not_visible'; end if;
   select variant_id into strict v_variant from public.pet_appearances where pet_id=pet.id;
+  select trait into strict v_trait from public.pet_personalities where pet_id=pet.id;
   perform public.rename_pet(p,pet.id,'Ziggy');
   retried:=public.adopt_pet(p,'hamster:syrian','Bowie',req);
   if retried.id is distinct from pet.id or retried.name is distinct from 'Ziggy' then raise exception 'adoption_retry_lost_rename'; end if;
@@ -63,6 +65,7 @@ begin
   select * into strict stats from public.get_pet_health(p);
   if stats.energy<>80 or stats.health<>100 or stats.last_wellness_check_at is null then raise exception 'initial_health_failed'; end if;
   if (select variant_id from public.pet_appearances where pet_id=pet.id) is distinct from v_variant then raise exception 'appearance_changed_on_care_or_retry'; end if;
+  if (select trait from public.pet_personalities where pet_id=pet.id) is distinct from v_trait then raise exception 'personality_changed_on_care_or_retry'; end if;
   v_benefit:=public.get_pet_companion_benefit_status(p);
   if v_benefit->>'status' is distinct from 'disabled' or v_benefit->'last_reward' is distinct from 'null'::jsonb then raise exception 'disabled_status_invalid'; end if;
   -- A different authenticated character cannot read or mutate the companion.
@@ -70,6 +73,7 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('sub',other_u,'role','authenticated')::text,true);
   if exists(select 1 from public.player_pets where id=pet.id) then raise exception 'foreign_pet_visible'; end if;
   if exists(select 1 from public.pet_appearances where pet_id=pet.id) then raise exception 'foreign_appearance_visible'; end if;
+  if exists(select 1 from public.pet_personalities where pet_id=pet.id) then raise exception 'foreign_personality_visible'; end if;
   begin
     perform public.get_pet_companion_benefit_status(p);
     raise exception 'foreign_benefit_status_visible';
