@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset, pairedOutwardYaw } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -308,4 +308,17 @@ it('keeps reciprocal duet approaches bounded and rejects obstructed blocking', (
   expect(duetStageOffset(left, right, .5, 1, [[0, 0, .4]])).toEqual({ x: 0, z: 0, yaw: 0 });
   expect(duetStageOffset(left, right, 0, 1, [])).toEqual({ x: 0, z: 0, yaw: 0 });
   expect(duetStageOffset(left, right, 1, 1, [])).toEqual({ x: 0, z: 0, yaw: 0 });
+});
+
+it('coordinates outward string poses only with adequate spacing and energy', () => {
+  const left = [-1.2, 0, 0], right = [1.2, 0, 0];
+  const a = pairedOutwardYaw(left, right, .55, 1, []);
+  const b = pairedOutwardYaw(right, left, .55, 1, []);
+  expect(a).toBeCloseTo(-.95);
+  expect(b).toBeCloseTo(.95);
+  expect(pairedOutwardYaw(left, right, 0, 1, [])).toBe(0);
+  expect(pairedOutwardYaw(left, right, 1, 1, [])).toBe(0);
+  expect(pairedOutwardYaw(left, right, .55, .5, [])).toBe(0);
+  expect(pairedOutwardYaw(left, right, .55, 1, [[-2, 0, 0]])).toBe(0);
+  expect(pairedOutwardYaw(left, [0, 0, 0], .55, 1, [])).toBe(0);
 });
