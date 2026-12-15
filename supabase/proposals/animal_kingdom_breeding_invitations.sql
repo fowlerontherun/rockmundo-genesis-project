@@ -71,7 +71,7 @@ begin
   if not found then raise exception 'breeding_invitations_disabled'; end if;
   if not animal_kingdom.invitation_actor(p_sender) then raise exception 'invitation_actor_required' using errcode='42501'; end if;
   if p_request is null or p_recipient is null or p_a is null or p_b is null then raise exception 'invalid_invitation'; end if;
-  if not animal_kingdom.invitation_pair_current(p_sender,p_recipient,p_a,p_b)
+  if animal_kingdom.invitation_pair_current(p_sender,p_recipient,p_a,p_b) is distinct from true
     or not animal_kingdom.invitation_actor(p_sender) then raise exception 'invitation_pair_unavailable'; end if;
   select * into v from animal_kingdom.breeding_invitations where sender_profile_id=p_sender and request_id=p_request;
   if found then
@@ -128,7 +128,7 @@ begin
     return 'declined';
   end if;
   if v_enabled is distinct from true then raise exception 'breeding_invitations_disabled'; end if;
-  if not v_valid then raise exception 'invitation_pair_unavailable'; end if;
+  if v_valid is distinct from true then raise exception 'invitation_pair_unavailable'; end if;
   if v.state='accepted' then return 'accepted'; end if;
   update animal_kingdom.breeding_invitations set state='accepted',responded_at=v_now where id=p_id;
   return 'accepted';
