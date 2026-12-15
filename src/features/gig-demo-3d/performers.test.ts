@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, portableClothingClearance, sleeveBendWeight } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -355,4 +355,12 @@ it('drives sleeve crease weights smoothly from elbow flexion', () => {
   expect(sleeveBendWeight(2, false)).toBe(1);
   expect(sleeveBendWeight(2, true)).toBe(0);
   expect(sleeveBendWeight(NaN, false)).toBe(0);
+});
+
+it('smoothly activates shoulder creases as arms lift', () => {
+  expect(sleeveRaiseWeight(0, false)).toBe(0);
+  expect(sleeveRaiseWeight(.975, false)).toBeCloseTo(.5);
+  expect(sleeveRaiseWeight(1.6, false)).toBeCloseTo(1);
+  expect(sleeveRaiseWeight(2, true)).toBe(0);
+  expect(sleeveRaiseWeight(NaN, false)).toBe(0);
 });
