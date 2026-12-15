@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useState } from "react";
 import { useParams, Navigate, useLocation } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BandRosterTab } from "@/components/bands/BandRosterTab";
@@ -7,7 +7,8 @@ import { BandFinancesTab } from "@/components/bands/BandFinancesTab";
 import { BandContributionsTab } from "@/components/bands/BandContributionsTab";
 import { BandObjectivesLineupsTab } from "@/components/bands/BandObjectivesLineupsTab";
 import { BandRolesTab } from "@/components/bands/BandRolesTab";
-import { Card, CardContent } from "@/components/ui/card";
+import { PageLayout } from "@/components/ui/PageLayout";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 const tabConfig = [
   { value: "roster", label: "Roster", description: "Manage members, roles, and leadership readiness." },
@@ -22,65 +23,53 @@ export default function BandManagementPage() {
   const { bandId } = useParams<{ bandId: string }>();
   const location = useLocation();
 
-  const defaultTab = useMemo(() => location.pathname.endsWith("/manage/roles") ? "roles" : tabConfig[0]?.value ?? "roster", [location.pathname]);
+  const defaultTab = location.pathname.endsWith("/manage/roles") ? "roles" : "roster";
+  const [selection, setSelection] = useState<{ path: string; tab: string } | null>(null);
+  const activeTab = selection?.path === location.pathname ? selection.tab : defaultTab;
+  const activeDescription = tabConfig.find(tab => tab.value === activeTab)?.description;
 
   if (!bandId) {
     return <Navigate to="/band" replace />;
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Band management</h1>
-        <p className="text-muted-foreground">
-          Operate your band with clarity—manage members, shared goals, authoritative lineups, rehearsals, and finances.
-        </p>
-      </div>
+    <PageLayout>
+      <PageHeader title="Band management" subtitle="Manage your members, rehearsals, lineups and finances." />
 
-      <Card className="border-dashed border-primary/30 bg-primary/5">
-        <CardContent className="grid gap-2 p-6 text-sm text-muted-foreground md:grid-cols-3">
+      <Tabs value={activeTab} onValueChange={(tab) => setSelection({ path: location.pathname, tab })} className="space-y-4">
+        <TabsList aria-label="Band management sections" className="h-auto w-full flex-wrap justify-start gap-1">
           {tabConfig.map((tab) => (
-            <div key={tab.value}>
-              <p className="font-semibold text-primary">{tab.label}</p>
-              <p>{tab.description}</p>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Tabs defaultValue={defaultTab} className="space-y-6">
-        <TabsList className="w-full justify-start overflow-x-auto">
-          {tabConfig.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value} className="px-6">
+            <TabsTrigger key={tab.value} value={tab.value} className="px-3 py-2">
               {tab.label}
             </TabsTrigger>
           ))}
         </TabsList>
+        <p className="text-sm text-muted-foreground">{activeDescription}</p>
 
-        <TabsContent value="roster" className="space-y-6">
+        <TabsContent value="roster" className="space-y-4">
           <BandRosterTab bandId={bandId} />
         </TabsContent>
 
-        <TabsContent value="rehearsals" className="space-y-6">
+        <TabsContent value="rehearsals" className="space-y-4">
           <BandRehearsalsTab bandId={bandId} />
         </TabsContent>
 
-        <TabsContent value="objectives-lineups" className="space-y-6">
+        <TabsContent value="objectives-lineups" className="space-y-4">
           <BandObjectivesLineupsTab bandId={bandId} />
         </TabsContent>
 
-        <TabsContent value="finances" className="space-y-6">
+        <TabsContent value="finances" className="space-y-4">
           <BandFinancesTab bandId={bandId} />
         </TabsContent>
 
-        <TabsContent value="contributions" className="space-y-6">
+        <TabsContent value="contributions" className="space-y-4">
           <BandContributionsTab bandId={bandId} />
         </TabsContent>
 
-        <TabsContent value="roles" className="space-y-6">
+        <TabsContent value="roles" className="space-y-4">
           <BandRolesTab bandId={bandId} />
         </TabsContent>
       </Tabs>
-    </div>
+    </PageLayout>
   );
 }
