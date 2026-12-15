@@ -201,3 +201,8 @@ export function portableClothingClearance(family: string, starterTop: string | u
 export function sleeveBendWeight(angle: number, reduced: boolean) {
   return reduced || !Number.isFinite(angle) ? 0 : smoothMotion((angle - .2) / 1.5);
 }
+
+/** Shoulder crease response to upper-arm elevation relative to torso down. */
+export function sleeveRaiseWeight(angle: number, reduced: boolean) {
+  return reduced || !Number.isFinite(angle) ? 0 : smoothMotion((angle - .35) / 1.25);
+}
