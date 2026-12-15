@@ -94,6 +94,7 @@ export class ConcertScene {
   private sampleAt = 0;
   private disposed = false;
   private loaded = false;
+  private firstFramePending = false;
   private hasContext = true;
   private assetsFailed = false;
   private assetManager = new T.LoadingManager();
@@ -172,7 +173,10 @@ export class ConcertScene {
       const avatarQuality: AvatarVisualQuality = television
         ? (this.settings.quality === 'high' ? 'ultra' : this.settings.quality === 'balanced' ? 'high' : 'balanced')
         : (this.settings.quality === 'low' ? 'balanced' : 'high');
-      const [band] = await Promise.all([loadBand(
+      // Keep the manager busy through sequential model and garment loads, not just the first batch.
+      const barrier = 'rockmundo:concert-model-barrier';
+      this.assetManager.itemStart(barrier);
+      const bandPromise = loadBand(
         this.scene,
         this.assetManager,
         this.options?.performers,
@@ -181,11 +185,13 @@ export class ConcertScene {
         avatarQuality,
         this.options?.merchCrowdSignal ?? null,
         television ? null : this.options?.crowdGenre ?? null,
-      ), this.assetsReady]);
+      ).finally(() => this.assetManager.itemEnd(barrier));
+      const [band] = await Promise.all([bandPromise, this.assetsReady]);
       if (this.disposed) { this.disposeScene(); return; }
       if (this.assetsFailed) throw new Error('Missing demo material');
       this.actors = band.actors; if (this.options && !this.options.externalClock) this.actors.forEach(actor => { actor.root.visible = true; }); this.crowd = band.crowd; this.cymbals.push(...band.cymbals); this.loaded = true;
-      if (this.hasContext) this.onState('ready');
+      this.firstFramePending = true;
+      this.start();
     } catch (error) {
       cancelAnimationFrame(this.raf); this.raf = 0; this.assetsFailed = true;
       if (!this.disposed) this.onState('error', 'A band model or stage material could not load. Retry to reload the stage assets.');
@@ -883,6 +889,10 @@ export class ConcertScene {
     this.cymbals.forEach((object, i) => { object.rotation.z = this.settings.reducedMotion ? 0 : Math.sin(rhythm * 12.56 + i) * 0.012 * this.settings.energy; });
     this.particles.rotation.y = t * 0.008; this.moveCamera(dt);
     this.renderer.info.reset(); this.composer.render();
+    if (this.firstFramePending && this.loaded && this.hasContext) {
+      this.firstFramePending = false;
+      this.onState('ready');
+    }
     this.frames++;
     if (now - this.sampleAt >= 1000) { this.onStats({ fps: this.sampleAt ? Math.round(this.frames * 1000 / (now - this.sampleAt)) : 0, drawCalls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, seconds: this.seconds }); this.sampleAt = now; this.frames = 0; }
     this.raf = requestAnimationFrame(this.frame);
