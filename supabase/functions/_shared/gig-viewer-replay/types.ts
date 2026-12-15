@@ -103,7 +103,7 @@ export interface GigViewerReplay {
   commerce?: GigReplayCommerceSnapshot | null;
   luthieryInstruments?: Record<string, GigReplayLuthieryInstrumentSnapshot> | null;
   /** Frozen primary amplifier/accessory assignments, keyed by performer profile. */
-  stageEquipment?: Record<string, { role: 'amplifier' | 'accessory'; source: string; quality: number; name?: string; brand?: string; category?: string; subcategory?: string }[]> | null;
+  stageEquipment?: Record<string, { role: 'amplifier' | 'accessory' | 'vocals_microphone'; source: string; quality: number; name?: string; brand?: string; category?: string; subcategory?: string }[]> | null;
 }
 
 export type GigViewerReplayLoadState = "loading" | "ready" | "unavailable" | "generating" | "failed" | "unsupported_version";
