@@ -210,7 +210,7 @@ const Travel = () => {
     if (!user || !selectedDestination || !selectedMode || !currentCity || !departureDate || departureHour === null || !profileId) return;
 
     const selectedOption = selectedDestination.options.find((option) => option.mode === selectedMode);
-    if (!selectedOption) return;
+    if (!selectedOption?.available || travelTaxLoading || travelTaxError || profile?.cash == null || selectedOption.cost + travelTaxPreview > profile.cash) return;
     if (!isValidDeparture(departureDate, departureHour, selectedMode)) {
       toast.error("Please select a valid departure time");
       return;
@@ -235,7 +235,7 @@ const Travel = () => {
 
       const arrival = new Date(result.arrivalTime);
       toast.success(`Travel booked to ${result.toCityName}`, {
-        description: `${formatHourToTime(departureHour)} departure · arrives ${format(arrival, "h:mm a")} · fare $${result.fare.toLocaleString()} + $${result.travelTax.toLocaleString()} ${result.fromCityName} travel tax = $${result.totalCost.toLocaleString()}`,
+        description: `${formatHourToTime(departureHour)} departure · arrives ${format(arrival, "MMM d, h:mm a")} · fare $${result.fare.toLocaleString()} + $${result.travelTax.toLocaleString()} ${result.fromCityName} travel tax = $${result.totalCost.toLocaleString()}`,
       });
 
       // The booking has already succeeded. Close the dialog before optional UI refreshes,
@@ -276,6 +276,8 @@ const Travel = () => {
   const hasValidDeparture = selectedMode && departureDate && departureHour !== null &&
     isValidDeparture(departureDate, departureHour, selectedMode);
   const previewTotal = (selectedOption?.cost ?? 0) + travelTaxPreview;
+  const quoteReady = Boolean(selectedOption?.available && hasValidDeparture && !travelTaxLoading && !travelTaxError);
+  const canAffordTotal = profile?.cash != null && previewTotal <= profile.cash;
 
   if (loading) {
     return (
@@ -322,7 +324,7 @@ const Travel = () => {
                   <Link to={`/cities/${currentCity.id}`}>{t("common.viewDetails", "Explore City")}</Link>
                 </Button>
                 <Badge variant="secondary" className="text-lg px-4 py-2">
-                  💰 ${(profile?.cash || 0).toLocaleString()}
+                  {profile?.cash == null ? "Balance unavailable" : `💰 ${profile.cash.toLocaleString()}`}
                 </Badge>
               </div>
             </div>
@@ -439,7 +441,8 @@ const Travel = () => {
                     <span>{currentCity?.name ?? "Departure city"} travel tax</span>
                     <span className="font-medium">{travelTaxError ? "Unavailable — change departure to retry" : travelTaxLoading ? "Checking…" : `${travelTaxPreview.toLocaleString()}`}</span>
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t pt-3 text-base font-semibold"><span>Estimated total</span><span>${previewTotal.toLocaleString()}</span></div>
+                  <div className="mt-3 flex items-center justify-between border-t pt-3 text-base font-semibold"><span>Estimated total</span><span>{quoteReady ? `${previewTotal.toLocaleString()}` : "Pending"}</span></div>
+                  {quoteReady && !canAffordTotal && <p role="status" className="mt-2 text-sm text-destructive">{profile?.cash == null ? "Balance unavailable" : "Insufficient funds for fare and tax."}</p>}
                   <p className="mt-2 text-xs text-muted-foreground">City transport investment is included in the displayed fare/time. The server recalculates the route, Transport rating and mayor-set tax before charging your character.</p>
                 </div>
               )}
@@ -450,10 +453,10 @@ const Travel = () => {
             <Button variant="outline" onClick={() => setSelectedDestination(null)}>{t("common.cancel")}</Button>
             <Button
               onClick={handleBookTravel}
-              disabled={!selectedMode || isBooking || !hasValidDeparture || !selectedOption?.available || travelTaxLoading || travelTaxError}
+              disabled={!quoteReady || !canAffordTotal || isBooking || loadError}
             >
               {isBooking ? t("travel.booking") : t("travel.bookTravel")}
-              {selectedOption && <span className="ml-2">(${previewTotal.toLocaleString()})</span>}
+              {quoteReady && <span className="ml-2">(${previewTotal.toLocaleString()})</span>}
             </Button>
           </DialogFooter>
         </DialogContent>
