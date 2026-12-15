@@ -11,8 +11,17 @@ export function DogCrossPreview() {
   return (
     <details className="rounded-md border p-3">
       <summary className="cursor-pointer font-medium">Explore {crosses.length} dog crosses</summary>
-      <div className="mt-3 grid items-center gap-4 sm:grid-cols-[9rem_1fr]">
-        <DogPortrait breedId={cross.shape} coatBreedId={cross.coat} name={cross.name} className="mx-auto max-w-36" />
+      <div className="mt-3 grid items-center gap-4 md:grid-cols-[18rem_1fr]">
+        <div className="grid grid-cols-2 gap-2">
+          {[[cross.shape, cross.coat], [cross.coat, cross.shape]].map(([shape, coat]) => (
+            <figure key={shape} className="text-center">
+              <DogPortrait breedId={shape} coatBreedId={coat} name={cross.name + " with " + names.get(coat) + " coat"} />
+              <figcaption className="mt-1 text-xs text-muted-foreground">
+                {names.get(shape)} shape · {names.get(coat)} coat
+              </figcaption>
+            </figure>
+          ))}
+        </div>
         <div className="min-w-0 space-y-2">
           <label className="block text-sm">Crossbreed preview
             <select value={selected} onChange={event => setSelected(event.target.value)}
@@ -21,7 +30,7 @@ export function DogCrossPreview() {
             </select>
           </label>
           <p aria-live="polite" className="text-sm">{names.get(cross.shape)} × {names.get(cross.coat)}</p>
-          <p className="text-xs text-muted-foreground">This illustration combines the first breed’s shape with the second breed’s coat. Dog breeding is unavailable.</p>
+          <p className="text-xs text-muted-foreground">Each puppy has an equal chance of either appearance in this game preview. Dog breeding is unavailable.</p>
         </div>
       </div>
     </details>
