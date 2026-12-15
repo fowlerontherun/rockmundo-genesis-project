@@ -201,7 +201,7 @@ serve(async (req) => {
     replayId = claim.replayId;
     console.log("[gig-viewer-replay] generation started", { gigId, outcomeId: outcome.id, replayId });
 
-    const [songsRes, performersRes, crowdSettingsRes, supportSlotRes, luthieryLoadoutsRes] = await Promise.all([
+    const [songsRes, performersRes, crowdSettingsRes, supportSlotRes, luthieryLoadoutsRes, stageEquipmentRes] = await Promise.all([
       supabase.from("gig_song_performances").select("id,song_id,performance_item_id,item_type,position,performance_score,crowd_response,song_title,performance_item_name").eq("gig_outcome_id", outcome.id).order("position"),
       supabase.from("gig_performers").select("profile_id,role_or_instrument,lineup_status,profiles:profiles!gig_performers_profile_id_fkey(display_name,username)").eq("gig_id", gigId).order("created_at", { ascending: true }),
       supabase.from("gig_viewer_crowd_settings").select("revision,settings").eq("id", true).maybeSingle(),
@@ -211,6 +211,13 @@ serve(async (req) => {
         .eq("gig_id", gigId)
         .eq("source_type", "member_owned")
         .not("luthiery_snapshot", "is", null),
+      supabase.from("gig_equipment_loadouts")
+        .select("assigned_profile_id,equipment_role,source_type,quality_score")
+        .eq("gig_id", gigId)
+        .eq("is_primary", true)
+        .eq("is_spare", false)
+        .in("equipment_role", ["amplifier", "accessory"])
+        .order("id"),
     ]);
     if (songsRes.error) throw songsRes.error;
     if (performersRes.error) throw performersRes.error;
@@ -291,6 +298,18 @@ serve(async (req) => {
     replay.crowdTuning = crowdTuning;
     replay.crowdTuningRevision = crowdTuningRevision;
     replay.commerce = settlement.commerce_snapshot;
+    // Optional visual metadata must not prevent an otherwise valid replay.
+    if (stageEquipmentRes.error) console.warn("[gig-viewer-replay] stage equipment unavailable", stageEquipmentRes.error.message);
+    const stageEquipment: NonNullable<GigViewerReplay["stageEquipment"]> = Object.create(null);
+    const performerIds = new Set((performersRes.data ?? []).map(row => row.profile_id));
+    for (const row of stageEquipmentRes.data ?? []) {
+      if (!row.assigned_profile_id || !performerIds.has(row.assigned_profile_id)) continue;
+      if (row.equipment_role !== "amplifier" && row.equipment_role !== "accessory") continue;
+      const entries = stageEquipment[row.assigned_profile_id] ??= [];
+      if (entries.length >= 32) continue;
+      entries.push({ role: row.equipment_role, source: row.source_type, quality: row.quality_score });
+    }
+    replay.stageEquipment = stageEquipmentRes.error ? null : stageEquipment;
     replay.luthieryInstruments = Object.fromEntries(
       (luthieryLoadoutsRes.data ?? [])
         .filter((row: any) => row.assigned_profile_id && row.luthiery_snapshot)
@@ -304,6 +323,7 @@ serve(async (req) => {
         crowdTuningRevision: replay.crowdTuningRevision,
         commerce: replay.commerce,
         luthieryInstruments: replay.luthieryInstruments,
+        stageEquipment: replay.stageEquipment,
         playerVisualsSnapshot,
       },
       event_count: replay.events.length,
