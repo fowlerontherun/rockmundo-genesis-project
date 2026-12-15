@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -294,4 +294,18 @@ it('limits outerwear hem movement to a positive bounded replay envelope', () => 
     expect(outerwearHemMotion(1, .4, .8, false, false, false)).toBe(0);
     expect(outerwearHemMotion(1, .4, .8, true, true, true)).toBe(0);
     expect(outerwearHemMotion(1, .4, 0, false, true, false)).toBe(0);
+});
+
+it('keeps reciprocal duet approaches bounded and rejects obstructed blocking', () => {
+  const left = [-1, 0, 0], right = [1, 0, 0];
+  const a = duetStageOffset(left, right, .5, 1, []);
+  const b = duetStageOffset(right, left, .5, 1, []);
+  expect(a.x).toBeGreaterThan(0);
+  expect(a.x).toBeLessThanOrEqual(.22);
+  expect(a.x + b.x).toBeCloseTo(0);
+  expect(a.yaw + b.yaw).toBeCloseTo(0);
+  expect(2 - a.x + b.x).toBeGreaterThanOrEqual(1.45);
+  expect(duetStageOffset(left, right, .5, 1, [[0, 0, .4]])).toEqual({ x: 0, z: 0, yaw: 0 });
+  expect(duetStageOffset(left, right, 0, 1, [])).toEqual({ x: 0, z: 0, yaw: 0 });
+  expect(duetStageOffset(left, right, 1, 1, [])).toEqual({ x: 0, z: 0, yaw: 0 });
 });
