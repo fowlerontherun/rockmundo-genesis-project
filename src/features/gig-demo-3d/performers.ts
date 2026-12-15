@@ -55,6 +55,13 @@ export function buildStageAmplifier(bass: boolean) {
 }
 
 /** Compact generic effects board, kept in fixed stage equipment space. */
+/** Replay-time pedal tap envelope; no gameplay or audio effects. */
+export function pedalTap(seconds: number, enabled: boolean) {
+    if (!enabled || !Number.isFinite(seconds)) return 0;
+    const cycle = ((seconds % 16) + 16) % 16;
+    return smoothMotion((cycle - 1) / .35) * (1 - smoothMotion((cycle - 1.65) / .35));
+}
+
 export function buildStagePedalboard(bass: boolean) {
     const group = new T.Group();
     group.name = 'playing-stage-pedalboard';
@@ -71,6 +78,12 @@ export function buildStagePedalboard(bass: boolean) {
         const switchGeometry = new T.CylinderGeometry(.011, .011, .012, 10);
         switchGeometry.translate(x, .09, .04);
         controls.push(switchGeometry);
+        if (i === 0) {
+            const target = new T.Object3D();
+            target.name = 'pedalboard-tap-target';
+            target.position.set(x, .105, .04);
+            group.add(target);
+        }
         for (const offset of [-.022, .022]) {
             const knob = new T.CylinderGeometry(.008, .008, .009, 8);
             knob.translate(x + offset, .089, -.045);
@@ -878,6 +891,21 @@ export class Musician {
                     this.point(sign * .17, .52, .48),
                 );
             }
+        }
+        if (this.stagePedalboard) {
+            const marker = this.stagePedalboard.getObjectByName('pedalboard-tap-target');
+            const indicators = this.stagePedalboard.getObjectByName('pedalboard-indicators') as T.Points<T.BufferGeometry, T.PointsMaterial> | undefined;
+            const foot = this.bones.get('Foot.R');
+            const target = marker?.getWorldPosition(new T.Vector3());
+            const rest = foot?.getWorldPosition(new T.Vector3());
+            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && performing && !this.action && !reduced);
+            const amount = pedalTap(seconds, available);
+            if (target && rest && amount > 0) {
+                target.y += .035 + .045 * Math.sin(Math.PI * amount);
+                reach(this.bones.get('UpperLeg.R'), this.bones.get('LowerLeg.R'), foot,
+                    rest.lerp(target, amount), this.point(-.29, .48, .45));
+            }
+            if (indicators) indicators.material.color.set(amount > .95 ? '#f6c64c' : '#79e78b');
         }
         if (this.walking && !reduced && (!this.instrumentRig || this.instrumentRig.family === 'voice')) {
             const armSwing = Math.sin(seconds * 6.2) * .14;
