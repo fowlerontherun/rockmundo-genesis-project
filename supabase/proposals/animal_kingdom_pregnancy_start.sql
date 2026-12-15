@@ -80,6 +80,10 @@ begin
     ('breeding_release_locked','owner_consent_not_implemented','offspring_capacity_not_implemented','recovery_history_not_implemented','breeding_housing_review_required')) then
     raise exception 'breeding_pair_not_eligible';
   end if;
+  if animal_kingdom.has_approved_housing(p_actor) is distinct from true
+    or animal_kingdom.has_approved_housing((select profile_id from public.player_pets where id=father.pet_id)) is distinct from true then
+    raise exception 'parent_housing_unavailable';
+  end if;
   if animal_kingdom.pet_recovery_blockers(mother.pet_id) is distinct from array[]::text[] then raise exception 'recovery_review_required'; end if;
   if not exists(select 1 from animal_kingdom.pet_inheritance_distribution(mother.pet_id,father.pet_id))
     or exists(select 1 from animal_kingdom.pet_inheritance_distribution(mother.pet_id,father.pet_id) where not supported) then
