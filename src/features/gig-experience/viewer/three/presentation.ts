@@ -418,6 +418,7 @@ export function concertOptions(
         tattoos: tattoos[profileId] ?? [],
         instrumentSkin: instrumentSkins[profileId]?.find(skin => skin.instrumentId === assignment.instrument) ?? null,
         luthieryInstrument,
+        stageEquipment: totp ? undefined : replay.stageEquipment?.[profileId],
         merchWearable: merchWearables[profileId] ?? null,
       };
     }),

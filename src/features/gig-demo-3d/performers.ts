@@ -54,10 +54,30 @@ export function stageAmplifierGrille(bass: boolean) {
     return texture;
 }
 
-export function buildStageAmplifier(bass: boolean) {
+type StageGearVisual = { role: 'amplifier' | 'accessory'; name?: string; brand?: string; category?: string; subcategory?: string };
+
+export function stageAmplifierStyle(gear: StageGearVisual | undefined, bass: boolean) {
+    const label = [gear?.subcategory, gear?.name].filter(Boolean).join(' ').toLowerCase();
+    if (/stadium|stack|half.stack/.test(label)) return { kind: 'stack', width: .65, height: .92, head: true };
+    if (/tube.head|amp.head|valve.head/.test(label)) return { kind: 'head', width: .56, height: .65, head: true };
+    if (/practice|compact|mini/.test(label)) return { kind: 'compact', width: .36, height: .36, head: false };
+    if (/modeler|modeller|modeling|modelling/.test(label)) return { kind: 'modeler', width: .46, height: .42, head: false };
+    return { kind: bass ? 'bass' : 'combo', width: bass ? .56 : .46, height: bass ? .65 : .48, head: false };
+}
+
+export function buildStageAmplifier(bass: boolean, gear?: StageGearVisual) {
     const group = new T.Group();
     group.name = 'playing-stage-amplifier';
-    const width = bass ? .56 : .46, height = bass ? .65 : .48;
+    const style = stageAmplifierStyle(gear, bass);
+    const { width, height } = style;
+    group.userData.amplifierStyle = style.kind;
+    const panelY = style.head ? height + .085 : height - .045;
+    if (style.head) {
+        const head = new T.Mesh(new T.BoxGeometry(width * .86, .17, .26), new T.MeshStandardMaterial({ color: '#242326', roughness: .8 }));
+        head.name = 'amplifier-head';
+        head.position.y = height + .085;
+        group.add(head);
+    }
     const cabinet = new T.Mesh(new T.BoxGeometry(width, height, .28), new T.MeshStandardMaterial({ color: '#242326', roughness: .92 }));
     cabinet.position.y = height / 2;
     group.add(cabinet);
@@ -65,22 +85,22 @@ export function buildStageAmplifier(bass: boolean) {
     grille.position.set(0, height / 2 - .025, .145);
     group.add(grille);
     const panel = new T.Mesh(new T.BoxGeometry(width - .035, .065, .015), new T.MeshStandardMaterial({ color: '#807c70', roughness: .42, metalness: .5 }));
-    panel.position.set(0, height - .045, .145);
+    panel.position.set(0, panelY, .145);
     group.add(panel);
     // Merge small dark hardware into one draw rather than one mesh per knob.
     const parts: T.BufferGeometry[] = [];
     for (let i = 0; i < 5; i++) {
         const knob = new T.CylinderGeometry(.012, .012, .018, 12);
         knob.rotateX(Math.PI / 2);
-        knob.translate(width * (.08 + i * .075), height - .045, .165);
+        knob.translate(width * (.08 + i * .075), panelY, .165);
         parts.push(knob);
     }
     const handle = new T.BoxGeometry(width * .38, .025, .045);
-    handle.translate(0, height + .027, 0);
+    handle.translate(0, height + (style.head ? .197 : .027), 0);
     parts.push(handle);
     for (const sign of [-1, 1]) {
         const mount = new T.BoxGeometry(.035, .035, .045);
-        mount.translate(sign * width * .17, height + .012, 0);
+        mount.translate(sign * width * .17, height + (style.head ? .182 : .012), 0);
         parts.push(mount);
     }
     const hardwareGeometry = mergeGeometries(parts, false);
@@ -92,11 +112,11 @@ export function buildStageAmplifier(bass: boolean) {
     }
     const indicator = new T.Mesh(new T.SphereGeometry(.008, 8, 6), new T.MeshStandardMaterial({ color: '#d83b24', emissive: '#d83b24', emissiveIntensity: .7 }));
     indicator.name = 'amplifier-power-light';
-    indicator.position.set(-width * .34, height - .045, .162);
+    indicator.position.set(-width * .34, panelY, .162);
     group.add(indicator);
     const jack = new T.Object3D();
     jack.name = 'amplifier-input-anchor';
-    jack.position.set(0, height - .045, .16);
+    jack.position.set(0, panelY, .16);
     group.add(jack);
     return group;
 }
@@ -296,7 +316,7 @@ export class Musician {
         number,
         number,
         number
-    ], public phase = 0, tint = '#728092', appearance?: PlayerAppearance, instrument?: InstrumentId | null, vocal?: VocalRole, richClothing: ResolvedEquippedClothing[] = [], instrumentSkin?: ResolvedInstrumentSkinVisual | null, curatedLibrary?: ModelLibrary, luthieryInstrument?: LuthieryInstrumentVisual | null) {
+    ], public phase = 0, tint = '#728092', appearance?: PlayerAppearance, instrument?: InstrumentId | null, vocal?: VocalRole, richClothing: ResolvedEquippedClothing[] = [], instrumentSkin?: ResolvedInstrumentSkinVisual | null, curatedLibrary?: ModelLibrary, luthieryInstrument?: LuthieryInstrumentVisual | null, stageEquipment?: StageGearVisual[]) {
         this.vocalRole = vocal ?? null;
         this.model = clone(source);
         this.root.add(this.model);
@@ -455,7 +475,7 @@ export class Musician {
                     this.guitarCable.name = 'playing-instrument-cable';
                     this.guitarCable.frustumCulled = false;
                     this.cableFeed.copy(this.root.position).add(new T.Vector3(-.65, .025, -.65));
-                    this.stageAmplifier = buildStageAmplifier(assignment.instrument === 'bass_guitar');
+                    this.stageAmplifier = buildStageAmplifier(assignment.instrument === 'bass_guitar', stageEquipment?.find(item => item.role === 'amplifier'));
                     this.stageAmplifier.position.set(-.65, 0, -.81);
                     this.equipment ??= new T.Group();
                     this.equipment.add(this.stageAmplifier);
@@ -1517,7 +1537,7 @@ export async function loadBand(
                 'stage',
                 p.merchWearable ?? null,
             );
-            const actor = new Musician(assembled, p.role, p.position, p.phase, undefined, p.appearance, p.instrument, p.vocal, p.richClothing, p.instrumentSkin, library, p.luthieryInstrument);
+            const actor = new Musician(assembled, p.role, p.position, p.phase, undefined, p.appearance, p.instrument, p.vocal, p.richClothing, p.instrumentSkin, library, p.luthieryInstrument, p.stageEquipment);
             disposeModel(assembled);
             actor.id = p.id;
             actor.root.name = p.displayName;
