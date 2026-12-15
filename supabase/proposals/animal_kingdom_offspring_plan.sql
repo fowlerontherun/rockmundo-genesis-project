@@ -5,6 +5,7 @@ create table animal_kingdom.offspring_plans (
   ordinal integer not null check(ordinal between 1 and 32),
   offspring_id uuid not null unique,
   model_version integer not null default 1 check(model_version=1),
+  pigment_mutation text not null check(pigment_mutation in ('none','maternal','paternal')),
   sex text not null check(sex in ('female','male')),
   pigment_a integer not null check(pigment_a between 1 and 4),
   pigment_b integer not null check(pigment_b between pigment_a and 4),
@@ -46,6 +47,7 @@ declare
   days integer;
   child_id uuid;
   child_sex text;
+  mutation text;
   existing animal_kingdom.offspring_plans;
 begin
   select * into h from animal_kingdom.pet_pregnancies where id=p_pregnancy for update;
@@ -73,15 +75,22 @@ begin
     b:=case when mod(animal_kingdom.offspring_draw_v1(h.id,i,'paternal-pigment'),2)=0 then f.pigment_a else f.pigment_b end;
     ab:=case when mod(animal_kingdom.offspring_draw_v1(h.id,i,'maternal-band'),2)=0 then m.band_a else m.band_b end;
     bb:=case when mod(animal_kingdom.offspring_draw_v1(h.id,i,'paternal-band'),2)=0 then f.band_a else f.band_b end;
+    -- Mutate before sorting so the original parental side remains known.
+    mutation:=case mod(animal_kingdom.offspring_draw_v1(h.id,i,'pigment-mutation'),512)
+      when 0 then 'maternal' when 1 then 'paternal' else 'none' end;
+    if mutation='maternal' then a:=animal_kingdom.swap_pigment_v1(a);
+    elsif mutation='paternal' then b:=animal_kingdom.swap_pigment_v1(b);
+    end if;
     coat:=animal_kingdom.genome_coat_v1(a,b,ab,bb);
     if coat is null then raise exception 'offspring_coat_unsupported'; end if;
     child_id:=md5('rockmundo:offspring-id:v1:'||h.id::text||':'||i::text)::uuid;
     child_sex:=case when mod(animal_kingdom.offspring_draw_v1(h.id,i,'sex'),2)=0 then 'female' else 'male' end;
-    insert into animal_kingdom.offspring_plans(pregnancy_id,ordinal,offspring_id,sex,pigment_a,pigment_b,band_a,band_b,coat_id,min_days,max_days,lifespan_game_days)
-      values(h.id,i,child_id,child_sex,least(a,b),greatest(a,b),ab,bb,coat,lo,hi,days)
+    insert into animal_kingdom.offspring_plans(pregnancy_id,ordinal,offspring_id,sex,pigment_a,pigment_b,band_a,band_b,coat_id,min_days,max_days,lifespan_game_days,pigment_mutation)
+      values(h.id,i,child_id,child_sex,least(a,b),greatest(a,b),ab,bb,coat,lo,hi,days,mutation)
       on conflict(pregnancy_id,ordinal) do nothing;
     select * into strict existing from animal_kingdom.offspring_plans where pregnancy_id=h.id and ordinal=i;
     if (existing.min_days,existing.max_days,existing.lifespan_game_days) is distinct from (lo,hi,days)
+      or existing.pigment_mutation is distinct from mutation
       or existing.offspring_id is distinct from child_id or existing.sex is distinct from child_sex
       or existing.pigment_a is distinct from least(a,b) or existing.pigment_b is distinct from greatest(a,b)
       or existing.band_a is distinct from ab or existing.band_b is distinct from bb
