@@ -135,20 +135,26 @@ export const FMSidebar = () => {
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try { return localStorage.getItem(COLLAPSED_KEY) === "1"; } catch { return false; }
   });
+  const groupScope = mayorOffice ? `mayor:${mayorCityId}` : mod.id;
+  const groupKey = (label: string) => `${groupScope}:${label}`;
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(groups.map((g) => [g.label, true]))
+    Object.fromEntries(groups.map((g) => [`${groupScope}:${g.label}`, true]))
   );
 
   useEffect(() => {
     setOpenGroups((current) => {
       const next = { ...current };
+      let changed = false;
       for (const group of groups) {
-        if (!(group.label in next)) next[group.label] = true;
-        if (group.items.some((item) => item.active)) next[group.label] = true;
+        const key = `${groupScope}:${group.label}`;
+        if (!(key in next) || (group.items.some((item) => item.active) && !next[key])) {
+          next[key] = true;
+          changed = true;
+        }
       }
-      return next;
+      return changed ? next : current;
     });
-  }, [groups]);
+  }, [groups, groupScope]);
 
   const toggleCollapsed = () => {
     setCollapsed((c) => {
@@ -158,7 +164,7 @@ export const FMSidebar = () => {
     });
   };
 
-  const toggleGroup = (label: string) => setOpenGroups((g) => ({ ...g, [label]: !g[label] }));
+  const toggleGroup = (label: string) => setOpenGroups((g) => ({ ...g, [groupKey(label)]: !(g[groupKey(label)] ?? true) }));
   const shellLabel = mayorOffice ? MAYOR_OFFICE_MODULE_LABEL : mod.label;
 
   return (
@@ -211,13 +217,13 @@ export const FMSidebar = () => {
               <button
                 onClick={() => toggleGroup(group.label)}
                 className="w-full flex items-center justify-between px-3 py-1 text-[11px] text-fm-fg-muted hover:text-fm-fg"
-                aria-expanded={!!openGroups[group.label]}
+                aria-expanded={(openGroups[groupKey(group.label)] ?? true)}
               >
                 <span>{translateFMLabel(language, group.label)}</span>
-                {openGroups[group.label] ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                {(openGroups[groupKey(group.label)] ?? true) ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
               </button>
             )}
-            {(collapsed || openGroups[group.label]) && (
+            {(collapsed || (openGroups[groupKey(group.label)] ?? true)) && (
               <div className="space-y-px px-1">
                 {group.items.map((item) => {
                   const Icon = item.icon ?? FileText;
