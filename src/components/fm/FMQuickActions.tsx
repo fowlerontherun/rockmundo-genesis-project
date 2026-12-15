@@ -40,7 +40,7 @@ const IconBtn = ({
     onClick={onClick}
     disabled={disabled}
     className={cn(
-      "h-6 w-6 grid place-items-center rounded-sm border transition-colors",
+      "h-8 w-8 grid place-items-center rounded-sm border transition-colors",
       "border-fm-border bg-fm-panel hover:bg-fm-panel-2 hover:border-fm-accent/60",
       disabled && "opacity-40 cursor-not-allowed hover:bg-fm-panel hover:border-fm-border",
       highlight && "text-fm-accent border-fm-accent/50 bg-fm-accent/10",
@@ -62,6 +62,9 @@ export const FMQuickActions = () => {
   const moduleLabel = mayorOffice ? MAYOR_OFFICE_MODULE_LABEL : mod.label;
   const translatedModuleLabel = translateFMLabel(language, moduleLabel);
 
+  const lastPath = pathname === rootPath && !mayorOffice ? getLastModulePath(mod.id) : null;
+  const resumePath = lastPath && lastPath.startsWith("/") && !lastPath.startsWith("//") && lastPath !== rootPath && findModuleForPath(lastPath).id === mod.id ? lastPath : null;
+
   const openSearch = () => {
     window.dispatchEvent(new Event("fm:open-command"));
   };
@@ -79,14 +82,14 @@ export const FMQuickActions = () => {
               ? translateFMText(language, "resumeLastPage")
               : translateFMText(language, "moduleHub", { module: translateFMLabel(language, mod.label) })
         }
+        disabled={!mayorOffice && pathname === rootPath && !resumePath}
         onClick={() => {
           if (mayorOffice) {
             navigate(rootPath);
             return;
           }
           if (pathname === mod.rootPath) {
-            const last = getLastModulePath(mod.id);
-            if (last && last !== mod.rootPath) navigate(last);
+            if (resumePath) navigate(resumePath);
           } else {
             navigate(mod.rootPath);
           }
@@ -97,7 +100,8 @@ export const FMQuickActions = () => {
         type="button"
         onClick={openSearch}
         title={translateFMText(language, "searchNavigationShortcut")}
-        className="h-6 px-2 flex items-center gap-1.5 rounded-sm border border-fm-border bg-fm-panel hover:bg-fm-panel-2 hover:border-fm-accent/60 text-[10px] tracking-tight font-medium text-fm-fg-muted hover:text-fm-fg transition-colors"
+        aria-label={translateFMLabel(language, "Search")}
+        className="h-8 px-2 flex items-center gap-1.5 rounded-sm border border-fm-border bg-fm-panel hover:bg-fm-panel-2 hover:border-fm-accent/60 text-[10px] tracking-tight font-medium text-fm-fg-muted hover:text-fm-fg transition-colors"
       >
         <Search className="h-3 w-3" />
         <span className="hidden sm:inline">{translateFMLabel(language, "Search")}</span>
@@ -108,7 +112,7 @@ export const FMQuickActions = () => {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="h-6 pl-1.5 pr-1 flex items-center gap-1 rounded-sm border border-fm-accent/50 bg-fm-accent/15 hover:bg-fm-accent/25 text-fm-accent text-[10px] tracking-tight font-medium transition-colors"
+              className="h-8 pl-1.5 pr-1 flex items-center gap-1 rounded-sm border border-fm-accent/50 bg-fm-accent/15 hover:bg-fm-accent/25 text-fm-accent text-[10px] tracking-tight font-medium transition-colors"
               title={translateFMText(language, "createQuickAction")}
             >
               <Plus className="h-3 w-3" />
@@ -130,7 +134,7 @@ export const FMQuickActions = () => {
                   className="gap-2 cursor-pointer focus:bg-fm-panel-2"
                 >
                   {Icon && (
-                    <span className="h-6 w-6 grid place-items-center rounded-sm bg-fm-accent/10 border border-fm-accent/25">
+                    <span className="h-8 w-8 grid place-items-center rounded-sm bg-fm-accent/10 border border-fm-accent/25">
                       <Icon className="h-3 w-3 text-fm-accent" />
                     </span>
                   )}
