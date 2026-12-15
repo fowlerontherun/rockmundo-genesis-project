@@ -79,20 +79,20 @@ export default function MobileHome() {
   return <div className="space-y-4">
     <MobileSectionHeader eyebrow="Mobile Companion" title="Today" description={format(todayStart, "EEEE, d MMMM")} />
     <div className="grid grid-cols-2 gap-2">
-      <Button variant="outline" className="min-h-14 justify-start gap-2" onClick={() => { setDayOffset(0); setParams({}, { replace: true }); }}><CalendarDays className="h-5 w-5" />My Schedule</Button>
+      <Button variant="outline" className="min-h-14 h-auto whitespace-normal justify-start gap-2 px-2" onClick={() => { setDayOffset(0); setFilter("all"); setParams({}, { replace: true }); document.getElementById("mobile-week-schedule")?.scrollIntoView({ block: "start", behavior: "auto" }); }}><CalendarDays className="h-5 w-5" />My Schedule</Button>
       <Button className="min-h-14 justify-start gap-2" onClick={() => setParams({ view: "book" })}><CalendarPlus className="h-5 w-5" />Book Activity</Button>
     </div>
     <MobileDailyBriefing today={todaySchedule} now={now}
       skills={hasActiveGameData ? skillProgress : []}
       activities={hasActiveGameData ? activities : []}
       gameDataLoading={loading || !hasActiveGameData}
-      onShowToday={() => { setDayOffset(0); setParams({}, { replace: true }); }} />
+      onShowToday={() => { setDayOffset(0); setFilter("all"); setParams({}, { replace: true }); document.getElementById("mobile-week-schedule")?.scrollIntoView({ block: "start", behavior: "auto" }); }} />
     {hasActiveGameData && xpWallet ? <DailyStipendCard lastClaimDate={xpWallet.last_stipend_claim_date ?? dailyXpGrant?.created_at} streak={xpWallet.stipend_claim_streak ?? 0} lifetimeSxp={xpWallet.skill_xp_lifetime ?? xpWallet.lifetime_xp ?? 0} onClaimed={async () => { await refetch(); }} /> : null}
-    <MobileSectionCard title="Upcoming week" subtitle="Your character's gigs, travel, learning and other activities." action={<Button size="sm" onClick={() => setParams({ view: "book" })}>Book</Button>}>
+    <div id="mobile-week-schedule" className="scroll-mt-2"><MobileSectionCard title="Upcoming week" subtitle="Your character's gigs, travel, learning and other activities." action={<Button size="sm" onClick={() => setParams({ view: "book" })}>Book</Button>}>
       <div className="space-y-3">
         <div className="grid grid-cols-7 gap-1" role="group" aria-label="Choose schedule day">
           {days.map((day, offset) => <button type="button" key={format(day, "yyyy-MM-dd")}
-            className={`flex min-h-12 flex-col items-center justify-center rounded-lg border text-xs ${dayOffset === offset ? "border-primary bg-primary/10 font-bold text-primary" : "border-border text-muted-foreground"}`}
+            className={`flex min-w-0 min-h-12 flex-col items-center justify-center rounded-lg border text-xs ${dayOffset === offset ? "border-primary bg-primary/10 font-bold text-primary" : "border-border text-muted-foreground"}`}
             aria-pressed={dayOffset === offset}
             aria-label={`${offset === 0 ? "Today" : format(day, "EEEE")}, ${format(day, "d MMMM")}`}
             onClick={() => setDayOffset(offset)}>
@@ -106,7 +106,7 @@ export default function MobileHome() {
         <div className="flex flex-wrap gap-1" role="group" aria-label="Filter activities">{(["all", "upcoming", "current", "history"] as const).map(value => <Button key={value} size="sm" className="min-h-11 capitalize" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</Button>)}</div>
         <ScheduleList schedule={schedule} isToday={dayOffset === 0} now={now.getTime()} filter={filter} />
       </div>
-    </MobileSectionCard>
+    </MobileSectionCard></div>
     <MobileWellnessOverview profile={profile} profileId={profileId} loading={loading} onRecovery={() => setParams({ view: "book", activity: "recovery" })} />
     <MobileSectionCard title="Learning & alerts" subtitle="Keep learning and choose your reminders."><div className="grid grid-cols-2 gap-2"><CompanionShortcut title="Education" description="Courses and skills" icon={<GraduationCap className="h-5 w-5" />} onClick={() => navigate("/mobile/education")} /><CompanionShortcut title="Notifications" description="Manage activity reminders" icon={<Bell className="h-5 w-5" />} onClick={() => navigate("/mobile/alerts")} /></div></MobileSectionCard>
     <details className="rounded-xl border border-border/60 bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Explore more companion features</summary><div className="space-y-3">
