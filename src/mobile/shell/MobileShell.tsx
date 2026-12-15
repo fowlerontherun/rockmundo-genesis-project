@@ -61,6 +61,7 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
       }
       attempts += 1;
       if (attempts < 6) timer = window.setTimeout(findAndScroll, 50);
+      else container.scrollTo({ top: 0, behavior: "auto" });
     };
     timer = window.setTimeout(findAndScroll, 0);
     return () => window.clearTimeout(timer);
@@ -99,7 +100,7 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
       <MobileAlertWatcher />
       <main
         ref={scrollRef}
-        className="rm-mobile-scroll min-h-0 flex-1 overflow-x-hidden"
+        id="mobile-main-content" aria-label="Companion page" className="rm-mobile-scroll min-h-0 flex-1 overflow-x-hidden"
         style={{ paddingBottom: "calc(var(--m-nav-h) + var(--m-safe-b) + 72px)" }}
       >
         <div className="px-3 pt-3 pb-6 space-y-3">

@@ -15,6 +15,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useUnifiedInboxUnreadCount } from "@/hooks/useUnifiedInbox";
 
 const titleFor = (pathname: string, search: string, t: (key: string) => string) => {
+  pathname = pathname.replace(/\/+$/, "") || "/";
   if (pathname === "/mobile") {
     const view = new URLSearchParams(search).get("view");
     if (view === "book") return new URLSearchParams(search).get("activity") === "recovery" ? t("playerControls.recoveryTitle") : t("playerControls.bookActivity");
@@ -68,7 +69,7 @@ export const TopAppBar = () => {
           <div className="truncate text-[16px] font-semibold leading-tight">{titleFor(location.pathname, location.search, t)}</div>
         </div>
         <CareerLevelIndicator />
-        <Button variant="ghost" size="icon" onClick={() => navigate("/mobile/inbox")} className="rm-tap relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label={`${t("nav.inbox")}${unreadCount ? `, ${unreadCount} ${t("playerControls.unread")}` : ""}`}>
+        <Button variant="ghost" size="icon" onClick={() => navigate("/mobile/inbox")} className="rm-tap relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label={`${t("nav.inbox")}${unreadCount ? `, ${unreadCount} ${t("playerControls.unread")}` : ""}`}>
           <InboxIcon className="h-5 w-5" />
           {unreadCount > 0 && <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">{unreadCount > 9 ? "9+" : unreadCount}</span>}
         </Button>
@@ -78,7 +79,7 @@ export const TopAppBar = () => {
               <Menu className="h-5 w-5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-16px)]">
             <DropdownMenuLabel>RockMundo Mobile Companion</DropdownMenuLabel>
             <div className="flex min-h-11 items-center justify-between px-2"><span>Language</span><LanguageSwitcher /></div>
             <div className="flex min-h-11 items-center justify-between px-2"><span>Seasonal theme</span><FestiveToggle className="h-9 w-9" /></div>
