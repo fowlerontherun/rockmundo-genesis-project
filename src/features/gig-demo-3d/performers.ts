@@ -57,6 +57,56 @@ export function stageAmplifierGrille(bass: boolean) {
 type StageGearVisual = { role: 'amplifier' | 'accessory' | 'vocals_microphone'; name?: string; brand?: string; category?: string; subcategory?: string };
 
 /** Only explicitly identified instrument wireless systems replace the guitar cable. */
+export function hasInEarMonitoring(gear?: StageGearVisual[]) {
+    return (gear ?? []).some(item => item.role === 'accessory' &&
+        [item.category, item.subcategory].some(value =>
+            /^(iem|in_ear_monitor|in_ear_monitors|in_ear_monitoring)$/.test((value ?? '').trim().toLowerCase().replace(/[ -]+/g, '_'))));
+}
+
+/** Attach in normalized avatar space before parenting to animated bones. */
+export function attachInEarMonitoring(root: T.Object3D, head: T.Object3D, hips: T.Object3D) {
+    root.updateWorldMatrix(true, true);
+    const headCentre = root.worldToLocal(head.getWorldPosition(new T.Vector3()));
+    const hipCentre = root.worldToLocal(hips.getWorldPosition(new T.Vector3()));
+    const dark = new T.MeshStandardMaterial({ color: '#28292e', roughness: .66 });
+    const earpieces: T.Mesh[] = [];
+    for (const sign of [-1, 1]) {
+        const ear = new T.Mesh(new T.SphereGeometry(1, 10, 8), dark);
+        ear.name = sign < 0 ? 'iem-earpiece-right' : 'iem-earpiece-left';
+        ear.scale.set(.012, .019, .014);
+        ear.position.copy(headCentre).add(new T.Vector3(sign * .076, .075, .006));
+        root.add(ear);
+        root.updateWorldMatrix(true, true);
+        head.attach(ear);
+        earpieces.push(ear);
+    }
+    const pack = new T.Mesh(new T.BoxGeometry(.065, .085, .028), dark);
+    pack.name = 'iem-receiver-pack';
+    pack.position.copy(hipCentre).add(new T.Vector3(-.115, .045, -.125));
+    root.add(pack);
+    root.updateWorldMatrix(true, true);
+    hips.attach(pack);
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(6 * 3), 3).setUsage(T.DynamicDrawUsage));
+    const cable = new T.Line(geometry, new T.LineBasicMaterial({ color: '#24252a' }));
+    cable.name = 'iem-monitor-cable';
+    cable.frustumCulled = false;
+    root.add(cable);
+    return { earpieces, pack, cable };
+}
+
+export function updateInEarCable(root: T.Object3D, head: T.Object3D, monitor: ReturnType<typeof attachInEarMonitoring>) {
+    const ears = monitor.earpieces.map(ear => root.worldToLocal(ear.getWorldPosition(new T.Vector3())));
+    const neck = root.worldToLocal(head.getWorldPosition(new T.Vector3())).add(new T.Vector3(0, -.045, -.07));
+    const pack = root.worldToLocal(monitor.pack.getWorldPosition(new T.Vector3()));
+    const back = neck.clone().lerp(pack, .55);
+    back.z = Math.min(neck.z, pack.z) - .015;
+    const points = [ears[0], neck, ears[1], neck, back, pack];
+    const positions = monitor.cable.geometry.getAttribute('position');
+    points.forEach((point, i) => positions.setXYZ(i, point.x, point.y, point.z));
+    positions.needsUpdate = true;
+}
+
 export function hasWirelessVocalMic(gear?: StageGearVisual[]) {
     return (gear ?? []).some(item => item.role === 'vocals_microphone' &&
         [item.category, item.subcategory].some(value =>
@@ -426,6 +476,7 @@ export class Musician {
     performanceGenre: string | null = null;
     private scale: number;
     private bodyBuild = 1;
+    private inEarMonitor: ReturnType<typeof attachInEarMonitoring> | null = null;
     private vocalRole: VocalRole = null;
     private mouth: T.Mesh | null = null;
     private trouserTargets: { mesh: T.Mesh; left: number; right: number }[] = [];
@@ -579,6 +630,10 @@ export class Musician {
             this.bodyBuild = appearance.body.build;
             const widthScale = appearance.body.build;
             this.root.scale.set(widthScale, appearance.body.height, widthScale);
+        }
+        const monitorHead = this.bones.get('Head'), monitorHips = this.bones.get('Hips');
+        if (role !== 'fan' && monitorHead && monitorHips && hasInEarMonitoring(stageEquipment)) {
+            this.inEarMonitor = attachInEarMonitoring(this.root, monitorHead, monitorHips);
         }
         const assignment = stageAssignment(instrument, role);
         if (assignment.instrument && role !== 'fan') {
@@ -1327,6 +1382,8 @@ export class Musician {
                 this.guitarStrap.geometry.computeVertexNormals();
             }
         }
+        const monitorHead = this.bones.get('Head');
+        if (this.inEarMonitor && monitorHead) updateInEarCable(this.root, monitorHead, this.inEarMonitor);
         if (this.trouserTargets.length) {
             const bend = (side: 'L' | 'R') => {
                 if (reduced) return 0;

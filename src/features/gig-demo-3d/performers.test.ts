@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap, stageAmplifierStyle, stagePedalStyles, hasInstrumentWireless, buildInstrumentWirelessUnit, hasWirelessVocalMic, decorateWirelessMicrophone } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap, stageAmplifierStyle, stagePedalStyles, hasInstrumentWireless, buildInstrumentWirelessUnit, hasWirelessVocalMic, decorateWirelessMicrophone, hasInEarMonitoring, attachInEarMonitoring, updateInEarCable } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -539,4 +539,21 @@ it('recognizes assigned wireless vocal microphones and preserves microphone grip
   expect(mic.position.equals(original)).toBe(true);
   expect(mic.getObjectByName('wireless-mic-transmitter')).toBeInstanceOf(T.Mesh);
   expect(mic.getObjectByName('wireless-mic-status')).toBeInstanceOf(T.Mesh);
+});
+
+it('recognizes assigned in-ear monitors and keeps cable endpoints attached during motion', () => {
+  expect(hasInEarMonitoring([{ role: 'accessory', subcategory: 'iem' }])).toBe(true);
+  expect(hasInEarMonitoring([{ role: 'accessory', subcategory: 'wireless_guitar' }])).toBe(false);
+  expect(hasInEarMonitoring(undefined)).toBe(false);
+  const root = new T.Group(), head = new T.Bone(), hips = new T.Bone();
+  head.position.y = 1.55; hips.position.y = .9;
+  root.add(head, hips);
+  const monitor = attachInEarMonitoring(root, head, hips);
+  expect(monitor.earpieces.every(ear => ear.parent === head)).toBe(true);
+  expect(monitor.pack.parent).toBe(hips);
+  head.rotation.y = .4;
+  updateInEarCable(root, head, monitor);
+  const positions = monitor.cable.geometry.getAttribute('position');
+  expect(new T.Vector3().fromBufferAttribute(positions, 0).distanceTo(root.worldToLocal(monitor.earpieces[0].getWorldPosition(new T.Vector3())))).toBeLessThan(.00001);
+  expect(new T.Vector3().fromBufferAttribute(positions, 5).distanceTo(root.worldToLocal(monitor.pack.getWorldPosition(new T.Vector3())))).toBeLessThan(.00001);
 });
