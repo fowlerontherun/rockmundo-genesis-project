@@ -180,7 +180,63 @@ export function stagePedalStyles(gear: StageGearVisual[] | undefined, bass: bool
     return styles.length ? styles : fallback.map(colour => ({ kind: 'generic', colour }));
 }
 
+/** Dedicated digital floor processor. Same connector footprint as the compact board. */
+export function buildDigitalFloorboard() {
+    const group = new T.Group();
+    group.name = 'playing-stage-pedalboard';
+    group.userData.pedalStyles = ['multi-effects'];
+    const box = (name: string, dimensions: [number, number, number], position: [number, number, number], colour: string, emissive = false) => {
+        const mesh = new T.Mesh(new T.BoxGeometry(...dimensions), new T.MeshStandardMaterial({
+            color: colour, roughness: .65, ...(emissive ? { emissive: colour, emissiveIntensity: .45 } : {}),
+        }));
+        mesh.name = name;
+        mesh.position.set(...position);
+        group.add(mesh);
+        return mesh;
+    };
+    box('stage-effect-multi-effects', [.38, .065, .23], [0, .036, 0], '#343945');
+    box('floorboard-display-bezel', [.16, .008, .065], [-.075, .072, -.058], '#151619');
+    box('floorboard-display', [.14, .004, .05], [-.075, .078, -.058], '#69b8b2', true);
+    box('floorboard-expression-pedal', [.095, .028, .175], [.125, .083, 0], '#242529').rotation.x = -.07;
+    const parts: T.BufferGeometry[] = [];
+    const lights: T.Vector3[] = [];
+    for (const x of [-.14, -.07, 0, .07]) {
+        const button = new T.CylinderGeometry(.012, .012, .015, 12);
+        button.translate(x, .078, .065);
+        parts.push(button);
+        lights.push(new T.Vector3(x, .079, .035));
+    }
+    for (let i = 0; i < 7; i++) {
+        const rib = new T.BoxGeometry(.082, .006, .009);
+        const z = -.06 + i * .02;
+        rib.translate(.125, .101 + z * .07, z);
+        parts.push(rib);
+    }
+    const merged = mergeGeometries(parts, false);
+    parts.forEach(part => part.dispose());
+    if (merged) {
+        const hardware = new T.Mesh(merged, new T.MeshStandardMaterial({ color: '#74767a', metalness: .45, roughness: .6 }));
+        hardware.name = 'floorboard-switches-and-tread';
+        group.add(hardware);
+    }
+    const indicators = new T.Points(new T.BufferGeometry().setFromPoints(lights), new T.PointsMaterial({ color: '#79e78b', size: .012 }));
+    indicators.name = 'pedalboard-indicators';
+    group.add(indicators);
+    for (const [name, x, y, z] of [
+        ['pedalboard-input-anchor', -.19, .055, 0],
+        ['pedalboard-output-anchor', .19, .055, 0],
+        ['pedalboard-tap-target', -.07, .095, .065],
+    ] as const) {
+        const marker = new T.Object3D();
+        marker.name = name;
+        marker.position.set(x, y, z);
+        group.add(marker);
+    }
+    return group;
+}
+
 export function buildStagePedalboard(bass: boolean, gear?: StageGearVisual[]) {
+    if (stagePedalStyles(gear, bass).some(style => style.kind === 'multi-effects')) return buildDigitalFloorboard();
     const group = new T.Group();
     group.name = 'playing-stage-pedalboard';
     const base = new T.Mesh(new T.BoxGeometry(.38, .035, .23), new T.MeshStandardMaterial({ color: '#222226', roughness: .9 }));
