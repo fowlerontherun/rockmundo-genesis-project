@@ -1101,7 +1101,7 @@ const TourManager = () => {
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
-                  <span className="text-sm text-muted-foreground px-4">
+                  <span className="text-sm text-muted-foreground px-2 sm:px-4">
                     Page {otherToursPage} of {otherToursTotalPages}
                   </span>
                   <Button
@@ -1134,7 +1134,7 @@ const TourManager = () => {
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
         <DialogContent className="max-w-2xl max-h-[80vh]">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex min-w-0 flex-wrap items-center gap-2">
               <MapPin className="h-5 w-5" />
               {selectedTour?.name}
               {selectedTour && getStatusBadge(selectedTour.status)}
@@ -1142,7 +1142,7 @@ const TourManager = () => {
           </DialogHeader>
 
           {selectedTour && (
-            <ScrollArea className="max-h-[60vh]">
+            <ScrollArea className="max-h-[60dvh]">
               <div className="space-y-6 pr-4">
                 {/* New Detail Panel with real stats */}
                 <TourDetailPanel tour={selectedTour} showSupportManagement={selectedTour.band_id === currentBandId} />
@@ -1214,7 +1214,7 @@ const TourManager = () => {
                         return (
                           <div
                             key={tv.id}
-                            className="flex items-center justify-between p-3 border rounded-lg bg-muted/30"
+                            className="flex min-w-0 flex-col gap-2 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between"
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium shrink-0">
@@ -1222,7 +1222,7 @@ const TourManager = () => {
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <p className="font-medium text-sm truncate">
+                                  <p className="min-w-0 font-medium text-sm [overflow-wrap:anywhere]">
                                     {tv.venue?.name || "Unknown Venue"}
                                   </p>
                                   {isCompleted &&
@@ -1270,7 +1270,7 @@ const TourManager = () => {
                                 )}
                               </div>
                             </div>
-                            <div className="text-right shrink-0 ml-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 sm:block sm:shrink-0 sm:border-0 sm:pt-0 sm:text-right sm:ml-2">
                               <div className="flex items-center gap-1 text-xs">
                                 <Ticket className="h-3 w-3" />
                                 <span>
@@ -1278,7 +1278,7 @@ const TourManager = () => {
                                   {tv.venue?.capacity?.toLocaleString() || "?"}
                                 </span>
                               </div>
-                              <p className="text-sm font-bold tabular-nums text-green-500">
+                              <p className="text-sm font-bold tabular-nums text-green-500 [overflow-wrap:anywhere]">
                                 {revenue == null ? "Revenue pending" : "$" + revenue.toLocaleString()}
                               </p>
                             </div>
