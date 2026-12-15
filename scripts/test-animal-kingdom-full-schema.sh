@@ -65,6 +65,7 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_gestation_recovery_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_durable_litter_space.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_pregnancy_start.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_offspring_plan.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_litter_planning_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_companion_benefits.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_adoption_journey_harness.sql
@@ -106,6 +107,7 @@ begin
     or exists(select 1 from animal_kingdom.pet_pregnancies)
     or exists(select 1 from animal_kingdom.pregnancy_space_commitments)
     or exists(select 1 from animal_kingdom.pregnancy_genome_snapshots)
+    or exists(select 1 from animal_kingdom.offspring_plans)
     or exists(select 1 from animal_kingdom.pregnancy_start_control where enabled)
     or exists(select 1 from animal_kingdom.litter_planning_control where enabled)
     or exists(select 1 from animal_kingdom.breeding_invitation_control where enabled)
