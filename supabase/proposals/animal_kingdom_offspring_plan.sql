@@ -11,6 +11,9 @@ create table animal_kingdom.offspring_plans (
   band_a boolean not null,
   band_b boolean not null,
   coat_id text not null check(coat_id in ('golden','cream','cinnamon','black','golden-banded','cream-banded')),
+  min_days integer not null check(min_days>0),
+  max_days integer not null check(max_days>=min_days),
+  lifespan_game_days integer not null check(lifespan_game_days between min_days and max_days),
   primary key(pregnancy_id,ordinal),
   check(coat_id is not distinct from animal_kingdom.genome_coat_v1(pigment_a,pigment_b,band_a,band_b))
 );
@@ -38,6 +41,9 @@ declare
   ab boolean;
   bb boolean;
   coat text;
+  lo integer;
+  hi integer;
+  days integer;
   child_id uuid;
   child_sex text;
   existing animal_kingdom.offspring_plans;
@@ -53,7 +59,16 @@ begin
     or not exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=h.id and reserved_slots>=h.expected_offspring) then
     raise exception 'offspring_plan_snapshot_invalid';
   end if;
+  -- The first immutable sibling records the original range for retries.
+  select o.min_days,o.max_days into lo,hi from animal_kingdom.offspring_plans o
+    where o.pregnancy_id=h.id and o.ordinal=1;
+  if not found then
+    select ceil(br.lifespan_min_years*360)::integer,floor(br.lifespan_max_years*360)::integer
+      into strict lo,hi from public.pet_breeds br where br.id=h.breed_id for share;
+    if hi<lo then raise exception 'invalid_offspring_lifespan_range'; end if;
+  end if;
   for i in 1..h.expected_offspring loop
+    days:=lo+mod(animal_kingdom.offspring_draw_v1(h.id,i,'lifespan'),hi-lo+1)::integer;
     a:=case when mod(animal_kingdom.offspring_draw_v1(h.id,i,'maternal-pigment'),2)=0 then m.pigment_a else m.pigment_b end;
     b:=case when mod(animal_kingdom.offspring_draw_v1(h.id,i,'paternal-pigment'),2)=0 then f.pigment_a else f.pigment_b end;
     ab:=case when mod(animal_kingdom.offspring_draw_v1(h.id,i,'maternal-band'),2)=0 then m.band_a else m.band_b end;
@@ -62,11 +77,12 @@ begin
     if coat is null then raise exception 'offspring_coat_unsupported'; end if;
     child_id:=md5('rockmundo:offspring-id:v1:'||h.id::text||':'||i::text)::uuid;
     child_sex:=case when mod(animal_kingdom.offspring_draw_v1(h.id,i,'sex'),2)=0 then 'female' else 'male' end;
-    insert into animal_kingdom.offspring_plans(pregnancy_id,ordinal,offspring_id,sex,pigment_a,pigment_b,band_a,band_b,coat_id)
-      values(h.id,i,child_id,child_sex,least(a,b),greatest(a,b),ab,bb,coat)
+    insert into animal_kingdom.offspring_plans(pregnancy_id,ordinal,offspring_id,sex,pigment_a,pigment_b,band_a,band_b,coat_id,min_days,max_days,lifespan_game_days)
+      values(h.id,i,child_id,child_sex,least(a,b),greatest(a,b),ab,bb,coat,lo,hi,days)
       on conflict(pregnancy_id,ordinal) do nothing;
     select * into strict existing from animal_kingdom.offspring_plans where pregnancy_id=h.id and ordinal=i;
-    if existing.offspring_id is distinct from child_id or existing.sex is distinct from child_sex
+    if (existing.min_days,existing.max_days,existing.lifespan_game_days) is distinct from (lo,hi,days)
+      or existing.offspring_id is distinct from child_id or existing.sex is distinct from child_sex
       or existing.pigment_a is distinct from least(a,b) or existing.pigment_b is distinct from greatest(a,b)
       or existing.band_a is distinct from ab or existing.band_b is distinct from bb
       or existing.coat_id is distinct from coat then raise exception 'offspring_plan_mismatch'; end if;
@@ -187,3 +203,29 @@ begin
   return v_id;
 end $start$;
 revoke all on function animal_kingdom.start_pet_pregnancy(uuid,uuid) from public,anon,authenticated,service_role;
+
+-- Future settlement must insert the reserved offspring UUID. Ordinary adoptions
+-- keep the original Phase 1V calculation. Never expose a death countdown.
+create or replace function animal_kingdom.initialize_pet_lifetime()
+returns trigger language plpgsql security definer set search_path=pg_catalog as $lifetime$
+declare
+  v_min integer;
+  v_max integer;
+  v_days integer;
+  v_breed text;
+begin
+  select o.lifespan_game_days,h.breed_id into v_days,v_breed
+    from animal_kingdom.offspring_plans o
+    join animal_kingdom.pet_pregnancies h on h.id=o.pregnancy_id
+    where o.offspring_id=new.id;
+  if found then
+    if new.breed_id is distinct from v_breed then raise exception 'offspring_breed_mismatch'; end if;
+  else
+    if new.breed_id<>'hamster:syrian' then return new; end if;
+    select ceil(b.lifespan_min_years*360)::integer,floor(b.lifespan_max_years*360)::integer
+      into strict v_min,v_max from public.pet_breeds b where b.id=new.breed_id;
+    v_days:=v_min+mod(abs(hashtext(new.id::text)::bigint),v_max-v_min+1)::integer;
+  end if;
+  insert into animal_kingdom.pet_lifetimes(pet_id,lifespan_game_days) values(new.id,v_days);
+  return new;
+end $lifetime$;

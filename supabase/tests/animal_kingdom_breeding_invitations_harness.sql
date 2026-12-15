@@ -101,8 +101,8 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('sub',w,'role','authenticated')::text,true);
   if animal_kingdom.respond_breeding_invitation(q,third,'accept')<>'accepted' then raise exception 'third_accept_failed'; end if;
   update animal_kingdom.breeding_invitation_control set enabled=false where singleton;
-  if animal_kingdom.set_breeder_opt_in(q,b,false) is distinct from false
-    or not exists(select 1 from animal_kingdom.breeding_invitations where id=third and state='withdrawn') then raise exception 'opt_out_failed'; end if;
+  if animal_kingdom.set_breeder_opt_in(q,b,false) is distinct from false then raise exception 'opt_out_result_invalid'; end if;
+  if not exists(select 1 from animal_kingdom.breeding_invitations where id=third and state='withdrawn') then raise exception 'opt_out_failed'; end if;
   update animal_kingdom.breeding_invitation_control set enabled=true where singleton;
   perform set_config('request.jwt.claim.sub',u::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
