@@ -305,6 +305,8 @@ const Dashboard = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'day' | 'week'>('day');
   const [activeTab, setActiveTab] = useState("profile");
+  const [sceneOpen, setSceneOpen] = useState(false);
+  const [extrasOpen, setExtrasOpen] = useState(false);
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [surveyDismissed, setSurveyDismissed] = useState(false);
   const [shareMoment, setShareMoment] = useState<CharacterProfileShareMoment | null>(null);
@@ -373,8 +375,8 @@ const Dashboard = () => {
 
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-          <TabsList className="inline-flex w-max  gap-1">
+        <div className="min-w-0 max-w-full overflow-x-auto">
+          <TabsList aria-label="Dashboard sections" className="inline-flex w-max gap-1">
             <TabsTrigger value="profile" className="flex-shrink-0">
               <Sparkles className="h-4 w-4 sm:mr-2" />
               <span className="inline">Today</span>
@@ -423,8 +425,8 @@ const Dashboard = () => {
           </div>
           <DashboardHero profile={profile} userId={user?.id} />
           <DashboardQuickActions />
-          <details className="rounded-lg border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Current activity scene</summary><div className="mt-3"><ActivityScene userId={user?.id} /></div></details>
-          <details className="rounded-lg border bg-card p-4"><summary className="cursor-pointer text-sm font-medium">Community, rewards and extras</summary><div className="mt-4 space-y-4">
+          <details open={sceneOpen} onToggle={(event) => setSceneOpen(event.currentTarget.open)} className="rounded-lg border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Current activity scene</summary>{sceneOpen && <div className="mt-3"><ActivityScene userId={user?.id} /></div>}</details>
+          <details open={extrasOpen} onToggle={(event) => setExtrasOpen(event.currentTarget.open)} className="rounded-lg border bg-card p-4"><summary className="cursor-pointer text-sm font-medium">Community, rewards and extras</summary>{extrasOpen && <div className="mt-4 space-y-4">
           <VipTrialPrompt />
           <CareerResumeCard userId={user?.id} profileId={profile?.id} />
           <ReferralWelcomeCard profileId={profile?.id} />
@@ -456,7 +458,7 @@ const Dashboard = () => {
                     </p>
                   </div>
                 </div>
-                <div className="flex shrink-0 gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="ghost" onClick={() => setSurveyDismissed(true)}>Later</Button>
                   <Button size="sm" onClick={() => setSurveyOpen(true)}>Give feedback</Button>
                 </div>
@@ -464,7 +466,7 @@ const Dashboard = () => {
             </Card>
           )}
           <InviteFriendsCard profileId={profile?.id} />
-          </div></details>
+          </div>}</details>
 
         </TabsContent>
 
