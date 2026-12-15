@@ -56,6 +56,27 @@ export function stageAmplifierGrille(bass: boolean) {
 
 type StageGearVisual = { role: 'amplifier' | 'accessory'; name?: string; brand?: string; category?: string; subcategory?: string };
 
+/** Only explicitly identified instrument wireless systems replace the guitar cable. */
+export function hasInstrumentWireless(gear?: StageGearVisual[]) {
+    return (gear ?? []).some(item => item.role === 'accessory' &&
+        [item.category, item.subcategory].some(value =>
+            /^(wireless_guitar|wireless_bass|wireless_instrument)$/.test((value ?? '').trim().toLowerCase().replace(/[ -]+/g, '_'))));
+}
+
+export function buildInstrumentWirelessUnit(receiver: boolean) {
+    const group = new T.Group();
+    group.name = receiver ? 'instrument-wireless-receiver' : 'instrument-wireless-transmitter';
+    const width = receiver ? .12 : .034;
+    const body = new T.Mesh(new T.BoxGeometry(width, receiver ? .038 : .065, .025),
+        new T.MeshStandardMaterial({ color: '#25262a', roughness: .72 }));
+    group.add(body);
+    const light = new T.Mesh(new T.SphereGeometry(.004, 8, 6),
+        new T.MeshStandardMaterial({ color: '#65d59a', emissive: '#65d59a', emissiveIntensity: .7 }));
+    light.position.set(width * .25, 0, .014);
+    group.add(light);
+    return group;
+}
+
 export function stageAmplifierStyle(gear: StageGearVisual | undefined, bass: boolean) {
     const label = [gear?.subcategory, gear?.name].filter(Boolean).join(' ').toLowerCase();
     if (/stadium|stack|half.stack/.test(label)) return { kind: 'stack', width: .65, height: .92, head: true };
@@ -501,13 +522,21 @@ export class Musician {
                 this.strapClearance = portableClothingClearance(family, appearance?.equipment.top.itemId, richClothing.map(layer => layer.item));
                 this.instrumentRig.root.position.z += forward + this.strapClearance;
                 this.root.add(this.instrumentRig.root);
-                if (this.instrumentRig.root.getObjectByName('cable-output-anchor')) {
+                const cableOutput = this.instrumentRig.root.getObjectByName('cable-output-anchor');
+                if (cableOutput) {
+                    const wireless = hasInstrumentWireless(stageEquipment);
+                    if (wireless) {
+                        const transmitter = buildInstrumentWirelessUnit(false);
+                        transmitter.position.set(0, -.035, .018);
+                        cableOutput.add(transmitter);
+                    } else {
                     const geometry = new T.BufferGeometry();
                     geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(25 * 3), 3).setUsage(T.DynamicDrawUsage));
                     this.guitarCable = new T.Line(geometry, new T.LineBasicMaterial({ color: '#171719' }));
                     this.guitarCable.name = 'playing-instrument-cable';
                     this.guitarCable.frustumCulled = false;
                     this.cableFeed.copy(this.root.position).add(new T.Vector3(-.65, .025, -.65));
+                    }
                     this.stageAmplifier = buildStageAmplifier(assignment.instrument === 'bass_guitar', stageEquipment?.find(item => item.role === 'amplifier'));
                     this.stageAmplifier.position.set(-.65, 0, -.81);
                     this.equipment ??= new T.Group();
@@ -515,6 +544,18 @@ export class Musician {
                     this.stagePedalboard = buildStagePedalboard(assignment.instrument === 'bass_guitar', stageEquipment);
                     this.stagePedalboard.position.set(-.42, 0, .38);
                     this.equipment.add(this.stagePedalboard);
+                    if (wireless) {
+                        const receiver = buildInstrumentWirelessUnit(true);
+                        receiver.position.copy(this.stagePedalboard.position).add(new T.Vector3(-.12, .035, -.15));
+                        this.equipment.add(receiver);
+                        const input = this.stagePedalboard.position.clone().add(this.stagePedalboard.getObjectByName('pedalboard-input-anchor')!.position);
+                        const receiverPatch = new T.Line(new T.BufferGeometry().setFromPoints([
+                            receiver.position.clone().add(new T.Vector3(-.06, 0, 0)),
+                            input.clone().add(new T.Vector3(-.045, -.025, -.04)), input,
+                        ]), new T.LineBasicMaterial({ color: '#171719' }));
+                        receiverPatch.name = 'wireless-receiver-pedalboard-patch';
+                        this.equipment.add(receiverPatch);
+                    }
                     const patchStart = this.stagePedalboard.position.clone().add(new T.Vector3(.19, .055, 0));
                     const patchEnd = this.stageAmplifier.position.clone().add(this.stageAmplifier.getObjectByName('amplifier-input-anchor')!.position);
                     const patchGeometry = new T.BufferGeometry().setFromPoints([
@@ -524,7 +565,7 @@ export class Musician {
                     const patch = new T.Line(patchGeometry, new T.LineBasicMaterial({ color: '#171719' }));
                     patch.name = 'pedalboard-amplifier-patch';
                     this.equipment.add(patch);
-                    this.root.add(this.guitarCable);
+                    if (this.guitarCable) this.root.add(this.guitarCable);
                 }
                 if (this.instrumentRig.root.getObjectByName('strap-upper-anchor') && this.bones.has('UpperArm.L')) {
                     const geometry = new T.BufferGeometry();
