@@ -216,7 +216,7 @@ serve(async (req) => {
         .eq("gig_id", gigId)
         .eq("is_primary", true)
         .eq("is_spare", false)
-        .in("equipment_role", ["amplifier", "accessory"])
+        .in("equipment_role", ["amplifier", "accessory", "vocals_microphone"])
         .order("id"),
     ]);
     if (songsRes.error) throw songsRes.error;
@@ -312,7 +312,7 @@ serve(async (req) => {
     const visualLabel = (value: unknown) => typeof value === "string" && value.trim() ? value.trim().slice(0, 120) : undefined;
     for (const row of stageEquipmentRes.data ?? []) {
       if (!row.assigned_profile_id || !performerIds.has(row.assigned_profile_id)) continue;
-      if (row.equipment_role !== "amplifier" && row.equipment_role !== "accessory") continue;
+      if (row.equipment_role !== "amplifier" && row.equipment_role !== "accessory" && row.equipment_role !== "vocals_microphone") continue;
       const entries = stageEquipment[row.assigned_profile_id] ??= [];
       if (entries.length >= 32) continue;
       const playerGear = (row as any).player_equipment?.equipment;
