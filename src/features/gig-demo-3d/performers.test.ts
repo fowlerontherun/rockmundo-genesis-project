@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, buildStagePedalboard } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -445,5 +445,15 @@ it('provides larger bass cabinets and front-mounted input anchors', () => {
     const input = group.getObjectByName('amplifier-input-anchor')!;
     expect(input.position.y).toBeGreaterThan(.3);
     expect(input.position.z).toBeGreaterThan(.14);
+  }
+});
+
+it('provides pedalboard input and output anchors and distinct guitar and bass layouts', () => {
+  const guitar = buildStagePedalboard(false), bass = buildStagePedalboard(true);
+  expect(guitar.children.length).toBeGreaterThan(bass.children.length);
+  for (const board of [guitar, bass]) {
+    expect(board.getObjectByName('pedalboard-input-anchor')?.position.x).toBeCloseTo(-.19);
+    expect(board.getObjectByName('pedalboard-output-anchor')?.position.x).toBeCloseTo(.19);
+    expect(board.getObjectByName('pedalboard-indicators')).toBeInstanceOf(T.Points);
   }
 });
