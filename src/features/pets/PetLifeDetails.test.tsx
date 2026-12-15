@@ -27,7 +27,7 @@ describe("pet lifecycle dashboard",()=>{
     expect(screen.getByRole("region",{name:"In memory"})).toBeTruthy();
     expect(screen.getByText("Luna")).toBeTruthy();
     expect(screen.queryByRole("button",{name:"Rename"})).toBeNull();
-    expect(screen.queryByRole("button",{name:"Feed",exact:true})).toBeNull();
+    expect(screen.queryByRole("button",{name:"Feed"})).toBeNull();
     fireEvent.change(screen.getByLabelText("Pet name"),{target:{value:"Ziggy"}});
     expect((screen.getByRole("button",{name:"Adopt Syrian hamster"}) as HTMLButtonElement).disabled).toBe(false);
   });
