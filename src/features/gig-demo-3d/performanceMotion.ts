@@ -157,3 +157,15 @@ export function duetStageOffset(subject: readonly number[], partner: readonly nu
   if (blockers.some(point => Math.hypot(point[0] - subject[0] - x, point[2] - subject[2] - z) < 1.65)) return { x: 0, z: 0, yaw: 0 };
   return { x, z, yaw: Math.sign(dx) * .28 * strength / .7 };
 }
+
+/** Outward-facing paired guitar pose, with fixed feet and conservative spacing.
+ * This is a back-to-back-inspired pose, not physical contact between avatars. */
+export function pairedOutwardYaw(subject: readonly number[], partner: readonly number[], progress: number, energy: number, blockers: readonly (readonly number[])[]) {
+  const dx = partner[0] - subject[0], dz = partner[2] - subject[2];
+  const distance = Math.hypot(dx, dz);
+  if (![distance, progress, energy, subject[1], partner[1]].every(Number.isFinite) ||
+      distance < 1.8 || distance > 3.2 || Math.abs(dz) > .45 || Math.abs(subject[1] - partner[1]) > .15) return 0;
+  if (blockers.some(point => Math.hypot(point[0] - subject[0], point[2] - subject[2]) < 1.8)) return 0;
+  const envelope = smoothMotion((progress - .32) / .15) * (1 - smoothMotion((progress - .65) / .18));
+  return -Math.sign(dx) * .95 * envelope * smoothMotion((energy - .6) / .4);
+}
