@@ -54,9 +54,30 @@ export function stageAmplifierGrille(bass: boolean) {
     return texture;
 }
 
-type StageGearVisual = { role: 'amplifier' | 'accessory'; name?: string; brand?: string; category?: string; subcategory?: string };
+type StageGearVisual = { role: 'amplifier' | 'accessory' | 'vocals_microphone'; name?: string; brand?: string; category?: string; subcategory?: string };
 
 /** Only explicitly identified instrument wireless systems replace the guitar cable. */
+export function hasWirelessVocalMic(gear?: StageGearVisual[]) {
+    return (gear ?? []).some(item => item.role === 'vocals_microphone' &&
+        [item.category, item.subcategory].some(value =>
+            /^(wireless_mic|wireless_microphone)$/.test((value ?? '').trim().toLowerCase().replace(/[ -]+/g, '_'))));
+}
+
+/** Add wireless transmitter housing and status light without moving the grip or capsule. */
+export function decorateWirelessMicrophone(mic: T.Object3D) {
+    const body = new T.Mesh(new T.CylinderGeometry(.026, .026, .065, 12),
+        new T.MeshStandardMaterial({ color: '#272b30', roughness: .6 }));
+    body.rotation.x = Math.PI / 2;
+    body.position.z = .095;
+    body.name = 'wireless-mic-transmitter';
+    mic.add(body);
+    const indicator = new T.Mesh(new T.BoxGeometry(.009, .003, .014),
+        new T.MeshStandardMaterial({ color: '#65d59a', emissive: '#65d59a', emissiveIntensity: .6 }));
+    indicator.position.set(0, .027, .095);
+    indicator.name = 'wireless-mic-status';
+    mic.add(indicator);
+}
+
 export function hasInstrumentWireless(gear?: StageGearVisual[]) {
     return (gear ?? []).some(item => item.role === 'accessory' &&
         [item.category, item.subcategory].some(value =>
@@ -661,6 +682,7 @@ export class Musician {
                     handheld.position.set(.015, -.015, -.06);
                     handheld.rotation.set(-.15, 0, .08);
                     handheld.userData.attachedToHand = true;
+                    if (hasWirelessVocalMic(stageEquipment)) decorateWirelessMicrophone(handheld);
                 }
             }
             if (this.instrumentRig?.family === 'kit') {
