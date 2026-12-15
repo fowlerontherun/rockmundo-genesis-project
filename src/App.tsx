@@ -23,7 +23,14 @@ import { isHubNavigationItemActive } from "@/components/hub/HubLayout";
 import ErrorBoundary from "@/components/ui/error-boundary";
 import { PageLoadingState } from "@/components/ui/page-state";
 import { festivalRoutePatterns, festivalRoutes } from "./features/festivals/routes";
-import { FestivalFoundingPage, FestivalCompanyHome, FestivalEditionShell, FestivalEditionWorkspace, FestivalUpgradesPage, PublicFestivalEditionPage, LegacyFestivalRedirect, LegacyFestivalSetupRedirect } from "./features/festivals/ui/CanonicalFestivalRoutes";
+const FestivalFoundingPage = lazyWithRetry(() => import("./features/festivals/ui/CanonicalFestivalRoutes").then(module => ({ default: module.FestivalFoundingPage })));
+const FestivalCompanyHome = lazyWithRetry(() => import("./features/festivals/ui/CanonicalFestivalRoutes").then(module => ({ default: module.FestivalCompanyHome })));
+const FestivalEditionShell = lazyWithRetry(() => import("./features/festivals/ui/CanonicalFestivalRoutes").then(module => ({ default: module.FestivalEditionShell })));
+const FestivalEditionWorkspace = lazyWithRetry(() => import("./features/festivals/ui/CanonicalFestivalRoutes").then(module => ({ default: module.FestivalEditionWorkspace })));
+const FestivalUpgradesPage = lazyWithRetry(() => import("./features/festivals/ui/CanonicalFestivalRoutes").then(module => ({ default: module.FestivalUpgradesPage })));
+const PublicFestivalEditionPage = lazyWithRetry(() => import("./features/festivals/ui/CanonicalFestivalRoutes").then(module => ({ default: module.PublicFestivalEditionPage })));
+const LegacyFestivalRedirect = lazyWithRetry(() => import("./features/festivals/ui/CanonicalFestivalRoutes").then(module => ({ default: module.LegacyFestivalRedirect })));
+const LegacyFestivalSetupRedirect = lazyWithRetry(() => import("./features/festivals/ui/CanonicalFestivalRoutes").then(module => ({ default: module.LegacyFestivalSetupRedirect })));
 import { AdminRoute } from "./components/AdminRoute";
 
 // Redirect component for removed placeholder pages
