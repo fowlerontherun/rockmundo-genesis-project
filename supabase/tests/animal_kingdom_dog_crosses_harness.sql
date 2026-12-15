@@ -46,4 +46,46 @@ begin
     if n<>32 or identities<>32 or variants<>2 then raise exception 'dog_inheritance_invalid %',d.display_name; end if;
   end loop;
 end $$;
+
+do $$
+declare
+  l uuid:=gen_random_uuid();
+  m uuid:=gen_random_uuid();
+  f uuid:=gen_random_uuid();
+  bad uuid:=gen_random_uuid();
+  saved jsonb;
+begin
+  if has_table_privilege('authenticated','animal_kingdom.puppy_plans','SELECT')
+    or has_table_privilege('anon','animal_kingdom.dog_litter_plans','SELECT')
+    or has_function_privilege('authenticated','animal_kingdom.save_dog_litter_v1(uuid,uuid,uuid,text,text,text,text,integer)','EXECUTE')
+    then raise exception 'dog_plan_access_leak'; end if;
+  begin
+    perform animal_kingdom.save_dog_litter_v1(bad,m,f,'dog:poodle','cat:siamese','calm','shy',4);
+    raise exception 'invalid_litter_saved';
+  exception when raise_exception then if sqlerrm<>'dog_litter_incomplete' then raise; end if;
+  end;
+  if exists(select 1 from animal_kingdom.dog_litter_plans where litter_id=bad) then raise exception 'partial_litter'; end if;
+  perform animal_kingdom.save_dog_litter_v1(l,m,f,'dog:poodle','dog:labrador','calm','shy',4);
+  select jsonb_agg(to_jsonb(p) order by ordinal) into saved from animal_kingdom.puppy_plans p where litter_id=l;
+  if jsonb_array_length(saved) is distinct from 4 then raise exception 'wrong_puppy_count'; end if;
+  update public.pet_breeds set lifespan_min_years=24,lifespan_max_years=26 where id='dog:poodle';
+  perform animal_kingdom.save_dog_litter_v1(l,m,f,'dog:poodle','dog:labrador','calm','shy',4);
+  if (select jsonb_agg(to_jsonb(p) order by ordinal) from animal_kingdom.puppy_plans p where litter_id=l)
+    is distinct from saved then raise exception 'puppies_rerolled'; end if;
+  begin
+    perform animal_kingdom.save_dog_litter_v1(l,m,f,'dog:poodle','dog:labrador','calm','shy',5);
+    raise exception 'size_change_allowed';
+  exception when raise_exception then if sqlerrm<>'dog_litter_conflict' then raise; end if;
+  end;
+  begin
+    update animal_kingdom.puppy_plans set lifespan_game_days=1 where litter_id=l;
+    raise exception 'puppy_change_allowed';
+  exception when raise_exception then if sqlerrm<>'dog_plan_immutable' then raise; end if;
+  end;
+  begin
+    delete from animal_kingdom.puppy_plans where litter_id=l;
+    raise exception 'puppy_delete_allowed';
+  exception when raise_exception then if sqlerrm<>'dog_plan_immutable' then raise; end if;
+  end;
+end $$;
 rollback;
