@@ -27,7 +27,6 @@ import { LoginProgressRecap } from "@/features/progression/LoginProgressRecap";
 import { MobileShell } from "@/mobile/shell/MobileShell";
 import { getMobileBridgeTarget } from "@/mobile/routeBridge";
 import { DesktopOnlyGate } from "@/components/DesktopOnlyGate";
-import { useGameCalendar } from "@/hooks/useGameCalendar";
 import { hasGigViewerDemoTestAccess } from "@/lib/gigViewerDemoTestAccess";
 import { hasLuthieryWorkbenchDemoTestAccess } from "@/lib/luthieryWorkbenchDemoTestAccess";
 import { useMyFestivalAttendance } from "@/features/festival-company/attendance/useFestivalAttendance";
@@ -66,8 +65,6 @@ const Layout = () => {
   useGameEventNotifications();
   useGigDayReminders();
   useReachMilestoneReminders();
-  const { data: calendar } = useGameCalendar();
-  void calendar;
 
   const devGuestBypass = import.meta.env.DEV;
   const gigViewerDemoTestAccess = hasGigViewerDemoTestAccess(location) || hasLuthieryWorkbenchDemoTestAccess(location);
@@ -121,10 +118,11 @@ const Layout = () => {
     (Boolean(user && profileId) && festivalAttendanceLoading)
   ) {
     return (
-      <div className={isMobile ? "rm-mobile flex min-h-[100dvh] items-center justify-center bg-background" : "flex h-screen items-center justify-center bg-gradient-stage"} role="status" aria-live="polite" aria-busy="true">
-        <div className="text-center">
-          <div className={isMobile ? "mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-primary" : "mx-auto mb-4 h-32 w-32 animate-spin rounded-full border-b-2 border-primary"} aria-hidden="true"></div>
-          <p className="text-lg font-oswald">Loading Rockmundo...</p>
+      <div className={isMobile ? "rm-mobile flex min-h-[100dvh] items-center justify-center bg-background p-6" : "flex min-h-[100dvh] items-center justify-center bg-gradient-stage p-6"} role="status" aria-live="polite" aria-busy="true">
+        <div className="w-full max-w-sm rounded-xl border border-border/60 bg-card p-6 text-center shadow-sm">
+          <div className="mx-auto mb-4 h-10 w-10 motion-safe:animate-spin rounded-full border-2 border-primary/20 border-t-primary" aria-hidden="true" />
+          <p className="text-lg font-oswald text-card-foreground">Loading Rockmundo…</p>
+          <p className="mt-2 text-sm text-muted-foreground">{authLoading ? "Checking your session" : dataLoading && !profile ? "Preparing your character" : "Checking your festival attendance"}</p>
         </div>
       </div>
     );
