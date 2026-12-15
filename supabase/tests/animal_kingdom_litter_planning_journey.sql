@@ -6,6 +6,7 @@ declare
   u uuid:=current_setting('animal_kingdom.journey_user')::uuid;
   w uuid:=current_setting('animal_kingdom.journey_other_user')::uuid;
   home uuid:=current_setting('animal_kingdom.journey_home')::uuid;
+  other_home uuid:=current_setting('animal_kingdom.journey_other_home')::uuid;
   a uuid:=gen_random_uuid();
   b uuid:=gen_random_uuid();
   c uuid:=gen_random_uuid();
@@ -22,9 +23,9 @@ begin
     or has_function_privilege('authenticated','animal_kingdom.reserve_litter_space(uuid,uuid)','EXECUTE') then
     raise exception 'litter_planning_privilege_leak';
   end if;
-  while mod(('x'||substr(md5('rockmundo:genome:v1:sex:'||a::text),1,8))::bit(32)::bigint,2)<>0 loop a:=gen_random_uuid(); end loop;
+  while mod(('x'||substr(md5('rockmundo:genome:v1:sex:'||a::text),1,8))::bit(32)::bigint,2)<>0 or animal_kingdom.syrian_appearance_v1(a) like '%-banded' loop a:=gen_random_uuid(); end loop;
   while mod(('x'||substr(md5('rockmundo:genome:v1:sex:'||b::text),1,8))::bit(32)::bigint,2)<>1 loop b:=gen_random_uuid(); end loop;
-  while mod(('x'||substr(md5('rockmundo:genome:v1:sex:'||c::text),1,8))::bit(32)::bigint,2)<>1 loop c:=gen_random_uuid(); end loop;
+  while mod(('x'||substr(md5('rockmundo:genome:v1:sex:'||c::text),1,8))::bit(32)::bigint,2)<>1 or animal_kingdom.syrian_appearance_v1(c) like '%-banded' loop c:=gen_random_uuid(); end loop;
   insert into public.player_pets(id,profile_id,breed_id,name,adoption_name,adoption_request_id)
     values(a,p,'hamster:syrian','Plan A','Plan A',gen_random_uuid()),
           (b,q,'hamster:syrian','Plan B','Plan B',gen_random_uuid()),
@@ -84,9 +85,54 @@ begin
   select real_world_days_per_game_month::numeric into strict rate from public.game_calendar_config where is_active;
   select * into strict game_date from public.rockmundo_game_date_at(now());
   today_index:=(game_date.game_year-1)*360+(game_date.game_month-1)*30+game_date.game_day-1;
-  -- Synthetic lifecycle fixture: actual start transaction is not implemented.
-  insert into animal_kingdom.pet_pregnancies(invitation_id,mother_pet_id,father_pet_id,owner_profile_id,breed_id,calendar_days_per_month,started_game_day,gestation_game_days,recovery_game_days,expected_offspring)
-    values(second_id,a,c,p,'hamster:syrian',rate,today_index,18,90,4) returning id into pregnancy;
+  if has_function_privilege('authenticated','animal_kingdom.start_pet_pregnancy(uuid,uuid)','EXECUTE')
+    or has_function_privilege('anon','animal_kingdom.start_pet_pregnancy(uuid,uuid)','EXECUTE')
+    or has_table_privilege('authenticated','animal_kingdom.pregnancy_genome_snapshots','SELECT') then raise exception 'pregnancy_start_privilege_leak'; end if;
+  begin
+    perform animal_kingdom.start_pet_pregnancy(p,second_id);
+    raise exception 'disabled_start_allowed';
+  exception when raise_exception then if sqlerrm<>'pregnancy_start_disabled' then raise; end if;
+  end;
+  update animal_kingdom.pregnancy_start_control set enabled=true where singleton;
+  begin
+    perform animal_kingdom.start_pet_pregnancy(p,second_id);
+    raise exception 'young_unfed_pair_started';
+  exception when raise_exception then if sqlerrm<>'breeding_pair_not_eligible' then raise; end if;
+  end;
+  update public.player_pets set birth_game_day_index=today_index-150,birth_calendar_days_per_month=rate,
+    last_fed_at=now(),last_wellness_check_at=now() where id in(a,c);
+  insert into animal_kingdom.housing_approvals(profile_id,property_id) values(q,other_home);
+  perform set_config('request.jwt.claim.sub',w::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',w,'role','authenticated')::text,true);
+  begin
+    perform animal_kingdom.start_pet_pregnancy(q,second_id);
+    raise exception 'wrong_owner_started';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('request.jwt.claim.sub',u::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+  update animal_kingdom.breeding_housing_approvals set separate_enclosures=6 where profile_id=p;
+  begin
+    perform animal_kingdom.start_pet_pregnancy(p,second_id);
+    raise exception 'failed_space_conversion_started';
+  exception when raise_exception then if sqlerrm<>'offspring_space_unavailable' then raise; end if;
+  end;
+  if exists(select 1 from animal_kingdom.pet_pregnancies where invitation_id=second_id)
+    or exists(select 1 from animal_kingdom.pregnancy_genome_snapshots)
+    or not exists(select 1 from animal_kingdom.offspring_space_reservations where invitation_id=second_id) then
+    raise exception 'failed_start_not_atomic';
+  end if;
+  update animal_kingdom.breeding_housing_approvals set separate_enclosures=7 where profile_id=p;
+  pregnancy:=animal_kingdom.start_pet_pregnancy(p,second_id);
+  if animal_kingdom.start_pet_pregnancy(p,second_id) is distinct from pregnancy
+    or not exists(select 1 from animal_kingdom.pet_pregnancies h where h.id=pregnancy and h.mother_pet_id=a
+      and h.father_pet_id=c and h.expected_offspring between 2 and 6 and h.due_game_day=today_index+18
+      and h.recovery_game_days=90)
+    or not exists(select 1 from animal_kingdom.pregnancy_genome_snapshots s where s.pregnancy_id=pregnancy
+      and s.maternal_genome->>'pet_id'=a::text and s.paternal_genome->>'pet_id'=c::text)
+    or not animal_kingdom.pet_recovery_blockers(a) @> array['pregnancy_unresolved'] then
+    raise exception 'atomic_pregnancy_start_invalid';
+  end if;
   if animal_kingdom.commit_pregnancy_space(p,pregnancy)<>6
     or animal_kingdom.commit_pregnancy_space(p,pregnancy)<>6
     or exists(select 1 from animal_kingdom.offspring_space_reservations where invitation_id=second_id)
