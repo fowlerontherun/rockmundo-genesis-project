@@ -54,6 +54,8 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_parentage_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_breeding_eligibility.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_breeding_eligibility_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_inheritance_calculator.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_inheritance_calculator_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_companion_benefits.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_adoption_journey_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_skill_catalogue.sql
