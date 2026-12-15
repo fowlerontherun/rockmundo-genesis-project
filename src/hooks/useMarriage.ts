@@ -39,7 +39,7 @@ export function useMarriageStatus(profileId: string | undefined) {
         .select("*")
         .or(`partner_a_id.eq.${profileId},partner_b_id.eq.${profileId}`)
         .in("status", ["proposed", "accepted", "active"])
-        .maybeSingle();
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (error) throw error;
       return data as unknown as Marriage | null;
     },
@@ -83,7 +83,7 @@ export function useMarriageHistory(profileId: string | undefined) {
 
 export function useProposeMarriage() {
   const queryClient = useQueryClient();
-  const { profileId, userId } = useActiveProfile();
+  const { profileId } = useActiveProfile();
 
   return useMutation({
     mutationFn: async ({ partnerAId, partnerBId, weddingDate }: {
@@ -91,6 +91,7 @@ export function useProposeMarriage() {
       partnerBId: string;
       weddingDate?: string;
     }) => {
+      if (!profileId || profileId !== partnerAId || partnerAId === partnerBId) throw new Error("Choose another character to propose to.");
       const { data, error } = await supabase
         .from(asAny("marriages"))
         .insert(asAny({
@@ -104,23 +105,12 @@ export function useProposeMarriage() {
         .single();
       if (error) throw error;
 
-      // Post activity feed entry
-      if (profileId) {
-        await supabase.from("activity_feed").insert({
-          user_id: userId,
-          profile_id: profileId,
-          activity_type: "marriage_proposal",
-          message: "💍 Proposed marriage!",
-          metadata: { marriage_id: (data as any)?.id },
-        });
-      }
-
       return data;
     },
     onSuccess: () => {
       toast.success("Marriage proposal sent! 💍");
       queryClient.invalidateQueries({ queryKey: ["marriage-status"] });
-      queryClient.invalidateQueries({ queryKey: ["activity-feed"] });
+      queryClient.invalidateQueries({ queryKey: ["marriage-history"] });
     },
     onError: (err: Error) => {
       toast.error(err.message || "Failed to propose");
@@ -130,35 +120,26 @@ export function useProposeMarriage() {
 
 export function useRespondToProposal() {
   const queryClient = useQueryClient();
-  const { profileId, userId } = useActiveProfile();
+  const { profileId } = useActiveProfile();
 
   return useMutation({
     mutationFn: async ({ marriageId, accept }: { marriageId: string; accept: boolean }) => {
+      if (!profileId) throw new Error("Select a character first.");
       const updates = accept
-        ? { status: "active", started_at: new Date().toISOString() }
-        : { status: "divorced", ended_at: new Date().toISOString(), end_reason: "proposal_declined" };
+        ? { status: "accepted", engagement_started_at: new Date().toISOString() }
+        : { status: "declined", ended_at: new Date().toISOString(), end_reason: "proposal_declined" };
 
       const { error } = await supabase
         .from(asAny("marriages"))
         .update(asAny(updates))
-        .eq("id", marriageId);
+        .eq("id", marriageId).eq("status", "proposed").eq("partner_b_id", profileId)
+        .select("id").single();
       if (error) throw error;
-
-      // Post activity feed
-      if (profileId && accept) {
-        await supabase.from("activity_feed").insert({
-          user_id: userId,
-          profile_id: profileId,
-          activity_type: "marriage",
-          message: "💒 Got married!",
-          metadata: { marriage_id: marriageId },
-        });
-      }
     },
     onSuccess: (_, vars) => {
-      toast.success(vars.accept ? "You're married! 💒" : "Proposal declined");
+      toast.success(vars.accept ? "You're engaged! Plan your wedding in Family." : "Proposal declined");
       queryClient.invalidateQueries({ queryKey: ["marriage-status"] });
-      queryClient.invalidateQueries({ queryKey: ["activity-feed"] });
+      queryClient.invalidateQueries({ queryKey: ["marriage-history"] });
     },
     onError: (err: Error) => {
       toast.error(err.message || "Failed to respond to proposal");
@@ -168,39 +149,32 @@ export function useRespondToProposal() {
 
 export function useInitiateDivorce() {
   const queryClient = useQueryClient();
-  const { profileId, userId } = useActiveProfile();
+  const { profileId } = useActiveProfile();
 
   return useMutation({
-    mutationFn: async ({ marriageId, profileId: targetProfileId }: { marriageId: string; profileId: string }) => {
+    mutationFn: async ({ marriageId, profileId: targetProfileId, status = "active" }: { marriageId: string; profileId: string; status?: string }) => {
+      if (!profileId || profileId !== targetProfileId) throw new Error("Select the correct character.");
+      const married = status === "active";
       const { error } = await supabase
         .from(asAny("marriages"))
         .update(asAny({
-          status: "divorced",
+          status: married ? "divorced" : "cancelled",
           ended_at: new Date().toISOString(),
           ended_by: targetProfileId,
-          end_reason: "divorce",
+          end_reason: married ? "divorce" : status === "proposed" ? "withdrawn" : "engagement_ended",
         }))
-        .eq("id", marriageId);
+        .eq("id", marriageId).eq("status", status)
+        .or(`partner_a_id.eq.${profileId},partner_b_id.eq.${profileId}`).select("id").single();
       if (error) throw error;
 
-      if (profileId) {
-        await supabase.from("activity_feed").insert({
-          user_id: userId,
-          profile_id: profileId,
-          activity_type: "divorce",
-          message: "📝 Filed for divorce",
-          metadata: { marriage_id: marriageId },
-        });
-      }
     },
-    onSuccess: () => {
-      toast.info("Divorce finalized");
+    onSuccess: (_, { status = "active" }) => {
+      toast.info(status === "active" ? "Divorce finalized" : status === "proposed" ? "Proposal withdrawn" : "Engagement ended");
       queryClient.invalidateQueries({ queryKey: ["marriage-status"] });
       queryClient.invalidateQueries({ queryKey: ["marriage-history"] });
-      queryClient.invalidateQueries({ queryKey: ["activity-feed"] });
     },
     onError: (err: Error) => {
-      toast.error(err.message || "Failed to initiate divorce");
+      toast.error(err.message || "Could not end relationship");
     },
   });
 }
