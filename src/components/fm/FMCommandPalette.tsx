@@ -100,7 +100,7 @@ export const FMCommandPalette = () => {
   }, [destinations, pathname, userId]);
 
   const filteredFavourites = store.favourites.filter((item) => allowedPaths.has(item.path));
-  const filteredRecents = store.recents.filter((item) => allowedPaths.has(item.path));
+  const filteredRecents = store.recents.filter((item) => allowedPaths.has(item.path) && !favouritePaths.has(item.path));
   const results = useMemo(
     () => searchNavigationDestinations(searchableDestinations, query),
     [searchableDestinations, query],
@@ -138,7 +138,7 @@ export const FMCommandPalette = () => {
     return (
       <CommandItem
         key={`${prefix}-${destination.path}`}
-        value={`${displayLabel} ${displayHub ?? ""} ${(destination.keywords ?? []).join(" ")}`}
+        value={`${prefix}:${destination.path}`}
         onSelect={() => go(destination)}
         className="gap-2"
       >
@@ -156,6 +156,9 @@ export const FMCommandPalette = () => {
       </CommandItem>
     );
   };
+
+  const savedPaths = new Set([...filteredFavourites, ...filteredRecents].map((item) => item.path));
+  const visibleResults = query.trim() ? results : results.filter((item) => !savedPaths.has(item.path));
 
   const currentDisplayLabel = currentDestination ? translateFMLabel(language, currentDestination.label) : "";
 
@@ -179,7 +182,7 @@ export const FMCommandPalette = () => {
           </Button>
         </div>
       )}
-      <CommandDialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery(""); }}>
+      <CommandDialog shouldFilter={false} open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery(""); }}>
         <CommandInput
           aria-label={translateFMText(language, "searchDestinations")}
           placeholder={translateFMText(language, "searchPlaceholder")}
@@ -193,7 +196,7 @@ export const FMCommandPalette = () => {
           {!query.trim() && filteredFavourites.length > 0 && <CommandGroup heading={translateFMText(language, "favourites")}>{filteredFavourites.map((item) => renderItem(item, "fav"))}</CommandGroup>}
           {!query.trim() && filteredRecents.length > 0 && <CommandGroup heading={translateFMText(language, "recent")}>{filteredRecents.map((item) => renderItem(item, "recent"))}</CommandGroup>}
           {!query.trim() && (filteredFavourites.length > 0 || filteredRecents.length > 0) && <CommandSeparator />}
-          <CommandGroup heading={translateFMText(language, query.trim() ? "results" : "commonDestinations")}>{results.map((item) => renderItem(item, "result"))}</CommandGroup>
+          <CommandGroup heading={translateFMText(language, query.trim() ? "results" : "commonDestinations")}>{visibleResults.map((item) => renderItem(item, "result"))}</CommandGroup>
         </CommandList>
       </CommandDialog>
     </>
