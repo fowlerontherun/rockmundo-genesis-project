@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { assemblePlayerModel, disposeModel, rememberMerchTexture, fittedSleeveClearance, type ModelLibrary } from './model';
+import { assemblePlayerModel, disposeModel, rememberMerchTexture, fittedSleeveClearance, type ModelLibrary, trouserJointEase } from './model';
 import { appearanceSchema, defaultAppearance, resolveAppearance, STYLES, modelFile, SLOTS, STARTER_ITEMS, STARTER_VISUAL_FALLBACKS, starterItemsForWardrobe, visualEquipmentItem, equipmentStyle, resolveAppearance as roundTrip } from './appearance';
 import { Musician } from '@/features/gig-demo-3d/performers';
 
@@ -1065,4 +1065,17 @@ it('adds bounded sleeve ease around blended joints while preserving cuff fit', (
       expect(offset).toBeLessThanOrEqual(baseline + extra + 1e-9);
     }
   }
+});
+
+it('preserves additional fabric around knees without widening cuffs or waist', () => {
+  const hip = 1, knee = .55, ankle = .1;
+  expect(trouserJointEase(knee, hip, knee, ankle)).toBeCloseTo(.75);
+  expect(trouserJointEase(hip, hip, knee, ankle)).toBe(0);
+  expect(trouserJointEase(ankle, hip, knee, ankle)).toBe(0);
+  expect(trouserJointEase(knee - .05, hip, knee, ankle)).toBeCloseTo(trouserJointEase(knee + .05, hip, knee, ankle));
+  for (let y = ankle; y <= hip; y += .01) {
+    expect(trouserJointEase(y, hip, knee, ankle)).toBeGreaterThanOrEqual(0);
+    expect(trouserJointEase(y, hip, knee, ankle)).toBeLessThanOrEqual(.75);
+  }
+  expect(trouserJointEase(knee, ankle, knee, hip)).toBe(0);
 });

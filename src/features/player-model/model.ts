@@ -694,6 +694,15 @@ function cropV1BottomGarmentGeometry(mesh: T.SkinnedMesh, materials: T.Material[
   return exposed;
 }
 
+/** Retain more donor fabric around knee bends, without changing waist or cuff fit. */
+export function trouserJointEase(y: number, hip: number, knee: number, ankle: number) {
+  const length = hip - ankle;
+  if (![y, hip, knee, ankle].every(Number.isFinite) || length <= .001 || knee <= ankle || knee >= hip) return 0;
+  const kneeWidth = Math.min(length * .16, (knee - ankle) * .6, (hip - knee) * .6);
+  const kneeEase = 1 - T.MathUtils.smoothstep(Math.abs(y - knee), 0, kneeWidth);
+  return .75 * kneeEase;
+}
+
 function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], itemId: string, donorFrame: T.Matrix4) {
   const geometry = mesh.geometry;
   const position = geometry.getAttribute('position') as T.BufferAttribute | undefined;
@@ -735,7 +744,8 @@ function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], it
     const centre = from.clone().lerp(to, t);
     const waist = 1 - T.MathUtils.smoothstep(point.y, knee.y + length * .12, hip.y - length * .04);
     const cuff = T.MathUtils.smoothstep(point.y, ankle.y, ankle.y + length * .14);
-    const scale = 1 - taper * waist * cuff;
+    const jointEase = trouserJointEase(point.y, hip.y, knee.y, ankle.y);
+    const scale = 1 - taper * waist * cuff * (1 - jointEase);
     position.setXYZ(vertex, centre.x + (point.x - centre.x) * scale, point.y, centre.z + (point.z - centre.z) * scale);
   }
   position.needsUpdate = true;
