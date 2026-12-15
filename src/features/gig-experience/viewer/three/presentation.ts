@@ -538,6 +538,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
       ? experience?.songs?.find(song => song.songId === (recentSong.visualPayload.type === 'song_start' ? recentSong.visualPayload.songId : null))?.genre ?? null : null,
     section,
     sectionProgress,
+    attendanceMotion: presentationMode === 'gig' && !reducedMotion ? (dispersed < 1 || (finale?.crowdRetention ?? 1) < 1 ? 'leaving' : filling < 1 && filling > 0 ? 'arriving' : undefined) : undefined,
     occupancy: attendance.state === 'valid' ? clamp(attendance.value / profile.capacity) * filling * Math.min(dispersed, finale?.crowdRetention ?? 1) : 0,
     energy: clamp((playback.crowdEnergy ?? 30) / 100),
     ...crowdPresentation(past, positionMs, positionMs >= recentSongEndMs ? recentSongEndMs : undefined),
