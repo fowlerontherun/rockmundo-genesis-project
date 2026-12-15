@@ -45,15 +45,15 @@ export function IncomeTaxStatements({ bandId }: { bandId?: string }) {
           : query.data.map((row) => {
             const amounts = taxStatementAmounts(row);
             return (
-              <div key={row.tax_period} className="space-y-2 rounded-lg border p-3">
-                <p className="font-medium">{row.tax_period} (UTC)</p>
+              <div key={`${row.tax_period}-${row.tax_jurisdiction}`} className="space-y-2 rounded-lg border p-3">
+                <p className="font-medium">{row.tax_period} (UTC) · {row.tax_jurisdiction ?? "Jurisdiction unavailable"}</p>
                 <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                  <div><dt className="text-muted-foreground">Recorded gross income</dt><dd>{money(amounts.gross)}</dd></div>
-                  <div><dt className="text-muted-foreground">Recorded deductible costs</dt><dd>{money(amounts.deductions)}</dd></div>
-                  <div><dt className="text-muted-foreground">Taxable income</dt><dd>{money(amounts.taxable)}</dd></div>
-                  <div><dt className="text-muted-foreground">Tax withheld</dt><dd>{money(amounts.withheld)}</dd></div>
-                  <div><dt className="text-muted-foreground">Tax recorded as paid</dt><dd>{money(amounts.paid)}</dd></div>
-                  <div><dt className="text-muted-foreground">Income after recorded costs and tax</dt><dd>{money(amounts.netAfterCostsAndTax)}</dd></div>
+                  <div><dt className="text-muted-foreground">Recorded gross income</dt><dd className="tabular-nums break-words">{money(amounts.gross)}</dd></div>
+                  <div><dt className="text-muted-foreground">Recorded deductible costs</dt><dd className="tabular-nums break-words">{money(amounts.deductions)}</dd></div>
+                  <div><dt className="text-muted-foreground">Taxable income</dt><dd className="tabular-nums break-words">{money(amounts.taxable)}</dd></div>
+                  <div><dt className="text-muted-foreground">Tax withheld</dt><dd className="tabular-nums break-words">{money(amounts.withheld)}</dd></div>
+                  <div><dt className="text-muted-foreground">Tax recorded as paid</dt><dd className="tabular-nums break-words">{money(amounts.paid)}</dd></div>
+                  <div><dt className="text-muted-foreground">Income after recorded costs and tax</dt><dd className="tabular-nums break-words">{money(amounts.netAfterCostsAndTax)}</dd></div>
                 </dl>
               </div>
             );
