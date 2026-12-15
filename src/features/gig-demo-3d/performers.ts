@@ -48,6 +48,31 @@ export function guitarStrapRoute(a: T.Vector3, b: T.Vector3, s: T.Vector3, clear
 
 /** Project a consistently lateral width axis perpendicular to the route.
  * This avoids a zero width vector where the strap crosses front to back. */
+/** Compact strap artwork: leather grain, two stitch rows and a rear adjuster.
+ * The adjuster is surface artwork, not separate metal hardware. */
+export function guitarStrapTexture() {
+    const width = 32, height = 256;
+    const data = new Uint8Array(width * height * 4);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const grain = ((x * 17 + y * 31 + x * y * 7) % 17) - 8;
+        const edge = x < 2 || x > 29;
+        const stitch = (x === 4 || x === 27) && y % 9 < 5;
+        const buckle = y >= 184 && y <= 201 && (x === 3 || x === 28 || y === 184 || y === 201 || y === 193);
+        const base = buckle ? [153, 145, 130] : stitch ? [116, 103, 85] : edge ? [31, 26, 24] : [57, 48, 43];
+        const i = (y * width + x) * 4;
+        for (let k = 0; k < 3; k++) data[i + k] = base[k] + grain;
+        data[i + 3] = 255;
+    }
+    const texture = new T.DataTexture(data, width, height, T.RGBAFormat);
+    texture.name = 'stage-guitar-strap-leather';
+    texture.colorSpace = T.SRGBColorSpace;
+    texture.magFilter = T.LinearFilter;
+    texture.minFilter = T.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    return texture;
+}
+
 export function guitarStrapAcross(tangent: T.Vector3) {
     const direction = tangent.clone().normalize();
     const across = new T.Vector3(1, 0, 0).addScaledVector(direction, -direction.x);
@@ -295,7 +320,8 @@ export class Musician {
                     const geometry = new T.BufferGeometry();
                     geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(7 * 2 * 3), 3).setUsage(T.DynamicDrawUsage));
                     geometry.setIndex(Array.from({ length: 6 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat());
-                    this.guitarStrap = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#282323', roughness: .83, side: T.DoubleSide }));
+                    geometry.setAttribute('uv', new T.BufferAttribute(new Float32Array(14 * 2), 2).setUsage(T.DynamicDrawUsage));
+                    this.guitarStrap = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#ffffff', map: guitarStrapTexture(), roughness: .83, side: T.DoubleSide }));
                     this.guitarStrap.name = 'playing-guitar-strap';
                     this.guitarStrap.frustumCulled = false;
                     this.root.add(this.guitarStrap);
@@ -913,6 +939,15 @@ export class Musician {
                 const b = this.root.worldToLocal(lower.getWorldPosition(new T.Vector3()));
                 const s = this.root.worldToLocal(shoulder.getWorldPosition(new T.Vector3()));
                 const points = guitarStrapRoute(a, b, s, this.strapClearance);
+                const distances = [0];
+                for (let i = 1; i < points.length; i++) distances.push(distances[i - 1] + points[i].distanceTo(points[i - 1]));
+                const uv = this.guitarStrap.geometry.getAttribute('uv');
+                const total = Math.max(.0001, distances[distances.length - 1]);
+                for (let i = 0; i < points.length; i++) {
+                    uv.setXY(i * 2, 0, distances[i] / total);
+                    uv.setXY(i * 2 + 1, 1, distances[i] / total);
+                }
+                uv.needsUpdate = true;
                 const positions = this.guitarStrap.geometry.getAttribute('position');
                 for (let i = 0; i < points.length; i++) {
                     const point = points[i];
