@@ -1,3 +1,4 @@
+import { entranceCues } from "./entranceCues";
 import { houseLighting } from "./houseLighting";
 import { finaleCues } from "./finaleCues";
 import { crowdPresentation } from './crowdPresentation';
@@ -519,6 +520,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
   }
   const finale = presentationMode === "gig" && !nextSong && !active.some(e => /^(song_intro|song_performance|highlight_moment)$/.test(e.phase)) ? finaleCues(replay.events, positionMs, reducedMotion) : null;
   const performers = reconstructPerformerState(plan, replay, positionMs, { reducedMotion });
+  const entrance = presentationMode === 'gig' && !songPlaying ? entranceCues(positionMs, replay.events.find(e => e.visualPayload.type === 'song_start')?.scheduledOffsetMs, performers, plan.entranceOrder, reducedMotion) : null;
   const available = performers.filter(p => p.visible && p.lifecycleState === 'performing');
   const mobile = available.filter(p => {
     const assignment = stageAssignment(p.instrument, roleMap[p.role]);
@@ -541,6 +543,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
     occupancy: attendance.state === 'valid' ? clamp(attendance.value / profile.capacity) * filling * Math.min(dispersed, finale?.crowdRetention ?? 1) : 0,
     energy: clamp((playback.crowdEnergy ?? 30) / 100),
     ...crowdPresentation(past, positionMs, positionMs >= recentSongEndMs ? recentSongEndMs : undefined),
+    ...(entrance && attendance.state === 'valid' && attendance.value > 0 ? { crowdReaction: entrance.reaction } : {}),
     ...(finale ? { crowdReaction: finale.reaction, crowdPreviousReaction: finale.reaction, crowdReactionElapsed: undefined } : {}),
     rhythmSeconds: rhythmSeconds(positionMs / 1000, (recentSong?.scheduledOffsetMs ?? 0) / 1000, recentSong?.messageParams?.bpm),
     performing: !finale && (songPlaying || releaseActive),
@@ -548,7 +551,8 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
     crowd: clamp(count / 160 * filling * Math.min(dispersed, finale?.crowdRetention ?? 1) * tuning.densityMultiplier / 2),
     look: /encore|finale/.test(playback.activePhase ?? '') ? 'encore' : songPlaying ? 'electric' : 'amber',
     houseLight: presentationMode === 'gig' ? houseLighting(positionMs, replay.events.find(e => e.visualPayload.type === 'song_start')?.scheduledOffsetMs, finale && !finale.acknowledging ? replay.events.find(e => e.visualPayload.type === 'band_exit' && e.scheduledOffsetMs >= (replay.events.find(f => f.eventType === 'finale_started')?.scheduledOffsetMs ?? Infinity))?.scheduledOffsetMs : undefined, reducedMotion) : undefined,
-    lightLevel: finale ? finale.lightLevel : releaseActive ? 1 - .32 * smoothStep(sectionProgress) : baseLightLevel,
+    entranceFocusId: entrance?.performerId,
+    lightLevel: finale ? finale.lightLevel : entrance ? entrance.lightLevel : releaseActive ? 1 - .32 * smoothStep(sectionProgress) : baseLightLevel,
     focusId,
     effect: fxPayload && fx ? { type: fxPayload.effect, intensity: clamp(fxPayload.intensity), progress: progress(fx) } : itemPayload?.action === 'special_effect' && item ? { type: 'special_effect', intensity: clamp(itemPayload.intensity), progress: progress(item) } : null,
     performers: performers.map(p => {

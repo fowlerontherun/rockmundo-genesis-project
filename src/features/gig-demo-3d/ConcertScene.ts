@@ -317,6 +317,8 @@ export class ConcertScene {
     if (camera === 'director' && !reducedMotion && this.options?.television && this.playback?.section === 'release') {
       selected = (this.playback.sectionProgress ?? 0) < .5 ? 'front' : 'tv_audience_reverse';
     }
+    const entranceActor = !this.options?.television && !this.options?.djClub && !reducedMotion ? this.actors.find(actor => actor.root.visible && actor.id === this.playback?.entranceFocusId) : undefined;
+    if (camera === 'director' && entranceActor) selected = 'band_medium';
     const shot = CAMERAS[selected];
     let shotFov: number = shot.fov;
     this.cameraPos.fromArray(shot.position); this.targetPos.fromArray(shot.target);
@@ -422,6 +424,11 @@ export class ConcertScene {
         // Outdoor cranes can operate above the nominal indoor roof envelope.
         if (p.outdoor) this.cameraPos.y = p.stageHeight + Math.min(12, 4 + p.stageWidth * .2);
       }
+    }
+    if (camera === 'director' && entranceActor && this.venueProfile) {
+      const subject = entranceActor.root.position.toArray() as [number, number, number];
+      const pose = frameVenueBand(this.venueProfile, [subject], this.camera.aspect);
+      this.targetPos.fromArray(pose.target); this.cameraPos.fromArray(pose.position); shotFov = pose.fov;
     }
     if (!this.options && this.camera.aspect < 1.15 && selected === 'front') this.cameraPos.z += (1.15 - this.camera.aspect) * 8;
 
@@ -820,7 +827,7 @@ export class ConcertScene {
     this.houseFill.intensity = .65 * T.MathUtils.clamp(this.playback?.houseLight ?? 0, 0, 1);
     const playbackLight = this.playback?.lightLevel ?? 1;
     const baseBeamCount = Math.min(4, this.lights.length);
-    const lightingSection = this.options?.television ? undefined : section;
+    const lightingSection = this.options?.television ? undefined : this.playback?.entranceFocusId ? 'solo' : section;
     const lightingShape = lightingSection ? sectionLight(lightingSection, this.playback?.sectionProgress) : { intensity: 1 };
     const accent = genreLightAccent(this.options?.television ? null : this.playback?.genre, lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion);
     const look = LOOKS[this.settings.look];
@@ -839,7 +846,7 @@ export class ConcertScene {
       const color = i < baseBeamCount ? this.lights[i].color : beam.position.x <= 0 ? leftAccent : rightAccent;
       (beam.material as T.ShaderMaterial).uniforms.color.value.copy(color);
     });
-    const focus = visibleActors.find(actor => actor.id === this.playback?.focusId)?.root.position.toArray() as [number, number, number] | undefined;
+    const focus = this.actors.find(actor => actor.root.visible && actor.id === (this.playback?.entranceFocusId ?? this.playback?.focusId))?.root.position.toArray() as [number, number, number] | undefined;
     this.lights.forEach((light, i) => {
       const releaseLight = section === 'release' ? T.MathUtils.lerp(1, .72, smoothMotion(releaseProgress)) : 1;
       light.intensity = (i < 4 ? 90 : 72) * (this.venueProfile?.production === 'portable' ? .4 : this.venueProfile ? Math.pow((this.venueProfile.rigHeight - this.venueProfile.stageHeight) / 5.3, 1.3) : 1) * playbackLight * releaseLight * lightingShape.intensity;
