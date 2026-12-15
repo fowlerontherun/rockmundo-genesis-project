@@ -98,6 +98,8 @@ test "$("${psql_cmd[@]}" -Atc "select count(*) from public.player_pets")" = 1
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_offspring_plan.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_offspring_personality.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_birth.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_dog_crosses.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_dog_crosses_harness.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_litter_planning_harness.sql
 "${psql_cmd[@]}" -f supabase/proposals/animal_kingdom_companion_benefits.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_adoption_journey_harness.sql

@@ -1,3 +1,4 @@
+import { DogCrossPreview } from "./DogCrossPreview";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,7 @@ export function PetCataloguePreview({housing}: {housing: HousingPreviewResult}) 
         </button>)}
       </div>
       <SpeciesTrainingPreview species={species}/>
+      {species==="dog" && <DogCrossPreview/>}
       <label className="block text-sm">Find a breed
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search breeds"
           className="mt-1 block w-full rounded-md border bg-background px-3 py-2"/>
