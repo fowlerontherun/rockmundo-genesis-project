@@ -133,7 +133,7 @@ export function MobileAlertWatcher() {
       }, refresh)
       .on("postgres_changes", {
         event: "INSERT", schema: "public", table: "notifications",
-        filter: `user_id=eq.${userId}`,
+        filter: `profile_id=eq.${profileId}`,
       }, refresh)
       .subscribe();
     return () => { disposed = true; void supabase.removeChannel(channel); };
@@ -171,7 +171,7 @@ export function MobileAlertWatcher() {
     if (!messagesOn || !directMessages.isSuccess || directMessages.isFetching) return;
     const next = newIds(directMessages.data, seenMessages.current);
     seenMessages.current = next.seen;
-    if (next.ids.length) announce("message", next.ids[0], "New RockMundo message", "A friend sent you a private message.", "/mobile/chat?room=friends");
+    if (next.ids.length) announce("message", next.ids[0], "New RockMundo message", "You have a new conversation message.", "/mobile/chat?room=friends");
   }, [messagesOn, directMessages.data, directMessages.isSuccess, directMessages.isFetching, announce]);
 
   useEffect(() => {
