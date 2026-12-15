@@ -20,7 +20,7 @@ interface MarriageStatusCardProps {
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
   proposed: { label: "Proposal Pending", color: "bg-social-attraction/20 text-social-attraction border-social-attraction/30", icon: <Heart className="h-3.5 w-3.5" /> },
-  accepted: { label: "Accepted", color: "bg-social-love/20 text-social-love border-social-love/30", icon: <Heart className="h-3.5 w-3.5" /> },
+  accepted: { label: "Engaged", color: "bg-social-love/20 text-social-love border-social-love/30", icon: <Heart className="h-3.5 w-3.5" /> },
   active: { label: "Married", color: "bg-social-love/20 text-social-love border-social-love/30", icon: <Crown className="h-3.5 w-3.5" /> },
   separated: { label: "Separated", color: "bg-social-tension/20 text-social-tension border-social-tension/30", icon: <HeartCrack className="h-3.5 w-3.5" /> },
   divorced: { label: "Divorced", color: "bg-muted text-muted-foreground border-border", icon: <HeartCrack className="h-3.5 w-3.5" /> },
@@ -95,9 +95,12 @@ export function MarriageStatusCard({
           </div>
         )}
 
-        {marriage.status === "active" && onDivorce && (
-          <Button size="sm" variant="ghost" onClick={onDivorce} className="text-destructive hover:text-destructive w-full text-xs">
-            <HeartCrack className="h-3.5 w-3.5 mr-1" /> Initiate Divorce
+        {!isRecipient && onDivorce && (
+          <Button size="sm" variant="ghost" onClick={() => {
+            const action = isProposal ? "Withdraw this proposal" : marriage.status === "accepted" ? "End this engagement and cancel the wedding" : "Finalise this divorce";
+            if (window.confirm(action + "?")) onDivorce();
+          }} className="text-destructive hover:text-destructive w-full text-xs">
+            <HeartCrack className="h-3.5 w-3.5 mr-1" /> {isProposal ? "Withdraw proposal" : marriage.status === "accepted" ? "End engagement" : "Divorce"}
           </Button>
         )}
       </CardContent>
