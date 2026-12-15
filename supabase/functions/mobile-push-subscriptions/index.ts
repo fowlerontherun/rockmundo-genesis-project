@@ -101,6 +101,14 @@ Deno.serve(async (req) => {
     if (profileError) throw profileError;
     if (!profile) return respond({ error: "Character is not available to this account" }, 403);
 
+    // Allow cleanup and status for owned inactive characters, but never enable
+    // or update a subscription on behalf of an inactive character.
+    if (action === "subscribe" || action === "update") {
+      const {data: activeId, error: activeError} = await caller.rpc("current_profile_id");
+      if (activeError) throw activeError;
+      if (activeId !== String(profileId)) return respond({error:"Switch to this character before enabling background alerts"},403);
+      if (!rolloutEnabled) return respond({error:"Background push is not enabled yet"},503);
+    }
     if (action === "status") {
       if (!device) return respond({ subscribed: false });
       const { data, error } = await service.from("mobile_push_subscriptions")
@@ -109,7 +117,6 @@ Deno.serve(async (req) => {
       return respond({ subscribed: data?.enabled === true });
     }
 
-    if (action === "subscribe" && !rolloutEnabled) return respond({ error: "Background push is not enabled yet" }, 503);
 
     if (action === "unsubscribe") {
       if (!device) return respond({ subscribed: false });
