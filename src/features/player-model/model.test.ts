@@ -1110,3 +1110,30 @@ it('localizes sleeve folds to arm joints without changing cuff clearance', () =>
     }
   }
 });
+
+it.each(['masculine', 'feminine'] as const)('provides independent fitted trouser bend morphs for %s avatars', frame => {
+  const appearance = defaultAppearance('knee-fold-test');
+  appearance.body.frame = frame;
+  appearance.equipment.bottom.itemId = 'starter.bottom.dark-slim-jeans';
+  const model = assemblePlayerModel(library, appearance);
+  let count = 0;
+  model.traverse(node => {
+    if (!(node instanceof T.SkinnedMesh) || !node.userData.avatarV1TrouserPolished) return;
+    const morphs = node.geometry.morphAttributes.position ?? [];
+    const left = morphs.find(m => m.name === 'trouserBendL');
+    const right = morphs.find(m => m.name === 'trouserBendR');
+    if (!left || !right) return;
+    count++;
+    expect(node.geometry.morphTargetsRelative).toBe(true);
+    expect(left.count).toBe(node.geometry.attributes.position.count);
+    expect(right.count).toBe(left.count);
+    expect(node.morphTargetDictionary?.trouserBendL).not.toBe(node.morphTargetDictionary?.trouserBendR);
+    for (let i = 0; i < left.count; i++) {
+      const a = Math.hypot(left.getX(i), left.getY(i), left.getZ(i));
+      const b = Math.hypot(right.getX(i), right.getY(i), right.getZ(i));
+      expect(a * b).toBe(0);
+    }
+  });
+  expect(count).toBeGreaterThan(0);
+  disposeModel(model);
+});
