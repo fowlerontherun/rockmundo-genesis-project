@@ -703,6 +703,16 @@ export function trouserJointEase(y: number, hip: number, knee: number, ankle: nu
   return .75 * kneeEase;
 }
 
+/** Subtle outward fabric folds around the front of a denim knee.
+ * Bind-space metres; the envelope leaves the waist and cuffs untouched. */
+export function denimKneeFold(y: number, hip: number, knee: number, ankle: number, facing: number) {
+  if (!Number.isFinite(facing)) return 0;
+  const ease = trouserJointEase(y, hip, knee, ankle);
+  if (ease <= 0) return 0;
+  const phase = (y - knee) / (hip - ankle) * Math.PI * 32;
+  return .003 * ease / .75 * T.MathUtils.smoothstep(facing, 0, .8) * (.5 + .5 * Math.cos(phase));
+}
+
 function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], itemId: string, donorFrame: T.Matrix4) {
   const geometry = mesh.geometry;
   const position = geometry.getAttribute('position') as T.BufferAttribute | undefined;
@@ -746,7 +756,11 @@ function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], it
     const cuff = T.MathUtils.smoothstep(point.y, ankle.y, ankle.y + length * .14);
     const jointEase = trouserJointEase(point.y, hip.y, knee.y, ankle.y);
     const scale = 1 - taper * waist * cuff * (1 - jointEase);
-    position.setXYZ(vertex, centre.x + (point.x - centre.x) * scale, point.y, centre.z + (point.z - centre.z) * scale);
+    const radialX = point.x - centre.x, radialZ = point.z - centre.z;
+    const radius = Math.hypot(radialX, radialZ);
+    const fold = itemId.includes('jeans') && radius > .001
+      ? denimKneeFold(point.y, hip.y, knee.y, ankle.y, radialZ / radius) : 0;
+    position.setXYZ(vertex, centre.x + radialX * scale, point.y, centre.z + radialZ * scale + fold);
   }
   position.needsUpdate = true;
   geometry.computeVertexNormals();

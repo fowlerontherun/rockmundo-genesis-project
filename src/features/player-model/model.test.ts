@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { assemblePlayerModel, disposeModel, rememberMerchTexture, fittedSleeveClearance, type ModelLibrary, trouserJointEase } from './model';
+import { assemblePlayerModel, disposeModel, rememberMerchTexture, fittedSleeveClearance, type ModelLibrary, trouserJointEase, denimKneeFold } from './model';
 import { appearanceSchema, defaultAppearance, resolveAppearance, STYLES, modelFile, SLOTS, STARTER_ITEMS, STARTER_VISUAL_FALLBACKS, starterItemsForWardrobe, visualEquipmentItem, equipmentStyle, resolveAppearance as roundTrip } from './appearance';
 import { Musician } from '@/features/gig-demo-3d/performers';
 
@@ -1078,4 +1078,18 @@ it('preserves additional fabric around knees without widening cuffs or waist', (
     expect(trouserJointEase(y, hip, knee, ankle)).toBeLessThanOrEqual(.75);
   }
   expect(trouserJointEase(knee, ankle, knee, hip)).toBe(0);
+});
+
+it('keeps denim knee folds subtle, front-facing and local to the joint', () => {
+  const hip = 1, knee = .55, ankle = .1;
+  expect(denimKneeFold(knee, hip, knee, ankle, 1)).toBeCloseTo(.003);
+  expect(denimKneeFold(knee, hip, knee, ankle, -1)).toBe(0);
+  expect(denimKneeFold(hip, hip, knee, ankle, 1)).toBe(0);
+  expect(denimKneeFold(ankle, hip, knee, ankle, 1)).toBe(0);
+  for (let y = ankle; y <= hip; y += .001) {
+    const fold = denimKneeFold(y, hip, knee, ankle, 1);
+    expect(fold).toBeGreaterThanOrEqual(0);
+    expect(fold).toBeLessThanOrEqual(.003 + 1e-9);
+  }
+  expect(denimKneeFold(knee, hip, knee, ankle, NaN)).toBe(0);
 });
