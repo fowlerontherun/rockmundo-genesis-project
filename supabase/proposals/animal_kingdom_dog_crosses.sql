@@ -84,3 +84,75 @@ language sql stable strict security invoker set search_path=pg_catalog as $$
 $$;
 revoke all on function animal_kingdom.dog_puppy_v1(uuid,integer,text,text,text,text)
   from public,anon,authenticated,service_role;
+
+-- Internal snapshots supplied only by a future validated pregnancy transaction.
+-- Parent identifiers survive retirement. No public writes or owned pets here.
+create table animal_kingdom.dog_litter_plans (
+  litter_id uuid primary key,
+  mother_id uuid not null,
+  father_id uuid not null check(father_id<>mother_id),
+  mother_breed text not null,
+  father_breed text not null,
+  mother_trait text not null,
+  father_trait text not null,
+  litter_size integer not null check(litter_size between 1 and 32),
+  model_version integer not null default 1 check(model_version=1)
+);
+create table animal_kingdom.puppy_plans (
+  litter_id uuid not null references animal_kingdom.dog_litter_plans,
+  ordinal integer not null check(ordinal between 1 and 32),
+  puppy_id uuid not null unique,
+  cross_name text not null,
+  shape_id text not null,
+  coat_id text not null check(coat_id<>shape_id),
+  sex text not null check(sex in ('female','male')),
+  trait text not null check(trait in ('playful','curious','shy','affectionate','independent','energetic','calm')),
+  lifespan_game_days integer not null check(lifespan_game_days>0),
+  primary key(litter_id,ordinal)
+);
+alter table animal_kingdom.dog_litter_plans enable row level security;
+alter table animal_kingdom.puppy_plans enable row level security;
+revoke all on animal_kingdom.dog_litter_plans,animal_kingdom.puppy_plans from public,anon,authenticated,service_role;
+
+create function animal_kingdom.reject_dog_plan_change()
+returns trigger language plpgsql security invoker set search_path=pg_catalog as $$
+begin
+  raise exception 'dog_plan_immutable';
+end $$;
+revoke all on function animal_kingdom.reject_dog_plan_change() from public,anon,authenticated,service_role;
+create trigger lock_litter before update or delete on animal_kingdom.dog_litter_plans
+  for each row execute function animal_kingdom.reject_dog_plan_change();
+create trigger lock_puppy before update or delete on animal_kingdom.puppy_plans
+  for each row execute function animal_kingdom.reject_dog_plan_change();
+
+create function animal_kingdom.save_dog_litter_v1(
+  p_id uuid,p_mother uuid,p_father uuid,p_mat text,p_pat text,p_mt text,p_ft text,p_size integer
+) returns integer language plpgsql security invoker set search_path=pg_catalog as $$
+declare
+  h animal_kingdom.dog_litter_plans;
+  n integer;
+begin
+  -- A concurrent retry waits for the original transaction at the unique key.
+  insert into animal_kingdom.dog_litter_plans
+    (litter_id,mother_id,father_id,mother_breed,father_breed,mother_trait,father_trait,litter_size)
+    values(p_id,p_mother,p_father,p_mat,p_pat,p_mt,p_ft,p_size)
+    on conflict(litter_id) do nothing;
+  if found then
+    insert into animal_kingdom.puppy_plans
+      (litter_id,ordinal,puppy_id,cross_name,shape_id,coat_id,sex,trait,lifespan_game_days)
+      select p_id,i,x.* from generate_series(1,p_size) i
+      cross join lateral animal_kingdom.dog_puppy_v1(p_id,i,p_mat,p_pat,p_mt,p_ft) x;
+    get diagnostics n=row_count;
+  else
+    -- Never recalculate from potentially edited breed data.
+    select * into strict h from animal_kingdom.dog_litter_plans where litter_id=p_id;
+    if (h.mother_id,h.father_id,h.mother_breed,h.father_breed,h.mother_trait,h.father_trait,h.litter_size)
+      is distinct from (p_mother,p_father,p_mat,p_pat,p_mt,p_ft,p_size)
+      then raise exception 'dog_litter_conflict'; end if;
+    select count(*) into n from animal_kingdom.puppy_plans where litter_id=p_id;
+  end if;
+  if n<>p_size then raise exception 'dog_litter_incomplete'; end if;
+  return n;
+end $$;
+revoke all on function animal_kingdom.save_dog_litter_v1(uuid,uuid,uuid,text,text,text,text,integer)
+  from public,anon,authenticated,service_role;
