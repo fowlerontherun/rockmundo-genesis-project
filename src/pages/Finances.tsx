@@ -48,7 +48,7 @@ const Finances = () => {
     return (
       <FMPageScaffold title="Financial Command Center" icon={DollarSign} backTo="/career">
         <div className="flex min-h-[400px] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <Loader2 className="h-8 w-8 motion-safe:animate-spin text-primary" />
         </div>
       </FMPageScaffold>
     );
@@ -71,7 +71,7 @@ const Finances = () => {
   return (
     <FMPageScaffold
       title="Financial Command Center"
-      subtitle="Canonical personal balances, cash flow, liabilities and separate band treasuries."
+      subtitle="Manage personal balances, income, spending, debts and separate band treasuries."
       icon={DollarSign}
       backTo="/career"
     >
@@ -81,15 +81,17 @@ const Finances = () => {
       <OtherCurrencyBalancesPanel balances={otherCurrencyBalances} />
 
       <Tabs value={tab} onValueChange={(value) => { const next = new URLSearchParams(searchParams); if (value === "overview") next.delete("tab"); else next.set("tab", value); setSearchParams(next, { replace: true }); }} className="space-y-6">
-        <TabsList className="h-auto flex-wrap justify-start gap-1">
+        <div className="flex flex-wrap gap-2" aria-label="Financial services">
+          <Button asChild size="sm" variant="outline"><Link to="/finance/banking">Banking</Link></Button>
+          <Button asChild size="sm" variant="outline"><Link to="/finance/properties">Properties</Link></Button>
+        </div>
+        <TabsList aria-label="Finance sections" className="h-auto flex-wrap justify-start gap-1">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="personal">Personal & tax</TabsTrigger>
           <TabsTrigger value="bands">Band treasuries</TabsTrigger>
           <TabsTrigger value="investments">Investments</TabsTrigger>
           <TabsTrigger value="loans">Loans</TabsTrigger>
           <TabsTrigger value="obligations">Obligations</TabsTrigger>
-          <Button asChild size="sm" variant="outline"><Link to="/finance/banking">Banking</Link></Button>
-          <Button asChild size="sm" variant="outline"><Link to="/finance/properties">Properties</Link></Button>
           <TabsTrigger value="charity">Charity</TabsTrigger>
           <TabsTrigger value="sponsorships">Sponsorships</TabsTrigger>
           <TabsTrigger value="city">City Treasury</TabsTrigger>
