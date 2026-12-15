@@ -17,3 +17,11 @@ describe('replay equipment snapshot normalization', () => {
     expect(normalizeReplayStageEquipment({ [id]: Array.from({ length: 40 }, () => ({ role: 'accessory', source: 'band_owned', quality: 50 })) })?.[id]).toHaveLength(32);
   });
 });
+
+it('preserves bounded catalogue identity without requiring it for legacy snapshots', () => {
+  const id = '12345678-1234-1234-1234-123456789abc';
+  const item = { role: 'amplifier', source: 'member_owned', quality: 80 };
+  expect(normalizeReplayStageEquipment({ [id]: [{ ...item, name: '  Stage Amp  ', brand: 'Forge', category: 'amplifier', subcategory: 'tube_head' }, item] })?.[id]).toEqual([
+    { ...item, name: 'Stage Amp', brand: 'Forge', category: 'amplifier', subcategory: 'tube_head' }, item,
+  ]);
+});
