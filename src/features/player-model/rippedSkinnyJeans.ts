@@ -49,7 +49,7 @@ export function applyRippedDenimMaterial(material: T.MeshStandardMaterial, skin:
   material.normalScale.set(.72, .72);
   material.roughness = .96;
   material.userData.rippedDenimSkin = skin;
-  material.customProgramCacheKey = () => 'v1-ripped-skinny-denim-1';
+  material.customProgramCacheKey = () => 'v1-ripped-skinny-denim-2';
   material.onBeforeCompile = shader => {
     shader.uniforms.rippedDenimSkin = { value: new T.Color(skin) };
     shader.vertexShader = 'attribute vec3 rippedDenimPosition;\nvarying vec3 vRippedDenim;\n' + shader.vertexShader;
@@ -63,13 +63,22 @@ export function applyRippedDenimMaterial(material: T.MeshStandardMaterial, skin:
       float width = 1.0 - smoothstep(.065, .086, abs(p.x));
       float opening = (1.0 - smoothstep(.019, .025, edge)) * width * front;
       float fray = (1.0 - smoothstep(.025, .037, edge)) * width * front;
-      float thread = pow(.5 + .5 * sin(p.y * 2000.0 + sin(p.x * 220.0)), 24.0);
+      // Broken, sagging crosswise fibres rather than uninterrupted stripes.
+      float fibreRow = floor((p.y + .04) * 260.0);
+      float fibreSeed = fract(sin(fibreRow * 37.719) * 43758.5453);
+      float sag = .0035 * (1.0 - smoothstep(0.0, .086, abs(p.x)));
+      float fibreWave = (p.y + sag) * 1633.628 + sin(p.x * 95.0 + fibreSeed * 6.283) * .65;
+      float fibreAA = max(fwidth(fibreWave), .12);
+      float thread = (1.0 - smoothstep(.18, .18 + fibreAA, abs(sin(fibreWave))));
+      float broken = smoothstep(.12, .32, fract(sin(fibreRow * 19.17 + floor(p.x * 48.0) * 53.1) * 43758.5453));
+      thread *= broken * (1.0 - smoothstep(1.5, 4.0, fibreAA));
+      float edgeFibres = fray * (1.0 - opening) * (.35 + .65 * sin(p.x * 920.0 + p.y * 53.0) * sin(p.x * 920.0 + p.y * 53.0));
       float skinMask = opening * (1.0 - thread * .85);
       // Faded knee whiskers and grey loose fibres remain readable on black.
       diffuseColor.rgb *= 1.0 + .3 * exp(-abs(p.y) * 13.0) * front;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19), fray * (1.0 - opening) * .7);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19), edgeFibres * .75);
       diffuseColor.rgb = mix(diffuseColor.rgb, rippedDenimSkin * .82, skinMask);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.28), opening * thread * .8);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.18), vec3(.38), fibreSeed), opening * thread * .85);
     `);
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .72, skinMask);');
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, skinMask));');
