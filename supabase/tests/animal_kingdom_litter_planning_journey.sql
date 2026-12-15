@@ -19,6 +19,7 @@ declare
   game_date record;
   planned jsonb;
   plan_count integer;
+  personality_plan jsonb;
 begin
   if has_table_privilege('authenticated','animal_kingdom.offspring_space_reservations','SELECT')
     or has_table_privilege('authenticated','animal_kingdom.offspring_space_reservations','INSERT')
@@ -160,6 +161,37 @@ begin
   begin
     update animal_kingdom.offspring_plans set sex=case when sex='female' then 'male' else 'female' end where pregnancy_id=pregnancy;
     raise exception 'offspring_plan_mutation_allowed';
+  exception when raise_exception then if sqlerrm<>'offspring_plan_immutable' then raise; end if;
+  end;
+  -- Exact weighting boundaries, including the independent branch.
+  if animal_kingdom.inherited_personality_v1('calm','curious',34,0) is distinct from 'calm'
+    or animal_kingdom.inherited_personality_v1('calm','curious',35,0) is distinct from 'curious'
+    or animal_kingdom.inherited_personality_v1('calm','curious',69,0) is distinct from 'curious'
+    or animal_kingdom.inherited_personality_v1('calm','curious',70,0) is distinct from 'playful'
+    or animal_kingdom.inherited_personality_v1('calm','curious',99,6) is distinct from 'calm'
+    or animal_kingdom.inherited_personality_v1('unknown','calm',0,0) is not null
+    or animal_kingdom.inherited_personality_v1('calm','curious',100,0) is not null then
+    raise exception 'personality_distribution_invalid';
+  end if;
+  select jsonb_agg(to_jsonb(o) order by o.ordinal) into personality_plan
+    from animal_kingdom.offspring_personality_plans o where o.pregnancy_id=pregnancy;
+  if (select count(*) from animal_kingdom.offspring_personality_plans where pregnancy_id=pregnancy)<>plan_count
+    or animal_kingdom.plan_offspring_personalities(pregnancy) is distinct from plan_count
+    or (select jsonb_agg(to_jsonb(o) order by o.ordinal) from animal_kingdom.offspring_personality_plans o where o.pregnancy_id=pregnancy) is distinct from personality_plan
+    or not exists(select 1 from animal_kingdom.pregnancy_personality_snapshots s
+      join public.pet_personalities m on m.pet_id=a
+      join public.pet_personalities f on f.pet_id=c
+      where s.pregnancy_id=pregnancy and s.maternal_trait=m.trait and s.paternal_trait=f.trait) then
+    raise exception 'personality_plan_retry_invalid';
+  end if;
+  if has_table_privilege('authenticated','animal_kingdom.offspring_personality_plans','SELECT')
+    or has_table_privilege('authenticated','animal_kingdom.pregnancy_personality_snapshots','SELECT')
+    or has_function_privilege('authenticated','animal_kingdom.plan_offspring_personalities(uuid)','EXECUTE') then
+    raise exception 'personality_plan_privilege_leak';
+  end if;
+  begin
+    update animal_kingdom.offspring_personality_plans set trait=case when trait='calm' then 'playful' else 'calm' end where pregnancy_id=pregnancy;
+    raise exception 'offspring_personality_mutation_allowed';
   exception when raise_exception then if sqlerrm<>'offspring_plan_immutable' then raise; end if;
   end;
   if animal_kingdom.commit_pregnancy_space(p,pregnancy)<>6
