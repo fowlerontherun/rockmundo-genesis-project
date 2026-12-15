@@ -50,6 +50,8 @@ psql_cmd=(psql "$db" -X -v ON_ERROR_STOP=1)
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_personality_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_founder_genetics.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_founder_genetics_harness.sql
+"${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_parentage.sql
+"${psql_cmd[@]}" -f supabase/tests/animal_kingdom_parentage_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_companion_benefits.sql
 "${psql_cmd[@]}" -f supabase/tests/animal_kingdom_full_schema_adoption_journey_harness.sql
 "${psql_cmd[@]}" --single-transaction -f supabase/proposals/animal_kingdom_skill_catalogue.sql
@@ -82,6 +84,7 @@ begin
     or exists(select 1 from public.pet_appearances)
     or exists(select 1 from public.pet_personalities)
     or exists(select 1 from animal_kingdom.pet_genomes)
+    or exists(select 1 from animal_kingdom.pet_parentage)
     or exists(select 1 from public.education_mentors where left(focus_skill,7)='animal_' and (is_active is distinct from false or is_discoverable is distinct from false))
     or exists(select 1 from public.player_master_discoveries d join public.education_mentors m on m.id=d.mentor_id where left(m.focus_skill,7)='animal_')
     or exists(select 1 from public.player_mentor_sessions s join public.education_mentors m on m.id=s.mentor_id where left(m.focus_skill,7)='animal_')
