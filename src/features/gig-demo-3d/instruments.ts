@@ -377,6 +377,10 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         const rightRestZ = acoustic ? .265 : bass ? .245 : .255;
         const left = marker(g, 'grip-left', [.015, .71, leftRestZ]);
         const right = marker(g, 'grip-right', [0, .03, rightRestZ]);
+        if (['electric_guitar', 'bass_guitar', 'acoustic_guitar'].includes(id)) {
+            marker(g, 'strap-upper-anchor', [-.16, .24, .035]);
+            marker(g, 'strap-lower-anchor', [0, -.32, .035]);
+        }
         const vibratingStrings = electric ? g.children.filter(o => o.name.startsWith('instrument-string-')) : [];
         moving.push((t, e) => {
             vibratingStrings.forEach((string, index) => {

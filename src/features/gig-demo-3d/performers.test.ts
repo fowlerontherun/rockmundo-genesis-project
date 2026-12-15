@@ -364,3 +364,20 @@ it('smoothly activates shoulder creases as arms lift', () => {
   expect(sleeveRaiseWeight(2, true)).toBe(0);
   expect(sleeveRaiseWeight(NaN, false)).toBe(0);
 });
+
+it.each(['electric_guitar', 'bass_guitar', 'acoustic_guitar'] as const)('keeps %s strap endpoints attached during animation', id => {
+  const musician = new Musician(models[0], id === 'bass_guitar' ? 'bass' : 'guitar', [0, 0, 0], 0, '#728092', undefined, id);
+  const strap = musician.root.getObjectByName('playing-guitar-strap') as T.Mesh;
+  expect(strap).toBeInstanceOf(T.Mesh);
+  for (const t of [0, .5, 2, 5]) {
+    musician.update(t, 1, false);
+    const positions = strap.geometry.attributes.position;
+    expect(positions.count).toBe(14);
+    for (const [index, name] of [[0, 'strap-upper-anchor'], [12, 'strap-lower-anchor']] as const) {
+      const centre = new T.Vector3().fromBufferAttribute(positions, index).add(new T.Vector3().fromBufferAttribute(positions, index + 1)).multiplyScalar(.5);
+      const anchor = musician.root.getObjectByName(name)!;
+      const expected = musician.root.worldToLocal(anchor.getWorldPosition(new T.Vector3()));
+      expect(centre.distanceTo(expected)).toBeLessThan(.0001);
+    }
+  }
+});
