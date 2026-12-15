@@ -14,7 +14,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildVenue, cylinder, rod, matte } from './stage';
 import { loadBand, type Musician, type DemoCrowd } from './performers';
-import { smoothMotion, pairedStringYaw, duetInteraction } from './performanceMotion';
+import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset } from './performanceMotion';
 import type { CrowdTuningOptions } from '@/features/gig-experience/viewer/engine/CrowdTuning';
 import { resolveVenueProfile, stagePosition, stageTransform, type VenueProfile } from './venueProfile';
 import { djClubCameraPose, type DjClubCameraShot } from './djClubCamera';
@@ -644,6 +644,17 @@ export class ConcertScene {
     const duet = !this.options?.television && active && section === 'chorus'
       ? visibleActors.filter(actor => actor.hasVocals() && actor.instrumentRig?.family === 'voice' && !actor.equipment && states.has(actor.id) && !states.get(actor.id)?.action).slice(0, 2)
       : [];
+    const duetOffsets = new Map<string, ReturnType<typeof duetStageOffset>>();
+    if (duet.length === 2) {
+      const [first, second] = duet;
+      const blockers = this.actors.filter(actor => !duet.includes(actor) && states.get(actor.id)?.visible).map(actor => states.get(actor.id)!.position);
+      const a = duetStageOffset(states.get(first.id)!.position, states.get(second.id)!.position, pairProgress, energy, blockers);
+      const b = duetStageOffset(states.get(second.id)!.position, states.get(first.id)!.position, pairProgress, energy, blockers);
+      if (a.yaw && b.yaw) {
+        duetOffsets.set(first.id, a);
+        duetOffsets.set(second.id, b);
+      }
+    }
     this.actors.forEach(actor => {
       actor.interactionTarget = null;
       actor.interactionStrength = 0;
@@ -719,6 +730,12 @@ export class ConcertScene {
         } else if (section === 'chorus') {
           const crowdOpen = Math.sin(t * .72 + actor.phase) * .045;
           actor.root.rotation.y += crowdOpen;
+          const duetOffset = duetOffsets.get(actor.id);
+          if (duetOffset) {
+            actor.root.position.x += duetOffset.x;
+            actor.root.position.z += duetOffset.z;
+            actor.root.rotation.y += duetOffset.yaw;
+          }
           if (pair.includes(actor)) {
             const other = pair.find(candidate => candidate !== actor)!;
             actor.root.rotation.y += pairedStringYaw(states.get(actor.id)!.position, states.get(other.id)!.position, pairProgress, energy);
