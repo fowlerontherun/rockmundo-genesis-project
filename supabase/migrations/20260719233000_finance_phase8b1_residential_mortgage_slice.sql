@@ -39,13 +39,13 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.ensure_mortgage_provider_accounts(uuid,char) FROM PUBLIC, authenticated;
 
-CREATE OR REPLACE FUNCTION public.mortgage_monthly_payment(p_principal bigint,p_annual_rate_bps int,p_term_months int) RETURNS bigint LANGUAGE plpgsql IMMUTABLE AS $$
+CREATE OR REPLACE FUNCTION public.mortgage_monthly_payment(p_principal bigint,p_rate_bps int,p_months int) RETURNS bigint LANGUAGE plpgsql IMMUTABLE AS $$
 DECLARE r numeric; pay numeric;
 BEGIN
- IF p_principal<=0 OR p_term_months<=0 THEN RETURN 0; END IF;
- r := (p_annual_rate_bps::numeric/10000)/12;
- IF r=0 THEN RETURN CEIL(p_principal::numeric/p_term_months)::bigint; END IF;
- pay := p_principal*r/(1-power(1+r,-p_term_months));
+ IF p_principal<=0 OR p_months<=0 THEN RETURN 0; END IF;
+ r := (p_rate_bps::numeric/10000)/12;
+ IF r=0 THEN RETURN CEIL(p_principal::numeric/p_months)::bigint; END IF;
+ pay := p_principal*r/(1-power(1+r,-p_months));
  RETURN CEIL(pay)::bigint;
 END $$;
 
