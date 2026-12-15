@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { TopStatusBar } from "./TopStatusBar";
 import { FMQuickActions } from "./FMQuickActions";
@@ -13,7 +13,13 @@ import { translateFMText } from "@/i18n/fm";
 import { recordModulePath } from "@/lib/fmHistory";
 
 export const FMShell = ({ children }: { children: ReactNode }) => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+
+  // The shell stays mounted across routes; do not carry a previous page’s scroll offset.
+  useEffect(() => {
+    if (!hash) mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [pathname, hash]);
   const { language } = useTranslation();
   const mod = findModuleForPath(pathname);
 
@@ -40,7 +46,7 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
           <FMSidebar />
           <div className="flex min-w-0 flex-1 flex-col min-h-0">
             <div className="flex shrink-0 min-w-0 items-center justify-end border-b border-fm-border/60 bg-fm-panel px-3 py-1.5 overflow-x-auto"><FMQuickActions /></div>
-          <main id="main-content" tabIndex={-1} className="relative min-w-0 flex-1 overflow-auto bg-fm-bg">
+          <main ref={mainRef} id="main-content" tabIndex={-1} className="relative min-w-0 flex-1 overflow-auto bg-fm-bg">
             {/* Themed background layer — module-specific, low opacity */}
             <div aria-hidden className="fm-module-bg pointer-events-none absolute inset-0" />
             {/* Brand watermark — barely-there Rockmundo wordmark */}
