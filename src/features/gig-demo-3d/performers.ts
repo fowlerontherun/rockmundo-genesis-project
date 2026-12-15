@@ -31,6 +31,29 @@ import type { CrowdTuningOptions } from '@/features/gig-experience/viewer/engine
 import type { VenueProfile } from './venueProfile';
 import type { ConcertPerformer, MerchCrowdSignal, PerformanceSection, StageRole } from './liveTypes';
 import { crowdMerchChance, fanWearsBandMerch, type ResolvedMerchWearable } from '@/features/player-model/merchWearables';
+/** Approximate torso route with fixed attachment endpoints and bounded clothing ease. */
+export function guitarStrapRoute(a: T.Vector3, b: T.Vector3, s: T.Vector3, clearance: number) {
+    const extra = Number.isFinite(clearance) ? T.MathUtils.clamp(clearance, 0, .055) : 0;
+    const lift = .065 + extra * .65;
+    return [
+        a.clone(),
+        new T.Vector3(s.x * .75 + a.x * .25, s.y - .16, Math.max(a.z, s.z + .16 + extra)),
+        s.clone().add(new T.Vector3(0, lift, .13 + extra)),
+        s.clone().add(new T.Vector3(0, lift, -.055 - extra)),
+        s.clone().add(new T.Vector3(0, -.10, -.17 - extra)),
+        new T.Vector3(b.x, b.y + .10, -.20 - extra),
+        b.clone(),
+    ];
+}
+
+/** Project a consistently lateral width axis perpendicular to the route.
+ * This avoids a zero width vector where the strap crosses front to back. */
+export function guitarStrapAcross(tangent: T.Vector3) {
+    const direction = tangent.clone().normalize();
+    const across = new T.Vector3(1, 0, 0).addScaledVector(direction, -direction.x);
+    if (across.lengthSq() < 1e-8) across.set(0, 1, 0).addScaledVector(direction, -direction.y);
+    return across.normalize().multiplyScalar(.023);
+}
 type Role = StageRole;
 
 interface RestBone {
@@ -110,6 +133,7 @@ export class Musician {
     private necklaceTargets: { mesh: T.Mesh; index: number }[] = [];
     private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
+    private strapClearance = 0;
     private guitarStrap: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | null = null;
     constructor(source: T.Object3D, public role: Role, position: [
         number,
@@ -264,7 +288,8 @@ export class Musician {
                     : family === 'brass' || family === 'reed' || family === 'flute'
                         ? Math.max(0, this.bodyBuild - 1) * .08
                         : 0;
-                this.instrumentRig.root.position.z += forward + portableClothingClearance(family, appearance?.equipment.top.itemId, richClothing.map(layer => layer.item));
+                this.strapClearance = portableClothingClearance(family, appearance?.equipment.top.itemId, richClothing.map(layer => layer.item));
+                this.instrumentRig.root.position.z += forward + this.strapClearance;
                 this.root.add(this.instrumentRig.root);
                 if (this.instrumentRig.root.getObjectByName('strap-upper-anchor') && this.bones.has('UpperArm.L')) {
                     const geometry = new T.BufferGeometry();
@@ -887,25 +912,14 @@ export class Musician {
                 const a = this.root.worldToLocal(upper.getWorldPosition(new T.Vector3()));
                 const b = this.root.worldToLocal(lower.getWorldPosition(new T.Vector3()));
                 const s = this.root.worldToLocal(shoulder.getWorldPosition(new T.Vector3()));
-                const lift = .065;
-                const points = [
-                    a,
-                    new T.Vector3(s.x * .75 + a.x * .25, s.y - .16, Math.max(a.z, s.z + .16)),
-                    s.clone().add(new T.Vector3(0, lift, .13)),
-                    s.clone().add(new T.Vector3(0, lift, -.055)),
-                    s.clone().add(new T.Vector3(0, -.10, -.17)),
-                    new T.Vector3(b.x, b.y + .10, -.20),
-                    b,
-                ];
+                const points = guitarStrapRoute(a, b, s, this.strapClearance);
                 const positions = this.guitarStrap.geometry.getAttribute('position');
                 for (let i = 0; i < points.length; i++) {
                     const point = points[i];
                     const tangent = points[Math.min(i + 1, points.length - 1)].clone().sub(points[Math.max(0, i - 1)]);
-                    const across = new T.Vector3(tangent.y, -tangent.x, 0);
-                    if (across.lengthSq() < 1e-8) across.set(1, 0, 0);
-                    across.normalize().multiplyScalar(.023);
-                    positions.setXYZ(i * 2, point.x - across.x, point.y - across.y, point.z);
-                    positions.setXYZ(i * 2 + 1, point.x + across.x, point.y + across.y, point.z);
+                    const across = guitarStrapAcross(tangent);
+                    positions.setXYZ(i * 2, point.x - across.x, point.y - across.y, point.z - across.z);
+                    positions.setXYZ(i * 2 + 1, point.x + across.x, point.y + across.y, point.z + across.z);
                 }
                 positions.needsUpdate = true;
                 this.guitarStrap.geometry.computeVertexNormals();

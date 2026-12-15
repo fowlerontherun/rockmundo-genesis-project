@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -379,5 +379,24 @@ it.each(['electric_guitar', 'bass_guitar', 'acoustic_guitar'] as const)('keeps %
       const expected = musician.root.worldToLocal(anchor.getWorldPosition(new T.Vector3()));
       expect(centre.distanceTo(expected)).toBeLessThan(.0001);
     }
+  }
+});
+
+it('adds bounded strap clearance without moving instrument attachment points', () => {
+  const a = new T.Vector3(.1, 1.2, .3), b = new T.Vector3(-.3, .9, .3), s = new T.Vector3(.2, 1.5, 0);
+  const thin = guitarStrapRoute(a, b, s, 0), thick = guitarStrapRoute(a, b, s, .055);
+  expect(thick[0]).toEqual(a);
+  expect(thick[6]).toEqual(b);
+  expect(thick[2].y).toBeGreaterThan(thin[2].y);
+  expect(thick[2].z).toBeGreaterThan(thin[2].z);
+  expect(thick[4].z).toBeLessThan(thin[4].z);
+  expect(guitarStrapRoute(a, b, s, 1)).toEqual(thick);
+  expect(guitarStrapRoute(a, b, s, NaN)).toEqual(thin);
+});
+it('preserves strap width perpendicular to vertical, lateral and depth routes', () => {
+  for (const tangent of [new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1), new T.Vector3(.2, .4, .7)]) {
+    const across = guitarStrapAcross(tangent);
+    expect(across.length()).toBeCloseTo(.023);
+    expect(across.dot(tangent)).toBeCloseTo(0);
   }
 });
