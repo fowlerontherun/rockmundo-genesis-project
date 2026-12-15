@@ -9,6 +9,7 @@ import { GuineaPigCoatPreview } from "./GuineaPigCoatPreview";
 import { RabbitCoatPreview } from "./RabbitCoatPreview";
 import { CatCoatPreview } from "./CatCoatPreview";
 import { DogCoatPreview } from "./DogCoatPreview";
+import { BreedTemperamentPreview } from "./BreedTemperamentPreview";
 import { SPECIES_LABELS, type HousingPreviewResult } from "./housingPreview";
 
 export function PetCataloguePreview({housing}: {housing: HousingPreviewResult}) {
@@ -53,6 +54,7 @@ export function PetCataloguePreview({housing}: {housing: HousingPreviewResult}) 
             {b.species==="guinea-pig"?<GuineaPigCoatPreview breed={b}/>:b.species==="rabbit"?<RabbitCoatPreview breed={b}/>:b.species==="cat"?<CatCoatPreview breed={b}/>:b.species==="dog"?<DogCoatPreview breed={b}/>:<PetBreedPortrait breedId={b.id} className="mb-2 max-w-48 mx-auto"/>}
             <p className="font-medium">{b.name}</p>
             <p className="text-sm text-muted-foreground">Planned lifespan: {b.lifespanYears[0]}–{b.lifespanYears[1]} animal years</p>
+            <BreedTemperamentPreview breedId={b.id}/>
             <p className="text-xs text-muted-foreground">Not available for adoption</p>
           </li>)}
         </ul>}
