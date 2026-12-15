@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -411,4 +411,29 @@ it('generates deterministic leather strap artwork with stitching and adjuster de
   expect(pixel(4, 1)).toBeGreaterThan(pixel(16, 1));
   expect(pixel(16, 184)).toBeGreaterThan(pixel(16, 180));
   a.dispose(); b.dispose();
+});
+
+it('keeps guitar cable attached to a fixed stage feed as the performer moves', () => {
+  const musician = new Musician(models[0], 'guitar', [0, .9, -1], 0, '#728092', undefined, 'electric_guitar');
+  const cable = musician.root.getObjectByName('playing-instrument-cable') as T.Line;
+  expect(cable).toBeInstanceOf(T.Line);
+  const endpoints = () => {
+    const positions = cable.geometry.attributes.position;
+    return [0, positions.count - 1].map(i => cable.localToWorld(new T.Vector3().fromBufferAttribute(positions, i)));
+  };
+  musician.update(0, 1, false);
+  const [firstJack, firstFeed] = endpoints();
+  musician.root.position.x += .5;
+  musician.update(1, 1, false);
+  const [jack, feed] = endpoints();
+  expect(feed.distanceTo(firstFeed)).toBeLessThan(.0001);
+  expect(jack.distanceTo(firstJack)).toBeGreaterThan(.1);
+  expect(jack.distanceTo(musician.root.getObjectByName('cable-output-anchor')!.getWorldPosition(new T.Vector3()))).toBeLessThan(.0001);
+});
+it('routes cable control points from jack to floor feed without mutating anchors', () => {
+  const jack = new T.Vector3(0, 1, .3), feed = new T.Vector3(-.65, .025, -.65);
+  const points = guitarCableRoute(jack, feed);
+  expect(points[0]).toEqual(jack);
+  expect(points[points.length - 1]).toEqual(feed);
+  expect(points[3].y).toBeCloseTo(.05);
 });
