@@ -32,6 +32,14 @@ import type { VenueProfile } from './venueProfile';
 import type { ConcertPerformer, MerchCrowdSignal, PerformanceSection, StageRole } from './liveTypes';
 import { crowdMerchChance, fanWearsBandMerch, type ResolvedMerchWearable } from '@/features/player-model/merchWearables';
 /** Approximate torso route with fixed attachment endpoints and bounded clothing ease. */
+/** Cable from output jack to the stage floor and a fixed offstage feed. */
+export function guitarCableRoute(jack: T.Vector3, feed: T.Vector3) {
+    const drop = new T.Vector3(jack.x - .15, feed.y + .025, jack.z);
+    return [jack.clone(), jack.clone().add(new T.Vector3(-.08, -.12, 0)),
+        drop.clone().lerp(jack, .35), drop,
+        drop.clone().lerp(feed, .35), feed.clone()];
+}
+
 export function guitarStrapRoute(a: T.Vector3, b: T.Vector3, s: T.Vector3, clearance: number) {
     const extra = Number.isFinite(clearance) ? T.MathUtils.clamp(clearance, 0, .055) : 0;
     const lift = .065 + extra * .65;
@@ -159,6 +167,8 @@ export class Musician {
     private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
     private strapClearance = 0;
+    private guitarCable: T.Line | null = null;
+    private cableFeed = new T.Vector3();
     private guitarStrap: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | null = null;
     constructor(source: T.Object3D, public role: Role, position: [
         number,
@@ -316,6 +326,15 @@ export class Musician {
                 this.strapClearance = portableClothingClearance(family, appearance?.equipment.top.itemId, richClothing.map(layer => layer.item));
                 this.instrumentRig.root.position.z += forward + this.strapClearance;
                 this.root.add(this.instrumentRig.root);
+                if (this.instrumentRig.root.getObjectByName('cable-output-anchor')) {
+                    const geometry = new T.BufferGeometry();
+                    geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(25 * 3), 3).setUsage(T.DynamicDrawUsage));
+                    this.guitarCable = new T.Line(geometry, new T.LineBasicMaterial({ color: '#171719' }));
+                    this.guitarCable.name = 'playing-instrument-cable';
+                    this.guitarCable.frustumCulled = false;
+                    this.cableFeed.copy(this.root.position).add(new T.Vector3(-.65, .025, -.65));
+                    this.root.add(this.guitarCable);
+                }
                 if (this.instrumentRig.root.getObjectByName('strap-upper-anchor') && this.bones.has('UpperArm.L')) {
                     const geometry = new T.BufferGeometry();
                     geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(7 * 2 * 3), 3).setUsage(T.DynamicDrawUsage));
@@ -928,6 +947,24 @@ export class Musician {
                 const shaftAxis = (stick.userData.shaftAxis as T.Vector3 | undefined)
                     ?? new T.Vector3(0, 0, 1);
                 aimAttachedTool(stick, shaftAxis, rig.root.localToWorld(target.clone()));
+            }
+        }
+        if (this.guitarCable && rig) {
+            const output = rig.root.getObjectByName('cable-output-anchor');
+            if (output) {
+                const jack = this.root.worldToLocal(output.getWorldPosition(new T.Vector3()));
+                // Store feed in parent coordinates so it stays fixed as the player walks.
+                const feedWorld = this.root.parent ? this.root.parent.localToWorld(this.cableFeed.clone()) : this.cableFeed.clone();
+                const feed = this.root.worldToLocal(feedWorld);
+                const route = guitarCableRoute(jack, feed);
+                const curve = new T.CatmullRomCurve3(route, false, 'centripetal');
+                const positions = this.guitarCable.geometry.getAttribute('position');
+                for (let i = 0; i < positions.count; i++) {
+                    const point = curve.getPoint(i / (positions.count - 1));
+                    if (i > 0 && i < positions.count - 1) point.y = Math.max(feed.y, point.y);
+                    positions.setXYZ(i, point.x, point.y, point.z);
+                }
+                positions.needsUpdate = true;
             }
         }
         if (this.guitarStrap && rig) {
