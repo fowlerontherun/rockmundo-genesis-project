@@ -1,3 +1,4 @@
+import { curtainOpening } from "@/features/gig-demo-3d/venueCurtain";
 import { entranceCues } from "./entranceCues";
 import { houseLighting } from "./houseLighting";
 import { finaleCues } from "./finaleCues";
@@ -551,6 +552,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
     crowdCueProgress: item && /mosh_pit|crowd_surf/.test(itemPayload?.action ?? '') ? progress(item) : undefined,
     crowd: clamp(count / 160 * filling * Math.min(dispersed, finale?.crowdRetention ?? 1) * tuning.densityMultiplier / 2),
     look: /encore|finale/.test(playback.activePhase ?? '') ? 'encore' : songPlaying ? 'electric' : 'amber',
+    curtainOpening: presentationMode === 'gig' && profile.kind === 'theatre' ? curtainOpening(positionMs, Math.min(plan.entranceStartMs, replay.events.find(e => e.visualPayload.type === 'song_start')?.scheduledOffsetMs ?? Infinity), finale && !finale.acknowledging && performers.every(p => !p.visible || p.lifecycleState === 'hidden') ? (plan.exitStartMs ?? positionMs) + Math.max(1800, (plan.entities.length - 1) * 600 + 1800) : undefined, reducedMotion) : undefined,
     houseLight: presentationMode === 'gig' ? houseLighting(positionMs, replay.events.find(e => e.visualPayload.type === 'song_start')?.scheduledOffsetMs, finale && !finale.acknowledging ? replay.events.find(e => e.visualPayload.type === 'band_exit' && e.scheduledOffsetMs >= (replay.events.find(f => f.eventType === 'finale_started')?.scheduledOffsetMs ?? Infinity))?.scheduledOffsetMs : undefined, reducedMotion) : undefined,
     entranceFocusId: entrance?.performerId,
     lightLevel: finale ? finale.lightLevel : entrance ? entrance.lightLevel : releaseActive ? 1 - .32 * smoothStep(sectionProgress) : baseLightLevel,

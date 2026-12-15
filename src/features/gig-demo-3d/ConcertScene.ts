@@ -1,3 +1,4 @@
+import { buildFrontCurtain } from "./venueCurtain";
 import { stageTravelYaw } from "./finalePose";
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
 import { productionLayout, stageLightPositions } from './venueProduction';
@@ -79,6 +80,7 @@ export class ConcertScene {
   private actors: Musician[] = [];
   private crowd: DemoCrowd | null = null;
   private lights: T.SpotLight[] = [];
+  private updateCurtain: ((opening: number) => void) | null = null;
   private houseFill = new T.HemisphereLight('#fff0d9', '#33303b', 0);
   private motorizedHeads: Array<T.Object3D | null> = [];
   private beams: T.Mesh[] = [];
@@ -152,6 +154,7 @@ export class ConcertScene {
     }
     this.distantAudience = this.scene.getObjectByName('venue-distant-audience') as T.Group ?? null;
     this.cameraCollision = options?.television ? null : new CameraCollisionWorld(this.scene);
+    if (this.venueProfile && options?.externalClock && !options.television && !options.djClub) this.updateCurtain = buildFrontCurtain(this.scene, this.venueProfile);
     this.buildLighting(); this.particles = this.buildParticles();
     this.composer = new EffectComposer(this.renderer); this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.2, 0.4, 1.18); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
@@ -825,6 +828,7 @@ export class ConcertScene {
     this.updateTelevisionCrew(t);
     this.updateEffects();
     this.houseFill.intensity = .65 * T.MathUtils.clamp(this.playback?.houseLight ?? 0, 0, 1);
+    this.updateCurtain?.(this.playback?.curtainOpening ?? 1);
     const playbackLight = this.playback?.lightLevel ?? 1;
     const baseBeamCount = Math.min(4, this.lights.length);
     const lightingSection = this.options?.television ? undefined : this.playback?.entranceFocusId ? 'solo' : section;

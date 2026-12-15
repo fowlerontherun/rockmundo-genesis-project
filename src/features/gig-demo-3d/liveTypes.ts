@@ -58,6 +58,7 @@ export interface ConcertFrame {
   look: 'electric' | 'amber' | 'encore';
   lightLevel: number;
   houseLight?: number;
+  curtainOpening?: number;
   entranceFocusId?: string;
   focusId: string | null;
   effect: { type: string; intensity: number; progress: number } | null;
