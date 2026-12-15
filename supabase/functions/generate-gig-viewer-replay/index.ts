@@ -168,7 +168,7 @@ serve(async (req) => {
 
     const { data: gig, error: gigError } = await supabase
       .from("gigs")
-      .select("id,status,completed_at,result_ready_at,venue_id,venues!gigs_venue_id_fkey(capacity)")
+      .select("id,band_id,status,completed_at,result_ready_at,venue_id,venues!gigs_venue_id_fkey(capacity)")
       .eq("id", gigId)
       .single();
     if (gigError || !gig) return response({ error: "gig_not_found" }, 404);
