@@ -1,0 +1,84 @@
+-- Undeployed fictional lifecycle candidate. No start, birth, payment or
+-- offspring mutation endpoint. No scheduler. Game balance, not animal advice.
+create table animal_kingdom.gestation_rules (
+  breed_id text primary key references public.pet_breeds(id),
+  gestation_game_days integer not null check(gestation_game_days between 1 and 360)
+);
+insert into animal_kingdom.gestation_rules values('hamster:syrian',18);
+alter table animal_kingdom.gestation_rules enable row level security;
+revoke all on animal_kingdom.gestation_rules from public,anon,authenticated,service_role;
+
+-- Durable lifecycle records must outlive tentative invitation holds. No
+-- pregnancy begins automatically on invitation acceptance or reservation.
+create table animal_kingdom.pet_pregnancies (
+  id uuid primary key default gen_random_uuid(),
+  invitation_id uuid not null unique,
+  mother_pet_id uuid not null references public.player_pets(id) on delete cascade,
+  father_pet_id uuid not null,
+  owner_profile_id uuid not null references public.profiles(id) on delete cascade,
+  breed_id text not null references public.pet_breeds(id) check(breed_id='hamster:syrian'),
+  calendar_days_per_month numeric not null check(calendar_days_per_month>=1),
+  started_game_day integer not null check(started_game_day between 0 and 1000000000),
+  gestation_game_days integer not null check(gestation_game_days between 1 and 360),
+  recovery_game_days integer not null check(recovery_game_days between 1 and 3600),
+  expected_offspring integer not null check(expected_offspring between 1 and 32),
+  due_game_day integer generated always as (started_game_day+gestation_game_days) stored,
+  completed_game_day integer check(completed_game_day between 0 and 1000000000),
+  recovery_until_game_day integer generated always as (completed_game_day+recovery_game_days) stored,
+  check(mother_pet_id<>father_pet_id),
+  check(completed_game_day is null or completed_game_day>=started_game_day+gestation_game_days)
+);
+alter table animal_kingdom.pet_pregnancies enable row level security;
+revoke all on animal_kingdom.pet_pregnancies from public,anon,authenticated,service_role;
+create unique index pet_one_active_pregnancy on animal_kingdom.pet_pregnancies(mother_pet_id)
+  where completed_game_day is null;
+create index pet_pregnancy_recovery_idx on animal_kingdom.pet_pregnancies(mother_pet_id,completed_game_day);
+
+-- Pure timing calculator. No status changes, births or welfare penalties.
+-- Invalid calendar anchors or backwards time require manual review.
+create function animal_kingdom.gestation_stage_v1(p_today integer,p_rate numeric,p_anchor_rate numeric,
+  p_started integer,p_due integer,p_completed integer,p_recovery_until integer)
+returns text language sql immutable security invoker set search_path=pg_catalog as $stage$
+  select case
+    when p_today is null or p_rate is null or p_anchor_rate is null or p_rate<1
+      or p_rate is distinct from p_anchor_rate or p_started is null or p_due is null
+      or p_today<p_started or p_due<=p_started
+      or (p_completed is not null and (p_completed<p_due or p_completed>p_today
+        or p_recovery_until is null or p_recovery_until<=p_completed))
+      or (p_completed is null and p_recovery_until is not null) then 'calendar_review_required'
+    when p_completed is null and p_today<p_due then 'gestating'
+    when p_completed is null then 'birth_review_required'
+    when p_today<p_recovery_until then 'recovering'
+    else 'recovery_complete' end;
+$stage$;
+revoke all on function animal_kingdom.gestation_stage_v1(integer,numeric,numeric,integer,integer,integer,integer) from public,anon,authenticated,service_role;
+
+-- Internal diagnostic only; all stored history checked, not just last row.
+-- No pregnancy history is not a breeding approval.
+create function animal_kingdom.pet_recovery_blockers(p_pet uuid)
+returns text[] language plpgsql stable security invoker set search_path=pg_catalog as $recovery$
+declare
+  v_rate numeric;
+  v_count integer;
+  v_today integer;
+  g record;
+  stages text[];
+  blockers text[]:=array[]::text[];
+begin
+  if not exists(select 1 from public.player_pets where id=p_pet and memorialized_at is null) then
+    return array['pet_unavailable'];
+  end if;
+  select count(*)::integer,min(real_world_days_per_game_month::numeric) into v_count,v_rate
+    from public.game_calendar_config where is_active;
+  if v_count<>1 or v_rate is null or v_rate<1 then return array['calendar_review_required']; end if;
+  select * into strict g from public.rockmundo_game_date_at(now());
+  v_today:=(g.game_year-1)*360+(g.game_month-1)*30+g.game_day-1;
+  select coalesce(array_agg(animal_kingdom.gestation_stage_v1(v_today,v_rate,h.calendar_days_per_month,
+    h.started_game_day,h.due_game_day,h.completed_game_day,h.recovery_until_game_day)),array[]::text[])
+    into stages from animal_kingdom.pet_pregnancies h where h.mother_pet_id=p_pet;
+  if 'calendar_review_required'=any(stages) then blockers:=array_append(blockers,'calendar_review_required'); end if;
+  if stages && array['gestating','birth_review_required'] then blockers:=array_append(blockers,'pregnancy_unresolved'); end if;
+  if 'recovering'=any(stages) then blockers:=array_append(blockers,'recovery_in_progress'); end if;
+  return blockers;
+end $recovery$;
+revoke all on function animal_kingdom.pet_recovery_blockers(uuid) from public,anon,authenticated,service_role;
