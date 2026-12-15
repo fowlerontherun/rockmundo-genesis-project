@@ -145,3 +145,15 @@ export function outerwearHemMotion(seconds: number, phase: number, energy: numbe
   if (reduced || (!walking && !performing) || ![seconds, phase, energy].every(Number.isFinite)) return 0;
   return (.5 + .5 * Math.sin(seconds * (walking ? 6.2 : 3.1) + phase)) * (walking ? .85 : .55 * Math.max(0, Math.min(1, energy)));
 }
+
+/** Small planted duet lean/step, with symmetric spacing and obstacle clearance. */
+export function duetStageOffset(subject: readonly number[], partner: readonly number[], progress: number, energy: number, blockers: readonly (readonly number[])[]) {
+  const strength = duetInteraction(subject, partner, progress, energy);
+  const dx = partner[0] - subject[0], dz = partner[2] - subject[2];
+  const distance = Math.hypot(dx, dz);
+  if (!strength || !Number.isFinite(strength) || distance < 1.65 || Math.abs(dx) < Math.abs(dz) * 1.5) return { x: 0, z: 0, yaw: 0 };
+  const step = Math.min(.22, (distance - 1.45) / 2) * strength / .7;
+  const x = dx / distance * step, z = dz / distance * step;
+  if (blockers.some(point => Math.hypot(point[0] - subject[0] - x, point[2] - subject[2] - z) < 1.65)) return { x: 0, z: 0, yaw: 0 };
+  return { x, z, yaw: Math.sign(dx) * .28 * strength / .7 };
+}
