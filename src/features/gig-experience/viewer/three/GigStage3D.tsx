@@ -1,3 +1,4 @@
+import { sampleAdaptiveQuality, type AdaptiveQualityState } from "../engine/AdaptiveQuality";
 import { GigEntryLoading } from "../GigEntryLoading";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -41,7 +42,7 @@ const TOTP_CAMERAS: Record<TotpCameraShot, CameraShot> = {
   instrument_right: 'tv_instrument_right', band_two: 'tv_band_two', orbit: 'tv_orbit',
 };
 
-export default function GigStage3D({ replay, experience, playbackState, reducedMotion, cameraMode, tier, archetype, tuning, pyrotechnics, pyroIntensity, presentationMode = 'gig', totpCameraShot, totpShotProgress = 0, totpStage = 'main_stage', totpPresenterKey = 'alex_rayne', totpShowVariant = 'regular', totpAudienceReaction = 0, totpCueType = 'performance', totpMonitorPrimary = null, totpMonitorSecondary = null, playerModelsSnapshot = null, merchCrowdSignalSnapshot = null, immersive = false, onStageReady, onRecoverLowQuality, onTextMode, onOpenReport }: {
+export default function GigStage3D({ replay, experience, playbackState, reducedMotion, cameraMode, tier, archetype, tuning, pyrotechnics, pyroIntensity, presentationMode = 'gig', totpCameraShot, totpShotProgress = 0, totpStage = 'main_stage', totpPresenterKey = 'alex_rayne', totpShowVariant = 'regular', totpAudienceReaction = 0, totpCueType = 'performance', totpMonitorPrimary = null, totpMonitorSecondary = null, playerModelsSnapshot = null, merchCrowdSignalSnapshot = null, immersive = false, adaptiveQuality = false, onStageReady, onRecoverLowQuality, onTextMode, onOpenReport }: {
   replay: GigViewerReplay; experience: GigExperienceDTO | null; playbackState: DerivedPlaybackState;
   reducedMotion: boolean; cameraMode: GigViewerCameraMode; tier: PerformanceTier; archetype: string;
   tuning: CrowdTuningOptions; pyrotechnics: boolean; pyroIntensity: number;
@@ -51,6 +52,7 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
   playerModelsSnapshot?: GigPlayerModelsData | null;
   merchCrowdSignalSnapshot?: MerchCrowdSignal | null;
   immersive?: boolean;
+  adaptiveQuality?: boolean;
   onStageReady?: (ready: boolean) => void;
   onRecoverLowQuality?: () => void;
   onTextMode?: () => void;
@@ -58,6 +60,12 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
 }) {
   const canvas = useRef<HTMLCanvasElement>(null), renderer = useRef<ConcertScene | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading'), [message, setMessage] = useState(''), [attempt, setAttempt] = useState(0);
+  const [adaptiveTier, setAdaptiveTier] = useState<PerformanceTier>(tier);
+  const qualitySample = useRef<AdaptiveQualityState>({ tier, slowSamples: 0 });
+  const effectiveTier = adaptiveQuality ? adaptiveTier : tier;
+  useEffect(() => { qualitySample.current = { tier, slowSamples: 0 }; setAdaptiveTier(tier); }, [tier, adaptiveQuality, replay.id]);
+  const sampling = useRef(false);
+  sampling.current = adaptiveQuality && playbackState.isPlaying && status === 'ready';
   const plan = useMemo(() => buildStagePlan(replay, experience), [replay, experience]);
   const frozenPlayerModels = playerModelsSnapshot ?? replay.playerModelsSnapshot ?? null;
   const livePlayerModels = useGigPlayerModels(frozenPlayerModels ? [] : plan.entities.flatMap(p => p.profileId ? [p.profileId] : []));
@@ -129,7 +137,7 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
         : totpStage === 'studio_floor'
           ? 'encore'
           : 'electric';
-  const settings: DemoSettings = { ...DEFAULT_SETTINGS, playing: playbackState.isPlaying, camera: reducedMotion && presentationMode === 'totp' ? 'front' : resolvedCamera, televisionShotProgress: totpShotProgress, reducedMotion, quality: tier === 'high' ? 'high' : tier === 'low' ? 'low' : 'balanced', look: totpLook, energy: totpEnergy, crowd: frame.crowd, haze: tier !== 'low' };
+  const settings: DemoSettings = { ...DEFAULT_SETTINGS, playing: playbackState.isPlaying, camera: reducedMotion && presentationMode === 'totp' ? 'front' : resolvedCamera, televisionShotProgress: totpShotProgress, reducedMotion, quality: effectiveTier === 'high' ? 'high' : effectiveTier === 'low' ? 'low' : 'balanced', look: totpLook, energy: totpEnergy, crowd: frame.crowd, haze: effectiveTier !== 'low' };
   const latest = useRef({ settings, frame, pyrotechnics, pyroIntensity, tuning }); latest.current = { settings, frame, pyrotechnics, pyroIntensity, tuning };
   const waiting = !frozenPlayerModels && livePlayerModels.isFetching && !livePlayerModels.data && !livePlayerModels.isError;
 
@@ -144,7 +152,12 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
     setStatus('loading'); setMessage('');
     const watchdog = window.setTimeout(() => { if (alive) { setStatus('error'); setMessage('The stage is taking longer than expected. Try again or continue without graphics.'); } }, 20000);
     try {
-      const scene = new ConcertScene(canvas.current, latest.current.settings, () => {}, (state, error) => { if (alive) { if (state !== 'loading') window.clearTimeout(watchdog); setStatus(state); setMessage(error ?? ''); } }, options);
+      const scene = new ConcertScene(canvas.current, latest.current.settings, stats => {
+        if (!alive) return;
+        const next = sampleAdaptiveQuality(qualitySample.current, stats.fps, sampling.current && document.visibilityState === 'visible');
+        if (next.tier !== qualitySample.current.tier) setAdaptiveTier(next.tier);
+        qualitySample.current = next;
+      }, (state, error) => { if (alive) { if (state !== 'loading') window.clearTimeout(watchdog); setStatus(state); setMessage(error ?? ''); } }, options);
       renderer.current = scene; scene.setFrame(latest.current.frame); scene.setEffects(latest.current.pyrotechnics, latest.current.pyroIntensity); scene.setCrowdTuning(latest.current.tuning); scene.setTelevisionMonitorContent(totpMonitorPrimary, totpMonitorSecondary, totpCueType);
     } catch { window.clearTimeout(watchdog); setStatus('error'); setMessage('3D graphics could not start on this device. Try again or use the timeline and playback controls below.'); }
     return () => { alive = false; window.clearTimeout(watchdog); renderer.current?.destroy(); renderer.current = null; };
@@ -162,7 +175,7 @@ export default function GigStage3D({ replay, experience, playbackState, reducedM
     ? `Top of the Pops television performance presented by ${presenter.displayName} on ${totpStage.replaceAll('_', ' ')}. ${plan.entities.map(p => `${p.displayName}, ${p.roleLabel}`).join('; ')}.`
     : `3D performance at ${experience?.gig.venue.name ?? 'the venue'}. ${plan.entities.map(p => `${p.displayName}, ${p.roleLabel}`).join('; ')}. Use the timeline for commentary.`;
 
-  return <div className="relative h-full min-h-0 w-full bg-slate-950" data-renderer="three" data-renderer-status={status} data-presentation-mode={presentationMode} data-totp-camera-shot={totpCameraShot ?? undefined} data-totp-stage={isTotp ? totpStage : undefined} data-totp-presenter={isTotp ? presenter.key : undefined} data-totp-show-variant={isTotp ? totpShowVariant ?? 'regular' : undefined} data-totp-audience-choreography={isTotp ? frame.crowdReaction : undefined} data-player-model-source={playerModelsSnapshot ? 'snapshot' : 'live'}>
+  return <div className="relative h-full min-h-0 w-full bg-slate-950" data-renderer="three" data-renderer-status={status} data-effective-quality={effectiveTier} data-presentation-mode={presentationMode} data-totp-camera-shot={totpCameraShot ?? undefined} data-totp-stage={isTotp ? totpStage : undefined} data-totp-presenter={isTotp ? presenter.key : undefined} data-totp-show-variant={isTotp ? totpShowVariant ?? 'regular' : undefined} data-totp-audience-choreography={isTotp ? frame.crowdReaction : undefined} data-player-model-source={playerModelsSnapshot ? 'snapshot' : 'live'}>
     <canvas ref={canvas} className={`block h-full min-h-0 w-full ${immersive && !reducedMotion ? "motion-safe:transition-opacity motion-safe:duration-500" : ""} ${immersive && (status !== "ready" || waiting) ? "opacity-0" : "opacity-100"}`} role="img" aria-label={ariaLabel} />
     {!isTotp && <div className="pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between gap-3 text-xs text-white/80" aria-hidden="true">
       <span className="rounded bg-black/40 px-3 py-2 backdrop-blur">{venueLabel}</span>
