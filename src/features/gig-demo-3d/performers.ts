@@ -110,6 +110,7 @@ export class Musician {
     private necklaceTargets: { mesh: T.Mesh; index: number }[] = [];
     private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
+    private guitarStrap: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | null = null;
     constructor(source: T.Object3D, public role: Role, position: [
         number,
         number,
@@ -265,6 +266,15 @@ export class Musician {
                         : 0;
                 this.instrumentRig.root.position.z += forward + portableClothingClearance(family, appearance?.equipment.top.itemId, richClothing.map(layer => layer.item));
                 this.root.add(this.instrumentRig.root);
+                if (this.instrumentRig.root.getObjectByName('strap-upper-anchor') && this.bones.has('UpperArm.L')) {
+                    const geometry = new T.BufferGeometry();
+                    geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(7 * 2 * 3), 3).setUsage(T.DynamicDrawUsage));
+                    geometry.setIndex(Array.from({ length: 6 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat());
+                    this.guitarStrap = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#282323', roughness: .83, side: T.DoubleSide }));
+                    this.guitarStrap.name = 'playing-guitar-strap';
+                    this.guitarStrap.frustumCulled = false;
+                    this.root.add(this.guitarStrap);
+                }
             }
             if (vocal && assignment.instrument !== 'vocal_performance') {
                 this.equipment ??= new T.Group();
@@ -867,6 +877,38 @@ export class Musician {
                 const shaftAxis = (stick.userData.shaftAxis as T.Vector3 | undefined)
                     ?? new T.Vector3(0, 0, 1);
                 aimAttachedTool(stick, shaftAxis, rig.root.localToWorld(target.clone()));
+            }
+        }
+        if (this.guitarStrap && rig) {
+            const upper = rig.root.getObjectByName('strap-upper-anchor');
+            const lower = rig.root.getObjectByName('strap-lower-anchor');
+            const shoulder = this.bones.get('UpperArm.L');
+            if (upper && lower && shoulder) {
+                const a = this.root.worldToLocal(upper.getWorldPosition(new T.Vector3()));
+                const b = this.root.worldToLocal(lower.getWorldPosition(new T.Vector3()));
+                const s = this.root.worldToLocal(shoulder.getWorldPosition(new T.Vector3()));
+                const lift = .065;
+                const points = [
+                    a,
+                    new T.Vector3(s.x * .75 + a.x * .25, s.y - .16, Math.max(a.z, s.z + .16)),
+                    s.clone().add(new T.Vector3(0, lift, .13)),
+                    s.clone().add(new T.Vector3(0, lift, -.055)),
+                    s.clone().add(new T.Vector3(0, -.10, -.17)),
+                    new T.Vector3(b.x, b.y + .10, -.20),
+                    b,
+                ];
+                const positions = this.guitarStrap.geometry.getAttribute('position');
+                for (let i = 0; i < points.length; i++) {
+                    const point = points[i];
+                    const tangent = points[Math.min(i + 1, points.length - 1)].clone().sub(points[Math.max(0, i - 1)]);
+                    const across = new T.Vector3(tangent.y, -tangent.x, 0);
+                    if (across.lengthSq() < 1e-8) across.set(1, 0, 0);
+                    across.normalize().multiplyScalar(.023);
+                    positions.setXYZ(i * 2, point.x - across.x, point.y - across.y, point.z);
+                    positions.setXYZ(i * 2 + 1, point.x + across.x, point.y + across.y, point.z);
+                }
+                positions.needsUpdate = true;
+                this.guitarStrap.geometry.computeVertexNormals();
             }
         }
         if (this.trouserTargets.length) {
