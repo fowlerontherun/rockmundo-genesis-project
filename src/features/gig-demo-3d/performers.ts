@@ -101,6 +101,58 @@ export function buildStageAmplifier(bass: boolean) {
     return group;
 }
 
+/** Compact generic effects board, kept in fixed stage equipment space. */
+/** Replay-time pedal tap envelope; no gameplay or audio effects. */
+export function pedalTap(seconds: number, enabled: boolean) {
+    if (!enabled || !Number.isFinite(seconds)) return 0;
+    const cycle = ((seconds % 16) + 16) % 16;
+    return smoothMotion((cycle - 1) / .35) * (1 - smoothMotion((cycle - 1.65) / .35));
+}
+
+export function buildStagePedalboard(bass: boolean) {
+    const group = new T.Group();
+    group.name = 'playing-stage-pedalboard';
+    const base = new T.Mesh(new T.BoxGeometry(.38, .035, .23), new T.MeshStandardMaterial({ color: '#222226', roughness: .9 }));
+    base.position.y = .022;
+    group.add(base);
+    const controls: T.BufferGeometry[] = [];
+    const colours = bass ? ['#426552', '#a3a6a3'] : ['#b28737', '#526b91', '#a3a6a3'];
+    colours.forEach((colour, i) => {
+        const x = (i - (colours.length - 1) / 2) * .11;
+        const pedal = new T.Mesh(new T.BoxGeometry(.09, .045, .15), new T.MeshStandardMaterial({ color: colour, roughness: .65 }));
+        pedal.position.set(x, .062, 0);
+        group.add(pedal);
+        const switchGeometry = new T.CylinderGeometry(.011, .011, .012, 10);
+        switchGeometry.translate(x, .09, .04);
+        controls.push(switchGeometry);
+        if (i === 0) {
+            const target = new T.Object3D();
+            target.name = 'pedalboard-tap-target';
+            target.position.set(x, .105, .04);
+            group.add(target);
+        }
+        for (const offset of [-.022, .022]) {
+            const knob = new T.CylinderGeometry(.008, .008, .009, 8);
+            knob.translate(x + offset, .089, -.045);
+            controls.push(knob);
+        }
+    });
+    const merged = mergeGeometries(controls, false);
+    controls.forEach(geometry => geometry.dispose());
+    if (merged) group.add(new T.Mesh(merged, new T.MeshStandardMaterial({ color: '#25272a', roughness: .5, metalness: .4 })));
+    const lights = new T.BufferGeometry().setFromPoints(colours.map((_, i) => new T.Vector3((i - (colours.length - 1) / 2) * .11, .087, -.013)));
+    const indicators = new T.Points(lights, new T.PointsMaterial({ color: '#79e78b', size: .012 }));
+    indicators.name = 'pedalboard-indicators';
+    group.add(indicators);
+    for (const [name, x] of [['pedalboard-input-anchor', -.19], ['pedalboard-output-anchor', .19]] as const) {
+        const anchor = new T.Object3D();
+        anchor.name = name;
+        anchor.position.set(x, .055, 0);
+        group.add(anchor);
+    }
+    return group;
+}
+
 export function guitarCableRoute(jack: T.Vector3, feed: T.Vector3) {
     const drop = new T.Vector3(jack.x - .15, feed.y + .025, jack.z);
     return [jack.clone(), jack.clone().add(new T.Vector3(-.08, -.12, 0)),
@@ -235,6 +287,7 @@ export class Musician {
     private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
     private strapClearance = 0;
+    private stagePedalboard: T.Group | null = null;
     private stageAmplifier: T.Group | null = null;
     private guitarCable: T.Line | null = null;
     private cableFeed = new T.Vector3();
@@ -406,6 +459,18 @@ export class Musician {
                     this.stageAmplifier.position.set(-.65, 0, -.81);
                     this.equipment ??= new T.Group();
                     this.equipment.add(this.stageAmplifier);
+                    this.stagePedalboard = buildStagePedalboard(assignment.instrument === 'bass_guitar');
+                    this.stagePedalboard.position.set(-.42, 0, .38);
+                    this.equipment.add(this.stagePedalboard);
+                    const patchStart = this.stagePedalboard.position.clone().add(new T.Vector3(.19, .055, 0));
+                    const patchEnd = this.stageAmplifier.position.clone().add(this.stageAmplifier.getObjectByName('amplifier-input-anchor')!.position);
+                    const patchGeometry = new T.BufferGeometry().setFromPoints([
+                        patchStart, new T.Vector3(patchStart.x + .08, .025, patchStart.z),
+                        new T.Vector3(patchEnd.x + .12, .025, patchEnd.z), patchEnd,
+                    ]);
+                    const patch = new T.Line(patchGeometry, new T.LineBasicMaterial({ color: '#171719' }));
+                    patch.name = 'pedalboard-amplifier-patch';
+                    this.equipment.add(patch);
                     this.root.add(this.guitarCable);
                 }
                 if (this.instrumentRig.root.getObjectByName('strap-upper-anchor') && this.bones.has('UpperArm.L')) {
@@ -874,6 +939,21 @@ export class Musician {
                 );
             }
         }
+        if (this.stagePedalboard) {
+            const marker = this.stagePedalboard.getObjectByName('pedalboard-tap-target');
+            const indicators = this.stagePedalboard.getObjectByName('pedalboard-indicators') as T.Points<T.BufferGeometry, T.PointsMaterial> | undefined;
+            const foot = this.bones.get('Foot.R');
+            const target = marker?.getWorldPosition(new T.Vector3());
+            const rest = foot?.getWorldPosition(new T.Vector3());
+            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && performing && !this.action && !reduced);
+            const amount = pedalTap(seconds, available);
+            if (target && rest && amount > 0) {
+                target.y += .035 + .045 * Math.sin(Math.PI * amount);
+                reach(this.bones.get('UpperLeg.R'), this.bones.get('LowerLeg.R'), foot,
+                    rest.lerp(target, amount), this.point(-.29, .48, .45));
+            }
+            if (indicators) indicators.material.color.set(amount > .95 ? '#f6c64c' : '#79e78b');
+        }
         if (this.walking && !reduced && (!this.instrumentRig || this.instrumentRig.family === 'voice')) {
             const armSwing = Math.sin(seconds * 6.2) * .14;
             this.hand('L', this.point(.28, .94, .12 + armSwing), this.point(.58, 1.12, .18));
@@ -1029,10 +1109,11 @@ export class Musician {
                 // Store feed in parent coordinates so it stays fixed as the player walks.
                 const feedWorld = this.root.parent ? this.root.parent.localToWorld(this.cableFeed.clone()) : this.cableFeed.clone();
                 const feed = this.root.worldToLocal(feedWorld);
-                const input = this.stageAmplifier?.getObjectByName('amplifier-input-anchor');
+                const input = this.stagePedalboard?.getObjectByName('pedalboard-input-anchor') ?? this.stageAmplifier?.getObjectByName('amplifier-input-anchor');
                 const inputLocal = input ? this.root.worldToLocal(input.getWorldPosition(new T.Vector3())) : feed;
 
-                const route = guitarCableRoute(jack, feed);
+                const floor = this.stagePedalboard ? new T.Vector3(inputLocal.x, feed.y, inputLocal.z) : feed;
+                const route = guitarCableRoute(jack, floor);
                 if (input) route.push(inputLocal);
                 const curve = new T.CatmullRomCurve3(route, false, 'centripetal');
                 const positions = this.guitarCable.geometry.getAttribute('position');
