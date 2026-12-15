@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap, stageAmplifierStyle } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -480,4 +480,15 @@ it('uses a bounded repeatable pedal tap envelope only when enabled', () => {
   expect(pedalTap(17.5, true)).toBeCloseTo(1);
   expect(pedalTap(1.5, false)).toBe(0);
   expect(pedalTap(NaN, true)).toBe(0);
+});
+
+it('selects bounded amplifier models from recorded equipment identity', () => {
+  expect(stageAmplifierStyle(undefined, true).kind).toBe('bass');
+  expect(stageAmplifierStyle({ role: 'amplifier', name: 'Practice Amp' }, false).kind).toBe('compact');
+  expect(stageAmplifierStyle({ role: 'amplifier', subcategory: 'tube_head' }, false).kind).toBe('head');
+  expect(stageAmplifierStyle({ role: 'amplifier', name: 'Stadium Stack' }, false).kind).toBe('stack');
+  expect(stageAmplifierStyle({ role: 'amplifier', subcategory: 'modeler' }, false).kind).toBe('modeler');
+  const amp = buildStageAmplifier(false, { role: 'amplifier', name: 'Stadium Stack' });
+  expect(amp.getObjectByName('amplifier-head')).toBeDefined();
+  expect(amp.getObjectByName('amplifier-input-anchor')!.position.y).toBeGreaterThan(.92);
 });
