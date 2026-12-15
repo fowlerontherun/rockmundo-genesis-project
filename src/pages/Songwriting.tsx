@@ -625,6 +625,7 @@ const Songwriting = () => {
   const [celebrationSong, setCelebrationSong] = useState<CompletedSongMilestone | null>(null);
   const [shareMoment, setShareMoment] = useState<ShareMoment | null>(null);
   const [songView, setSongView] = useState<"desk" | "ready" | "catalog">("desk");
+  const [titleSearch, setTitleSearch] = useState("");
   const [themeFilter, setThemeFilter] = useState<string>("all");
   const [showActiveOnly, setShowActiveOnly] = useState(false);
   const [showLockedOnly, setShowLockedOnly] = useState(false);
@@ -1202,7 +1203,9 @@ const Songwriting = () => {
     getSongQualityDescriptor(averageQualityScore);
 
   const filteredProjects = useMemo(() => {
+    const search = titleSearch.trim().toLocaleLowerCase();
     return deskProjects.filter((project) => {
+      if (search && !project.title.toLocaleLowerCase().includes(search)) return false;
       if (songView === "ready" && getSongwritingProjectStage(project) !== "ready") return false;
       const matchesTheme =
         themeFilter === "all" || project.theme_id === themeFilter;
@@ -1219,10 +1222,16 @@ const Songwriting = () => {
   }, [
     deskProjects,
     songView,
+    titleSearch,
     themeFilter,
     showActiveOnly,
     showLockedOnly,
   ]);
+
+  const matchingSongs = useMemo(() => {
+    const search = titleSearch.trim().toLocaleLowerCase();
+    return search ? songs.filter((song) => song.title.toLocaleLowerCase().includes(search)) : songs;
+  }, [songs, titleSearch]);
 
   const formatCurrency = useMemo(
     () =>
@@ -2782,6 +2791,13 @@ const Songwriting = () => {
           <TabsTrigger value="catalog">Finished songs ({songsLoadedForProfile === profileId && profileId ? songs.length : "—"})</TabsTrigger>
         </TabsList>
 
+        <div className="mb-3 flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <Label htmlFor="songwriting-title-search">Find a song by title</Label>
+            <Input id="songwriting-title-search" value={titleSearch} onChange={(event) => setTitleSearch(event.target.value)} placeholder="Search song titles..." />
+          </div>
+          {titleSearch && <Button variant="outline" onClick={() => setTitleSearch("")}>Clear search</Button>}
+        </div>
         <TabsContent value={songView === "catalog" ? "desk" : songView}>
           {!projectsError && completedProjects > 0 && songView === "desk" && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4" role="status">
@@ -2870,7 +2886,7 @@ const Songwriting = () => {
                 <Plus className="h-4 w-4 mr-2" />
                 Start your first project
               </Button>
-            ) : null
+            ) : <Button variant="outline" onClick={() => { setTitleSearch(""); setThemeFilter("all"); setShowActiveOnly(false); setShowLockedOnly(false); }}>Clear search and filters</Button>
           }
         />
       ) : (
@@ -2917,9 +2933,11 @@ const Songwriting = () => {
                 <div role="status" className="space-y-2 text-sm text-muted-foreground"><p>Your catalogue could not be confirmed. Refresh before assuming songs are missing.</p><Button size="sm" variant="outline" onClick={() => void fetchSongs()}>Refresh catalogue</Button></div>
               ) : songs.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No catalogue songs yet. Finish a song from the Ready to finish tab to add it here.</p>
+              ) : matchingSongs.length === 0 ? (
+                <PageEmptyState title="No matching songs" description="Try another title or clear the search." action={<Button variant="outline" onClick={() => setTitleSearch("")}>Clear search</Button>} />
               ) : (
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-                  {songs.map((song) => (
+                  {matchingSongs.map((song) => (
                     <div key={song.id} className="rounded-md border p-3">
                       <p className="font-medium">{song.title}</p>
                       <p className="text-sm text-muted-foreground">{[song.genre, song.status].filter(Boolean).join(" • ")}</p>
