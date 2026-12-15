@@ -76,7 +76,8 @@ begin
   end;
   update animal_kingdom.breeding_housing_approvals set separate_enclosures=7 where profile_id=p;
   if animal_kingdom.reserve_litter_space(p,first_id)<>6 or animal_kingdom.reserve_litter_space(p,first_id)<>6
-    or (select count(*) from animal_kingdom.offspring_space_reservations where profile_id=p)<>1 then raise exception 'reservation_retry_invalid'; end if;
+  then raise exception 'reservation_result_invalid'; end if;
+  if (select count(*) from animal_kingdom.offspring_space_reservations where profile_id=p)<>1 then raise exception 'reservation_retry_invalid'; end if;
   begin
     perform animal_kingdom.reserve_litter_space(p,second_id);
     raise exception 'double_reservation_allowed';
@@ -138,6 +139,22 @@ begin
   end if;
   select count(*)::integer,jsonb_agg(to_jsonb(o) order by o.ordinal) into plan_count,planned
     from animal_kingdom.offspring_plans o where o.pregnancy_id=pregnancy;
+  if exists(select 1 from animal_kingdom.offspring_plans o where o.pregnancy_id=pregnancy
+    and (o.min_days<>720 or o.max_days<>1080 or o.lifespan_game_days<>
+      720+mod(animal_kingdom.offspring_draw_v1(pregnancy,o.ordinal,'lifespan'),361))) then
+    raise exception 'offspring_lifespan_invalid';
+  end if;
+  begin
+    update animal_kingdom.offspring_plans set lifespan_game_days=case when lifespan_game_days=min_days
+      then max_days else min_days end where pregnancy_id=pregnancy;
+    raise exception 'offspring_lifespan_mutation_allowed';
+  exception when raise_exception then if sqlerrm<>'offspring_plan_immutable' then raise; end if;
+  end;
+  update public.pet_breeds set lifespan_max_years=4 where id='hamster:syrian';
+  if animal_kingdom.plan_pet_offspring(pregnancy) is distinct from plan_count then
+    raise exception 'offspring_lifespan_retry_failed';
+  end if;
+  update public.pet_breeds set lifespan_max_years=3 where id='hamster:syrian';
   if plan_count is distinct from (select expected_offspring from animal_kingdom.pet_pregnancies where id=pregnancy)
     or animal_kingdom.plan_pet_offspring(pregnancy) is distinct from plan_count
     or (select jsonb_agg(to_jsonb(o) order by o.ordinal) from animal_kingdom.offspring_plans o where o.pregnancy_id=pregnancy) is distinct from planned then
@@ -212,4 +229,14 @@ begin
     raise exception 'durable_space_lost_on_withdrawal'; end if;
   if exists(select 1 from animal_kingdom.offspring_space_reservations where profile_id=p)
     or (select count(*) from public.player_pets)<>before_count then raise exception 'opt_out_or_pet_count_invalid'; end if;
+  -- Rollback-only simulation of future birth inserts after a catalogue change.
+  update public.pet_breeds set lifespan_min_years=4,lifespan_max_years=5 where id='hamster:syrian';
+  insert into public.player_pets(id,profile_id,breed_id,name,adoption_name,adoption_request_id)
+    select offspring_id,p,'hamster:syrian','Pup '||ordinal,'Pup '||ordinal,gen_random_uuid()
+    from animal_kingdom.offspring_plans where pregnancy_id=pregnancy;
+  if (select count(*) from animal_kingdom.offspring_plans o
+      join animal_kingdom.pet_lifetimes l on l.pet_id=o.offspring_id
+      where o.pregnancy_id=pregnancy and l.lifespan_game_days=o.lifespan_game_days)<>plan_count then
+    raise exception 'planned_lifespan_not_preserved';
+  end if;
 end $planning$;

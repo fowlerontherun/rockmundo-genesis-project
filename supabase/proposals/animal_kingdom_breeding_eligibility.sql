@@ -42,7 +42,7 @@ begin
   if a.memorialized_at is not null or b.memorialized_at is not null then blockers:=array_append(blockers,'memorial_pet'); end if;
   if (select count(*) from public.profiles p where p.id in(a.profile_id,b.profile_id)
     and p.is_active is true and p.deleted_at is null and p.died_at is null)
-    <>case when a.profile_id=b.profile_id then 1 else 2 end then blockers:=array_append(blockers,'owner_unavailable'); end if;
+    <>(case when a.profile_id=b.profile_id then 1 else 2 end) then blockers:=array_append(blockers,'owner_unavailable'); end if;
   if a.breed_id<>b.breed_id then blockers:=array_append(blockers,'breed_pair_not_supported'); end if;
   select * into rule from animal_kingdom.breeding_rules where breed_id=a.breed_id;
   if not found or rule.minimum_age_days is null or a.breed_id<>'hamster:syrian' or b.breed_id<>'hamster:syrian' then
