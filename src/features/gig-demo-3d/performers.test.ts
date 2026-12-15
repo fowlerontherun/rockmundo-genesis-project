@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset, pairedOutwardYaw, drumTransitionAccent } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, portableClothingClearance } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -337,4 +337,14 @@ it('eases shared drum transition accents without snapping at section boundaries'
     }
     expect(drumTransitionAccent('verse', .04)).toBe(0);
     expect(drumTransitionAccent('chorus', NaN)).toBe(0);
+});
+
+it('adds bounded clearance for thick torso clothing without stacking layers or affecting stationary rigs', () => {
+  const coat = { category: 'outerwear', name: 'Winter parka' };
+  expect(portableClothingClearance('strum', 'starter.top.hoodie', [])).toBe(.035);
+  expect(portableClothingClearance('strum', 'starter.top.hoodie', [coat, coat])).toBe(.055);
+  expect(portableClothingClearance('strum', 'starter.top.casual', [{ category: 'headwear', name: 'Jacket hat' }])).toBe(0);
+  expect(portableClothingClearance('kit', 'starter.top.hoodie', [coat])).toBe(0);
+  expect(portableClothingClearance('voice', undefined, [coat])).toBe(0);
+  expect(portableClothingClearance('bow', 'starter.top.flannel-shirt', [])).toBe(.018);
 });
