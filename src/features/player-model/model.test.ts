@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { assemblePlayerModel, disposeModel, rememberMerchTexture, type ModelLibrary } from './model';
+import { assemblePlayerModel, disposeModel, rememberMerchTexture, fittedSleeveClearance, type ModelLibrary } from './model';
 import { appearanceSchema, defaultAppearance, resolveAppearance, STYLES, modelFile, SLOTS, STARTER_ITEMS, STARTER_VISUAL_FALLBACKS, starterItemsForWardrobe, visualEquipmentItem, equipmentStyle, resolveAppearance as roundTrip } from './appearance';
 import { Musician } from '@/features/gig-demo-3d/performers';
 
@@ -1049,4 +1049,20 @@ it('bounds merchandise textures and refreshes recently used entries without disp
   expect(cache.get('96')).toBe(textures[96]);
   expect(disposed).toBe(false);
   textures.forEach(texture => texture.dispose());
+});
+
+it('adds bounded sleeve ease around blended joints while preserving cuff fit', () => {
+  for (const hoodie of [false, true]) {
+    const baseline = hoodie ? .007 : .004;
+    const extra = hoodie ? .004 : .0025;
+    expect(fittedSleeveClearance(1, 0, 0, hoodie)).toBeCloseTo(baseline);
+    expect(fittedSleeveClearance(.5, .5, 0, hoodie)).toBeCloseTo(baseline + extra);
+    expect(fittedSleeveClearance(.5, 0, 0, hoodie)).toBeCloseTo(baseline + extra);
+    expect(fittedSleeveClearance(.2, .5, .3, hoodie)).toBeCloseTo(baseline);
+    for (let i = 0; i <= 100; i++) {
+      const offset = fittedSleeveClearance(i / 100, 1 - i / 100, 0, hoodie);
+      expect(offset).toBeGreaterThanOrEqual(baseline);
+      expect(offset).toBeLessThanOrEqual(baseline + extra + 1e-9);
+    }
+  }
 });
