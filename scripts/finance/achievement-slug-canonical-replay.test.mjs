@@ -50,10 +50,14 @@ test('canonical achievement migration deterministically keeps both Road Warriors
       ORDER BY created_at
     `);
     assert.equal(rows.length,4,'Every achievement id must be preserved');
-    assert.equal(rows[0].slug,'road-warrior','Preserve the earliest slug');
-    assert.ok(rows[1].slug.startsWith('road-warrior-'),'Disambiguate later achievement');
-    assert.ok(rows[2].slug.startsWith('road-warrior-'),'Disambiguate further achievement');
-    assert.equal(rows[3].slug,'guitar-hero');
+    const byId = new Map(rows.map(row => [row.id, row]));
+    const id = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+    assert.equal(byId.get(id(1)).slug,'road-warrior','Preserve the earliest slug');
+    for (const n of [2, 3]) {
+      assert.equal(byId.get(id(n)).slug, 'road-warrior-' + id(n).replaceAll('-', ''),
+        'Disambiguate later achievement with its stable full UUID');
+    }
+    assert.equal(byId.get(id(4)).slug,'guitar-hero');
     assert.equal(new Set(rows.map(r=>r.slug)).size,4);
     const before = rows.map(r=>({id:r.id,slug:r.slug,description:r.description}));
     await db.exec(disambiguation);

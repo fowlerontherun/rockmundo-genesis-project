@@ -103,7 +103,7 @@ export const useEducationSummary = () => {
   });
 
   // Active book reading sessions
-  const { data: activeBooks, isLoading: profileLoading || booksLoading, isError: booksError, refetch: retryBooks } = useQuery({
+  const { data: activeBooks, isLoading: booksLoading, isError: booksError, refetch: retryBooks } = useQuery({
     queryKey: ["education-summary-active-books", profile?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -372,7 +372,7 @@ export const useEducationSummary = () => {
     completedEnrollments: completedEnrollments || [],
     yesterdayProgress: yesterdayProgress || { universityAttendance: [], bookReading: [], totalXp: 0 },
     skillProgress: skillProgress || {},
-    isLoading: booksLoading || enrollmentsLoading || completedLoading || progressLoading || todayLoading,
+    isLoading: profileLoading || booksLoading || enrollmentsLoading || completedLoading || progressLoading || todayLoading,
     hasError: profileError || booksError || enrollmentsError || completedError || progressError || todayError,
   };
 };
