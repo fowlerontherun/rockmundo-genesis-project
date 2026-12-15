@@ -65,7 +65,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {loading ? (
           <>
-            <Loader2 className="animate-spin" aria-hidden="true" />
+            <Loader2 className="motion-safe:animate-spin" aria-hidden="true" />
             <span>{loadingText ?? children}</span>
           </>
         ) : (
