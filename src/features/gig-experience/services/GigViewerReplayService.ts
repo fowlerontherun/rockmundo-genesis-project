@@ -32,7 +32,7 @@ export function normalizeReplayStageEquipment(raw: unknown): GigViewerReplay["st
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || !Array.isArray(items)) continue;
     const valid: NonNullable<GigViewerReplay["stageEquipment"]>[string] = [];
     for (const item of items.slice(0, 32)) {
-      if (!item || (item.role !== "amplifier" && item.role !== "accessory")) continue;
+      if (!item || (item.role !== "amplifier" && item.role !== "accessory" && item.role !== "vocals_microphone")) continue;
       if (!["band_owned", "member_owned", "rented", "venue_provided", "company_owned"].includes(item.source)) continue;
       if (typeof item.quality !== "number" || !Number.isFinite(item.quality) || item.quality < 0 || item.quality > 100) continue;
       const labels: { name?: string; brand?: string; category?: string; subcategory?: string } = {};

@@ -124,7 +124,7 @@ export interface GigViewerReplay {
   /** Immutable player-crafted instrument visuals captured for this specific gig. */
   luthieryInstruments?: Record<string, GigReplayLuthieryInstrumentSnapshot> | null;
   /** Frozen primary amplifier/accessory assignments, keyed by performer profile. */
-  stageEquipment?: Record<string, { role: 'amplifier' | 'accessory'; source: string; quality: number; name?: string; brand?: string; category?: string; subcategory?: string }[]> | null;
+  stageEquipment?: Record<string, { role: 'amplifier' | 'accessory' | 'vocals_microphone'; source: string; quality: number; name?: string; brand?: string; category?: string; subcategory?: string }[]> | null;
   /** Frozen at gig start: never reconstructed from today's wardrobe. */
   playerModelsSnapshot?: GigPlayerModelsData | null;
 }

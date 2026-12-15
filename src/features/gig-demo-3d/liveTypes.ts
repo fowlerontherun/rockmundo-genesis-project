@@ -20,7 +20,7 @@ export interface ConcertPerformer {
   tattoos?: ResolvedTattooVisual[];
   instrumentSkin?: ResolvedInstrumentSkinVisual | null;
   luthieryInstrument?: LuthieryInstrumentVisual | null;
-  stageEquipment?: { role: 'amplifier' | 'accessory'; source: string; quality: number; name?: string; brand?: string; category?: string; subcategory?: string }[];
+  stageEquipment?: { role: 'amplifier' | 'accessory' | 'vocals_microphone'; source: string; quality: number; name?: string; brand?: string; category?: string; subcategory?: string }[];
   merchWearable?: ResolvedMerchWearable | null;
   phase: number;
 }
