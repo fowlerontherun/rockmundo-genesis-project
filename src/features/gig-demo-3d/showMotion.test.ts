@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL, featuredCrowdResponse, singerCrowdResponse } from './showMotion';
+import { rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL, featuredCrowdResponse, singerCrowdResponse, crowdBeatBounce } from './showMotion';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { venueBeamCue, genreLightAccent } from './venueLightShow';
 import { resolveVenueProfile } from './venueProfile';
@@ -121,4 +121,17 @@ it('delays and localizes singer-led responses and preserves explicit crowd cues'
     expect(singerCrowdResponse(2, 2, 2, .5, cue, reaction, false)).toBeNull();
   }
   expect(singerCrowdResponse(2, 2, 2, .5, cue, 'bounce', true)).toBeNull();
+});
+
+it('keeps crowd jumps aligned across beats without accumulating fan timing drift', () => {
+  for (const personality of [0, .25, .5, .75, 1]) {
+    for (const t of [.125, .2, .375, 10.125]) {
+      expect(crowdBeatBounce(t, personality)).toBeCloseTo(crowdBeatBounce(t + .5, personality));
+      expect(crowdBeatBounce(t, personality)).toBeGreaterThanOrEqual(0);
+      expect(crowdBeatBounce(t, personality)).toBeLessThanOrEqual(1);
+    }
+    expect(crowdBeatBounce(.125, personality)).toBeGreaterThan(.8);
+    expect(crowdBeatBounce(.375, personality)).toBe(0);
+  }
+  expect(crowdBeatBounce(NaN, .5)).toBe(0);
 });

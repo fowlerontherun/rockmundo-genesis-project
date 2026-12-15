@@ -1,6 +1,6 @@
 import { finaleBowPitch } from "./finalePose";
 import { blendedCrowdHand, type CrowdPoseAnchors } from './crowdPoseAnchor';
-import { reactionBlend, waveAmount, ease, featuredCrowdResponse, singerCrowdResponse, type CrowdTransition } from './showMotion';
+import { reactionBlend, waveAmount, ease, featuredCrowdResponse, singerCrowdResponse, type CrowdTransition, crowdBeatBounce } from './showMotion';
 import { detailedCrowdArea, isTvStudioAudienceBlocked } from './venueAudience';
 import { resolveTotpStudioStageGeometry } from './totpStudioGeometry';
 import * as T from 'three';
@@ -1025,7 +1025,11 @@ export class DemoCrowd {
                     mode = singerResponse.mode;
                     blend = singerResponse.strength;
                 }
-                const bounce = active ? Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))) * fanEnergy * (mode === 6 ? .15 : mode === 2 ? .035 : .012) : 0;
+                const beatAligned = this.venue?.kind !== 'tv_studio' && /^(jump|bounce)$/.test(reaction);
+                const bounce = !reduced && mode !== 0
+                    ? (beatAligned ? crowdBeatBounce(transition.rhythmSeconds ?? t, fan.personality) : Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))))
+                        * fanEnergy * (mode === 6 ? .15 : mode === 2 ? .035 : .012)
+                    : 0;
                 if (this.venue?.kind === 'tv_studio') {
                     const stage = resolveTotpStudioStageGeometry(this.televisionStage, this.venue);
                     const row = Math.floor(fan.rank / 24) % 5;

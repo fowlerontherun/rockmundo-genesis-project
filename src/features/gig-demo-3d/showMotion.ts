@@ -54,3 +54,11 @@ export function singerCrowdResponse(x: number, z: number, front: number, persona
   const strength = ease((cue.progress - delay) / .15) * (1 - ease((cue.progress - .76) / .24)) * (1 - ease(distance / 10));
   return { mode, strength };
 }
+
+/** One jump per beat on the normalized 120 BPM clock, with small fixed
+ * differences in timing rather than cumulative tempo drift. */
+export function crowdBeatBounce(seconds: number, personality: number) {
+  if (!Number.isFinite(seconds) || !Number.isFinite(personality)) return 0;
+  const phase = seconds * Math.PI * 4 + (clamp(personality) - .5) * .8;
+  return Math.pow(Math.max(0, Math.sin(phase)), 1.5);
+}
