@@ -68,8 +68,19 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
     });
   }, [transactions, typeFilter, sourceFilter, search, currencyFilter]);
 
-  const currencies = [...new Set(filtered.map(item => item.currencyCode))].sort();
-  const totals = currencies.map(code => ({ code, income: filtered.filter(item => item.currencyCode === code && item.type === "income" && item.externalCashFlow).reduce((sum, item) => sum + item.amount, 0), expenses: filtered.filter(item => item.currencyCode === code && item.type === "expense" && item.externalCashFlow).reduce((sum, item) => sum + item.amount, 0) }));
+  const totals = useMemo(() => {
+    const byCurrency = new Map<string, { code: string; income: number; expenses: number }>();
+    for (const item of filtered) {
+      let total = byCurrency.get(item.currencyCode);
+      if (!total) {
+        total = { code: item.currencyCode, income: 0, expenses: 0 };
+        byCurrency.set(item.currencyCode, total);
+      }
+      if (item.externalCashFlow && item.type === "income") total.income += item.amount;
+      if (item.externalCashFlow && item.type === "expense") total.expenses += item.amount;
+    }
+    return Array.from(byCurrency.values()).sort((a, b) => a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
+  }, [filtered]);
   const visible = filtered.slice(0, limit);
   const pills: FilterPill<TypeFilter>[] = [
     { value: "all", label: "All", count: counts.all },
@@ -127,7 +138,7 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
                 <TableCell className="text-fm-fg-muted">{format(new Date(transaction.date), "dd MMM yyyy")}</TableCell>
                 <TableCell><TypeBadge type={transaction.type} /></TableCell>
                 <TableCell className="font-medium">{labelFor(transaction.source)}</TableCell>
-                <TableCell className="min-w-[160px] max-w-[320px] whitespace-normal break-words text-fm-fg-muted">{transaction.description || transaction.bandName || "—"}</TableCell>
+                <TableCell className="min-w-[160px] max-w-[320px] whitespace-normal [overflow-wrap:anywhere] text-fm-fg-muted">{transaction.description || transaction.bandName || "—"}</TableCell>
                 <TableCell className={`text-right whitespace-nowrap tabular-nums font-semibold ${transaction.type === "income" ? "text-fm-good" : transaction.type === "expense" ? "text-fm-bad" : "text-foreground"}`}>
                   {transaction.type === "income" ? "+" : transaction.type === "expense" ? "-" : ""}{formatMoney(transaction.amount, transaction.currencyCode || currencyCode, 2)}
                 </TableCell>
