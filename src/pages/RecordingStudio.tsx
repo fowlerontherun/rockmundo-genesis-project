@@ -1,8 +1,11 @@
 import { RecordingProgressScene } from '@/components/game-art/RecordingProgressScene';
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RecordingWizard } from "@/components/recording/RecordingWizard";
@@ -36,6 +39,8 @@ export default function RecordingStudio() {
     const timer = window.setInterval(() => setProgressNow(Date.now()), 30000);
     return () => window.clearInterval(timer);
   }, []);
+  const [sessionSearch, setSessionSearch] = useState("");
+  const [sessionStatus, setSessionStatus] = useState("all");
   const [wizardOpen, setWizardOpen] = useState(false);
   const [completeDialogOpen, setCompleteDialogOpen] = useState(false);
   const [selectedSession, setSelectedSession] = useState<any>(null);
@@ -47,6 +52,15 @@ export default function RecordingStudio() {
   const currentCityId = currentCity?.id || "";
   
   const { data: sessions, isLoading, error: sessionsError, refetch: retrySessions } = useRecordingSessions(profileId || null, session?.user?.id || null);
+
+  const matchingSessions = useMemo(() => {
+    const search = sessionSearch.trim().toLocaleLowerCase();
+    return (sessions ?? []).filter((s: any) =>
+      (sessionStatus === "all" || s.status === sessionStatus) &&
+      (!search || [s.songs?.title, s.city_studios?.name, s.recording_producers?.name]
+        .some(value => typeof value === "string" && value.toLocaleLowerCase().includes(search)))
+    );
+  }, [sessions, sessionSearch, sessionStatus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,7 +104,7 @@ export default function RecordingStudio() {
       case 'completed':
         return <CheckCircle2 className="h-4 w-4 text-green-500" />;
       case 'in_progress':
-        return <Clock className="h-4 w-4 text-blue-500 animate-pulse" />;
+        return <Clock className="h-4 w-4 text-blue-500 motion-safe:animate-pulse" />;
       case 'cancelled':
         return <X className="h-4 w-4 text-red-500" />;
       case 'failed':
@@ -224,7 +238,7 @@ export default function RecordingStudio() {
 
         return (
       <Tabs defaultValue="upcoming" className="space-y-6">
-        <TabsList className="h-auto flex-wrap justify-start">
+        <TabsList aria-label="Recording studio sections" className="h-auto flex-wrap justify-start">
           <TabsTrigger value="upcoming" className="gap-2">
             <CalendarClock className="h-4 w-4" />
             <span>Active & upcoming</span>
@@ -250,6 +264,30 @@ export default function RecordingStudio() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              {!isLoading && !sessionsError && !!sessions?.length && (
+                <div className="mb-4 flex flex-wrap items-end gap-3">
+                  <div className="min-w-0 flex-1 basis-48 space-y-1">
+                    <Label htmlFor="recording-history-search">Search sessions</Label>
+                    <Input id="recording-history-search" value={sessionSearch} onChange={e => setSessionSearch(e.target.value)} placeholder="Song, studio or producer" />
+                  </div>
+                  <div className="w-full space-y-1 sm:w-44">
+                    <Label htmlFor="recording-history-status">Session status</Label>
+                    <Select value={sessionStatus} onValueChange={setSessionStatus}>
+                      <SelectTrigger id="recording-history-status"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All statuses</SelectItem>
+                        <SelectItem value="scheduled">Scheduled</SelectItem>
+                        <SelectItem value="in_progress">In progress</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value="failed">Failed</SelectItem>
+                        <SelectItem value="cancelled">Cancelled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {(sessionSearch || sessionStatus !== "all") && <Button variant="outline" onClick={() => { setSessionSearch(""); setSessionStatus("all"); }}>Clear filters</Button>}
+                  <p role="status" className="w-full text-xs text-muted-foreground">Showing {matchingSessions.length} of {sessions.length} sessions</p>
+                </div>
+              )}
               {isLoading ? (
                 <div className="text-center py-8 text-muted-foreground">
                   {t('common.loading')}
@@ -275,16 +313,21 @@ export default function RecordingStudio() {
                     </p>
                   </div>
                 </div>
+              ) : matchingSessions.length === 0 ? (
+                <div className="space-y-2 py-8 text-center">
+                  <p className="font-medium">No sessions match your filters</p>
+                  <Button variant="outline" onClick={() => { setSessionSearch(""); setSessionStatus("all"); }}>Show all sessions</Button>
+                </div>
               ) : (
                 <div className="space-y-3">
-                  {sessions.map((recordingSession: any) => (
+                  {matchingSessions.map((recordingSession: any) => (
                     <Card key={recordingSession.id}>
                       <CardContent className="p-4">
                         <div className="flex flex-wrap items-start justify-between gap-4">
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2 mb-2">
                               {getStatusIcon(recordingSession.status)}
-                              <h3 className="font-semibold break-words">
+                              <h3 className="min-w-0 font-semibold [overflow-wrap:anywhere]">
                                 {recordingSession.songs?.title || 'Unknown Song'}
                               </h3>
                               {getStatusBadge(recordingSession.status)}
@@ -391,7 +434,7 @@ export default function RecordingStudio() {
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2 mb-2">
                               {getStatusIcon(recordingSession.status)}
-                              <h3 className="font-semibold break-words">{recordingSession.songs?.title || 'Unknown Song'}</h3>
+                              <h3 className="min-w-0 font-semibold [overflow-wrap:anywhere]">{recordingSession.songs?.title || 'Unknown Song'}</h3>
                               {getStatusBadge(recordingSession.status)}
                             </div>
                             <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
