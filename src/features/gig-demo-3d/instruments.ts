@@ -380,6 +380,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         if (['electric_guitar', 'bass_guitar', 'acoustic_guitar'].includes(id)) {
             marker(g, 'strap-upper-anchor', [-.16, .24, .035]);
             marker(g, 'strap-lower-anchor', [0, -.32, .035]);
+            if (electric) marker(g, 'cable-output-anchor', [.13, -.27, .055]);
         }
         const vibratingStrings = electric ? g.children.filter(o => o.name.startsWith('instrument-string-')) : [];
         moving.push((t, e) => {
