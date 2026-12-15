@@ -30,6 +30,7 @@ export function TravelDestinationBrowser({
   onSelectDestination,
 }: TravelDestinationBrowserProps) {
   const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [loadedOrigin, setLoadedOrigin] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
@@ -45,9 +46,9 @@ export function TravelDestinationBrowser({
       try {
         const baseQuotes = await getDestinationsFromCity(currentCityId);
         const data = await applyCityDevelopmentToTravelQuotes(currentCityId, baseQuotes);
-        if (!cancelled) setDestinations(data);
+        if (!cancelled) { setDestinations(data); setLoadedOrigin(currentCityId); }
       } catch (error) {
-        if (!cancelled) { setFailed(true); console.error("Error loading destinations:", error); }
+        if (!cancelled) { setLoadedOrigin(currentCityId); setFailed(true); console.error("Error loading destinations:", error); }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -79,29 +80,15 @@ export function TravelDestinationBrowser({
       filtered = filtered.filter((d) => d.city.country === filters.country);
     }
 
-    // Transport type filter
-    if (filters.transportType && filters.transportType !== "all") {
-      filtered = filtered.filter((d) =>
-        d.options.some(
-          (o) => o.mode === filters.transportType && o.available
-        )
-      );
-    }
-
-    // Price filter
-    filtered = filtered.filter(
-      (d) => d.cheapestOption && d.cheapestOption.cost <= filters.maxPrice
-    );
-
-    // Duration filter
-    filtered = filtered.filter((d) => {
-      const fastest = d.options
-        .filter((o) => o.available)
-        .reduce(
-          (min, o) => (o.durationHours < min ? o.durationHours : min),
-          Infinity
-        );
-      return fastest <= filters.maxDuration;
+    // A single available journey must satisfy every transport constraint.
+    filtered = filtered.flatMap(destination => {
+      const options = destination.options.filter(option => option.available
+        && (filters.transportType === "all" || option.mode === filters.transportType)
+        && option.cost <= filters.maxPrice && option.durationHours <= filters.maxDuration);
+      if (!options.length) return [];
+      const cheapestOption = options.reduce((best, option) => option.cost < best.cost ? option : best);
+      const fastestOption = options.reduce((best, option) => option.durationHours < best.durationHours ? option : best);
+      return [{ ...destination, options, cheapestOption, fastestOption }];
     });
 
     // Sort
@@ -151,7 +138,7 @@ export function TravelDestinationBrowser({
     return { availableCount, cheapest, regionCount: regions.length };
   }, [destinations]);
 
-  if (loading) {
+  if (loading || loadedOrigin !== currentCityId) {
     return (
       <Card>
         <CardContent className="flex items-center justify-center py-12">
@@ -220,6 +207,7 @@ export function TravelDestinationBrowser({
               {filteredDestinations.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   No destinations match your filters
+                  <Button variant="outline" className="mt-2 block mx-auto" onClick={() => setFilters(defaultFilters)}>Clear filters</Button>
                 </div>
               ) : (
                 filteredDestinations.map((destination) => (
@@ -237,7 +225,7 @@ export function TravelDestinationBrowser({
             </div>
           </ScrollArea>
         ) : (
-          <div className="h-[500px] rounded-lg overflow-hidden border">
+          <div className="h-[min(60vh,500px)] rounded-lg overflow-hidden border">
             <TravelMapSelector
               cities={filteredDestinations.map(d => d.city)}
               currentCityId={currentCityId}
