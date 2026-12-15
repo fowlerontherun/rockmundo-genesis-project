@@ -18,8 +18,11 @@ it("matches every private pairing and renders a distinct local portrait", () => 
     expect(svg).toContain("<svg");
     expect(svg).not.toContain("<image");
     portraits.add(svg);
+    const alternate = renderToStaticMarkup(<DogPortrait breedId={coat} coatBreedId={shape} name="Cross" />);
+    expect(alternate).toContain("<svg");
+    portraits.add(alternate);
   }
   expect(pairs.size).toBe(32);
-  expect(portraits.size).toBe(32);
+  expect(portraits.size).toBe(64);
   expect(renderToStaticMarkup(<DogCrossPreview />)).toContain("Poodle × Labrador Retriever");
 });
