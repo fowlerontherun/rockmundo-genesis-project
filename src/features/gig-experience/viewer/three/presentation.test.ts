@@ -149,3 +149,17 @@ it('keeps recorded instruments and vocal duties when current profile roles diffe
     expect(gigApproach(home, partner, 3, [{ position: [1, 1, 0], clearance: 1.45 }]).position).toEqual(home);
   });
 });
+
+it('shortens a partially blocked approach without crossing the clearance boundary', () => {
+  const home: [number, number, number] = [0, 1, 0];
+  const partner: [number, number, number] = [4, 1, 0];
+  const blockers = [{ position: [2, 1, 0] as [number, number, number], clearance: 1.45 }];
+  const held = gigApproach(home, partner, 3, blockers);
+  expect(held.position[0]).toBeGreaterThan(0);
+  expect(held.position[0]).toBeLessThanOrEqual(.55);
+  for (let t = 0; t < 16; t += .1) {
+    const pose = gigApproach(home, partner, t, blockers);
+    expect(2 - pose.position[0]).toBeGreaterThanOrEqual(1.45);
+    expect(gigApproach(home, partner, t, blockers)).toEqual(pose);
+  }
+});
