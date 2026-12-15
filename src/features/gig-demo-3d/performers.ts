@@ -11,7 +11,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -255,7 +255,7 @@ export class Musician {
                     : family === 'brass' || family === 'reed' || family === 'flute'
                         ? Math.max(0, this.bodyBuild - 1) * .08
                         : 0;
-                this.instrumentRig.root.position.z += forward;
+                this.instrumentRig.root.position.z += forward + portableClothingClearance(family, appearance?.equipment.top.itemId, richClothing.map(layer => layer.item));
                 this.root.add(this.instrumentRig.root);
             }
             if (vocal && assignment.instrument !== 'vocal_performance') {
