@@ -107,6 +107,21 @@ begin
   perform set_config('request.jwt.claim.sub',u::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
   if exists(select 1 from animal_kingdom.discover_breeders(p,a,null,20) d where d.pet_id=b) then raise exception 'opted_out_pet_visible'; end if;
+  -- The second fixture invitation was backdated beyond 24 hours.
+  -- First + third + fourth count toward the daily sender cap.
+  perform set_config('request.jwt.claim.sub',w::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',w,'role','authenticated')::text,true);
+  perform animal_kingdom.set_breeder_opt_in(q,b,true);
+  perform set_config('request.jwt.claim.sub',u::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+  third:=animal_kingdom.create_breeding_invitation(p,q,a,b,gen_random_uuid());
+  perform animal_kingdom.respond_breeding_invitation(p,third,'withdraw');
+  begin
+    perform animal_kingdom.create_breeding_invitation(p,q,a,b,gen_random_uuid());
+    raise exception 'daily_invitation_cap_bypassed';
+  exception when raise_exception then
+    if sqlerrm<>'breeder_invitation_limit' then raise; end if;
+  end;
   if has_function_privilege('authenticated','animal_kingdom.discover_breeders(uuid,uuid,uuid,integer)','execute')
     or has_function_privilege('authenticated','animal_kingdom.set_breeder_opt_in(uuid,uuid,boolean)','execute')
     or has_table_privilege('authenticated','animal_kingdom.breeder_opt_ins','SELECT') then raise exception 'discovery_privilege_leak'; end if;
