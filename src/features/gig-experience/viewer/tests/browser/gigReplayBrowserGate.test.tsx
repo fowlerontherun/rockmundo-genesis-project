@@ -108,7 +108,7 @@ describe("Phase 5 browser release gate surrogate", () => {
         <LiveGigStageView gigId="gig-live" experience={liveExperience} onViewResult={onResult} onClose={onClose} />
       </QueryClientProvider></MemoryRouter>,
     );
-    await waitFor(() => expect(screen.getByRole("region", { name: /player gig stage view/i })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("dialog", { name: /player gig stage view/i })).toBeInTheDocument());
     expect(screen.queryByText("Stage view unavailable")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /result/i })).not.toBeInTheDocument();
     expect(onResult).not.toHaveBeenCalled(); expect(onClose).not.toHaveBeenCalled();
@@ -131,40 +131,39 @@ describe("Phase 5 browser release gate surrogate", () => {
 
     renderViewer({ mode: "player", onClose });
 
-    const stage = screen.getByRole("region", { name: /player gig stage view/i });
+    const stage = screen.getByRole("dialog", { name: /player gig stage view/i });
     expect(stage).toBeInTheDocument();
-    expect(stage.className).not.toContain("fixed");
-    expect(stage).toHaveAttribute("data-fullscreen", "false");
+    expect(stage).toHaveAttribute("aria-modal", "true");
+    expect(stage).toHaveAttribute("data-fullscreen", "true");
     expect(stage.querySelector("[data-player-stage-viewport]")).toBeInTheDocument();
-    expect(document.body.style.overflow).not.toBe("hidden");
+    expect(document.body.style.overflow).toBe("hidden");
     expect(await screen.findByRole("img", { name: /3D performance at/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/replay controls/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^play$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^restart$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /previous event/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /next event/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/concert controls/i)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^play$/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /previous song/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /next song/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /next highlight/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /skip to result/i })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: /playback speed/i })).toBeInTheDocument();
-    const camera = screen.getByRole("group", { name: /camera mode/i });
-    expect(within(camera).getByRole("button", { name: /venue wide/i })).toHaveAttribute("aria-pressed", "true");
-    expect(within(camera).getByRole("button", { name: /performer/i })).toBeInTheDocument();
-    expect(within(camera).getByRole("button", { name: /^director$/i })).toBeInTheDocument();
-    fireEvent.click(within(camera).getByRole("button", { name: /performer/i }));
+    expect(screen.queryByRole("button", { name: /previous event/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /next event/i })).not.toBeInTheDocument();
+    const camera = screen.getByRole("combobox", { name: /camera mode/i });
+    expect(within(camera).getByRole("option", { name: /venue wide/i })).toBeInTheDocument();
+    expect(within(camera).getByRole("option", { name: /performer/i })).toBeInTheDocument();
+    expect(within(camera).getByRole("option", { name: /^director$/i })).toBeInTheDocument();
+    fireEvent.change(camera, { target: { value: "stage_focus" } });
     expect(localStorage.getItem("gig-viewer-camera-mode")).toBe("stage_focus");
+    fireEvent.click(screen.getByText("Settings", { selector: "summary" }));
+    expect(screen.getByRole("combobox", { name: /playback speed/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /restart show/i })).toBeEnabled();
     const diagnostic = stage.querySelector("[data-seed-fingerprint]");
     expect(diagnostic).toHaveAttribute("data-viewer-camera", "stage_focus");
     expect(diagnostic).toHaveAttribute("data-performance-tier");
     expect(screen.getByRole("switch", { name: /reduced motion/i })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: /pyrotechnics/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /pop out full screen stage view/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /enter browser fullscreen/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /view result/i })).toBeInTheDocument();
     expect(screen.getByText("Performance timeline & commentary")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /performers/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /crowd mood/i })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/setlist audio controls/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/setlist audio controls/i)).toBeInTheDocument();
     expect(screen.getByText("Beta Anthem")).toBeInTheDocument();
     expect(screen.getByText("Song 1 of 1")).toBeInTheDocument();
     expect(screen.getByText(/^0:00 \/ \d+:\d{2}$/)).toBeInTheDocument();
