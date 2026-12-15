@@ -163,9 +163,17 @@ begin
   if exists(select 1 from animal_kingdom.offspring_plans o
     join animal_kingdom.pet_genomes m on m.pet_id=a
     join animal_kingdom.pet_genomes f on f.pet_id=c
+    cross join lateral (select
+      case when mod(animal_kingdom.offspring_draw_v1(pregnancy,o.ordinal,'maternal-pigment'),2)=0
+        then m.pigment_a else m.pigment_b end as mat,
+      case when mod(animal_kingdom.offspring_draw_v1(pregnancy,o.ordinal,'paternal-pigment'),2)=0
+        then f.pigment_a else f.pigment_b end as pat,
+      mod(animal_kingdom.offspring_draw_v1(pregnancy,o.ordinal,'pigment-mutation'),512) as roll) d
+    cross join lateral (select case when roll=0 then (array[2,1,4,3])[mat] else mat end as x,
+      case when roll=1 then (array[2,1,4,3])[pat] else pat end as y) changed
     where o.pregnancy_id=pregnancy and not (
-      ((o.pigment_a in(m.pigment_a,m.pigment_b) and o.pigment_b in(f.pigment_a,f.pigment_b))
-       or (o.pigment_b in(m.pigment_a,m.pigment_b) and o.pigment_a in(f.pigment_a,f.pigment_b)))
+      o.pigment_mutation=(case roll when 0 then 'maternal' when 1 then 'paternal' else 'none' end)
+      and o.pigment_a=least(x,y) and o.pigment_b=greatest(x,y)
       and o.band_a in(m.band_a,m.band_b) and o.band_b in(f.band_a,f.band_b)
       and o.coat_id=animal_kingdom.genome_coat_v1(o.pigment_a,o.pigment_b,o.band_a,o.band_b))) then
     raise exception 'offspring_inheritance_invalid';

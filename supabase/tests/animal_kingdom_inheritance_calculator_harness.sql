@@ -20,6 +20,15 @@ begin
     or (select outcome_count from animal_kingdom.inheritance_distribution_v1(1,2,false,false,1,2,false,false) where coat_id='cream') is distinct from 4 then
     raise exception 'pigment_inheritance_invalid';
   end if;
+  -- Two pure cream parents can produce a golden pup by either mutation.
+  if (select outcome_count from animal_kingdom.inheritance_distribution_v2(2,2,false,false,2,2,false,false)
+        where coat_id='golden') is distinct from 32
+    or (select outcome_count from animal_kingdom.inheritance_distribution_v2(2,2,false,false,2,2,false,false)
+        where coat_id='cream') is distinct from 8160
+    or (select outcome_count from animal_kingdom.inheritance_distribution_v2(1,4,true,false,1,4,true,false)
+        where not supported) is distinct from 1536
+    or has_function_privilege('authenticated','animal_kingdom.inheritance_distribution_v2(integer,integer,boolean,boolean,integer,integer,boolean,boolean)','EXECUTE')
+    then raise exception 'mutation_distribution_invalid'; end if;
   -- Two heterozygous banded golden parents carrying black: three of 16
   -- offspring combinations are black-banded, which has no current artwork.
   if (select outcome_count from animal_kingdom.inheritance_distribution_v1(1,4,true,false,1,4,true,false) where coat_id='unsupported' and not supported) is distinct from 3
@@ -52,7 +61,7 @@ begin
   select sum(outcome_count) into n from animal_kingdom.pet_inheritance_distribution(a,b);
   if ga.sex=gb.sex then
     if n is not null then raise exception 'same_sex_distribution_allowed'; end if;
-  elsif n is distinct from 16 then raise exception 'stored_genome_distribution_invalid'; end if;
+  elsif n is distinct from 8192 then raise exception 'stored_genome_distribution_invalid'; end if;
   if exists(select 1 from animal_kingdom.pet_inheritance_distribution(a,a))
     or exists(select 1 from animal_kingdom.pet_inheritance_distribution(a,gen_random_uuid())) then raise exception 'invalid_pet_pair_allowed'; end if;
   delete from animal_kingdom.pet_parentage where pet_id=b;

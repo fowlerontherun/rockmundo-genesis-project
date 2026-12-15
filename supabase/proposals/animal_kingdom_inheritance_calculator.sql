@@ -24,6 +24,34 @@ language sql immutable strict security invoker set search_path=pg_catalog as $in
 $inherit$;
 revoke all on function animal_kingdom.inheritance_distribution_v1(integer,integer,boolean,boolean,integer,integer,boolean,boolean) from public,anon,authenticated,service_role;
 
+-- Fictional colour pairs preserve banded artwork compatibility. A recessive
+-- change may only become visible in a later generation.
+create function animal_kingdom.swap_pigment_v1(p integer)
+returns integer language sql immutable strict security invoker set search_path=pg_catalog as $$
+  select (array[2,1,4,3])[p];
+$$;
+revoke all on function animal_kingdom.swap_pigment_v1(integer) from public,anon,authenticated,service_role;
+
+-- 512 equal draw buckets per original outcome. Exactly one bucket for
+-- each parental side, plus 510 unchanged. Keep unsupported mass intact.
+create function animal_kingdom.inheritance_distribution_v2(
+  a1 integer,a2 integer,ab1 boolean,ab2 boolean,
+  b1 integer,b2 integer,bb1 boolean,bb2 boolean
+)
+returns table(coat_id text,outcome_count integer,total_outcomes integer,supported boolean)
+language sql immutable strict security invoker set search_path=pg_catalog as $$
+  select d.coat_id,sum(d.outcome_count*x.weight)::integer,8192,d.supported
+  from (values
+    (a1,a2,b1,b2,510),
+    (animal_kingdom.swap_pigment_v1(a1),animal_kingdom.swap_pigment_v1(a2),b1,b2,1),
+    (a1,a2,animal_kingdom.swap_pigment_v1(b1),animal_kingdom.swap_pigment_v1(b2),1)
+  ) x(m1,m2,f1,f2,weight)
+  cross join lateral animal_kingdom.inheritance_distribution_v1(
+    x.m1,x.m2,ab1,ab2,x.f1,x.f2,bb1,bb2) d
+  group by d.coat_id,d.supported order by d.coat_id;
+$$;
+revoke all on function animal_kingdom.inheritance_distribution_v2(integer,integer,boolean,boolean,integer,integer,boolean,boolean) from public,anon,authenticated,service_role;
+
 -- Private stored-genome adapter. No player access to hidden genetic data.
 -- Refuse missing, incompatible or related pairs. Remaining reproduction
 -- safeguards still apply; this is a calculation, NEVER an authorization.
@@ -34,7 +62,7 @@ language sql stable security invoker set search_path=pg_catalog as $inherit$
   join public.player_pets pa on pa.id=a.pet_id
   join animal_kingdom.pet_genomes b on b.pet_id=p_b
   join public.player_pets pb on pb.id=b.pet_id
-  cross join lateral animal_kingdom.inheritance_distribution_v1(
+  cross join lateral animal_kingdom.inheritance_distribution_v2(
     a.pigment_a,a.pigment_b,a.band_a,a.band_b,
     b.pigment_a,b.pigment_b,b.band_a,b.band_b
   ) d
