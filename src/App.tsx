@@ -61,13 +61,13 @@ const PlayerVisitTracker = () => {
 
   return null;
 };
-import WorldPulsePage from "./pages/WorldPulse";
-import BandManager from "./pages/BandManager";
+const WorldPulsePage = lazyWithRetry(() => import("./pages/WorldPulse"));
+const BandManager = lazyWithRetry(() => import("./pages/BandManager"));
 const Modeling = lazyWithRetry(() => import("./pages/Modeling"));
 const CookingCareer = lazyWithRetry(() => import("./pages/CookingCareer"));
 const LuthierCareer = lazyWithRetry(() => import("./pages/LuthierCareer"));
-import InventoryManager from "./pages/InventoryManager";
-import Sponsorships from "./pages/Sponsorships";
+const InventoryManager = lazyWithRetry(() => import("./pages/InventoryManager"));
+const Sponsorships = lazyWithRetry(() => import("./pages/Sponsorships"));
 
 const Layout = lazyWithRetry(() => import("./components/Layout"));
 const MobileLayout = lazyWithRetry(() => import("./mobile/shell/MobileLayout"));
