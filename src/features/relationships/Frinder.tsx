@@ -1,3 +1,99 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { asAny } from "@/lib/type-helpers";
+
+type Card = {
+  id: string; name: string; age: number; interest: string;
+  matched: boolean; choice: "like" | "pass" | null;
+  mine: string | null; theirs: string | null;
+};
+type Session = { joined?: boolean; unavailable?: boolean; interest?: string; cards?: Card[] };
+type Command = { action: string; target?: string; value?: string };
+
+export function Frinder({ profileId }: { profileId: string }) {
+  const [players, setPlayers] = useState(false);
+  return <>
+    <div className="mb-4 flex justify-center gap-2">
+      <Button aria-pressed={!players} variant={players ? "outline" : "default"} onClick={() => setPlayers(false)}>NPCs</Button>
+      <Button aria-pressed={players} variant={players ? "default" : "outline"} onClick={() => setPlayers(true)}>Players</Button>
+    </div>
+    {players ? <PlayerDeck key={profileId} profileId={profileId}/> : <NpcDeck profileId={profileId}/>}
+  </>;
+}
+
+function PlayerDeck({ profileId }: { profileId: string }) {
+  const client = useQueryClient();
+  const key = ["frinder", profileId];
+  const [section, setSection] = useState("Discover");
+  const [adult, setAdult] = useState(false);
+  const [interest, setInterest] = useState("Gigs");
+  async function session({action, target, value}: Command): Promise<Session> {
+    const {data,error} = await supabase.rpc(asAny("frinder_session"), asAny({
+      p_actor: profileId, p_action: action, p_target: target ?? null, p_value: value ?? null
+    }));
+    if (error) throw error;
+    return data as unknown as Session;
+  }
+  const query = useQuery({queryKey:key, queryFn:()=>session({action:"read"}), retry:false,
+    staleTime:0, gcTime:0, refetchInterval:30000});
+  const change = useMutation({
+    mutationFn:session,
+    onMutate:async()=>{await client.cancelQueries({queryKey:key});},
+    onSuccess:(data, cmd)=>{
+      client.setQueryData(key,data);
+      if (cmd.action==="leave") { setAdult(false); setSection("Discover"); }
+      if (cmd.action==="like" && data.cards?.some(c=>c.id===cmd.target && c.matched)) setSection("Matches");
+    },
+    onSettled:()=>client.invalidateQueries({queryKey:key})
+  });
+  const state=query.data;
+  const cards=(state?.cards ?? []).filter(c=>section==="Matches" ? c.matched :
+    section==="Sent" ? c.choice==="like" && !c.matched : section==="Passed" ? c.choice==="pass" : !c.choice);
+  const interests=["Gigs","Quiet nights","Travel"];
+  const send=(action:string,target?:string,value?:string)=>change.mutate({action,target,value});
+  if(query.isError) return <div>Player discovery unavailable. <Button onClick={()=>query.refetch()}>Retry</Button></div>;
+  if(!state) return <p>Checking Frinder membership…</p>;
+  return <fieldset disabled={change.isPending} className="mx-auto min-w-0 max-w-md space-y-4">
+    <h2 className="text-2xl font-bold">Frinder · Players</h2>
+    {change.isError && <p role="alert">Couldn’t save this change. Check the current profile and retry.</p>}
+    {state.unavailable ? <p>Only active adult characters can use discovery.</p> : !state.joined ? <>
+      <p>Other members will see your character’s display name, age and preferred activity. Likes stay private until mutual.</p>
+      <label className="block">Favourite activity
+        <select className="ml-2 rounded border bg-background p-2" value={interest} onChange={e=>setInterest(e.target.value)}>
+          {interests.map(x=><option key={x}>{x}</option>)}
+        </select>
+      </label>
+      <label className="block"><input type="checkbox" checked={adult} onChange={e=>setAdult(e.target.checked)}/> I am 18 or older and want this character to appear in Frinder.</label>
+      <Button disabled={!adult} onClick={()=>send("join_adult",undefined,interest)}>Join discovery</Button>
+    </> : <>
+      <p className="text-sm">Your preference · {state.interest}. Shared interests appear first.</p>
+      <div className="flex flex-wrap gap-2">{["Discover","Matches","Sent","Passed"].map(x=>
+        <Button key={x} size="sm" variant={section===x?"default":"outline"} onClick={()=>setSection(x)}>{x}</Button>)}</div>
+      {!cards.length && <p className="text-muted-foreground">No profiles here yet.</p>}
+      {cards.map(c=><article key={c.id} className="space-y-3 rounded-2xl border bg-gradient-to-br from-pink-500/10 to-purple-500/10 p-4">
+        <h3 className="break-words text-lg font-semibold">{c.name}, {c.age}</h3>
+        <p>{c.interest}{c.interest===state.interest && " · Shared interest"}</p>
+        <div className="flex flex-wrap gap-2">
+          {c.matched ? <>
+            <p className="w-full" aria-live="polite">{c.mine && c.mine===c.theirs ? "You both chose "+c.mine+"! No booking has been made." :
+              c.theirs ? c.name+" suggests "+c.theirs : "Suggest a first date"}</p>
+            {["Coffee","Live gig","Walk"].map(x=><Button size="sm" variant={c.mine===x?"default":"outline"} key={x}
+              onClick={()=>send("date",c.id,x)}>{x}</Button>)}
+            {c.mine && <Button size="sm" variant="ghost" onClick={()=>send("cancel_date",c.id)}>Withdraw suggestion</Button>}
+          </> : c.choice ? <Button onClick={()=>send("withdraw",c.id)}>{c.choice==="like"?"Withdraw like":"Undo pass"}</Button> :
+            <><Button variant="outline" onClick={()=>send("pass",c.id)}>Pass</Button><Button onClick={()=>send("like",c.id)}>Like</Button></>}
+          <Button variant="ghost" onClick={()=>{if(window.confirm("Hide both profiles from each other and clear any match?")) send("hide",c.id);}}>
+            {c.matched?"Unmatch and hide":"Hide"}
+          </Button>
+        </div>
+      </article>)}
+    </>}
+    {(state.joined || state.unavailable) && <Button variant="outline" onClick={()=>{
+      if(window.confirm("Leave Frinder and erase all likes, matches, hidden choices and date suggestions for this character?")) send("leave");
+    }}>Leave player discovery</Button>}
+  </fieldset>;
+}
+
 import { useState } from "react";
 import { Heart, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,7 +107,7 @@ const people = [
   ["Nia", 31, "Illustrator", "Outside music", "I sketch every city I visit. My favourite dates start in a gallery.", "Flexible travel", "Deadlines sometimes take over the weekend."],
 ] as const;
 
-export function Frinder({ profileId }: { profileId: string }) {
+function NpcDeck({ profileId }: { profileId: string }) {
   const key = "frinder:preview:v1:" + profileId;
   const [saved, setSaved] = useState<string[]>(() => {
     try {
