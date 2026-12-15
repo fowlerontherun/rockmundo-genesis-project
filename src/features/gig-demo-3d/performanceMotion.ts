@@ -180,3 +180,19 @@ export function drumTransitionAccent(section: string, progress: number) {
   if (section === 'release') return smoothMotion(progress / .035) * (1 - smoothMotion((progress - .08) / .26));
   return 0;
 }
+
+/** Conservative extra clearance in rig-local metres, not garment collision physics.
+ * Only torso-worn layers contribute; use the thickest rather than stacking offsets. */
+export function portableClothingClearance(family: string, starterTop: string | undefined, layers: readonly { category: string; wearable_slot?: string | null; name: string }[]) {
+  if (!['strum', 'bow', 'upright'].includes(family)) return 0;
+  const thickness = (label: string) => /puffer|parka|overcoat|winter.coat/.test(label) ? .055
+    : /hoodie|jacket|coat|blazer/.test(label) ? .035
+    : /sweater|jumper|cardigan|flannel/.test(label) ? .018 : 0;
+  let clearance = thickness((starterTop ?? '').toLowerCase());
+  for (const layer of layers) {
+    const slot = (layer.wearable_slot ?? layer.category).toLowerCase();
+    if (!/^(top|tops|outerwear|jacket|jackets|coat|coats|torso|upper_body|upper|shirt|shirts|hoodie|hoodies|dress|dresses)$/.test(slot)) continue;
+    clearance = Math.max(clearance, thickness(layer.name.toLowerCase()));
+  }
+  return clearance;
+}
