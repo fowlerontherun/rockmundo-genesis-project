@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -436,4 +436,14 @@ it('routes cable control points from jack to floor feed without mutating anchors
   expect(points[0]).toEqual(jack);
   expect(points[points.length - 1]).toEqual(feed);
   expect(points[3].y).toBeCloseTo(.05);
+});
+
+it('provides larger bass cabinets and front-mounted input anchors', () => {
+  const guitar = buildStageAmplifier(false), bass = buildStageAmplifier(true);
+  expect(new T.Box3().setFromObject(bass).max.y).toBeGreaterThan(new T.Box3().setFromObject(guitar).max.y);
+  for (const group of [guitar, bass]) {
+    const input = group.getObjectByName('amplifier-input-anchor')!;
+    expect(input.position.y).toBeGreaterThan(.3);
+    expect(input.position.z).toBeGreaterThan(.14);
+  }
 });

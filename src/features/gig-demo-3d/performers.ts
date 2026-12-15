@@ -33,6 +33,27 @@ import type { ConcertPerformer, MerchCrowdSignal, PerformanceSection, StageRole 
 import { crowdMerchChance, fanWearsBandMerch, type ResolvedMerchWearable } from '@/features/player-model/merchWearables';
 /** Approximate torso route with fixed attachment endpoints and bounded clothing ease. */
 /** Cable from output jack to the stage floor and a fixed offstage feed. */
+/** Small stage backline cabinet with a low input patch point. */
+export function buildStageAmplifier(bass: boolean) {
+    const group = new T.Group();
+    group.name = 'playing-stage-amplifier';
+    const width = bass ? .56 : .46, height = bass ? .65 : .48;
+    const cabinet = new T.Mesh(new T.BoxGeometry(width, height, .28), new T.MeshStandardMaterial({ color: '#242326', roughness: .92 }));
+    cabinet.position.y = height / 2;
+    group.add(cabinet);
+    const grille = new T.Mesh(new T.BoxGeometry(width - .055, height - .115, .012), new T.MeshStandardMaterial({ color: '#55534e', roughness: 1 }));
+    grille.position.set(0, height / 2 - .025, .145);
+    group.add(grille);
+    const panel = new T.Mesh(new T.BoxGeometry(width - .035, .065, .015), new T.MeshStandardMaterial({ color: '#807c70', roughness: .42, metalness: .5 }));
+    panel.position.set(0, height - .045, .145);
+    group.add(panel);
+    const jack = new T.Object3D();
+    jack.name = 'amplifier-input-anchor';
+    jack.position.set(0, height - .045, .16);
+    group.add(jack);
+    return group;
+}
+
 export function guitarCableRoute(jack: T.Vector3, feed: T.Vector3) {
     const drop = new T.Vector3(jack.x - .15, feed.y + .025, jack.z);
     return [jack.clone(), jack.clone().add(new T.Vector3(-.08, -.12, 0)),
@@ -167,6 +188,7 @@ export class Musician {
     private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
     private guitarPick: T.Mesh | null = null;
     private strapClearance = 0;
+    private stageAmplifier: T.Group | null = null;
     private guitarCable: T.Line | null = null;
     private cableFeed = new T.Vector3();
     private guitarStrap: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | null = null;
@@ -333,6 +355,10 @@ export class Musician {
                     this.guitarCable.name = 'playing-instrument-cable';
                     this.guitarCable.frustumCulled = false;
                     this.cableFeed.copy(this.root.position).add(new T.Vector3(-.65, .025, -.65));
+                    this.stageAmplifier = buildStageAmplifier(assignment.instrument === 'bass_guitar');
+                    this.stageAmplifier.position.set(-.65, 0, -.81);
+                    this.equipment ??= new T.Group();
+                    this.equipment.add(this.stageAmplifier);
                     this.root.add(this.guitarCable);
                 }
                 if (this.instrumentRig.root.getObjectByName('strap-upper-anchor') && this.bones.has('UpperArm.L')) {
@@ -956,7 +982,11 @@ export class Musician {
                 // Store feed in parent coordinates so it stays fixed as the player walks.
                 const feedWorld = this.root.parent ? this.root.parent.localToWorld(this.cableFeed.clone()) : this.cableFeed.clone();
                 const feed = this.root.worldToLocal(feedWorld);
+                const input = this.stageAmplifier?.getObjectByName('amplifier-input-anchor');
+                const inputLocal = input ? this.root.worldToLocal(input.getWorldPosition(new T.Vector3())) : feed;
+
                 const route = guitarCableRoute(jack, feed);
+                if (input) route.push(inputLocal);
                 const curve = new T.CatmullRomCurve3(route, false, 'centripetal');
                 const positions = this.guitarCable.geometry.getAttribute('position');
                 for (let i = 0; i < positions.count; i++) {
