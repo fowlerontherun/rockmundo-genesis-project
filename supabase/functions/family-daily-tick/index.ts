@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
 
     // 1. Auto-create system inbox for pending births
     const { data: births } = await supabase.from('child_requests')
-      .select('id,parent_a_id,parent_b_id,gestation_ends_at,status,metadata')
+      .select('id,parent_a_id,parent_b_id,gestation_ends_at,status,metadata,pathway')
       .eq('status', 'accepted')
       .lte('gestation_ends_at', nowIso)
       .limit(200);
@@ -25,11 +25,11 @@ Deno.serve(async (req) => {
       for (const pid of [b.parent_a_id, b.parent_b_id].filter(Boolean)) {
         await supabase.from('inbox_messages').insert({
           profile_id: pid,
-          subject: '👶 Your child has arrived!',
-          body: 'Open the Family page to name your newborn.',
+          subject: b.pathway === 'adoption' ? 'Your adoption match is ready' : '👶 Your child has arrived!',
+          body: b.pathway === 'adoption' ? 'Open Family to welcome your child through adoption.' : 'Open the Family page to name your newborn.',
           category: 'family',
           metadata: { profile_id: pid, child_request_id: b.id },
-        }).catch(() => {});
+        });
       }
       await supabase.from('child_requests').update({
         metadata: { ...(b.metadata as any || {}), birth_notified: true },
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
           body: `Celebrating ${(m.anniversary_count ?? 0) + 1} year(s) of marriage. Consider a vow renewal!`,
           category: 'family',
           metadata: { profile_id: pid, marriage_id: m.id },
-        }).catch(() => {});
+        });
       }
       await supabase.from('marriages').update({
         last_anniversary_at: nowIso,
@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
               body: `Your child has entered the ${stage} stage at age ${liveAge}.`,
               category: 'family',
               metadata: { profile_id: pid, child_id: c.id, stage },
-            }).catch(() => {});
+            });
           }
         }
         summary.children_progressed++;

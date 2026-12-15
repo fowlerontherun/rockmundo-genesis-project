@@ -155,7 +155,7 @@ export function FamilyDashboard() {
           partnerName={partnerName}
           partnerAvatarUrl={partnerProfile?.avatar_url ?? null}
           isPartnerA={isPartnerA}
-          onDivorce={() => profileId && initiateDivorce.mutate({ marriageId: marriage.id, profileId })}
+          onDivorce={() => profileId && initiateDivorce.mutate({ marriageId: marriage.id, profileId, status: marriage.status })}
           onAcceptProposal={() => respondProposal.mutate({ marriageId: marriage.id, accept: true })}
           onDeclineProposal={() => respondProposal.mutate({ marriageId: marriage.id, accept: false })}
         />
@@ -170,7 +170,7 @@ export function FamilyDashboard() {
       )}
 
       {/* Wedding & Honeymoon planning */}
-      {marriage && (marriage.status === "active" || marriage.status === "accepted" || marriage.status === "proposed") && (
+      {marriage && (marriage.status === "active" || marriage.status === "accepted") && (
         <WeddingHoneymoonSection marriageId={marriage.id} />
       )}
 
