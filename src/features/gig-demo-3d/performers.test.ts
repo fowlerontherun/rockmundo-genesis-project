@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, portableClothingClearance } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, portableClothingClearance, sleeveBendWeight } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -347,4 +347,12 @@ it('adds bounded clearance for thick torso clothing without stacking layers or a
   expect(portableClothingClearance('kit', 'starter.top.hoodie', [coat])).toBe(0);
   expect(portableClothingClearance('voice', undefined, [coat])).toBe(0);
   expect(portableClothingClearance('bow', 'starter.top.flannel-shirt', [])).toBe(.018);
+});
+
+it('drives sleeve crease weights smoothly from elbow flexion', () => {
+  expect(sleeveBendWeight(0, false)).toBe(0);
+  expect(sleeveBendWeight(.95, false)).toBeCloseTo(.5);
+  expect(sleeveBendWeight(2, false)).toBe(1);
+  expect(sleeveBendWeight(2, true)).toBe(0);
+  expect(sleeveBendWeight(NaN, false)).toBe(0);
 });
