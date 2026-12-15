@@ -1,5 +1,5 @@
 import { blendedCrowdHand, type CrowdPoseAnchors } from './crowdPoseAnchor';
-import { reactionBlend, waveAmount, ease, featuredCrowdResponse, type CrowdTransition } from './showMotion';
+import { reactionBlend, waveAmount, ease, featuredCrowdResponse, singerCrowdResponse, type CrowdTransition } from './showMotion';
 import { detailedCrowdArea, isTvStudioAudienceBlocked } from './venueAudience';
 import { resolveTotpStudioStageGeometry } from './totpStudioGeometry';
 import * as T from 'three';
@@ -1019,6 +1019,12 @@ export class DemoCrowd {
                     const boundary = (Math.floor(t / 7 + fan.personality * 13) - fan.personality * 13) * 7;
                     previous = crowdMotion(reaction, fanEnergy, fan.personality, boundary - .001, transition.genre);
                     blend = ease((t - boundary) / .65);
+                }
+                const singerResponse = singerCrowdResponse(position.x, position.z, area.front, fan.personality, transition.singerCue, reaction, reduced || this.venue?.kind === 'tv_studio');
+                if (singerResponse && singerResponse.strength > .001) {
+                    previous = mode;
+                    mode = singerResponse.mode;
+                    blend = singerResponse.strength;
                 }
                 const bounce = active ? Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))) * fanEnergy * (mode === 6 ? .15 : mode === 2 ? .035 : .012) : 0;
                 if (this.venue?.kind === 'tv_studio') {
