@@ -1,3 +1,4 @@
+import { finaleCues } from "./finaleCues";
 import { crowdPresentation } from './crowdPresentation';
 import { rhythmSeconds } from '@/features/gig-demo-3d/showMotion';
 import { stageAssignment } from '@/features/gig-demo-3d/instrumentCatalog';
@@ -515,6 +516,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
       sectionProgress = clamp((cycle - range[0]) / Math.max(.001, range[1] - range[0]));
     }
   }
+  const finale = presentationMode === "gig" && !nextSong && !active.some(e => /^(song_intro|song_performance|highlight_moment)$/.test(e.phase)) ? finaleCues(replay.events, positionMs, reducedMotion) : null;
   const performers = reconstructPerformerState(plan, replay, positionMs, { reducedMotion });
   const available = performers.filter(p => p.visible && p.lifecycleState === 'performing');
   const mobile = available.filter(p => {
@@ -535,15 +537,16 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
       ? experience?.songs?.find(song => song.songId === (recentSong.visualPayload.type === 'song_start' ? recentSong.visualPayload.songId : null))?.genre ?? null : null,
     section,
     sectionProgress,
-    occupancy: attendance.state === 'valid' ? clamp(attendance.value / profile.capacity) * filling * dispersed : 0,
+    occupancy: attendance.state === 'valid' ? clamp(attendance.value / profile.capacity) * filling * Math.min(dispersed, finale?.crowdRetention ?? 1) : 0,
     energy: clamp((playback.crowdEnergy ?? 30) / 100),
     ...crowdPresentation(past, positionMs, positionMs >= recentSongEndMs ? recentSongEndMs : undefined),
+    ...(finale ? { crowdReaction: finale.reaction, crowdPreviousReaction: finale.reaction, crowdReactionElapsed: undefined } : {}),
     rhythmSeconds: rhythmSeconds(positionMs / 1000, (recentSong?.scheduledOffsetMs ?? 0) / 1000, recentSong?.messageParams?.bpm),
-    performing: songPlaying || releaseActive,
+    performing: !finale && (songPlaying || releaseActive),
     crowdCueProgress: item && /mosh_pit|crowd_surf/.test(itemPayload?.action ?? '') ? progress(item) : undefined,
-    crowd: clamp(count / 160 * filling * dispersed * tuning.densityMultiplier / 2),
+    crowd: clamp(count / 160 * filling * Math.min(dispersed, finale?.crowdRetention ?? 1) * tuning.densityMultiplier / 2),
     look: /encore|finale/.test(playback.activePhase ?? '') ? 'encore' : songPlaying ? 'electric' : 'amber',
-    lightLevel: releaseActive ? 1 - .32 * smoothStep(sectionProgress) : baseLightLevel,
+    lightLevel: finale ? finale.lightLevel : releaseActive ? 1 - .32 * smoothStep(sectionProgress) : baseLightLevel,
     focusId,
     effect: fxPayload && fx ? { type: fxPayload.effect, intensity: clamp(fxPayload.intensity), progress: progress(fx) } : itemPayload?.action === 'special_effect' && item ? { type: 'special_effect', intensity: clamp(itemPayload.intensity), progress: progress(item) } : null,
     performers: performers.map(p => {
@@ -562,8 +565,8 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
               ? totpChoreographyState(entity.role, entity.instrument, home, positionMs, entity.idlePhase ?? 0, true).walking
               : false;
           })()),
-        action: itemPayload && (!itemPayload.performerId ? p.id === (focusId ?? plan.entities.find(e => e.role === 'vocalist')?.id ?? plan.entities[0]?.id) : itemPayload.performerId === p.id) ? itemPayload.action : null,
-        actionProgress: item ? progress(item) : 0,
+        action: finale?.acknowledging && !reducedMotion && p.visible && p.lifecycleState === "performing" && ["vocalist", "backing_vocals"].includes(p.role) && !itemPayload ? "wave" : itemPayload && (!itemPayload.performerId ? p.id === (focusId ?? plan.entities.find(e => e.role === 'vocalist')?.id ?? plan.entities[0]?.id) : itemPayload.performerId === p.id) ? itemPayload.action : null,
+        actionProgress: item ? progress(item) : finale?.progress ?? 0,
       };
     }),
   };
