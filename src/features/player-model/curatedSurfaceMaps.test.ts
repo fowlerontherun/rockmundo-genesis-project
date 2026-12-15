@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { curatedAlbedoTexture, curatedBumpScale, curatedNormalTexture, curatedReliefTexture, curatedRoughnessTexture, curatedTartanTexture, curatedTextureForQuality } from './curatedSurfaceMaps';
+import { curatedAlbedoTexture, curatedBumpScale, curatedNormalTexture, curatedReliefTexture, curatedRoughnessTexture, curatedTartanTexture, curatedTextureForQuality, curatedWearField } from './curatedSurfaceMaps';
 
 describe('curated surface maps', () => {
   it('builds high-resolution deterministic relief for current curated items', () => {
@@ -65,4 +65,20 @@ describe('curated surface maps', () => {
     expect(curatedBumpScale('canvas')).toBeGreaterThan(curatedBumpScale('cotton'));
     expect(curatedBumpScale('denim')).toBeGreaterThan(curatedBumpScale('cotton'));
   });
+});
+
+it('generates bounded, continuous and repeatable wear across texture resolutions', () => {
+  const key = 'clothing.starter.blue-straight-jeans';
+  const values = [];
+  for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) {
+    const u = x / 16, v = y / 16;
+    const value = curatedWearField(key, u, v);
+    values.push(value);
+    expect(value).toBeGreaterThanOrEqual(0);
+    expect(value).toBeLessThanOrEqual(1);
+    expect(curatedWearField(key, u + 1, v)).toBeCloseTo(value);
+    expect(curatedWearField(key, u, v + 1)).toBeCloseTo(value);
+    expect(curatedWearField(key, x * 8 / 128, y * 16 / 256)).toBe(value);
+  }
+  expect(Math.max(...values) - Math.min(...values)).toBeGreaterThan(.5);
 });

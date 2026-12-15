@@ -26,6 +26,16 @@ function noise(x: number, y: number, seed: number) {
   return ((n ^ (n >>> 16)) & 255) / 255;
 }
 
+/** Tileable, softly varying wear shared by colour and reflectance maps.
+ * Coordinates are normalized so the 128px roughness and 256px colour agree. */
+export function curatedWearField(assetKey: string, u: number, v: number) {
+  const phase = (hash(assetKey) % 1024) / 1024 * Math.PI * 2;
+  const broad = .5 + .5 * Math.sin(2 * Math.PI * (u + v) + phase);
+  const patches = .5 + .5 * Math.sin(2 * Math.PI * (3 * u - 2 * v) - phase);
+  const fine = .5 + .5 * Math.cos(2 * Math.PI * (5 * u + 4 * v) + phase);
+  return T.MathUtils.smoothstep(broad * .55 + patches * .35 + fine * .1, .2, .85);
+}
+
 function dataTexture(name: string, pixels: Uint8Array, size: number) {
   const texture = new T.DataTexture(pixels, size, size, T.RGBAFormat);
   texture.name = name;
@@ -121,8 +131,8 @@ export function curatedRoughnessTexture(assetKey: string, finish: CuratedFinish)
   const pixels = rgba(size, (x, y) => {
     const n = noise(x, y, seed);
     if (finish === 'polished-leather') return 155 + n * 35;
-    if (finish === 'leather') return 185 + n * 35;
-    if (finish === 'denim') return 222 + n * 26;
+    if (finish === 'leather') return 185 + n * 35 - curatedWearField(assetKey, x / size, y / size) * 22;
+    if (finish === 'denim') return 222 + n * 26 + curatedWearField(assetKey, x / size, y / size) * 7;
     if (finish === 'tartan') return 215 + n * 28;
     if (finish === 'canvas') return 226 + n * 24;
     if (finish === 'vintage-cotton') return 230 + n * 22;
@@ -164,7 +174,7 @@ export function curatedAlbedoTexture(assetKey: string, finish: CuratedFinish) {
     }
 
     if (finish === 'denim') {
-      value = 214 + (((x + y) % 12) < 4 ? 18 : -4) + (n - .5) * 10;
+      value = 208 + (((x + y) % 12) < 4 ? 18 : -4) + (n - .5) * 10 + curatedWearField(assetKey, x / size, y / size) * 22;
       if (x % 96 < 3 || y % 118 < 3) value -= 25;
       if (assetKey.includes('jeans') && Math.abs(((y + Math.floor(x * .25)) % 90) - 45) < 3) value += 18;
     }
@@ -185,6 +195,7 @@ export function curatedAlbedoTexture(assetKey: string, finish: CuratedFinish) {
     if (finish === 'leather' || finish === 'polished-leather') {
       value = finish === 'polished-leather' ? 246 : 232;
       value += (n - .5) * (finish === 'polished-leather' ? 6 : 12);
+      if (finish === 'leather') value += (curatedWearField(assetKey, x / size, y / size) - .5) * 16;
       if (assetKey.includes('biker-jacket')) {
         if (Math.abs(((x + y) % 128) - 64) < 3) value -= 34;
         if (x % 112 < 3) value -= 22;
