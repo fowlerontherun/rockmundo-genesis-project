@@ -46,6 +46,8 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
   const [sourceFilter, setSourceFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(25);
+  const [currencyFilter, setCurrencyFilter] = useState("all");
+  const availableCurrencies = useMemo(() => Array.from(new Set(transactions.map(item => item.currencyCode))).sort(), [transactions]);
 
   const counts = useMemo(() => {
     const result = { all: transactions.length, income: 0, expense: 0, transfer: 0, other: 0 };
@@ -58,12 +60,13 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return transactions.filter((transaction) => {
+      if (currencyFilter !== "all" && transaction.currencyCode !== currencyFilter) return false;
       if (typeFilter !== "all" && transaction.type !== typeFilter) return false;
       if (sourceFilter !== "all" && transaction.source !== sourceFilter) return false;
       if (!query) return true;
       return `${transaction.description ?? ""} ${transaction.bandName ?? ""} ${labelFor(transaction.source)}`.toLowerCase().includes(query);
     });
-  }, [transactions, typeFilter, sourceFilter, search]);
+  }, [transactions, typeFilter, sourceFilter, search, currencyFilter]);
 
   const currencies = [...new Set(filtered.map(item => item.currencyCode))].sort();
   const totals = currencies.map(code => ({ code, income: filtered.filter(item => item.currencyCode === code && item.type === "income" && item.externalCashFlow).reduce((sum, item) => sum + item.amount, 0), expenses: filtered.filter(item => item.currencyCode === code && item.type === "expense" && item.externalCashFlow).reduce((sum, item) => sum + item.amount, 0) }));
@@ -103,14 +106,17 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
           pills={pills}
           activePill={typeFilter}
           onPillChange={(value) => { setTypeFilter(value as TypeFilter); setLimit(25); }}
-          right={
+          right={<>
+            {availableCurrencies.length > 1 && <select aria-label="Filter transaction currency" value={currencyFilter} onChange={event => { setCurrencyFilter(event.target.value); setLimit(25); }} className="min-h-9 rounded-lg border border-fm-border bg-fm-panel px-2 text-xs"><option value="all">All currencies</option>{availableCurrencies.map(code => <option key={code} value={code}>{code}</option>)}</select>}
             <select aria-label="Filter transaction source" value={sourceFilter} onChange={(event) => { setSourceFilter(event.target.value); setLimit(25); }} className="min-h-9 rounded-lg border border-fm-border bg-fm-panel px-1.5 text-xs text-fm-fg focus:border-fm-accent focus:outline-none">
               <option value="all">All sources</option>
               {sources.map((source) => <option key={source} value={source}>{labelFor(source)}</option>)}
             </select>
-          }
+            <Button size="sm" variant="ghost" onClick={() => { setSearch(""); setTypeFilter("all"); setSourceFilter("all"); setCurrencyFilter("all"); setLimit(25); }}>Clear filters</Button>
+          </>}
         />
 
+        <p className="text-xs text-muted-foreground" role="status">Showing {visible.length} of {filtered.length} matching loaded transactions</p>
         <Table>
           <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Type</TableHead><TableHead>Source</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
           <TableBody>

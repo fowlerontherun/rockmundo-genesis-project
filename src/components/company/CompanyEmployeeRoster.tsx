@@ -72,7 +72,7 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
           <Users className="h-4 w-4" /> Employees ({isLoading || isError ? "—" : active.length})
         </CardTitle>
         <CardDescription>
-          Weekly wage bill {isLoading || isError ? "unavailable" : `${wageBill.toLocaleString()}`}. Player staff boost performance; wages are paid from company funds each week.
+          Recorded active weekly wage bill: {isLoading || isError || active.some(r => r.salary == null) ? "unavailable" : `${wageBill.toLocaleString()}`}. Player staff boost performance; wages are paid from company funds each week.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -92,11 +92,11 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
               <div className="min-w-0">
                 <p className="text-sm font-medium break-words">{r.display_name || r.username || "Unknown"}</p>
                 <p className="text-xs text-muted-foreground break-words">
-                  {r.role.replace(/_/g, " ")} • ${Number(r.salary ?? 0).toLocaleString()}/wk • since{" "}
+                  {r.role.replace(/_/g, " ")} • {r.salary == null ? "Wage unavailable" : `${Number(r.salary).toLocaleString()}/wk`} • since{" "}
                   {format(new Date(r.hired_at), "d MMM yyyy")}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  {r.shifts_completed ?? 0} shifts • ${Number(r.total_earned ?? 0).toLocaleString()} earned • rating{" "}
+                  {r.shifts_completed ?? "—"} shifts • {r.total_earned == null ? "Earnings unavailable" : `${Number(r.total_earned).toLocaleString()} earned`} • rating{" "}
                   {r.performance_rating ?? "Unknown"}
                 </p>
               </div>
@@ -108,7 +108,7 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
                   <Button
                     size="sm"
                     variant="outline"
-                    aria-label={`Dismiss ${r.display_name || r.username || "employee"}`} onClick={() => dismiss.mutate(r.id)}
+                    aria-label={`Dismiss ${r.display_name || r.username || "employee"}`} onClick={() => { if (window.confirm(`Dismiss ${r.display_name || r.username || "this employee"}?`)) dismiss.mutate(r.id); }}
                     disabled={dismiss.isPending}
                   >
                     <UserMinus className="h-3.5 w-3.5" />
