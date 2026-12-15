@@ -54,13 +54,13 @@ export function DestinationCard({
   const unavailableOptions = options.filter((o) => !o.available);
 
   return (
-    <Card className="overflow-hidden hover:border-primary/50 transition-colors cursor-pointer group" onClick={onSelect}>
+    <Card className="overflow-hidden hover:border-primary/50 transition-colors group">
       <CardContent className="p-4">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           {/* City Info */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h4 className="font-semibold truncate">{city.name}</h4>
+              <h4 className="font-semibold break-words">{city.name}</h4>
               {city.is_coastal && (
                 <TooltipProvider>
                   <Tooltip>
@@ -146,8 +146,8 @@ export function DestinationCard({
 
         {/* Quick Info Row */}
         {availableOptions.length > 0 && (
-          <div className="mt-3 pt-3 border-t flex items-center justify-between">
-            <div className="flex gap-3 text-xs text-muted-foreground">
+          <div className="mt-3 pt-3 border-t flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
               {cheapestOption && (
                 <span className="flex items-center gap-1">
                   <DollarSign className="h-3 w-3" />
@@ -161,7 +161,7 @@ export function DestinationCard({
                 </span>
               )}
             </div>
-            <Button size="sm" variant="ghost" className="opacity-0 group-hover:opacity-100 transition-opacity">
+            <Button size="sm" variant="ghost" className="min-h-10" onClick={onSelect} aria-label={`View travel options for ${city.name}`}>
               View Options
             </Button>
           </div>
