@@ -19,10 +19,29 @@ type ReplayPayload = {
   crowdTuningRevision?: unknown;
   commerce?: unknown;
   luthieryInstruments?: unknown;
+  stageEquipment?: unknown;
   playerVisualsSnapshot?: unknown;
 };
 type RawReplayRow = Omit<ReplayRow, "viewer_version" | "event_schema_version"> & { viewer_version: unknown; event_schema_version: unknown };
 type ReplayRow = { id: string; gig_id: string; gig_outcome_id: string; viewer_version: number; event_schema_version: number; simulation_seed: string; duration_ms: number; event_payload: ReplayPayload | unknown[]; generated_at: string; generation_status: GigReplayStatus; checksum: string | null };
+/** Accept only bounded visual metadata; older replay payloads have no snapshot. */
+export function normalizeReplayStageEquipment(raw: unknown): GigViewerReplay["stageEquipment"] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const result: NonNullable<GigViewerReplay["stageEquipment"]> = Object.create(null);
+  for (const [id, items] of Object.entries(raw).slice(0, 128)) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || !Array.isArray(items)) continue;
+    const valid: NonNullable<GigViewerReplay["stageEquipment"]>[string] = [];
+    for (const item of items.slice(0, 32)) {
+      if (!item || (item.role !== "amplifier" && item.role !== "accessory")) continue;
+      if (!["band_owned", "member_owned", "rented", "venue_provided", "company_owned"].includes(item.source)) continue;
+      if (typeof item.quality !== "number" || !Number.isFinite(item.quality) || item.quality < 0 || item.quality > 100) continue;
+      valid.push({ role: item.role, source: item.source, quality: item.quality });
+    }
+    if (valid.length) result[id] = valid;
+  }
+  return result;
+}
+
 export interface GigViewerReplayResult { state: GigViewerReplayLoadState; replay: GigViewerReplay | null; reason?: string }
 
 /**
@@ -133,6 +152,7 @@ export async function getGigViewerReplay(gigId: string): Promise<GigViewerReplay
     crowdTuningRevision: Number.isFinite(revision) && revision > 0 ? revision : null,
     commerce,
     luthieryInstruments,
+    stageEquipment: normalizeReplayStageEquipment(payload?.stageEquipment),
     playerModelsSnapshot: resolveStoredGigStageVisuals(payload?.playerVisualsSnapshot),
   };
   const validation = validateGigViewerReplay(replay);
