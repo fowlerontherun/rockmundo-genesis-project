@@ -1,3 +1,4 @@
+import { Frinder } from "@/features/relationships/Frinder";
 import { useState, useMemo, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -104,6 +105,25 @@ import {
 } from "@/data/socialSystems";
 
 // ── Filter categories ─────────────────────────────────────────
+function inCircle(rel: CharacterRelationship, circle: string) {
+  const tags = rel.relationship_types ?? [];
+  if (circle === "scene") return rel.entity_b_type === "band" ||
+    tags.some(tag => ["bandmate", "collaborator", "mentor", "protege", "business_contact", "fan"].includes(tag));
+  if (circle === "personal") return tags.some(tag => ["friend", "close_friend", "best_friend"].includes(tag));
+  return true;
+}
+
+function contactReminders(contacts: CharacterRelationship[], now: number) {
+  return contacts.flatMap(rel => {
+    const tags = rel.relationship_types ?? [];
+    if (!inCircle(rel, "personal") && !inCircle(rel, "scene")) return [];
+    if (tags.some(tag => ["ex_partner", "nemesis", "rival"].includes(tag))) return [];
+    const since = Date.parse(rel.last_interaction_at || rel.created_at);
+    const days = Math.floor((now - since) / 86_400_000);
+    return Number.isFinite(days) && days >= 7 ? [{ rel, days }] : [];
+  }).sort((a, b) => b.days - a.days);
+}
+
 const FILTER_CATEGORIES = [
   { key: "all", label: "All", icon: Users },
   { key: "friend", label: "Friends", icon: Heart },
@@ -439,6 +459,7 @@ export default function RelationshipsPage() {
   const profileId = gameData?.profile?.id;
   const profileUserId = gameData?.profile?.user_id;
 
+  const [circle, setCircle] = useState("scene");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -515,8 +536,9 @@ export default function RelationshipsPage() {
   // Filter relationships
   const filtered = useMemo(() => {
     return relationships.filter((r) => {
+      if (!inCircle(r, circle)) return false;
       if (
-        filter !== "all" &&
+        filter !== "all" && !(filter === "friend" && inCircle(r, "personal")) &&
         !(r.relationship_types ?? []).includes(filter as any)
       )
         return false;
@@ -527,11 +549,13 @@ export default function RelationshipsPage() {
         return false;
       return true;
     });
-  }, [relationships, filter, search]);
+  }, [relationships, filter, search, circle]);
+
+  const reminders = contactReminders(filtered, Date.now());
 
   const selected = useMemo(() => {
     if (!selectedId) return filtered[0] ?? null;
-    return relationships.find((r) => r.id === selectedId) ?? null;
+    return filtered.find((r) => r.id === selectedId) ?? filtered[0] ?? null;
   }, [relationships, filtered, selectedId]);
 
   // Romance tab
@@ -836,7 +860,7 @@ export default function RelationshipsPage() {
 
       {/* Main Tabs */}
       <Tabs defaultValue="friends" className="space-y-6">
-        <TabsList className="bg-card border border-border">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 border border-border bg-card sm:grid-cols-3 lg:grid-cols-7">
           <TabsTrigger value="friends" className="gap-2 relative">
             <UserPlus className="h-4 w-4" /> Friends
             {pendingCount > 0 && (
@@ -846,7 +870,7 @@ export default function RelationshipsPage() {
             )}
           </TabsTrigger>
           <TabsTrigger value="network" className="gap-2">
-            <Users className="h-4 w-4" /> Network
+            <Users className="h-4 w-4" /> My circles
           </TabsTrigger>
           <TabsTrigger value="drama" className="gap-2">
             <Theater className="h-4 w-4" /> Drama Feed
@@ -857,6 +881,7 @@ export default function RelationshipsPage() {
           <TabsTrigger value="legacy" className="gap-2">
             <Baby className="h-4 w-4" /> Family
           </TabsTrigger>
+          <TabsTrigger value="frinder" className="gap-2"><Heart className="h-4 w-4" /> Frinder</TabsTrigger>
           <TabsTrigger value="systems" className="gap-2">
             <Sparkles className="h-4 w-4" /> Systems
           </TabsTrigger>
@@ -1171,6 +1196,22 @@ export default function RelationshipsPage() {
 
         {/* ── NETWORK TAB ──────────────────────────────────────── */}
         <TabsContent value="network" className="space-y-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-2">
+              {([["scene", "Music scene"], ["personal", "Personal friends"], ["all", "All contacts"]] as const).map(([key, label]) => (
+                <Button key={key} size="sm" aria-pressed={circle === key}
+                  variant={circle === key ? "default" : "outline"}
+                  onClick={() => { setCircle(key); setFilter("all"); setSearch(""); setSelectedId(null); }}>
+                  {label} · {relationships.filter(rel => inCircle(rel, key)).length}
+                </Button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {circle === "scene" ? "Keep in touch with bandmates, collaborators, mentors and industry contacts."
+                : circle === "personal" ? "Friends can also be music contacts. Manage player requests in Friends."
+                : "Browse every connection, including acquaintances, partners and rivals."}
+            </p>
+          </div>
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-2">
             {FILTER_CATEGORIES.map((cat) => (
@@ -1196,6 +1237,37 @@ export default function RelationshipsPage() {
             </div>
           </div>
 
+          {!relsLoading && reminders.length > 0 && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Keep in touch · {reminders.length}</CardTitle>
+                <CardDescription>
+                  A week or more without contact. Opening the activity menu costs no AP.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="divide-y">
+                {reminders.slice(0, 3).map(({ rel, days }) => (
+                  <div key={rel.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{rel.entity_b_name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {days} days since {rel.last_interaction_at ? "last contact" : "meeting"}
+                        {" · "}{rel.trust_score >= 80 ? "High trust" : "Trust " + rel.trust_score + "/100"}
+                      </p>
+                    </div>
+                    <Button size="sm" variant="outline"
+                      aria-label={`Catch up with ${rel.entity_b_name}`}
+                      onClick={() => { setSelectedId(rel.id); handleQuickAction(rel); }}>
+                      Catch up
+                    </Button>
+                  </div>
+                ))}
+                {reminders.length > 3 && (
+                  <p className="pt-2 text-xs text-muted-foreground">Showing the three longest gaps. Search above to find another contact.</p>
+                )}
+              </CardContent>
+            </Card>
+          )}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr,1.4fr] gap-4">
             {/* Relationship List */}
             <Card className="border-border">
@@ -1268,7 +1340,7 @@ export default function RelationshipsPage() {
                                           getTypeColor(t),
                                         )}
                                       >
-                                        {t.replace(/_/g, "")}
+                                        {t.replace(/_/g, " ")}
                                       </Badge>
                                     ))}
                                   </div>
@@ -1355,7 +1427,7 @@ export default function RelationshipsPage() {
                               key={t}
                               className={cn("text-xs", getTypeColor(t))}
                             >
-                              {t.replace(/_/g, "")}
+                              {t.replace(/_/g, " ")}
                             </Badge>
                           ))}
                         </div>
@@ -2008,6 +2080,7 @@ export default function RelationshipsPage() {
         </TabsContent>
 
         {/* ── SOCIAL SYSTEMS TAB ─────────────────────────────── */}
+        <TabsContent value="frinder">{activeProfileId ? <Frinder key={activeProfileId} profileId={activeProfileId} /> : <p>Select a character to browse Frinder.</p>}</TabsContent>
         <TabsContent value="systems" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="border-social-friendship/20">

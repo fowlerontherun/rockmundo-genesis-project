@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, buildStagePedalboard, pedalTap } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -446,6 +446,20 @@ it('provides larger bass cabinets and front-mounted input anchors', () => {
     expect(input.position.y).toBeGreaterThan(.3);
     expect(input.position.z).toBeGreaterThan(.14);
   }
+});
+
+it('adds compact amplifier hardware and deterministic woven grille textures', () => {
+  const guitar = stageAmplifierGrille(false), bass = stageAmplifierGrille(true);
+  expect(guitar.image.width).toBe(64);
+  expect(guitar.image.height).toBe(64);
+  expect(guitar.image.data).not.toEqual(bass.image.data);
+  for (const isBass of [false, true]) {
+    const amp = buildStageAmplifier(isBass);
+    expect(amp.getObjectByName('amplifier-knobs-and-handle')).toBeInstanceOf(T.Mesh);
+    expect(amp.getObjectByName('amplifier-power-light')).toBeInstanceOf(T.Mesh);
+    expect(amp.getObjectByName('amplifier-input-anchor')).toBeDefined();
+  }
+  guitar.dispose(); bass.dispose();
 });
 
 it('provides pedalboard input and output anchors and distinct guitar and bass layouts', () => {
