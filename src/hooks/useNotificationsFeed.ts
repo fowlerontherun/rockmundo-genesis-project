@@ -99,15 +99,25 @@ export function useNotificationsFeed() {
       }
       if (!complete) throw new Error("Notification history exceeds pagination safety limit");
 
-      const { data: states, error: stateError } = await supabase
-        .from(asAny("notification_profile_states"))
-        .select("notification_id,read_at,archived_at,deleted_at")
-        .eq("user_id", userId)
-        .eq("profile_id", profileId);
-      if (stateError) throw stateError;
-      const byId = new Map((states ?? []).map((state: any) => [state.notification_id, state]));
+      // Fetch state rows only for notifications actually returned by this feed.
+      // Bounded ID batches also avoid the default PostgREST response row cap.
+      type ProfileState = Pick<PersistedNotification, "read_at" | "archived_at" | "deleted_at"> & { notification_id: string };
+      const byId = new Map<string, ProfileState>();
+      for (let offset = 0; offset < all.length; offset += 100) {
+        const ids = all.slice(offset, offset + 100).map((notification) => notification.id);
+        const { data: states, error: stateError } = await supabase
+          .from(asAny("notification_profile_states"))
+          .select("notification_id,read_at,archived_at,deleted_at")
+          .eq("user_id", userId)
+          .eq("profile_id", profileId)
+          .in("notification_id", ids);
+        if (stateError) throw stateError;
+        for (const state of (states ?? []) as unknown as ProfileState[]) {
+          byId.set(state.notification_id, state);
+        }
+      }
       return all.map((notification) => {
-        const state: any = byId.get(notification.id);
+        const state = byId.get(notification.id);
         return {
           ...notification,
           read_at: state?.read_at ?? notification.read_at,
