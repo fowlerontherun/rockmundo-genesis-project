@@ -123,6 +123,8 @@ export interface GigViewerReplay {
   commerce?: GigReplayCommerceSnapshot | null;
   /** Immutable player-crafted instrument visuals captured for this specific gig. */
   luthieryInstruments?: Record<string, GigReplayLuthieryInstrumentSnapshot> | null;
+  /** Frozen primary amplifier/accessory assignments, keyed by performer profile. */
+  stageEquipment?: Record<string, { role: 'amplifier' | 'accessory'; source: string; quality: number }[]> | null;
   /** Frozen at gig start: never reconstructed from today's wardrobe. */
   playerModelsSnapshot?: GigPlayerModelsData | null;
 }
