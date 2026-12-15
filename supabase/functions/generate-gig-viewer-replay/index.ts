@@ -168,7 +168,7 @@ serve(async (req) => {
 
     const { data: gig, error: gigError } = await supabase
       .from("gigs")
-      .select("id,status,completed_at,result_ready_at,venue_id,venues!gigs_venue_id_fkey(capacity)")
+      .select("id,band_id,status,completed_at,result_ready_at,venue_id,venues!gigs_venue_id_fkey(capacity)")
       .eq("id", gigId)
       .single();
     if (gigError || !gig) return response({ error: "gig_not_found" }, 404);
@@ -212,7 +212,7 @@ serve(async (req) => {
         .eq("source_type", "member_owned")
         .not("luthiery_snapshot", "is", null),
       supabase.from("gig_equipment_loadouts")
-        .select("assigned_profile_id,equipment_role,source_type,quality_score")
+        .select("assigned_profile_id,equipment_role,source_type,quality_score,rented_item_name,band_stage_equipment_id,player_equipment:player_equipment!gig_equipment_loadouts_player_equipment_id_fkey(equipment:equipment_items!player_equipment_equipment_id_fkey(name,brand,category,subcategory))")
         .eq("gig_id", gigId)
         .eq("is_primary", true)
         .eq("is_spare", false)
@@ -302,12 +302,28 @@ serve(async (req) => {
     if (stageEquipmentRes.error) console.warn("[gig-viewer-replay] stage equipment unavailable", stageEquipmentRes.error.message);
     const stageEquipment: NonNullable<GigViewerReplay["stageEquipment"]> = Object.create(null);
     const performerIds = new Set((performersRes.data ?? []).map(row => row.profile_id));
+    const bandEquipmentIds = [...new Set((stageEquipmentRes.data ?? []).map(row => row.band_stage_equipment_id).filter(Boolean))];
+    const bandEquipmentById = new Map<string, { equipment_name: string; equipment_type: string }>();
+    if (bandEquipmentIds.length) {
+      const { data, error } = await supabase.from("band_stage_equipment").select("id,equipment_name,equipment_type").in("id", bandEquipmentIds).eq("band_id", gig.band_id);
+      if (error) console.warn("[gig-viewer-replay] band equipment identity unavailable", error.message);
+      for (const item of data ?? []) bandEquipmentById.set(item.id, item);
+    }
+    const visualLabel = (value: unknown) => typeof value === "string" && value.trim() ? value.trim().slice(0, 120) : undefined;
     for (const row of stageEquipmentRes.data ?? []) {
       if (!row.assigned_profile_id || !performerIds.has(row.assigned_profile_id)) continue;
       if (row.equipment_role !== "amplifier" && row.equipment_role !== "accessory") continue;
       const entries = stageEquipment[row.assigned_profile_id] ??= [];
       if (entries.length >= 32) continue;
-      entries.push({ role: row.equipment_role, source: row.source_type, quality: row.quality_score });
+      const playerGear = (row as any).player_equipment?.equipment;
+      const bandGear = bandEquipmentById.get(row.band_stage_equipment_id ?? "");
+      const name = visualLabel(playerGear?.name ?? bandGear?.equipment_name ?? row.rented_item_name);
+      const brand = visualLabel(playerGear?.brand);
+      const category = visualLabel(playerGear?.category ?? bandGear?.equipment_type);
+      const subcategory = visualLabel(playerGear?.subcategory);
+      entries.push({ role: row.equipment_role, source: row.source_type, quality: row.quality_score ?? 50,
+        ...(name ? { name } : {}), ...(brand ? { brand } : {}),
+        ...(category ? { category } : {}), ...(subcategory ? { subcategory } : {}) });
     }
     replay.stageEquipment = stageEquipmentRes.error ? null : stageEquipment;
     replay.luthieryInstruments = Object.fromEntries(
