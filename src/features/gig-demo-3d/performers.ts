@@ -11,7 +11,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -102,7 +102,7 @@ export class Musician {
     private vocalRole: VocalRole = null;
     private mouth: T.Mesh | null = null;
     private trouserTargets: { mesh: T.Mesh; left: number; right: number }[] = [];
-    private sleeveTargets: { mesh: T.Mesh; left: number; right: number }[] = [];
+    private sleeveTargets: { mesh: T.Mesh; left: number; right: number; raiseL?: number; raiseR?: number }[] = [];
     private hairTargets: { mesh: T.Mesh; sway: number; swing: number }[] = [];
     private hoodieCords: { mesh: T.Mesh; side: number; rest: number }[] = [];
     private hemTargets: { mesh: T.Mesh; a: number; b: number }[] = [];
@@ -158,7 +158,7 @@ export class Musician {
                     const { trouserBendL, trouserBendR } = object.morphTargetDictionary;
                     if (trouserBendL !== undefined && trouserBendR !== undefined) this.trouserTargets.push({ mesh: object, left: trouserBendL, right: trouserBendR });
                     const { sleeveBendL, sleeveBendR } = object.morphTargetDictionary;
-                    if (sleeveBendL !== undefined && sleeveBendR !== undefined) this.sleeveTargets.push({ mesh: object, left: sleeveBendL, right: sleeveBendR });
+                    if (sleeveBendL !== undefined && sleeveBendR !== undefined) this.sleeveTargets.push({ mesh: object, left: sleeveBendL, right: sleeveBendR, raiseL: object.morphTargetDictionary.sleeveRaiseL, raiseR: object.morphTargetDictionary.sleeveRaiseR });
                 }
                 object.geometry = object.geometry.clone();
                 object.castShadow = true;
@@ -902,11 +902,24 @@ export class Musician {
                 if (upper.lengthSq() < 1e-8 || lower.lengthSq() < 1e-8) return 0;
                 return sleeveBendWeight(upper.angleTo(lower), reduced);
             };
+            const raise = (side: 'L' | 'R') => {
+                if (reduced) return 0;
+                const shoulder = this.bones.get(`UpperArm.${side}`);
+                const elbow = this.bones.get(`LowerArm.${side}`);
+                if (!shoulder || !elbow) return 0;
+                const arm = elbow.getWorldPosition(new T.Vector3()).sub(shoulder.getWorldPosition(new T.Vector3()));
+                if (arm.lengthSq() < 1e-8) return 0;
+                const down = new T.Vector3(0, -1, 0).applyQuaternion(this.root.getWorldQuaternion(new T.Quaternion()));
+                return sleeveRaiseWeight(arm.angleTo(down), reduced);
+            };
             const left = bend('L'), right = bend('R');
+            const raiseL = raise('L'), raiseR = raise('R');
             for (const target of this.sleeveTargets) {
                 if (!target.mesh.morphTargetInfluences) continue;
                 target.mesh.morphTargetInfluences[target.left] = left;
                 target.mesh.morphTargetInfluences[target.right] = right;
+                if (target.raiseL !== undefined) target.mesh.morphTargetInfluences[target.raiseL] = raiseL;
+                if (target.raiseR !== undefined) target.mesh.morphTargetInfluences[target.raiseR] = raiseR;
             }
         }
 
