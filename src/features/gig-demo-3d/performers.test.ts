@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap, stageAmplifierStyle } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap, stageAmplifierStyle, stagePedalStyles } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -491,4 +491,19 @@ it('selects bounded amplifier models from recorded equipment identity', () => {
   const amp = buildStageAmplifier(false, { role: 'amplifier', name: 'Stadium Stack' });
   expect(amp.getObjectByName('amplifier-head')).toBeDefined();
   expect(amp.getObjectByName('amplifier-input-anchor')!.position.y).toBeGreaterThan(.92);
+});
+
+it('selects explicit recorded effects and ignores unrelated accessories', () => {
+  const gear = [
+    { role: 'accessory' as const, category: 'accessory', name: 'Guitar strap' },
+    { role: 'amplifier' as const, category: 'amplifier', name: 'Stage Amp' },
+    { role: 'accessory' as const, category: 'effects', subcategory: 'overdrive' },
+    { role: 'accessory' as const, category: 'effects', subcategory: 'delay' },
+    { role: 'accessory' as const, category: 'pedal', name: 'Compressor' },
+    { role: 'accessory' as const, category: 'effects', subcategory: 'reverb' },
+  ];
+  expect(stagePedalStyles(gear, false).map(item => item.kind)).toEqual(['overdrive', 'delay', 'compression']);
+  expect(buildStagePedalboard(false, gear).getObjectByName('stage-effect-overdrive')).toBeDefined();
+  expect(stagePedalStyles(undefined, true)).toHaveLength(2);
+  expect(stagePedalStyles([{ role: 'accessory', category: 'accessory', name: 'Cable' }], false).every(item => item.kind === 'generic')).toBe(true);
 });
