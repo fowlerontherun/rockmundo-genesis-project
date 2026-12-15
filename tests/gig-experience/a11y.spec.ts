@@ -44,26 +44,28 @@ test('keyboard-only viewer flow remains operable', async ({ page }) => {
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Enable Audio' }).focus();
   await page.keyboard.press('Enter');
-  for (const name of ['Play', 'Pause', 'Mute', 'Unmute', '2×', '1×', 'Next song', 'Next highlight', 'Skip to result', 'View Result', 'Close Viewer']) {
+  // Operate the same transport element even when its accessible name changes.
+  const transport = page.getByRole('button', { name: /^(Play|Pause|Play again)$/ }).first();
+  await expect(transport).toBeEnabled();
+  await transport.focus();
+  await expect(transport).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(transport).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(transport).toBeFocused();
+  for (const name of ['2×', '1×', 'Skip to next song', 'Skip to result reveal']) {
     const button = page.getByRole('button', { name, exact: true }).first();
-    // A control may disappear after the replay reaches the result. Check
-    // presence first and avoid waiting for a stale optional control to reappear.
-    if (await button.count() === 0) continue;
-    const actionable = await button.isVisible().catch(() => false)
-      && await button.isEnabled().catch(() => false);
-    if (!actionable) continue;
-    try {
-      await button.focus({ timeout: 1_000 });
-    } catch (error) {
-      // Ignore a replay-state transition only if the control is now absent
-      // or no longer actionable; otherwise a focus regression must fail.
-      if (await button.count() === 0
-        || !(await button.isVisible().catch(() => false))
-        || !(await button.isEnabled().catch(() => false))) continue;
-      throw error;
+    await expect(button).toBeVisible();
+    if (await button.isEnabled()) {
+      await button.focus();
+      await expect(button).toBeFocused();
+      await page.keyboard.press('Enter');
     }
-    await expect(button).toBeFocused();
-    await page.keyboard.press('Enter');
   }
+  const close = page.getByRole('button', { name: 'Close Viewer', exact: true }).first();
+  await close.focus();
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Launch viewer' })).toBeVisible();
   await expect(page.locator(':focus')).toBeVisible();
 });
