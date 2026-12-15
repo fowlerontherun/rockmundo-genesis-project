@@ -40,7 +40,12 @@ export const FabMenu = ({ active = false }: { active?: boolean }) => {
   const [search, setSearch] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
-  const filtered = companionActions.filter((action) => labels[action.key].toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const terms = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = companionActions.filter((action) => {
+    const group = groups.find((item) => item.key === action.group);
+    const text = `${labels[action.key]} ${action.key} ${action.to} ${group ? t(group.titleKey) : ""}`.toLocaleLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
   return <Sheet open={open} onOpenChange={(next) => { setOpen(next); if (!next) setSearch(""); }}>
     <SheetTrigger asChild><button type="button" aria-label={`More: ${t("playerControls.openActions")}`} aria-current={active ? "location" : undefined} className={cn("h-full w-full flex flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary", active ? "text-primary" : "text-muted-foreground")}><span className={cn("flex h-8 w-12 items-center justify-center rounded-xl", active && "bg-primary/15")}><Menu className="h-5 w-5" aria-hidden /></span><span>More</span></button></SheetTrigger>
       <SheetContent side="bottom" onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto rounded-t-2xl p-4 pb-[max(2rem,env(safe-area-inset-bottom))] [&>button:last-child]:min-h-11 [&>button:last-child]:min-w-11">
@@ -49,14 +54,14 @@ export const FabMenu = ({ active = false }: { active?: boolean }) => {
         <label htmlFor="mobile-companion-search" className="mb-1 block text-xs font-semibold">{t("playerControls.findAction")}</label>
         <Input id="mobile-companion-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("playerControls.findActionPlaceholder")} className="mb-4 min-h-11" />
         <p className="mb-4 text-xs text-muted-foreground">RockMundo Mobile Companion — full career management is available on desktop at <a href="https://rockmundo.uk" className="font-semibold text-primary underline">rockmundo.uk</a>.</p>
-        <div className="space-y-4">
+        <div className="space-y-4" aria-label={t("playerControls.quickActions")}>
           {groups.map((group) => {
             const actions = filtered.filter((action) => action.group === group.key);
             if (!actions.length) return null;
             return <section key={group.key} aria-labelledby={`companion-group-${group.key}`} className="space-y-2">
               <h3 id={`companion-group-${group.key}`} className="text-sm font-semibold">{t(group.titleKey)}</h3>
-              <div className="grid grid-cols-2 gap-2">
-                {actions.map((action) => <Button variant="ghost" key={action.key} onClick={() => { setOpen(false); setSearch(""); navigate(action.to); }} className="rm-mcard rm-tap h-auto min-h-20 whitespace-normal flex flex-col items-center justify-center gap-1.5 py-3 motion-safe:active:scale-95"><div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">{action.icon}</div><div className="text-xs font-medium text-center leading-tight">{labels[action.key]}</div></Button>)}
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {actions.map((action) => <Button variant="ghost" key={action.key} onClick={() => { setOpen(false); setSearch(""); navigate(action.to); }} className="rm-mcard rm-tap h-auto min-h-20 whitespace-normal flex flex-col items-center justify-center gap-1.5 py-3 motion-safe:active:scale-95"><div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">{action.icon}</div><div className="text-sm font-medium text-center leading-tight break-words min-w-0 max-w-full">{labels[action.key]}</div></Button>)}
               </div>
             </section>;
           })}
