@@ -1,6 +1,6 @@
 import { LearningArtwork, artworkPalette } from '@/components/game-art/GameArtwork';
 import { HousingArtwork } from '@/components/game-art/HousingArtwork';
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -162,6 +162,15 @@ const InventoryManager = () => {
   });
 
   useEffect(() => { setSelectedItem(null); setDetailOpen(false); }, [profileId]);
+  const uniqueBooks = useMemo(() => {
+    const seen = new Set<string>();
+    return bookSessions.filter((book: any) => {
+      const key = book.skill_books?.id ?? book.book_id ?? book.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [bookSessions]);
   const currentItem = selectedItem ? inventoryItems.find(item => item.id === selectedItem.id) ?? null : null;
   const handleItemClick = (item: InventoryItem) => {
     setSelectedItem(item);
@@ -191,36 +200,36 @@ const InventoryManager = () => {
 
 
       <Tabs defaultValue="instruments" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:w-auto lg:inline-flex">
-          <TabsTrigger value="instruments" className="gap-2">
+        <TabsList aria-label="Inventory categories" className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:w-auto lg:inline-flex">
+          <TabsTrigger value="instruments" className="min-w-0 gap-1 whitespace-normal px-2 py-2 text-xs sm:gap-2 sm:text-sm">
             <Guitar className="h-4 w-4" />
             Instruments
             {personalGear.length > 0 && (
               <Badge variant="secondary" className="ml-1">{personalGear.length}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="festival" className="gap-2">
+          <TabsTrigger value="festival" className="min-w-0 gap-1 whitespace-normal px-2 py-2 text-xs sm:gap-2 sm:text-sm">
             <Ticket className="h-4 w-4" />
             Festival Keepsakes
             {festivalMemorabilia.length > 0 && (
               <Badge variant="secondary" className="ml-1">{festivalMemorabilia.length}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="underworld" className="gap-2">
+          <TabsTrigger value="underworld" className="min-w-0 gap-1 whitespace-normal px-2 py-2 text-xs sm:gap-2 sm:text-sm">
             <Package className="h-4 w-4" />
             Underworld Items
             {inventoryItems.length > 0 && (
               <Badge variant="secondary" className="ml-1">{inventoryItems.length}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="books" className="gap-2">
+          <TabsTrigger value="books" className="min-w-0 gap-1 whitespace-normal px-2 py-2 text-xs sm:gap-2 sm:text-sm">
             <BookOpen className="h-4 w-4" />
             Book Library
-            {bookSessions.length > 0 && (
-              <Badge variant="secondary" className="ml-1">{bookSessions.length}</Badge>
+            {uniqueBooks.length > 0 && (
+              <Badge variant="secondary" className="ml-1">{uniqueBooks.length}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="keys" className="gap-2">
+          <TabsTrigger value="keys" className="min-w-0 gap-1 whitespace-normal px-2 py-2 text-xs sm:gap-2 sm:text-sm">
             <KeyRound className="h-4 w-4" />
             House Keys
             {properties.length > 0 && (
@@ -260,7 +269,7 @@ const InventoryManager = () => {
                       <Card key={g.id} className="border-2">
                         <CardHeader className="pb-2">
                           <div className="flex items-start justify-between gap-2">
-                            <CardTitle className="text-base leading-tight">{g.gear_name}</CardTitle>
+                            <CardTitle className="min-w-0 text-base leading-tight [overflow-wrap:anywhere]">{g.gear_name}</CardTitle>
                             <Badge variant="outline" className="capitalize text-xs">{g.gear_type}</Badge>
                           </div>
                           {g.notes && (
@@ -404,7 +413,7 @@ const InventoryManager = () => {
                     return (
                       <Card
                         key={item.id}
-                        className={`overflow-hidden cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] border-2 ${rarityClass}`}
+                        className={`overflow-hidden cursor-pointer motion-safe:transition-shadow hover:shadow-lg border-2 ${rarityClass}`}
                         onClick={() => handleItemClick(item)}
                       >
                         <div className="relative grid h-28 place-items-center overflow-hidden border-b" style={{ ...artworkPalette(product.id), backgroundColor: 'var(--art-bg)', color: 'var(--art-accent)' }} aria-hidden="true">
@@ -476,7 +485,7 @@ const InventoryManager = () => {
                               <Clock className="h-3 w-3" />
                               <span>{new Date(item.created_at).toLocaleDateString()}</span>
                             </div>
-                            <Button size="sm" variant="secondary">
+                            <Button size="sm" variant="secondary" onClick={(event) => { event.stopPropagation(); handleItemClick(item); }} aria-label={`View and use ${product.name}`}>
                               View & Use
                             </Button>
                           </div>
@@ -517,7 +526,7 @@ const InventoryManager = () => {
                 </div>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {bookSessions.filter((session: any, index: number, all: any[]) => all.findIndex((item: any) => (item.skill_books?.id ?? item.book_id ?? item.id) === (session.skill_books?.id ?? session.book_id ?? session.id)) === index).map((session: any) => {
+                  {uniqueBooks.map((session: any) => {
                     const book = session.skill_books;
                     if (!book) return <Card key={session.id} role="status"><CardHeader><CardTitle>Reading record unavailable</CardTitle></CardHeader><CardContent>Reading session {session.id} ({session.status}) exists, but the linked book details could not be loaded.</CardContent></Card>;
                     const isCompleted = session.status === "completed";
@@ -558,7 +567,7 @@ const InventoryManager = () => {
                               <span className="text-muted-foreground">Progress</span>
                               <span>Day {Math.min(Math.max(0, Number(session.days_read) || 0), Math.max(0, Number(book.base_reading_days) || 0))} / {book.base_reading_days}</span>
                             </div>
-                            <Progress value={progress} />
+                            <Progress value={progress} aria-label={`${book.title}: ${progress}% read`} />
                           </div>
 
                           <div className="flex items-center justify-between text-sm">
