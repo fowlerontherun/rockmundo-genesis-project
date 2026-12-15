@@ -49,7 +49,7 @@ export const CharacterIdentityCard = ({ compact = false }: CharacterIdentityCard
   if (!hasCompletedOnboarding) {
     return (
       <Link to="/onboarding">
-        <Card className="hover:bg-accent/50 transition-colors cursor-pointer border-dashed">
+        <Card className="hover:bg-accent/50 motion-safe:transition-colors cursor-pointer border-dashed">
           <CardContent className="p-6 text-center">
             <Sparkles className="h-8 w-8 mx-auto mb-2 text-primary" />
             <h3 className="font-semibold mb-1">Create Your Character</h3>
@@ -63,7 +63,7 @@ export const CharacterIdentityCard = ({ compact = false }: CharacterIdentityCard
   }
 
   return (
-    <Link to="/my-character">
+    <Link to="/character" className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
       <Card className="hover:bg-accent/50 transition-colors cursor-pointer">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -75,10 +75,10 @@ export const CharacterIdentityCard = ({ compact = false }: CharacterIdentityCard
           {/* Origin */}
           {selectedOrigin && (
             <div className="flex items-start gap-3 p-3 rounded-lg bg-gradient-to-r from-primary/10 to-transparent border border-primary/20">
-              <div className="text-2xl">{selectedOrigin.icon || "🎸"}</div>
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/15 text-2xl">{selectedOrigin.icon || "🎸"}</div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold">{selectedOrigin.name}</p>
-                <p className="text-xs text-muted-foreground">{selectedOrigin.tagline}</p>
+                <p className="font-semibold break-words">{selectedOrigin.name}</p>
+                <p className="text-xs text-muted-foreground break-words">{selectedOrigin.tagline}</p>
               </div>
             </div>
           )}
@@ -119,7 +119,7 @@ export const CharacterIdentityCard = ({ compact = false }: CharacterIdentityCard
                     <Target className="h-3 w-3 text-muted-foreground" />
                     <span className="text-xs text-muted-foreground">Goal</span>
                   </div>
-                  <p className="text-sm font-medium truncate">{identity.career_goal}</p>
+                  <p className="text-sm font-medium break-words">{identity.career_goal}</p>
                 </div>
               )}
             </div>

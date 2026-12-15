@@ -101,18 +101,14 @@ const categoryImages: Record<string, string> = {
  * Get the appropriate image for a gear item based on its category and subcategory
  */
 export function getGearImage(category?: string | null, subcategory?: string | null): string {
-  // First try subcategory
-  if (subcategory && subcategoryImages[subcategory]) {
-    return subcategoryImages[subcategory];
-  }
+  const normalize = (value?: string | null) => value?.trim().toLowerCase().replace(/[ -]+/g, "_") ?? "";
+  const sub = normalize(subcategory);
+  const cat = normalize(category);
+  if (Object.prototype.hasOwnProperty.call(subcategoryImages, sub)) return subcategoryImages[sub];
+  if (Object.prototype.hasOwnProperty.call(categoryImages, cat)) return categoryImages[cat];
   
-  // Fall back to category
-  if (category && categoryImages[category]) {
-    return categoryImages[category];
-  }
-  
-  // Default to electric guitar
-  return electricGuitar;
+  // Neutral equipment illustration for unclassified gear.
+  return stage;
 }
 
 /**

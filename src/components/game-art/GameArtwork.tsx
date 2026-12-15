@@ -19,8 +19,8 @@ export function artworkPalette(seed: string) {
 /** Failed artwork remains decorative; it must never hide a card's content or actions. */
 export function ArtworkImage({ src, fallback, className }: { src?: string | null; fallback?: string; className?: string }) {
   const [failed, setFailed] = useState<string[]>([]);
-  const active = [src, fallback].find((url): url is string => !!url && !failed.includes(url));
-  return active ? <img src={active} alt="" aria-hidden="true" loading="lazy" decoding="async" className={className} onError={() => setFailed(previous => [...previous, active])} /> : null;
+  const active = [src, fallback].find((url): url is string => typeof url === "string" && url.trim().length > 0 && !failed.includes(url));
+  return active ? <img src={active} alt="" aria-hidden="true" loading="lazy" decoding="async" className={className} onError={() => setFailed(previous => previous.includes(active) ? previous : [...previous, active])} /> : null;
 }
 
 /** These are illustrated covers, not external videos or invented learning content. */
@@ -69,6 +69,6 @@ const NEWS_ART: Record<string, string> = {
 };
 export function NewsArtwork({ category }: { category: string }) {
   return <div className="news-art" style={artworkPalette(category)} aria-hidden="true">
-    <ArtworkImage src={`/hub-tiles/${NEWS_ART[category] || 'band'}.png`} className="h-full w-full object-cover" />
+    <ArtworkImage src={`/hub-tiles/${Object.prototype.hasOwnProperty.call(NEWS_ART, category) ? NEWS_ART[category] : 'band'}.png`} className="h-full w-full object-cover" />
   </div>;
 }
