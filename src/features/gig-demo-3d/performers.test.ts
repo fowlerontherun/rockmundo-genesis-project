@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap, stageAmplifierStyle, stagePedalStyles, hasInstrumentWireless, buildInstrumentWirelessUnit } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap, stageAmplifierStyle, stagePedalStyles, hasInstrumentWireless, buildInstrumentWirelessUnit, hasWirelessVocalMic, decorateWirelessMicrophone } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -526,4 +526,17 @@ it('renders a dedicated multi-effects unit with existing cable and tap anchors',
   expect(board.getObjectByName('pedalboard-output-anchor')?.position.x).toBeCloseTo(.19);
   expect(board.getObjectByName('pedalboard-tap-target')).toBeDefined();
   expect(board.getObjectByName('pedalboard-indicators')).toBeInstanceOf(T.Points);
+});
+
+it('recognizes assigned wireless vocal microphones and preserves microphone grip', () => {
+  expect(hasWirelessVocalMic([{ role: 'vocals_microphone', subcategory: 'wireless_mic' }])).toBe(true);
+  expect(hasWirelessVocalMic([{ role: 'vocals_microphone', subcategory: 'dynamic_mic' }])).toBe(false);
+  expect(hasWirelessVocalMic([{ role: 'accessory', subcategory: 'wireless_guitar' }])).toBe(false);
+  const mic = new T.Group();
+  mic.position.set(.015, -.015, -.06);
+  const original = mic.position.clone();
+  decorateWirelessMicrophone(mic);
+  expect(mic.position.equals(original)).toBe(true);
+  expect(mic.getObjectByName('wireless-mic-transmitter')).toBeInstanceOf(T.Mesh);
+  expect(mic.getObjectByName('wireless-mic-status')).toBeInstanceOf(T.Mesh);
 });
