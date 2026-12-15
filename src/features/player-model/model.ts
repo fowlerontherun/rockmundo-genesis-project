@@ -783,6 +783,7 @@ function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], it
   const point = new T.Vector3();
   const taper = itemId === 'starter.bottom.dark-slim-jeans' ? .12
     : itemId === 'starter.bottom.black-jeans' ? .035 : .055;
+  const deltas = geometry.morphAttributes.position?.length ? null : [new Float32Array(position.count * 3), new Float32Array(position.count * 3)];
   for (const vertex of vertices) {
     point.fromBufferAttribute(position, vertex);
     const [hip, knee, ankle] = legs.reduce((a, b) =>
@@ -802,6 +803,22 @@ function shapeV1TrouserGeometry(mesh: T.SkinnedMesh, materials: T.Material[], it
     const fold = itemId.includes('jeans') && radius > .001
       ? denimKneeFold(point.y, hip.y, knee.y, ankle.y, radialZ / radius) : 0;
     position.setXYZ(vertex, centre.x + radialX * scale, point.y, centre.z + radialZ * scale + fold);
+    if (deltas && radius > .001 && jointEase > 0) {
+      const side = knee === legs[0][1] ? 0 : 1;
+      const ridge = .5 + .5 * Math.cos((point.y - knee.y) / length * Math.PI * 24);
+      const amount = .004 * jointEase / .75 * ridge * T.MathUtils.smoothstep(radialZ / radius, 0, .8);
+      const local = new T.Vector3(0, 0, amount).applyMatrix3(new T.Matrix3().setFromMatrix4(donorFrame.clone().invert()));
+      deltas[side].set(local.toArray(), vertex * 3);
+    }
+  }
+  if (deltas) {
+    geometry.morphAttributes.position = deltas.map((delta, side) => {
+      const attribute = new T.BufferAttribute(delta, 3);
+      attribute.name = side === 0 ? 'trouserBendL' : 'trouserBendR';
+      return attribute;
+    });
+    geometry.morphTargetsRelative = true;
+    mesh.updateMorphTargets();
   }
   position.needsUpdate = true;
   geometry.computeVertexNormals();
