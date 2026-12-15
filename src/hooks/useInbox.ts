@@ -295,16 +295,16 @@ export function useUnreadInboxCount() {
     queryFn: async () => {
       if (!userId || !profileId) return 0;
 
-      let count = 0;
-      for (let offset = 0; offset < 100_000; offset += 500) {
-        const { data, error } = await supabase.from('player_inbox')
-          .select('metadata').eq('user_id', userId)
-          .eq('is_read', false).eq('is_archived', false)
-          .order('id', { ascending: true }).range(offset, offset + 499);
-        if (error) throw error;
-        count += (data ?? []).filter(message => isInboxMessageForProfile(message as InboxMessage, profileId)).length;
-        if (!data || data.length < 500) break;
-      }
+      // Match isInboxMessageForProfile on the server, including account-wide rows.
+      // A single OR predicate counts each message only once.
+      const { count, error } = await supabase.from('player_inbox')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .eq('is_read', false)
+        .eq('is_archived', false)
+        .or(`metadata->>profile_id.eq.${profileId},metadata->>scope.eq.account`);
+      if (error) throw error;
+      if (count === null) throw new Error('Inbox unread count unavailable');
       return count;
     },
     enabled: !!userId && !!profileId,
