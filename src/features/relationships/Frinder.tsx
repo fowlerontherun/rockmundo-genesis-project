@@ -108,6 +108,8 @@ const people = [
 ] as const;
 
 type NpcResult = {
+  trait: string; grace: number; relief: number; missed: number;
+  tension: number; can_call: boolean; call_at: string;
   score: number; stage: string | null; declined?: boolean; commitment: number;
   ready: boolean; next: string | null; last: string | null; gain: string | null;
 };
@@ -125,7 +127,7 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
     return data as unknown as NpcResult;
   }
   const query = useQuery({queryKey:key, queryFn:()=>request("read"), retry:false, gcTime:0,
-    refetchInterval: q => q.state.data?.ready === false ? 60000 : false});
+    refetchInterval: q => q.state.data?.stage && q.state.data.stage !== "ended" ? 60000 : false});
   const change = useMutation({
     mutationFn:({action,outing}:{action:string;outing?:string})=>request(action,outing),
     onMutate:async()=>{await client.cancelQueries({queryKey:key});},
@@ -142,6 +144,7 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
   const available = ["flirting","dating","exclusive"].includes(result.stage ?? "");
   return <fieldset disabled={change.isPending} className="space-y-3 border-t pt-4">
     <p className="font-medium">{result.score}% compatibility · {result.stage ?? "First impressions"}</p>
+    <p className="text-sm text-muted-foreground">{result.trait} · Comfortable with {result.grace} days between calls or dates.</p>
     {!result.stage ? <>
       <p className="text-sm">Your ideal first date</p>
       <div className="flex flex-wrap gap-2">{options.map(x=>
@@ -151,6 +154,16 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
         <Button onClick={()=>change.mutate({action:"like"})}>Like {name}</Button>}
     </> : available ? <>
       <p className="text-sm">Commitment · {result.commitment}/100</p>
+      <div className="space-y-2 rounded-lg border bg-background/60 p-3 text-sm">
+        <p className="font-medium">Tension · {result.tension}/100</p>
+        <p>{result.missed > 0
+          ? `${name} would like to catch up. Time apart has added up to ${result.missed * 2} tension.`
+          : "Each full day beyond the contact window adds 2 tension, up to 30 per gap."}</p>
+        {result.can_call ? <Button size="sm" variant="outline" onClick={()=>change.mutate({action:"call"})}>
+          Call {name} · Free
+        </Button> : result.call_at && <p>Next call available {new Date(result.call_at).toLocaleString()}</p>}
+        <p className="text-muted-foreground">Calls reset the contact window and reduce tension by up to {result.relief}. You can still go on a date today if one is available.</p>
+      </div>
       {result.last && <p className="text-sm">Last date · {result.last} · +{result.gain} commitment</p>}
       {result.ready ? <>
         <p className="text-sm">Go on a date now. Free once every 24 hours with {name}.</p>
