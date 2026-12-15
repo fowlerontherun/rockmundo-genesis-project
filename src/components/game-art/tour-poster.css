@@ -15,3 +15,12 @@
 .tour-poster__dates { margin-top: 1rem; padding-top: .65rem; border-top: 1px solid #ffffff30; font-size: .75rem; color: #e2e8f0; }
 .tour-poster--cancelled .tour-poster__art { filter: grayscale(1); }
 .tour-poster--cancelled .tour-poster__title { text-decoration: line-through; }
+
+/* Keep poster lettering and status chips readable at narrow card widths. */
+.tour-poster__identity { min-width: 0; }
+.tour-poster__badges > * { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .tour-poster__content { padding: .85rem; }
+  .tour-poster__title { font-size: 1.25rem; }
+  .tour-poster__identity { margin-top: .85rem; }
+}
