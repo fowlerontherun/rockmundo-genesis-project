@@ -26,8 +26,8 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
   // Persist the most recent path inside each module so ModuleTabs and
   // the Quick Actions Home button can restore the player's last context.
   useEffect(() => {
-    recordModulePath(mod.id, pathname);
-  }, [mod.id, pathname]);
+    if (pathname !== mod.rootPath) recordModulePath(mod.id, pathname);
+  }, [mod.id, mod.rootPath, pathname]);
 
   return (
     <ChatDockProvider>
