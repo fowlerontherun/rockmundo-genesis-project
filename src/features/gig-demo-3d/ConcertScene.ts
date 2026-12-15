@@ -811,7 +811,7 @@ export class ConcertScene {
       ? { x: cueSinger.root.position.x, action: cueSinger.action, progress: cueSinger.actionProgress }
       : undefined;
     this.crowd?.update(t, this.playback?.crowd ?? this.settings.crowd, crowdEnergy, this.settings.reducedMotion, this.crowdTuning, crowdReaction, this.playback?.crowdCueProgress, {
-      featuredReaction, singerCue,
+      featuredReaction, singerCue, attendanceMotion: this.playback?.attendanceMotion,
       genre: this.options?.television ? null : this.playback?.genre ?? null,
       rhythmSeconds: rhythm, previousReaction: this.options?.television ? crowdReaction : this.playback?.crowdPreviousReaction, reactionElapsed: this.options?.television ? undefined : this.playback?.crowdReactionElapsed,
     });

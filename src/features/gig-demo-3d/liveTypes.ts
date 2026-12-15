@@ -50,6 +50,7 @@ export interface ConcertFrame {
   occupancy?: number;
   crowdReaction: string;
   crowdCueProgress?: number;
+  attendanceMotion?: 'arriving' | 'leaving';
   crowdPreviousReaction?: string;
   crowdReactionElapsed?: number;
   rhythmSeconds?: number;

@@ -7,7 +7,7 @@ export function rhythmSeconds(seconds: number, songStart = 0, bpm: unknown = 120
   const tempo = typeof bpm === 'number' && Number.isFinite(bpm) && bpm >= 40 && bpm <= 240 ? bpm : 120;
   return Math.max(0, Number.isFinite(seconds) ? seconds - songStart : 0) * tempo / 120;
 }
-export interface CrowdTransition { previousReaction?: string; reactionElapsed?: number; rhythmSeconds?: number; genre?: string | null; featuredReaction?: { x: number; strength: number }; singerCue?: { x: number; action: string; progress: number } }
+export interface CrowdTransition { attendanceMotion?: 'arriving' | 'leaving'; previousReaction?: string; reactionElapsed?: number; rhythmSeconds?: number; genre?: string | null; featuredReaction?: { x: number; strength: number }; singerCue?: { x: number; action: string; progress: number } }
 export function reactionBlend(elapsed: number | undefined, personality: number): number {
   return elapsed === undefined ? 1 : ease((elapsed - personality * .22) / .65);
 }
@@ -61,4 +61,11 @@ export function crowdBeatBounce(seconds: number, personality: number) {
   if (!Number.isFinite(seconds) || !Number.isFinite(personality)) return 0;
   const phase = seconds * Math.PI * 4 + (clamp(personality) - .5) * .8;
   return Math.pow(Math.max(0, Math.sin(phase)), 1.5);
+}
+
+/** Animate only the occupied frontier, never introduce extra audience members.
+ * Each visible fan settles over the next few ranks of attendance growth. */
+export function crowdArrivalOffset(rank: number, visibleCount: number, motion: CrowdTransition['attendanceMotion'], reduced: boolean) {
+  if (reduced || !motion || !Number.isFinite(rank) || !Number.isFinite(visibleCount) || rank < 0 || rank >= visibleCount) return 0;
+  return 1 - ease((visibleCount - rank - 1) / 6);
 }

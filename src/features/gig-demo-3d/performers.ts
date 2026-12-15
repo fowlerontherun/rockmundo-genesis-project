@@ -1,6 +1,6 @@
 import { finaleBowPitch } from "./finalePose";
 import { blendedCrowdHand, type CrowdPoseAnchors } from './crowdPoseAnchor';
-import { reactionBlend, waveAmount, ease, featuredCrowdResponse, singerCrowdResponse, type CrowdTransition, crowdBeatBounce } from './showMotion';
+import { reactionBlend, waveAmount, ease, featuredCrowdResponse, singerCrowdResponse, type CrowdTransition, crowdBeatBounce, crowdArrivalOffset } from './showMotion';
 import { detailedCrowdArea, isTvStudioAudienceBlocked } from './venueAudience';
 import { resolveTotpStudioStageGeometry } from './totpStudioGeometry';
 import * as T from 'three';
@@ -1098,6 +1098,14 @@ export class DemoCrowd {
                         mode = 2;
                         blend = support;
                         amount = Math.max(.3, support);
+                    }
+                }
+                if (this.venue?.kind !== 'tv_studio' && !area.runway && !pit.running && event.surf === 0) {
+                    const travel = crowdArrivalOffset(fan.rank, target, transition.attendanceMotion, reduced);
+                    if (travel > 0) {
+                        this.transform.position.z = Math.min(area.front + area.depth, this.transform.position.z + travel * .55);
+                        this.transform.position.y = Math.abs(Math.sin(t * 9 + fan.phase)) * .035 * travel;
+                        this.transform.rotation.y += (transition.attendanceMotion === 'leaving' ? Math.PI : 0) * travel;
                     }
                 }
                 this.transform.updateMatrix();
