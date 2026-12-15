@@ -9,6 +9,9 @@ declare
   v_trait text;
   v_expected_bond integer;
   v_expected_confidence integer;
+  v_expected_energy integer;
+  v_welfare record;
+  v_health record;
   v_status record;
 begin
   update public.pet_breeds set adoption_enabled=true where id='hamster:syrian';
@@ -88,7 +91,31 @@ begin
   if not public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'personality_play_failed'; end if;
   if public.perform_pet_basic_care(p,pet.id,'play') then raise exception 'personality_cooldown_bypassed'; end if;
   reset role;
-  if not exists(select 1 from public.player_pets where id=pet.id and bond=v_expected_bond and energy_after_play=80)
+  if not exists(select 1 from public.player_pets where id=pet.id and bond=v_expected_bond and energy_after_play=80+case when v_trait='calm' then 2 else 0 end)
     or not exists(select 1 from animal_kingdom.pet_enrichment_progress where pet_id=pet.id and confidence=v_expected_confidence) then raise exception 'actual_personality_effect_invalid'; end if;
 
+  -- Read and write paths share the same positive-only welfare modifiers.
+  if animal_kingdom.personality_welfare_bonus_v1('playful','happiness')<>2
+    or animal_kingdom.personality_welfare_bonus_v1('independent','happiness_decay')<>1
+    or animal_kingdom.personality_welfare_bonus_v1('energetic','energy_recovery')<>2
+    or animal_kingdom.personality_welfare_bonus_v1('calm','play_cost')<>2
+    or animal_kingdom.personality_welfare_bonus_v1('unknown','play_cost')<>0 then raise exception 'welfare_trait_mapping_invalid'; end if;
+  if exists(select 1 from unnest(array['playful','curious','shy','affectionate','independent','energetic','calm']) t(trait)
+    cross join unnest(array['happiness','happiness_decay','energy_recovery','play_cost']) k(kind)
+    where animal_kingdom.personality_welfare_bonus_v1(t.trait,k.kind) not between 0 and 2) then raise exception 'welfare_trait_bounds_invalid'; end if;
+  update public.player_pets set energy_after_play=50,last_played_at=now()-interval '2 hours',last_fed_at=now() where id=pet.id;
+  v_expected_energy:=70+case when v_trait='energetic' then 4 else 0 end;
+  set local role authenticated;
+  select * into strict v_welfare from public.get_pet_welfare(p);
+  select * into strict v_health from public.get_pet_health(p);
+  if v_welfare.happiness<>96+case when v_trait in ('playful','independent') then 2 else 0 end
+    or v_welfare.nutrition<>100 or v_welfare.play_ready or v_health.energy<>v_expected_energy
+    or v_health.health<>100 then raise exception 'welfare_trait_read_invalid'; end if;
+  reset role;
+  update animal_kingdom.personality_effect_control set enabled=false where singleton;
+  set local role authenticated;
+  select * into strict v_welfare from public.get_pet_welfare(p);
+  select * into strict v_health from public.get_pet_health(p);
+  if v_welfare.happiness<>96 or v_health.energy<>70 then raise exception 'disabled_welfare_trait_invalid'; end if;
+  reset role;
 end $training$;
