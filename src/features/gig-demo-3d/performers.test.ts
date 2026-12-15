@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap, stageAmplifierStyle, stagePedalStyles } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, stageAmplifierGrille, buildStagePedalboard, pedalTap, stageAmplifierStyle, stagePedalStyles, hasInstrumentWireless, buildInstrumentWirelessUnit } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -506,4 +506,12 @@ it('selects explicit recorded effects and ignores unrelated accessories', () => 
   expect(buildStagePedalboard(false, gear).getObjectByName('stage-effect-overdrive')).toBeDefined();
   expect(stagePedalStyles(undefined, true)).toHaveLength(2);
   expect(stagePedalStyles([{ role: 'accessory', category: 'accessory', name: 'Cable' }], false).every(item => item.kind === 'generic')).toBe(true);
+});
+
+it('recognizes instrument wireless gear without confusing monitors or vocal microphones', () => {
+  expect(hasInstrumentWireless(undefined)).toBe(false);
+  expect(hasInstrumentWireless([{ role: 'accessory', category: 'stage', subcategory: 'wireless_guitar' }])).toBe(true);
+  expect(hasInstrumentWireless([{ role: 'accessory', category: 'stage', subcategory: 'wireless_mic' }, { role: 'accessory', category: 'stage', subcategory: 'iem' }])).toBe(false);
+  expect(buildInstrumentWirelessUnit(false).name).toBe('instrument-wireless-transmitter');
+  expect(buildInstrumentWirelessUnit(true).name).toBe('instrument-wireless-receiver');
 });
