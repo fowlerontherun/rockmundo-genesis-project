@@ -658,11 +658,13 @@ function addV1FittedLongSleeves(mesh: T.SkinnedMesh, materials: T.Material[], it
   // Separate left/right morphs preserve the existing skin weights and let
   // the stage renderer drive creases from the final solved elbow angles.
   if (sleeveNormal && !sleeveGeometry.morphAttributes.position?.length) {
-    const deltas = [new Float32Array(sleevePosition.count * 3), new Float32Array(sleevePosition.count * 3)];
+    const deltas = Array.from({ length: 4 }, () => new Float32Array(sleevePosition.count * 3));
     for (const vertex of usedVertices) {
       const { upper, lower, hand } = armWeights(vertex);
       const joint = 4 * upper * lower * (1 - T.MathUtils.smoothstep(hand, .05, .28));
       const offset = Math.min(1, joint) * (hoodie ? .004 : .002) / Math.max(.0001, donorScale);
+      const arm = T.MathUtils.clamp(upper + lower, 0, 1);
+      const shoulderOffset = 4 * arm * (1 - arm) * (1 - T.MathUtils.smoothstep(lower, .05, .4)) * (1 - T.MathUtils.smoothstep(hand, .05, .28)) * (hoodie ? .004 : .002) / Math.max(.0001, donorScale);
       for (let channel = 0; channel < 4; channel++) {
         const bone = mesh.skeleton.bones[skinIndex.getComponent(vertex, channel)];
         const name = bone?.name ?? '';
@@ -670,12 +672,16 @@ function addV1FittedLongSleeves(mesh: T.SkinnedMesh, materials: T.Material[], it
         const side = /[._]?L$/i.test(name) ? 0 : /[._]?R$/i.test(name) ? 1 : -1;
         if (side < 0) continue;
         const amount = offset * skinWeight.getComponent(vertex, channel);
-        for (let axis = 0; axis < 3; axis++) deltas[side][vertex * 3 + axis] += sleeveNormal.getComponent(vertex, axis) * amount;
+        for (let axis = 0; axis < 3; axis++) {
+          const normal = sleeveNormal.getComponent(vertex, axis);
+          deltas[side][vertex * 3 + axis] += normal * amount;
+          if (/upperarm/i.test(name)) deltas[side + 2][vertex * 3 + axis] += normal * shoulderOffset * skinWeight.getComponent(vertex, channel);
+        }
       }
     }
     sleeveGeometry.morphAttributes.position = deltas.map((delta, index) => {
       const attribute = new T.BufferAttribute(delta, 3);
-      attribute.name = index === 0 ? 'sleeveBendL' : 'sleeveBendR';
+      attribute.name = ['sleeveBendL', 'sleeveBendR', 'sleeveRaiseL', 'sleeveRaiseR'][index];
       return attribute;
     });
     sleeveGeometry.morphTargetsRelative = true;
