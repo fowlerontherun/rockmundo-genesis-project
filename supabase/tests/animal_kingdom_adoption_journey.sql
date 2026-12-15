@@ -13,6 +13,7 @@ declare
   receipt jsonb;
   v_variant text;
   v_trait text;
+  v_genome jsonb;
   v_catalog uuid;
   v_benefit jsonb;
 begin
@@ -85,6 +86,9 @@ begin
   exception when insufficient_privilege then null;
   end;
   reset role;
+  select to_jsonb(g) into strict v_genome from animal_kingdom.pet_genomes g where pet_id=pet.id;
+  if (select animal_kingdom.genome_coat_v1(pigment_a,pigment_b,band_a,band_b) from animal_kingdom.pet_genomes where pet_id=pet.id) is distinct from v_variant
+    or v_genome->>'origin' is distinct from 'founder' then raise exception 'new_pet_founder_genome_invalid'; end if;
   -- Simulate loss of housing while the owner is offline; scheduled care
   -- must preserve ownership without requiring a player click.
   update public.player_properties set is_rented_out=true where id=home;
