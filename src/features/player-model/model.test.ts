@@ -1137,3 +1137,21 @@ it.each(['masculine', 'feminine'] as const)('provides independent fitted trouser
   expect(count).toBeGreaterThan(0);
   disposeModel(model);
 });
+
+it('retains skinned knee coordinates and adds antialiased irregular denim fibres', async () => {
+  const { applyRippedDenimMaterial } = await import('./rippedSkinnyJeans');
+  const material = new T.MeshStandardMaterial();
+  applyRippedDenimMaterial(material, '#a7795a');
+  const shader = {
+    uniforms: {},
+    vertexShader: '#include <begin_vertex>',
+    fragmentShader: '#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>',
+  } as Parameters<typeof material.onBeforeCompile>[0];
+  material.onBeforeCompile(shader, {} as T.WebGLRenderer);
+  expect(shader.vertexShader).toContain('vRippedDenim = rippedDenimPosition');
+  expect(shader.fragmentShader).toContain('fwidth(fibreWave)');
+  expect(shader.fragmentShader).toContain('thread *= broken');
+  expect(shader.fragmentShader).toContain('rippedDenimSkin');
+  expect(material.customProgramCacheKey()).toBe('v1-ripped-skinny-denim-2');
+  material.dispose();
+});
