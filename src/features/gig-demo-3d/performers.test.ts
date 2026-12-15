@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -399,4 +399,16 @@ it('preserves strap width perpendicular to vertical, lateral and depth routes', 
     expect(across.length()).toBeCloseTo(.023);
     expect(across.dot(tangent)).toBeCloseTo(0);
   }
+});
+
+it('generates deterministic leather strap artwork with stitching and adjuster detail', () => {
+  const a = guitarStrapTexture(), b = guitarStrapTexture();
+  expect(a.image.width).toBe(32);
+  expect(a.image.height).toBe(256);
+  expect(a.image.data).toEqual(b.image.data);
+  expect(a.colorSpace).toBe(T.SRGBColorSpace);
+  const pixel = (x: number, y: number) => a.image.data[(y * 32 + x) * 4];
+  expect(pixel(4, 1)).toBeGreaterThan(pixel(16, 1));
+  expect(pixel(16, 184)).toBeGreaterThan(pixel(16, 180));
+  a.dispose(); b.dispose();
 });
