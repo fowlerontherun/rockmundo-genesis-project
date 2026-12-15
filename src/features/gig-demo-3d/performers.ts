@@ -10,7 +10,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -539,22 +539,17 @@ export class Musician {
                 rig.right.position.z = T.MathUtils.lerp(rig.right.position.z, .225, releaseHold);
             }
             if (rig.family === 'kit' && !reduced && performing) {
-                const transitionSection = this.performanceSection === 'chorus' || this.performanceSection === 'outro';
-                const transitionCrash = transitionSection
-                    ? 1 - smoothMotion((this.sectionProgress - .02) / .12)
-                    : 0;
-                const releaseCrash = this.performanceSection === 'release'
-                    ? 1 - smoothMotion(this.sectionProgress / .34)
-                    : 0;
-                const crash = Math.max(transitionCrash, releaseCrash);
-                if (crash > .02) {
+                const crash = drumTransitionAccent(this.performanceSection ?? '', this.sectionProgress);
+                if (crash > 0) {
                     const sticks = rig.tools.filter(tool => tool.name.startsWith('playing-stick'));
                     const targets = [new T.Vector3(.7, 1.46, 1), new T.Vector3(-.75, 1.3, .65)];
                     [rig.left, rig.right].forEach((grip, index) => {
                         const target = targets[index];
-                        grip.position.set(target.x * .72, target.y + .16 * crash, target.z - .37);
+                        grip.position.lerp(new T.Vector3(target.x * .72, target.y + .16 * crash, target.z - .37), crash);
                         const stick = sticks[index];
-                        if (stick) stick.userData.strikeTarget = target;
+                        if (stick && stick.userData.strikeTarget instanceof T.Vector3) {
+                            stick.userData.strikeTarget = stick.userData.strikeTarget.clone().lerp(target, crash);
+                        }
                     });
                 }
             }

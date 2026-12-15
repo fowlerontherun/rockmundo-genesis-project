@@ -1,4 +1,4 @@
-import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset, pairedOutwardYaw } from './performanceMotion';
+import { stageExpression , vocalPhrase, stageBlink, pairedStringYaw, ensembleVocalPhrase, duetInteraction, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, duetStageOffset, pairedOutwardYaw, drumTransitionAccent } from './performanceMotion';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -321,4 +321,20 @@ it('coordinates outward string poses only with adequate spacing and energy', () 
   expect(pairedOutwardYaw(left, right, .55, .5, [])).toBe(0);
   expect(pairedOutwardYaw(left, right, .55, 1, [[-2, 0, 0]])).toBe(0);
   expect(pairedOutwardYaw(left, [0, 0, 0], .55, 1, [])).toBe(0);
+});
+
+it('eases shared drum transition accents without snapping at section boundaries', () => {
+    for (const section of ['chorus', 'outro', 'release']) {
+        expect(drumTransitionAccent(section, 0)).toBe(0);
+        expect(drumTransitionAccent(section, .04)).toBeCloseTo(1);
+        expect(drumTransitionAccent(section, 1)).toBe(0);
+        for (let p = 0; p < 1; p += .001) {
+            const accent = drumTransitionAccent(section, p);
+            expect(accent).toBeGreaterThanOrEqual(0);
+            expect(accent).toBeLessThanOrEqual(1);
+            expect(Math.abs(accent - drumTransitionAccent(section, p + .001))).toBeLessThan(.07);
+        }
+    }
+    expect(drumTransitionAccent('verse', .04)).toBe(0);
+    expect(drumTransitionAccent('chorus', NaN)).toBe(0);
 });

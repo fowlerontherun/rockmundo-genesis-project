@@ -169,3 +169,14 @@ export function pairedOutwardYaw(subject: readonly number[], partner: readonly n
   const envelope = smoothMotion((progress - .32) / .15) * (1 - smoothMotion((progress - .65) / .18));
   return -Math.sign(dx) * .95 * envelope * smoothMotion((energy - .6) / .4);
 }
+
+/** Shared transition accent: smooth entry and exit, rather than a hard crash
+ * override at a section boundary. Presentation only, independent of audio. */
+export function drumTransitionAccent(section: string, progress: number) {
+  if (!Number.isFinite(progress)) return 0;
+  if (section === 'chorus' || section === 'outro') {
+    return smoothMotion(progress / .025) * (1 - smoothMotion((progress - .055) / .12));
+  }
+  if (section === 'release') return smoothMotion(progress / .035) * (1 - smoothMotion((progress - .08) / .26));
+  return 0;
+}
