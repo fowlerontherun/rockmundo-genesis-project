@@ -539,7 +539,7 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
             <Radio
               className={cn(
                 "h-5 w-5 text-primary",
-                state.isPlaying && "animate-pulse",
+                state.isPlaying && "motion-safe:animate-pulse",
               )}
             />
             RM Radio
@@ -553,7 +553,7 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
         <div className="space-y-4">
           {songsLoading ? (
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <Loader2 className="h-8 w-8 motion-safe:animate-spin text-primary" />
               <span className="ml-2 text-muted-foreground">
                 Loading songs...
               </span>
@@ -574,7 +574,7 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
               {state.currentItem?.type === "host-segment" ? (
                 <div className="bg-primary/10 rounded-lg p-4 border border-primary/30">
                   <div className="text-xs text-primary mb-1 flex items-center gap-1">
-                    <Radio className="h-3 w-3 animate-pulse" />
+                    <Radio className="h-3 w-3 motion-safe:animate-pulse" />
                     Live Host Segment
                   </div>
                   <div className="text-lg font-semibold truncate">
@@ -671,7 +671,7 @@ export const RMRadioPlayer = ({ open, onOpenChange }: RMRadioPlayerProps) => {
                   disabled={(isLoading && !state.isPlaying) || !state.currentItem}
                 >
                   {isLoading && !state.isPlaying ? (
-                    <Loader2 className="h-6 w-6 animate-spin" />
+                    <Loader2 className="h-6 w-6 motion-safe:animate-spin" />
                   ) : state.isPlaying ? (
                     <Pause className="h-6 w-6" />
                   ) : (
@@ -736,6 +736,7 @@ interface RMRadioButtonProps {
 
 export const RMRadioButton = ({ className }: RMRadioButtonProps) => {
   const [open, setOpen] = useState(false);
+  const [requested, setRequested] = useState(false);
 
   // Try to use radio context if available
   let isPlaying = false;
@@ -751,19 +752,20 @@ export const RMRadioButton = ({ className }: RMRadioButtonProps) => {
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => setOpen(true)}
+        onClick={() => { setRequested(true); setOpen(true); }}
+        aria-label="Open RM Radio"
         title="RM Radio"
         className={cn("relative gap-1.5 h-7 px-2", className)}
       >
         <Radio
-          className={cn("h-4 w-4", isPlaying && "text-primary animate-pulse")}
+          className={cn("h-4 w-4", isPlaying && "text-primary motion-safe:animate-pulse")}
         />
         <span className="text-xs hidden sm:inline">Radio</span>
         {isPlaying && (
-          <span className="absolute -top-0.5 -right-0.5 h-2 w-2 bg-primary rounded-full animate-pulse" />
+          <span className="absolute -top-0.5 -right-0.5 h-2 w-2 bg-primary rounded-full motion-safe:animate-pulse" />
         )}
       </Button>
-      <RMRadioPlayer open={open} onOpenChange={setOpen} />
+      {requested && <RMRadioPlayer open={open} onOpenChange={setOpen} />}
     </>
   );
 };
