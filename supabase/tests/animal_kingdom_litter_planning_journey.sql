@@ -17,6 +17,8 @@ declare
   rate numeric;
   today_index integer;
   game_date record;
+  planned jsonb;
+  plan_count integer;
 begin
   if has_table_privilege('authenticated','animal_kingdom.offspring_space_reservations','SELECT')
     or has_table_privilege('authenticated','animal_kingdom.offspring_space_reservations','INSERT')
@@ -133,6 +135,33 @@ begin
     or not animal_kingdom.pet_recovery_blockers(a) @> array['pregnancy_unresolved'] then
     raise exception 'atomic_pregnancy_start_invalid';
   end if;
+  select count(*)::integer,jsonb_agg(to_jsonb(o) order by o.ordinal) into plan_count,planned
+    from animal_kingdom.offspring_plans o where o.pregnancy_id=pregnancy;
+  if plan_count is distinct from (select expected_offspring from animal_kingdom.pet_pregnancies where id=pregnancy)
+    or animal_kingdom.plan_pet_offspring(pregnancy) is distinct from plan_count
+    or (select jsonb_agg(to_jsonb(o) order by o.ordinal) from animal_kingdom.offspring_plans o where o.pregnancy_id=pregnancy) is distinct from planned then
+    raise exception 'offspring_plan_retry_invalid';
+  end if;
+  if exists(select 1 from animal_kingdom.offspring_plans o
+    join animal_kingdom.pet_genomes m on m.pet_id=a
+    join animal_kingdom.pet_genomes f on f.pet_id=c
+    where o.pregnancy_id=pregnancy and not (
+      ((o.pigment_a in(m.pigment_a,m.pigment_b) and o.pigment_b in(f.pigment_a,f.pigment_b))
+       or (o.pigment_b in(m.pigment_a,m.pigment_b) and o.pigment_a in(f.pigment_a,f.pigment_b)))
+      and o.band_a in(m.band_a,m.band_b) and o.band_b in(f.band_a,f.band_b)
+      and o.coat_id=animal_kingdom.genome_coat_v1(o.pigment_a,o.pigment_b,o.band_a,o.band_b))) then
+    raise exception 'offspring_inheritance_invalid';
+  end if;
+  if has_table_privilege('authenticated','animal_kingdom.offspring_plans','SELECT')
+    or has_function_privilege('authenticated','animal_kingdom.plan_pet_offspring(uuid)','EXECUTE')
+    or exists(select 1 from animal_kingdom.offspring_plans o join public.player_pets pp on pp.id=o.offspring_id) then
+    raise exception 'offspring_plan_visibility_invalid';
+  end if;
+  begin
+    update animal_kingdom.offspring_plans set sex=case when sex='female' then 'male' else 'female' end where pregnancy_id=pregnancy;
+    raise exception 'offspring_plan_mutation_allowed';
+  exception when raise_exception then if sqlerrm<>'offspring_plan_immutable' then raise; end if;
+  end;
   if animal_kingdom.commit_pregnancy_space(p,pregnancy)<>6
     or animal_kingdom.commit_pregnancy_space(p,pregnancy)<>6
     or exists(select 1 from animal_kingdom.offspring_space_reservations where invitation_id=second_id)
