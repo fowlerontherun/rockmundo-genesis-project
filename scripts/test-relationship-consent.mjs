@@ -28,3 +28,17 @@ for (const accept of [true,false]) test('proposal response '+accept,async()=>{
   assert.equal(patch.status,accept?'accepted':'declined');
   assert.equal(patch.started_at,undefined);
 });
+const reminders=Function(stripTypeScriptTypes(page.slice(page.indexOf('function inCircle'),page.indexOf('const FILTER_CATEGORIES'))) + 'return contactReminders')();
+const now=Date.parse('2026-12-15T12:00:00Z');
+const contact=(days,...tags)=>({relationship_types:tags,created_at:new Date(now-30*86400000).toISOString(),last_interaction_at:new Date(now-days*86400000).toISOString()});
+test('seven full days and oldest first',()=>{
+  assert.deepEqual(reminders([contact(6.99,'friend'),contact(7,'mentor'),contact(12,'friend','bandmate')],now).map(x=>x.days),[12,7]);
+});
+test('no reminder for rival, ex or unrelated contact',()=>{
+  assert.equal(reminders([contact(8,'friend','ex_partner'),contact(9,'mentor','rival'),contact(10,'acquaintance')],now).length,0);
+});
+test('use meeting date before first interaction and ignore invalid dates',()=>{
+  const rel=contact(10,'friend');
+  assert.equal(reminders([{...rel,last_interaction_at:null}],now)[0].days,30);
+  assert.equal(reminders([{...rel,last_interaction_at:'invalid'}],now).length,0);
+});
