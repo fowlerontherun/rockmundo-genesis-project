@@ -19,7 +19,7 @@ const toneClass = {
 export const FMKpiBar = ({ items, className }: { items: KpiItem[]; className?: string }) => (
   <div
     className={cn(
-      "grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]",
+      "grid min-w-0 gap-2 sm:gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]",
       className,
     )}
     role="list"
@@ -30,11 +30,11 @@ export const FMKpiBar = ({ items, className }: { items: KpiItem[]; className?: s
         <div
           key={i}
           role="listitem"
-          className="rounded-[10px] border border-fm-border bg-fm-panel px-3.5 py-3 min-w-0 flex flex-col justify-center"
+          className="rounded-xl border border-fm-border/70 bg-fm-panel px-3 py-2.5 sm:px-3.5 sm:py-3 min-w-0 flex flex-col justify-center"
         >
           <div className="flex items-center gap-1.5 text-[11px] text-fm-fg-muted">
             {Icon && <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />}
-            <span className="break-words min-w-0">{it.label}</span>
+            <span className="[overflow-wrap:anywhere] min-w-0">{it.label}</span>
           </div>
           <div className="flex flex-wrap items-baseline gap-1.5 mt-1 min-w-0">
             <span
@@ -48,7 +48,7 @@ export const FMKpiBar = ({ items, className }: { items: KpiItem[]; className?: s
             {it.delta !== undefined && it.delta !== "" && (
               <span
                 className={cn(
-                  "text-[11px] tabular-nums",
+                  "text-[11px] tabular-nums min-w-0 [overflow-wrap:anywhere]",
                   String(it.delta).startsWith("-") ? "text-fm-bad" : "text-fm-good",
                 )}
               >
