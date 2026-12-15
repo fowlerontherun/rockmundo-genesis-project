@@ -35,7 +35,20 @@ begin
     if sqlerrm<>'pet_housing_not_approved' then raise; end if;
   end;
   reset role;
+  if not animal_kingdom.offspring_space_blockers(p,'hamster:syrian',3) @> array['ordinary_housing_unavailable','breeding_release_locked'] then raise exception 'breeding_space_without_home'; end if;
+  if has_function_privilege('authenticated','animal_kingdom.offspring_space_blockers(uuid,text,integer)','execute')
+    or has_table_privilege('authenticated','animal_kingdom.breeding_housing_approvals','INSERT')
+    or has_table_privilege('authenticated','animal_kingdom.breeding_housing_approvals','SELECT') then raise exception 'breeding_housing_privilege_leak'; end if;
   insert into animal_kingdom.housing_approvals(profile_id,property_id) values(p,home);
+  if not animal_kingdom.offspring_space_blockers(p,'hamster:syrian',3) @> array['breeding_housing_review_required'] then raise exception 'ordinary_home_granted_breeding_review'; end if;
+  insert into animal_kingdom.breeding_housing_approvals(profile_id,property_id,breed_id,separate_enclosures)
+    values(p,home,'hamster:syrian',4);
+  if not animal_kingdom.offspring_space_blockers(p,'hamster:syrian',3) @> array['nursery_review_required'] then raise exception 'nursery_review_bypassed'; end if;
+  update animal_kingdom.breeding_housing_approvals set nursery_approved=true where profile_id=p;
+  if animal_kingdom.offspring_space_blockers(p,'hamster:syrian',3) is distinct from array['breeding_release_locked','offspring_reservation_not_implemented'] then raise exception 'reviewed_space_invalid'; end if;
+  if not animal_kingdom.offspring_space_blockers(p,'hamster:syrian',0) @> array['invalid_offspring_slot_count']
+    or not animal_kingdom.offspring_space_blockers(p,'dog:labrador',1) @> array['breed_housing_unverified'] then raise exception 'invalid_space_request_accepted'; end if;
+
   set local role authenticated;
   pet:=public.adopt_pet(p,'hamster:syrian','Bowie',req);
   if pet.id is null or pet.profile_id is distinct from p or pet.birth_game_day_index is null then
@@ -53,6 +66,11 @@ begin
   exception when raise_exception then
     if sqlerrm<>'pet_capacity_reached' then raise; end if;
   end;
+  reset role;
+  if not animal_kingdom.offspring_space_blockers(p,'hamster:syrian',4) @> array['insufficient_separate_enclosures']
+    or animal_kingdom.offspring_space_blockers(p,'hamster:syrian',3) && array['insufficient_separate_enclosures']
+    or (select capacity from animal_kingdom.adoption_capacity where profile_id=p)<>1 then raise exception 'breeding_space_adoption_capacity_invalid'; end if;
+  set local role authenticated;
   select * into strict stats from public.get_pet_life_stage(p);
   if stats.pet_id is distinct from pet.id or stats.life_stage is distinct from 'young' then raise exception 'new_pet_age_invalid'; end if;
   select * into strict stats from public.get_pet_care_status(p);
