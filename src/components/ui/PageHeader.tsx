@@ -30,7 +30,7 @@ export const PageHeader = ({
   const navigate = useNavigate();
 
   return (
-    <header className={cn("rm-page-heading flex flex-col gap-3 border-b border-fm-border/60 pb-4", className)}>
+    <header className={cn("rm-page-heading min-w-0 flex flex-col gap-3 border-b border-fm-border/60 pb-3 sm:pb-4", className)}>
       {/* Breadcrumb row (spec §2.1) — back · section · description */}
       {(backTo || eyebrow) && <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-fm-fg-muted">
         {backTo && (
@@ -50,22 +50,22 @@ export const PageHeader = ({
       </div>}
 
       {/* Title row — icon chip + h1 left, single primary action right */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2.5 min-w-0 max-w-full sm:gap-3">
           {Icon && (
             <div
-              className="h-11 w-11 grid place-items-center rounded-xl bg-fm-accent/10 text-fm-accent shrink-0"
+              className="h-9 w-9 sm:h-11 sm:w-11 grid place-items-center rounded-xl bg-fm-accent/10 text-fm-accent shrink-0"
             >
               <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
             </div>
           )}
-          <h1 id={titleId} className="text-2xl sm:text-3xl font-semibold tracking-tight text-fm-fg break-words leading-tight font-display">
+          <h1 id={titleId} className="text-2xl sm:text-3xl font-semibold tracking-tight text-fm-fg min-w-0 [overflow-wrap:anywhere] leading-tight font-display">
             {title}
           </h1>
         </div>
-        {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 [&>*]:max-w-full">{actions}</div>}
       </div>
-      {subtitle && <p className="max-w-3xl text-sm leading-relaxed text-fm-fg-muted break-words">{subtitle}</p>}
+      {subtitle && <p className="min-w-0 max-w-3xl text-sm leading-relaxed text-fm-fg-muted [overflow-wrap:anywhere]">{subtitle}</p>}
     </header>
   );
 };
