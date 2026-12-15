@@ -553,6 +553,16 @@ function removeV1TankSleeveTriangles(mesh: T.SkinnedMesh, materials: T.Material[
   mesh.userData.avatarV1TankRemovedTriangleCount = removed;
 }
 
+/** Extra fabric ease at blended elbow/shoulder weights, tapered at the wrist.
+ * Measured in body-space metres before conversion to donor units. */
+export function fittedSleeveClearance(upper: number, lower: number, hand: number, hoodie: boolean) {
+  const arm = T.MathUtils.clamp(upper + lower, 0, 1);
+  const elbow = 4 * T.MathUtils.clamp(upper, 0, 1) * T.MathUtils.clamp(lower, 0, 1);
+  const shoulder = 4 * arm * (1 - arm);
+  const cuff = 1 - T.MathUtils.smoothstep(hand, .05, .28);
+  return (hoodie ? .007 : .004) + (hoodie ? .004 : .0025) * Math.min(1, Math.max(elbow, shoulder)) * cuff;
+}
+
 function addV1FittedLongSleeves(mesh: T.SkinnedMesh, materials: T.Material[], itemId: string, siblingGarmentMaterial?: T.MeshStandardMaterial, donorScale = 1) {
   const geometry = mesh.geometry;
   const skinIndex = geometry.getAttribute('skinIndex') as T.BufferAttribute | undefined;
@@ -581,7 +591,7 @@ function addV1FittedLongSleeves(mesh: T.SkinnedMesh, materials: T.Material[], it
       else if (/lowerarm|forearm/i.test(boneName)) lower += weight;
       else if (/hand|wrist/i.test(boneName)) hand += weight;
     }
-    return { arm: upper + lower, hand };
+    return { arm: upper + lower, upper, lower, hand };
   };
 
   const sleeveIndices: number[] = [];
@@ -606,9 +616,11 @@ function addV1FittedLongSleeves(mesh: T.SkinnedMesh, materials: T.Material[], it
   const sleevePosition = sleeveGeometry.getAttribute('position') as T.BufferAttribute;
   const sleeveNormal = sleeveGeometry.getAttribute('normal') as T.BufferAttribute | undefined;
   const usedVertices = new Set(sleeveIndices);
-  const surfaceOffset = (itemId === 'starter.top.hoodie' || itemId === 'starter.top.zip-hoodie' ? .007 : .004) / donorScale;
+  const hoodie = itemId === 'starter.top.hoodie' || itemId === 'starter.top.zip-hoodie';
   if (sleeveNormal) {
     for (const vertex of usedVertices) {
+      const { upper, lower, hand } = armWeights(vertex);
+      const surfaceOffset = fittedSleeveClearance(upper, lower, hand, hoodie) / Math.max(.0001, donorScale);
       sleevePosition.setXYZ(
         vertex,
         sleevePosition.getX(vertex) + sleeveNormal.getX(vertex) * surfaceOffset,
