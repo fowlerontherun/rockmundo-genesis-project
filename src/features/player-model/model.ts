@@ -563,6 +563,20 @@ export function fittedSleeveClearance(upper: number, lower: number, hand: number
   return (hoodie ? .007 : .004) + (hoodie ? .004 : .0025) * Math.min(1, Math.max(elbow, shoulder)) * cuff;
 }
 
+/** Small outward fabric ridges localized by blended skeletal weights.
+ * Keep the existing clearance as a minimum and fade away near the cuff. */
+export function fittedSleeveFold(upper: number, lower: number, hand: number, hoodie: boolean) {
+  if (![upper, lower, hand].every(Number.isFinite)) return 0;
+  const u = T.MathUtils.clamp(upper, 0, 1), l = T.MathUtils.clamp(lower, 0, 1);
+  const arm = T.MathUtils.clamp(u + l, 0, 1);
+  const elbow = 4 * u * l;
+  const shoulder = 4 * arm * (1 - arm) * (1 - l);
+  const cuff = 1 - T.MathUtils.smoothstep(hand, .05, .28);
+  const ridge = .5 + .5 * Math.cos((l - .5) * Math.PI * 6);
+  const shoulderRidge = .5 + .5 * Math.cos((arm - .5) * Math.PI * 4);
+  return (hoodie ? .003 : .0015) * Math.min(1, Math.max(elbow * ridge, shoulder * shoulderRidge)) * cuff;
+}
+
 function addV1FittedLongSleeves(mesh: T.SkinnedMesh, materials: T.Material[], itemId: string, siblingGarmentMaterial?: T.MeshStandardMaterial, donorScale = 1) {
   const geometry = mesh.geometry;
   const skinIndex = geometry.getAttribute('skinIndex') as T.BufferAttribute | undefined;
@@ -620,7 +634,7 @@ function addV1FittedLongSleeves(mesh: T.SkinnedMesh, materials: T.Material[], it
   if (sleeveNormal) {
     for (const vertex of usedVertices) {
       const { upper, lower, hand } = armWeights(vertex);
-      const surfaceOffset = fittedSleeveClearance(upper, lower, hand, hoodie) / Math.max(.0001, donorScale);
+      const surfaceOffset = (fittedSleeveClearance(upper, lower, hand, hoodie) + fittedSleeveFold(upper, lower, hand, hoodie)) / Math.max(.0001, donorScale);
       sleevePosition.setXYZ(
         vertex,
         sleevePosition.getX(vertex) + sleeveNormal.getX(vertex) * surfaceOffset,

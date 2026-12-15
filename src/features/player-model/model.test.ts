@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { assemblePlayerModel, disposeModel, rememberMerchTexture, fittedSleeveClearance, type ModelLibrary, trouserJointEase, denimKneeFold } from './model';
+import { assemblePlayerModel, disposeModel, rememberMerchTexture, fittedSleeveClearance, type ModelLibrary, trouserJointEase, denimKneeFold, fittedSleeveFold } from './model';
 import { appearanceSchema, defaultAppearance, resolveAppearance, STYLES, modelFile, SLOTS, STARTER_ITEMS, STARTER_VISUAL_FALLBACKS, starterItemsForWardrobe, visualEquipmentItem, equipmentStyle, resolveAppearance as roundTrip } from './appearance';
 import { Musician } from '@/features/gig-demo-3d/performers';
 
@@ -1092,4 +1092,21 @@ it('keeps denim knee folds subtle, front-facing and local to the joint', () => {
     expect(fold).toBeLessThanOrEqual(.003 + 1e-9);
   }
   expect(denimKneeFold(knee, hip, knee, ankle, NaN)).toBe(0);
+});
+
+it('localizes sleeve folds to arm joints without changing cuff clearance', () => {
+  for (const hoodie of [false, true]) {
+    const maximum = hoodie ? .003 : .0015;
+    expect(fittedSleeveFold(.5, .5, 0, hoodie)).toBeCloseTo(maximum);
+    expect(fittedSleeveFold(.5, 0, 0, hoodie)).toBeCloseTo(maximum);
+    expect(fittedSleeveFold(1, 0, 0, hoodie)).toBe(0);
+    expect(fittedSleeveFold(0, 1, 0, hoodie)).toBe(0);
+    expect(fittedSleeveFold(.4, .3, .3, hoodie)).toBe(0);
+    expect(fittedSleeveFold(NaN, 0, 0, hoodie)).toBe(0);
+    for (let i = 0; i <= 100; i++) {
+      const value = fittedSleeveFold(i / 100, 1 - i / 100, 0, hoodie);
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThanOrEqual(maximum + 1e-9);
+    }
+  }
 });
