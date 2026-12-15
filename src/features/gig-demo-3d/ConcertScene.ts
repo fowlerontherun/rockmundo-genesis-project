@@ -1,3 +1,4 @@
+import { stageTravelYaw } from "./finalePose";
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
 import { productionLayout, stageLightPositions } from './venueProduction';
 import { crowdMerchChance } from '@/features/player-model/merchWearables';
@@ -702,6 +703,7 @@ export class ConcertScene {
       const state = states.get(actor.id);
       if (state) {
         const previousPosition = actor.root.position.clone();
+        const previousYaw = actor.root.rotation.y;
         const nextPosition = new T.Vector3(...state.position);
         actor.root.visible = state.visible;
         actor.root.position.copy(nextPosition);
@@ -716,10 +718,7 @@ export class ConcertScene {
         if (state.walking && !this.settings.reducedMotion) {
           const travel = nextPosition.clone().sub(previousPosition);
           travel.y = 0;
-          if (travel.lengthSq() > 0.000001) {
-            const targetYaw = Math.atan2(travel.x, travel.z);
-            actor.root.rotation.y = T.MathUtils.clamp(targetYaw, -.72, .72);
-          }
+          actor.root.rotation.y = stageTravelYaw(travel.x, travel.z, !!this.options?.television, previousYaw);
         }
         if (!this.settings.reducedMotion && state.action === 'dance' && !this.options?.television) {
           actor.root.rotation.y = Math.sin(t * 2) * .24;

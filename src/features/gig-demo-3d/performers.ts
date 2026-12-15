@@ -1,3 +1,4 @@
+import { finaleBowPitch } from "./finalePose";
 import { blendedCrowdHand, type CrowdPoseAnchors } from './crowdPoseAnchor';
 import { reactionBlend, waveAmount, ease, featuredCrowdResponse, singerCrowdResponse, type CrowdTransition } from './showMotion';
 import { detailedCrowdArea, isTvStudioAudienceBlocked } from './venueAudience';
@@ -428,6 +429,9 @@ export class Musician {
             } else if (this.role === 'drums') {
                 torso.rotation.z += flourish * .028 * Math.sin(this.phase + .7);
             }
+        }
+        if (torso && this.action === 'finale_bow' && !this.walking && !performing) {
+            torso.rotateX(finaleBowPitch(this.actionProgress, reduced, !!this.instrumentRig?.stationary || !!this.instrumentRig?.seated));
         }
         const head = this.bones.get('Head');
         if (head) {
