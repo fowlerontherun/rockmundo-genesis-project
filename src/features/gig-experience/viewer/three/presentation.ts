@@ -430,13 +430,18 @@ export function gigApproach(home: [number, number, number], partner: [number, nu
   const progress = clock < 2 ? smoothStep(clock / 2) : clock < 5 ? 1 : 1 - smoothStep((clock - 5) / 2);
   const moving = (clock > 0 && clock < 2) || (clock > 5 && clock < 7);
   if (length < .15 || progress <= 0) return { position: home, walking: false };
-  const vx = dx / distance * length, vz = dz / distance * length;
-  // Reject the entire path, not just the current point, to avoid abrupt stops.
-  if (blockers.some(({ position, clearance }) => {
-    const u = clamp(((position[0] - home[0]) * vx + (position[2] - home[2]) * vz) / (length * length));
-    return Math.hypot(position[0] - home[0] - vx * u, position[2] - home[2] - vz * u) < clearance;
-  })) return { position: home, walking: false };
-  return { position: [home[0] + vx * progress, home[1], home[2] + vz * progress] as [number, number, number], walking: moving };
+  // Shorten a blocked approach instead of walking through an occupied mark.
+  // The whole segment is checked once from immutable replay positions.
+  const clear = (step: number) => {
+    const vx = dx / distance * step, vz = dz / distance * step;
+    return blockers.every(({ position, clearance }) => {
+      const u = clamp(((position[0] - home[0]) * vx + (position[2] - home[2]) * vz) / (step * step));
+      return Math.hypot(position[0] - home[0] - vx * u, position[2] - home[2] - vz * u) >= clearance;
+    });
+  };
+  const step = [length, length * .75, length * .5, length * .25].find(candidate => candidate >= .15 && clear(candidate));
+  if (step === undefined) return { position: home, walking: false };
+  return { position: [home[0] + dx / distance * step * progress, home[1], home[2] + dz / distance * step * progress] as [number, number, number], walking: moving };
 }
 
 /** Pure reconstruction: the same replay timestamp gives the same stage after
@@ -522,7 +527,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
   const home = (p: typeof performers[number]) => stagePoint(plan, p.stageSlot, profile);
   const approach = !reducedMotion && presentationMode === 'gig' && songPlaying && !releaseActive && !itemPayload && mover && partner
     ? gigApproach(home(mover), home(partner), choreographyClock, available.filter(p => p.id !== mover.id).map(p => ({
-        position: home(p), clearance: stageAssignment(p.instrument, roleMap[p.role]).stationary ? 2.1 : 1.45,
+        position: stagePoint(plan, stageAssignment(p.instrument, roleMap[p.role]).stationary ? p.stageSlot : p.currentPosition, profile), clearance: stageAssignment(p.instrument, roleMap[p.role]).stationary ? 2.1 : 1.45,
       }))) : null;
   return {
     positionMs,
@@ -547,7 +552,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
         id: p.id,
         position: presentationMode === 'totp'
           ? totpStagePoint(plan, p.id, profile, totpStage, positionMs, songPlaying, totpLayoutSeed)
-          : approach && p.id === mover?.id ? approach.position : stagePoint(plan, fixed ? p.stageSlot : p.currentPosition, profile, presentationMode, totpStage),
+          : approach && p.id === mover?.id && (approach.walking || approach.position.some((coordinate, index) => Math.abs(coordinate - home(p)[index]) > .0001)) ? approach.position : stagePoint(plan, fixed ? p.stageSlot : p.currentPosition, profile, presentationMode, totpStage),
         visible: p.visible && p.lifecycleState !== 'waiting_backstage',
         walking: (approach?.walking === true && p.id === mover?.id) || ['entering', 'taking_position', 'exiting'].includes(p.lifecycleState)
           || (presentationMode === 'totp' && songPlaying && !fixed && (() => {
