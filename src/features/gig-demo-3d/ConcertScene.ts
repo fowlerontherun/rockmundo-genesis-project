@@ -129,6 +129,7 @@ export class ConcertScene {
     this.renderer.shadowMap.enabled = initial.quality !== 'low'; this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.renderer.info.autoReset = false;
     this.assetsReady = new Promise(resolve => { this.assetManager.onLoad = () => resolve(); });
+    this.assetManager.itemStart('rockmundo:concert-model-barrier');
     this.assetManager.onError = () => { this.assetsFailed = true; };
     const pmrem = new T.PMREMGenerator(this.renderer), room = new RoomEnvironment();
     this.environment = pmrem.fromScene(room, 0.04); this.scene.environment = this.environment.texture; room.dispose(); pmrem.dispose();
@@ -175,7 +176,6 @@ export class ConcertScene {
         : (this.settings.quality === 'low' ? 'balanced' : 'high');
       // Keep the manager busy through sequential model and garment loads, not just the first batch.
       const barrier = 'rockmundo:concert-model-barrier';
-      this.assetManager.itemStart(barrier);
       const bandPromise = loadBand(
         this.scene,
         this.assetManager,
