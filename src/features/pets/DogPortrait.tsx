@@ -36,9 +36,13 @@ const EARS:Record<Ear,string>={
   round:"M49 44 Q24 32 20 55 Q15 80 35 89 Q51 83 50 63Z",
 };
 export function hasDogPortrait(breedId:string):boolean{return Object.prototype.hasOwnProperty.call(ART,breedId);}
-export function DogPortrait({breedId,name,className="",previewCoat}:{breedId:string;name:string;className?:string;previewCoat?:string}){
+export function DogPortrait({breedId,name,className="",previewCoat,coatBreedId}:{coatBreedId?:string;breedId:string;name:string;className?:string;previewCoat?:string}){
   if(!hasDogPortrait(breedId))return null;
-  const base=ART[breedId];
+  const shape=ART[breedId];
+  const colour=coatBreedId && hasDogPortrait(coatBreedId) ? ART[coatBreedId] : undefined;
+  const coatSource=colour ? coatBreedId : breedId;
+  const base=colour ? {...shape,coat:colour.coat,light:colour.light,dark:colour.dark,
+    pattern:colour.pattern,earColour:colour.earColour} : shape;
   const preview=getDogCoatPreview(breedId,previewCoat);
   const a=preview?{...base,...preview,earColour:preview.earColour}:base;
   const [rx,ry]=a.head,[mx,my]=a.muzzle;
@@ -49,7 +53,7 @@ export function DogPortrait({breedId,name,className="",previewCoat}:{breedId:str
     <rect width="160" height="144" rx="12" fill="#e8e4da"/>
     <ellipse cx="80" cy="130" rx="65" ry="7" fill="#bdb7a8" opacity=".65"/>
     <path d={a.body} fill={a.coat} {...edge}/>
-    {a.pattern==="tricolour"&&<path d="M40 96 Q80 85 120 96 L121 116 Q80 130 39 116Z" fill={breedId==="dog:bernese"?(preview?.tan??"#a86d40"):a.dark}/>}
+    {a.pattern==="tricolour"&&<path d="M40 96 Q80 85 120 96 L121 116 Q80 130 39 116Z" fill={coatSource==="dog:bernese"?(preview?.tan??"#a86d40"):a.dark}/>}
     {(a.pattern==="blaze"||a.pattern==="tricolour"||a.fur==="ruff")&&<path d="M54 91 L65 101 61 108 72 111 80 125 88 111 99 108 95 101 106 91 Q80 83 54 91Z" fill={a.light}/>}
     {a.pattern==="spots"&&<g fill={a.dark}><circle cx="43" cy="106" r="6"/><ellipse cx="108" cy="105" rx="7" ry="5"/><circle cx="70" cy="116" r="4"/></g>}
     <ellipse cx="59" cy="123" rx="15" ry="7" fill={a.light} {...edge}/><ellipse cx="101" cy="123" rx="15" ry="7" fill={a.light} {...edge}/>
@@ -61,7 +65,7 @@ export function DogPortrait({breedId,name,className="",previewCoat}:{breedId:str
     {a.pattern==="patch"&&<path d="M53 51 Q70 40 77 55 L75 76 Q60 85 51 72Z" fill={a.dark}/>}
     {a.pattern==="saddle"&&<path d="M80 47 Q101 50 104 71 L99 91 Q80 104 61 91 L56 71 Q59 50 80 47Z" fill={a.dark}/>}
     {a.pattern==="spots"&&<g fill={a.dark}><ellipse cx="60" cy="55" rx="6" ry="8"/><circle cx="95" cy="48" r="4"/><ellipse cx="104" cy="79" rx="6" ry="4"/><circle cx="53" cy="80" r="3"/></g>}
-    {breedId==="dog:bernese"&&<g fill={tan}><ellipse cx="61" cy="62" rx="7" ry="4"/><ellipse cx="99" cy="62" rx="7" ry="4"/></g>}
+    {coatSource==="dog:bernese"&&<g fill={tan}><ellipse cx="61" cy="62" rx="7" ry="4"/><ellipse cx="99" cy="62" rx="7" ry="4"/></g>}
     {[63,97].map(x=><g key={x}><ellipse cx={x} cy="70" rx="5.5" ry="6.5" fill="#28252a"/><circle cx={x-1.7} cy="68" r="1.6" fill="#fff"/></g>)}
     <ellipse cx="80" cy="89" rx={mx} ry={my} fill={a.pattern==="saddle"?a.dark:a.light}/>
     <path d="M72 84 Q80 79 88 84 Q87 91 80 93 Q73 91 72 84Z" fill="#302c30"/>
