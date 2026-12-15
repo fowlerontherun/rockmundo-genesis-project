@@ -83,10 +83,11 @@ export const EducationMySkillsTab = () => {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">Sort by</span><Button size="sm" variant={sort === "level" ? "secondary" : "outline"} aria-pressed={sort === "level"} onClick={() => { setSort("level"); setLimit(40); }}>Level</Button><Button size="sm" variant={sort === "progress" ? "secondary" : "outline"} aria-pressed={sort === "progress"} onClick={() => { setSort("progress"); setLimit(40); }}>Next level progress</Button></div>
-      <p className="text-xs text-muted-foreground">{filtered.length} visible skills · {rows.filter((skill) => skill.progress.is_unlocked).length} learned</p>
+      <p role="status" className="text-xs text-muted-foreground">{filtered.length} visible skills · {rows.filter((skill) => skill.progress.is_unlocked).length} learned</p>
       {filtered.length === 0 && (
         <Card className="border-dashed"><CardContent className="py-6 text-sm text-muted-foreground">
-          No skills match this view. Try a different search or select New to learn.
+          <p>No skills match this view. Try a different search or select New to learn.</p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => { setSearch(""); setFilter("all"); setLimit(40); }}>Clear search and show available skills</Button>
         </CardContent></Card>
       )}
       <div className="grid gap-3 md:grid-cols-2">
@@ -94,7 +95,7 @@ export const EducationMySkillsTab = () => {
           <Card key={skill.slug}><CardContent className="p-4 space-y-3">
             <div className="flex flex-wrap items-start gap-3 justify-between">
               <div className="min-w-0">
-                <p className="font-semibold break-words">{skill.name}</p>
+                <p className="font-semibold [overflow-wrap:anywhere]">{skill.name}</p>
                 <p className="text-xs text-muted-foreground">{skill.tier === "basic" ? "Foundation" : skill.tier === "professional" ? "Professional" : "Mastery"} tier</p>
               </div>
               <Badge variant={skill.progress.is_unlocked ? "secondary" : "outline"}>

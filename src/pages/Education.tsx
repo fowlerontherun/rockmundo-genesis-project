@@ -49,25 +49,25 @@ const Education = () => {
       )}
 
       <Tabs value={activeTab} onValueChange={switchTab} className="space-y-4">
-        <TabsList className="grid grid-cols-3 w-full h-auto gap-1 p-1">
-          <TabsTrigger value="overview" className="flex items-center justify-center gap-1.5 py-3 text-xs sm:text-sm">
+        <TabsList aria-label="Education sections" className="grid grid-cols-3 w-full h-auto gap-1 p-1">
+          <TabsTrigger value="overview" className="flex min-w-0 flex-col items-center justify-center gap-1 whitespace-normal px-1 py-2 text-center text-xs sm:flex-row sm:gap-1.5 sm:py-3 sm:text-sm">
             <LayoutDashboard className="h-4 w-4" /> My learning
           </TabsTrigger>
-          <TabsTrigger value="skills" className="flex items-center justify-center gap-1.5 py-3 text-xs sm:text-sm">
+          <TabsTrigger value="skills" className="flex min-w-0 flex-col items-center justify-center gap-1 whitespace-normal px-1 py-2 text-center text-xs sm:flex-row sm:gap-1.5 sm:py-3 sm:text-sm">
             <ListChecks className="h-4 w-4" /> My skills
           </TabsTrigger>
-          <TabsTrigger value="find" className="flex items-center justify-center gap-1.5 py-3 text-xs sm:text-sm">
+          <TabsTrigger value="find" className="flex min-w-0 flex-col items-center justify-center gap-1 whitespace-normal px-1 py-2 text-center text-xs sm:flex-row sm:gap-1.5 sm:py-3 sm:text-sm">
             <Search className="h-4 w-4" /> Find learning
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-6 focus-visible:outline-none">
+        <TabsContent value="overview" className="min-w-0 space-y-4 sm:space-y-6">
           <EducationOverviewTab />
         </TabsContent>
-        <TabsContent value="skills" className="space-y-6 focus-visible:outline-none">
+        <TabsContent value="skills" className="min-w-0 space-y-4 sm:space-y-6">
           <EducationMySkillsTab />
         </TabsContent>
-        <TabsContent value="find" className="space-y-6 focus-visible:outline-none">
+        <TabsContent value="find" className="min-w-0 space-y-4 sm:space-y-6">
           <EducationExploreTab />
         </TabsContent>
       </Tabs>
