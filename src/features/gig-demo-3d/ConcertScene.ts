@@ -79,6 +79,7 @@ export class ConcertScene {
   private actors: Musician[] = [];
   private crowd: DemoCrowd | null = null;
   private lights: T.SpotLight[] = [];
+  private houseFill = new T.HemisphereLight('#fff0d9', '#33303b', 0);
   private motorizedHeads: Array<T.Object3D | null> = [];
   private beams: T.Mesh[] = [];
   private lenses: T.MeshStandardMaterial[] = [];
@@ -131,6 +132,7 @@ export class ConcertScene {
     const daylight = options?.outdoorDaylight && this.venueProfile?.outdoor;
     this.scene.background = new T.Color(daylight ? '#8db9d2' : '#010205'); this.scene.fog = this.fog;
     this.scene.add(new T.HemisphereLight(daylight ? '#c3e6ff' : '#526070', daylight ? '#626b49' : '#050406', daylight ? .85 : .18));
+    if (!daylight && !options?.television && !options?.djClub) this.scene.add(this.houseFill);
     const key = new T.DirectionalLight('#f4d5b3', daylight ? 1.5 : .22); key.position.set(0, 5, 6); this.scene.add(key);
     const backFill = new T.DirectionalLight('#5f7390', 0.08); backFill.position.set(0, 5, -7); this.scene.add(backFill);
     const crowdSignal = options?.merchCrowdSignal ?? null;
@@ -815,6 +817,7 @@ export class ConcertScene {
     this.updateTelevisionPresenter(t);
     this.updateTelevisionCrew(t);
     this.updateEffects();
+    this.houseFill.intensity = .65 * T.MathUtils.clamp(this.playback?.houseLight ?? 0, 0, 1);
     const playbackLight = this.playback?.lightLevel ?? 1;
     const baseBeamCount = Math.min(4, this.lights.length);
     const lightingSection = this.options?.television ? undefined : section;
