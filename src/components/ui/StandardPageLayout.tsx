@@ -76,19 +76,19 @@ export const StandardPageLayout = ({
 
       {/* 2. Stats bar */}
       {stats && (
-        <section aria-label="Key stats" className="rounded-sm border border-fm-border bg-fm-panel-2 p-3">
+        <section aria-label="Key stats" className="min-w-0 rounded-xl border border-fm-border/70 bg-fm-panel-2 p-3">
           {stats}
         </section>
       )}
 
       {/* 3. Primary content */}
       {bareContent ? (
-        <section aria-label="Main content" className={cn("space-y-4", primaryClassName)}>
+        <section aria-label="Main content" className={cn("min-w-0 space-y-3 sm:space-y-4", primaryClassName)}>
           {children}
         </section>
       ) : (
-        <Card className={cn("bg-fm-panel border-fm-border rounded-sm", primaryClassName)}>
-          <CardContent className="p-4 space-y-4">{children}</CardContent>
+        <Card className={cn("min-w-0", primaryClassName)}>
+          <CardContent className="min-w-0 p-3 space-y-3 sm:p-4 sm:space-y-4">{children}</CardContent>
         </Card>
       )}
 
@@ -96,14 +96,14 @@ export const StandardPageLayout = ({
       {secondaryActions && (
         <section
           aria-label={secondaryTitle ?? "Secondary actions"}
-          className="rounded-lg border border-dashed bg-muted/30 p-3 sm:p-4 space-y-2"
+          className="min-w-0 border-t border-fm-border/60 pt-3 sm:pt-4 space-y-2"
         >
           {secondaryTitle && (
             <h2 className="text-xs tracking-tight text-muted-foreground font-medium">
               {secondaryTitle}
             </h2>
           )}
-          <div className="flex flex-wrap gap-2">{secondaryActions}</div>
+          <div className="flex min-w-0 flex-wrap gap-2 [&>*]:max-w-full">{secondaryActions}</div>
         </section>
       )}
     </PageLayout>
