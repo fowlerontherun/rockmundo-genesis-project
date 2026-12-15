@@ -31,7 +31,7 @@ function sameSecret(left: string, right: string) {
 }
 
 const message = {
-  message: { title: "New RockMundo message", body: "You have a new private message.", url: "/mobile/chat?room=friends" },
+  message: { title: "New RockMundo message", body: "You have a new conversation message.", url: "/mobile/chat?room=friends" },
   activity: { title: "Activity starting soon", body: "An activity is starting shortly. Check your schedule.", url: "/mobile" },
   course: { title: "Course completed", body: "A university course has finished. View your learning progress.", url: "/mobile/education" },
 };
@@ -98,6 +98,10 @@ Deno.serve(async (req) => {
         expiresAt = start;
       }
 
+      // Recheck immediately before delivery: leases can outlive preference or membership changes.
+      const eligibility = await supabase.rpc("mobile_push_delivery_allowed", {p_job_id:job.job_id,p_endpoint:job.endpoint});
+      if (eligibility.error) { await mark(job, job.attempts>=4?"failed":"pending", "Eligibility unavailable"); retried++; return; }
+      if (eligibility.data !== true) { await mark(job,"failed","No longer eligible"); dropped++; return; }
       const notification = message[job.kind];
       const payload = JSON.stringify({ ...notification,
         tag: `rockmundo-${job.kind}-${job.source_key}`,
