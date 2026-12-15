@@ -104,6 +104,14 @@ import {
 } from "@/data/socialSystems";
 
 // ── Filter categories ─────────────────────────────────────────
+function inCircle(rel: CharacterRelationship, circle: string) {
+  const tags = rel.relationship_types ?? [];
+  if (circle === "scene") return rel.entity_b_type === "band" ||
+    tags.some(tag => ["bandmate", "collaborator", "mentor", "protege", "business_contact", "fan"].includes(tag));
+  if (circle === "personal") return tags.some(tag => ["friend", "close_friend", "best_friend"].includes(tag));
+  return true;
+}
+
 const FILTER_CATEGORIES = [
   { key: "all", label: "All", icon: Users },
   { key: "friend", label: "Friends", icon: Heart },
@@ -439,6 +447,7 @@ export default function RelationshipsPage() {
   const profileId = gameData?.profile?.id;
   const profileUserId = gameData?.profile?.user_id;
 
+  const [circle, setCircle] = useState("scene");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -515,8 +524,9 @@ export default function RelationshipsPage() {
   // Filter relationships
   const filtered = useMemo(() => {
     return relationships.filter((r) => {
+      if (!inCircle(r, circle)) return false;
       if (
-        filter !== "all" &&
+        filter !== "all" && !(filter === "friend" && inCircle(r, "personal")) &&
         !(r.relationship_types ?? []).includes(filter as any)
       )
         return false;
@@ -527,11 +537,11 @@ export default function RelationshipsPage() {
         return false;
       return true;
     });
-  }, [relationships, filter, search]);
+  }, [relationships, filter, search, circle]);
 
   const selected = useMemo(() => {
     if (!selectedId) return filtered[0] ?? null;
-    return relationships.find((r) => r.id === selectedId) ?? null;
+    return filtered.find((r) => r.id === selectedId) ?? filtered[0] ?? null;
   }, [relationships, filtered, selectedId]);
 
   // Romance tab
@@ -836,7 +846,7 @@ export default function RelationshipsPage() {
 
       {/* Main Tabs */}
       <Tabs defaultValue="friends" className="space-y-6">
-        <TabsList className="bg-card border border-border">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 border border-border bg-card sm:grid-cols-3 lg:grid-cols-6">
           <TabsTrigger value="friends" className="gap-2 relative">
             <UserPlus className="h-4 w-4" /> Friends
             {pendingCount > 0 && (
@@ -846,7 +856,7 @@ export default function RelationshipsPage() {
             )}
           </TabsTrigger>
           <TabsTrigger value="network" className="gap-2">
-            <Users className="h-4 w-4" /> Network
+            <Users className="h-4 w-4" /> My circles
           </TabsTrigger>
           <TabsTrigger value="drama" className="gap-2">
             <Theater className="h-4 w-4" /> Drama Feed
@@ -1171,6 +1181,22 @@ export default function RelationshipsPage() {
 
         {/* ── NETWORK TAB ──────────────────────────────────────── */}
         <TabsContent value="network" className="space-y-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-2">
+              {([["scene", "Music scene"], ["personal", "Personal friends"], ["all", "All contacts"]] as const).map(([key, label]) => (
+                <Button key={key} size="sm" aria-pressed={circle === key}
+                  variant={circle === key ? "default" : "outline"}
+                  onClick={() => { setCircle(key); setFilter("all"); setSearch(""); setSelectedId(null); }}>
+                  {label} · {relationships.filter(rel => inCircle(rel, key)).length}
+                </Button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {circle === "scene" ? "Keep in touch with bandmates, collaborators, mentors and industry contacts."
+                : circle === "personal" ? "Friends can also be music contacts. Manage player requests in Friends."
+                : "Browse every connection, including acquaintances, partners and rivals."}
+            </p>
+          </div>
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-2">
             {FILTER_CATEGORIES.map((cat) => (
