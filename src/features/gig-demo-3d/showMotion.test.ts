@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL, featuredCrowdResponse, singerCrowdResponse, crowdBeatBounce } from './showMotion';
+import { rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL, featuredCrowdResponse, singerCrowdResponse, crowdBeatBounce, crowdArrivalOffset } from './showMotion';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { venueBeamCue, genreLightAccent } from './venueLightShow';
 import { resolveVenueProfile } from './venueProfile';
@@ -134,4 +134,15 @@ it('keeps crowd jumps aligned across beats without accumulating fan timing drift
     expect(crowdBeatBounce(.375, personality)).toBe(0);
   }
   expect(crowdBeatBounce(NaN, .5)).toBe(0);
+});
+
+it('animates only the visible attendance frontier during arrivals and departures', () => {
+  for (const motion of ['arriving', 'leaving'] as const) {
+    expect(crowdArrivalOffset(39, 40, motion, false)).toBe(1);
+    expect(crowdArrivalOffset(36, 40, motion, false)).toBeCloseTo(.5);
+    expect(crowdArrivalOffset(33, 40, motion, false)).toBe(0);
+    expect(crowdArrivalOffset(40, 40, motion, false)).toBe(0);
+    expect(crowdArrivalOffset(39, 40, motion, true)).toBe(0);
+  }
+  expect(crowdArrivalOffset(39, 40, undefined, false)).toBe(0);
 });
