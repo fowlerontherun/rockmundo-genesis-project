@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { beforeCreatedAtId, lastCreatedAtIdCursor } from "@/lib/inboxKeyset";
 
 export type InboxCategory = 
@@ -57,6 +57,14 @@ function retainInboxSubscription(client: QueryClient, userId: string) {
   const registry = subscriptions;
   let entry = registry.get(userId);
   if (!entry) {
+    const refreshVisibleInbox = () => {
+      if (document.visibilityState !== "visible" || navigator.onLine === false) return;
+      for (const key of ["inbox", "inbox-archived", "inbox-unread-count"]) {
+        void client.invalidateQueries({ queryKey: [key, userId], refetchType: "active" });
+      }
+    };
+    document.addEventListener("visibilitychange", refreshVisibleInbox);
+    window.addEventListener("online", refreshVisibleInbox);
     const channel = supabase
       .channel(`inbox-changes:${userId}:${++inboxChannelSequence}`)
       .on("postgres_changes", {
@@ -67,7 +75,11 @@ function retainInboxSubscription(client: QueryClient, userId: string) {
         }
       })
       .subscribe();
-    entry = { refs: 0, dispose: () => { void supabase.removeChannel(channel); } };
+    entry = { refs: 0, dispose: () => {
+      document.removeEventListener("visibilitychange", refreshVisibleInbox);
+      window.removeEventListener("online", refreshVisibleInbox);
+      void supabase.removeChannel(channel);
+    } };
     registry.set(userId, entry);
   }
   const retained = entry;
@@ -80,9 +92,23 @@ function retainInboxSubscription(client: QueryClient, userId: string) {
   };
 }
 
+const subscribePollingAvailability = (callback: () => void) => {
+  document.addEventListener("visibilitychange", callback);
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    document.removeEventListener("visibilitychange", callback);
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+};
+const getPollingAvailability = () => document.visibilityState === "visible" && navigator.onLine !== false;
+const useInboxPollingAvailability = () => useSyncExternalStore(subscribePollingAvailability, getPollingAvailability, () => false);
+
 export function useInbox(category?: InboxCategory | 'all') {
   const { profileId, userId } = useActiveProfile();
   const queryClient = useQueryClient();
+  const canPoll = useInboxPollingAvailability();
 
   const query = useQuery({
     queryKey: ['inbox', userId, profileId, category],
@@ -123,7 +149,8 @@ export function useInbox(category?: InboxCategory | 'all') {
       return rows.filter((message) => isInboxMessageForProfile(message, profileId));
     },
     enabled: !!userId && !!profileId,
-    refetchInterval: 30000,
+    refetchInterval: canPoll ? 30000 : false,
+    refetchIntervalInBackground: false,
   });
 
   // Keep archived counterparts available for cross-source duplicate suppression.
@@ -256,6 +283,12 @@ export function useInbox(category?: InboxCategory | 'all') {
 
 export function useUnreadInboxCount() {
   const { userId, profileId } = useActiveProfile();
+  const queryClient = useQueryClient();
+  const canPoll = useInboxPollingAvailability();
+  useEffect(() => {
+    if (!userId || !profileId) return;
+    return retainInboxSubscription(queryClient, userId);
+  }, [userId, profileId, queryClient]);
 
   return useQuery({
     queryKey: ['inbox-unread-count', userId, profileId],
@@ -275,6 +308,7 @@ export function useUnreadInboxCount() {
       return count;
     },
     enabled: !!userId && !!profileId,
-    refetchInterval: 30000,
+    refetchInterval: canPoll ? 30000 : false,
+    refetchIntervalInBackground: false,
   });
 }
