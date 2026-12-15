@@ -18,8 +18,10 @@ export function useActiveProfile() {
       return getActiveProfile(user.id);
     },
     enabled: !!user?.id,
-    staleTime: 0,
-    refetchOnMount: "always",
+    // Share recently fetched profile data across shell and page consumers.
+    // Character switching explicitly invalidates this query key.
+    staleTime: 10_000,
+    refetchOnMount: true,
     refetchOnWindowFocus: true,
   });
 
