@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, buildStagePedalboard } from './performers';
+import { DemoCrowd, Musician, guitarStrapRoute, guitarStrapAcross, guitarStrapTexture, guitarCableRoute, buildStageAmplifier, buildStagePedalboard, pedalTap } from './performers';
 
 const models: T.Object3D[] = [];
 beforeAll(async () => {
@@ -456,4 +456,14 @@ it('provides pedalboard input and output anchors and distinct guitar and bass la
     expect(board.getObjectByName('pedalboard-output-anchor')?.position.x).toBeCloseTo(.19);
     expect(board.getObjectByName('pedalboard-indicators')).toBeInstanceOf(T.Points);
   }
+});
+
+it('uses a bounded repeatable pedal tap envelope only when enabled', () => {
+  expect(pedalTap(0, true)).toBe(0);
+  expect(pedalTap(1.175, true)).toBeCloseTo(.5);
+  expect(pedalTap(1.5, true)).toBeCloseTo(1);
+  expect(pedalTap(2, true)).toBe(0);
+  expect(pedalTap(17.5, true)).toBeCloseTo(1);
+  expect(pedalTap(1.5, false)).toBe(0);
+  expect(pedalTap(NaN, true)).toBe(0);
 });
