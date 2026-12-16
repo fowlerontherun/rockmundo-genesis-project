@@ -16,7 +16,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildVenue, cylinder, rod, matte } from './stage';
 import { loadBand, type Musician, type DemoCrowd } from './performers';
-import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, sharedMicCue, guitaristVocalCue } from './performanceMotion';
+import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, sharedMicCue, guitaristVocalCue, backToBackPose } from './performanceMotion';
 import type { CrowdTuningOptions } from '@/features/gig-experience/viewer/engine/CrowdTuning';
 import { resolveVenueProfile, stagePosition, stageTransform, type VenueProfile } from './venueProfile';
 import { djClubCameraPose, type DjClubCameraShot } from './djClubCamera';
@@ -661,17 +661,21 @@ export class ConcertScene {
     };
     const soloist = visibleActors.find(actor => actor.id === this.playback?.focusId);
     const paired = !this.options?.television && active && section === 'chorus'
-      ? stringPlayers.filter(actor => actor.instrumentRig?.family === 'strum' && !actor.equipment && !actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action)
+      ? stringPlayers.filter(actor => actor.instrumentRig?.family === 'strum' && !actor.instrumentRig.stationary && !actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action)
       : [];
     const pair = paired.length >= 2 ? paired.slice(0, 2) : [];
     const pairProgress = this.playback?.sectionProgress ?? 0;
     const outwardPair = new Map<string, number>();
+    const backPair = new Map<string, NonNullable<ReturnType<typeof backToBackPose>>>();
     if (pair.length === 2) {
       const [first, second] = pair;
       const blockers = this.actors.filter(actor => !pair.includes(actor) && states.get(actor.id)?.visible).map(actor => states.get(actor.id)!.position);
       const a = pairedOutwardYaw(states.get(first.id)!.position, states.get(second.id)!.position, pairProgress, energy, blockers);
       const b = pairedOutwardYaw(states.get(second.id)!.position, states.get(first.id)!.position, pairProgress, energy, blockers);
       if (a && b) { outwardPair.set(first.id, a); outwardPair.set(second.id, b); }
+      const firstPose = backToBackPose(states.get(first.id)!.position, states.get(second.id)!.position, pairProgress, energy, blockers);
+      const secondPose = backToBackPose(states.get(second.id)!.position, states.get(first.id)!.position, pairProgress, energy, blockers);
+      if (firstPose && secondPose) { backPair.set(first.id, firstPose); backPair.set(second.id, secondPose); }
     }
     const duet = !this.options?.television && active && section === 'chorus'
       ? visibleActors.filter(actor => actor.hasVocals() && actor.instrumentRig?.family === 'voice' && !actor.equipment && states.has(actor.id) && !states.get(actor.id)?.action).slice(0, 2)
@@ -816,7 +820,14 @@ export class ConcertScene {
             const outward = outwardPair.get(actor.id) ?? 0;
             // Blend rather than stack the two poses so the instrument stays
             // within the conservative outward yaw limit.
-            actor.root.rotation.y += T.MathUtils.lerp(baseYaw, outward, Math.min(1, Math.abs(outward) / .95));
+            const backPose = backPair.get(actor.id);
+            if (backPose) {
+              actor.root.position.x += backPose.x;
+              actor.root.position.z += backPose.z;
+              actor.root.rotation.y += T.MathUtils.lerp(baseYaw, backPose.yaw / backPose.blend, backPose.blend);
+            } else {
+              actor.root.rotation.y += T.MathUtils.lerp(baseYaw, outward, Math.min(1, Math.abs(outward) / .95));
+            }
           }
         } else if (section === 'breakdown' && actor.role !== 'drums') {
           actor.root.position.y -= .018 * Math.sin(Math.PI * (this.playback?.sectionProgress ?? 0));

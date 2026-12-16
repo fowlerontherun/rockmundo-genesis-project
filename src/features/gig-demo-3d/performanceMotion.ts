@@ -222,3 +222,16 @@ export function guitaristVocalCue(guitar: readonly number[], singer: readonly nu
   if (blockers.some(p => Math.hypot(p[0]-guitar[0], p[2]-guitar[2]) < 1.35 || Math.hypot(p[0]-singer[0], p[2]-singer[2]) < 1.35)) return 0;
   return smoothMotion((progress-.18)/.18) * (1-smoothMotion((progress-.68)/.2)) * smoothMotion((energy-.4)/.6);
 }
+
+/** Symmetric outward pose with bounded approach; keep a gap between bodies.
+ * Positions are reconstructed from replay progress, not accumulated per frame. */
+export function backToBackPose(a: readonly number[], b: readonly number[], progress: number, energy: number, blockers: readonly (readonly number[])[]) {
+  const dx = b[0]-a[0], dz = b[2]-a[2], distance = Math.hypot(dx,dz);
+  if (![...a,...b,progress,energy].every(Number.isFinite) || distance < 1.45 || distance > 2.4 || Math.abs(dz) > .22 || Math.abs(a[1]-b[1]) > .1) return null;
+  const step = Math.min(.28, (distance-1.35)/2);
+  const x = dx/distance*step, z = dz/distance*step;
+  if (blockers.some(p => Math.hypot(p[0]-a[0]-x,p[2]-a[2]-z)<1.65 || Math.hypot(p[0]-b[0]+x,p[2]-b[2]+z)<1.65)) return null;
+  const amount = smoothMotion((progress-.28)/.2)*(1-smoothMotion((progress-.65)/.2))*smoothMotion((energy-.55)/.45);
+  if (amount <= 0) return null;
+  return { x: x*amount, z: z*amount, yaw: -Math.sign(dx)*1.35*amount, blend: amount };
+}
