@@ -157,7 +157,7 @@ export const GigBookingDialog = ({ venue, band, setlists, onConfirm, onClose, is
 
   const { data: setlistSongsData } = useSetlistSongs(selectedSetlistId || null);
 
-  const eligibleSetlists = setlists.filter((sl) => (sl.song_count ?? 0) >= 6);
+  const eligibleSetlists = useMemo(() => setlists.filter((sl) => (sl.song_count ?? 0) >= 6), [setlists]);
   const hasEligibleSetlists = eligibleSetlists.length > 0;
   const selectedSlotData = GIG_SLOTS.find(s => s.id === selectedSlot);
 
@@ -336,7 +336,7 @@ export const GigBookingDialog = ({ venue, band, setlists, onConfirm, onClose, is
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[700px]">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[700px]">
         <DialogHeader>
           <DialogTitle>Book Gig at {venue.name}</DialogTitle>
           <DialogDescription>
@@ -428,7 +428,7 @@ export const GigBookingDialog = ({ venue, band, setlists, onConfirm, onClose, is
             <Label>Time Slot</Label>
             {loadingSlots ? (
               <div className="flex justify-center p-4">
-                <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary" />
+                <div className="h-6 w-6 motion-safe:animate-spin rounded-full border-b-2 border-primary" />
               </div>
             ) : (
               <RadioGroup value={selectedSlot} onValueChange={setSelectedSlot}>
@@ -503,7 +503,7 @@ export const GigBookingDialog = ({ venue, band, setlists, onConfirm, onClose, is
 
             {selectedSlot && isCheckingDayRule && (
               <div className="flex items-center gap-2 rounded-lg border p-3 text-sm text-muted-foreground">
-                <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-primary" />
+                <div className="h-4 w-4 motion-safe:animate-spin rounded-full border-b-2 border-primary" />
                 Checking the band's full show calendar…
               </div>
             )}

@@ -126,6 +126,7 @@ const GigBooking = () => {
   const [playerCity, setPlayerCity] = useState<string | null>(null);
 
   const { data: setlists } = useSetlists(band?.id || null);
+  const bookingSetlists = useMemo(() => (setlists ?? []).map(s => ({ id: s.id, name: s.name, song_count: s.song_count || 0 })), [setlists]);
   const eligibleSetlists = useMemo(() => (setlists ?? []).filter((sl) => (sl.song_count ?? 0) >= 6), [setlists]);
   const hasEligibleSetlists = eligibleSetlists.length > 0;
 
@@ -1131,7 +1132,7 @@ const GigBooking = () => {
         <GigBookingDialog
           venue={bookingVenue}
           band={band}
-          setlists={setlists.map(s => ({ id: s.id, name: s.name, song_count: s.song_count || 0 }))}
+          setlists={bookingSetlists}
           onConfirm={handleBookingDialogConfirm}
           onClose={() => setBookingVenue(null)}
           isBooking={isBooking}
