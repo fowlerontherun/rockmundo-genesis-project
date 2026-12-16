@@ -235,3 +235,16 @@ export function backToBackPose(a: readonly number[], b: readonly number[], progr
   if (amount <= 0) return null;
   return { x: x*amount, z: z*amount, yaw: -Math.sign(dx)*1.35*amount, blend: amount };
 }
+
+/** Early chorus call-and-response gesture, separate from the later outward pose.
+ * Feet stay planted and emphasis is purely visual. */
+export function guitarDuelCue(a: readonly number[], b: readonly number[], progress: number, energy: number, responder: boolean, blockers: readonly (readonly number[])[]) {
+  const dx = b[0]-a[0], dz = b[2]-a[2], distance = Math.hypot(dx,dz);
+  if (![...a,...b,progress,energy].every(Number.isFinite) || distance < 1.8 || distance > 3.2 || Math.abs(dz) > .45 || Math.abs(a[1]-b[1]) > .15) return null;
+  if (blockers.some(p => Math.hypot(p[0]-a[0],p[2]-a[2]) < 1.65 || Math.hypot(p[0]-b[0],p[2]-b[2]) < 1.65)) return null;
+  const blend = smoothMotion((progress-.015)/.045)*(1-smoothMotion((progress-.20)/.07))*smoothMotion((energy-.4)/.6);
+  if (blend <= 0) return null;
+  const answer = smoothMotion((progress-.105)/.05);
+  const emphasis = responder ? answer : 1-answer;
+  return { blend, yaw: Math.sign(dx)*.85, emphasis: blend*emphasis };
+}

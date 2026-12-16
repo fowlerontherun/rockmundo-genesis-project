@@ -16,7 +16,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildVenue, cylinder, rod, matte } from './stage';
 import { loadBand, type Musician, type DemoCrowd } from './performers';
-import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, sharedMicCue, guitaristVocalCue, backToBackPose } from './performanceMotion';
+import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, sharedMicCue, guitaristVocalCue, backToBackPose, guitarDuelCue } from './performanceMotion';
 import type { CrowdTuningOptions } from '@/features/gig-experience/viewer/engine/CrowdTuning';
 import { resolveVenueProfile, stagePosition, stageTransform, type VenueProfile } from './venueProfile';
 import { djClubCameraPose, type DjClubCameraShot } from './djClubCamera';
@@ -666,6 +666,7 @@ export class ConcertScene {
     const pair = paired.length >= 2 ? paired.slice(0, 2) : [];
     const pairProgress = this.playback?.sectionProgress ?? 0;
     const outwardPair = new Map<string, number>();
+    const duelPair = new Map<string, NonNullable<ReturnType<typeof guitarDuelCue>>>();
     const backPair = new Map<string, NonNullable<ReturnType<typeof backToBackPose>>>();
     if (pair.length === 2) {
       const [first, second] = pair;
@@ -673,6 +674,9 @@ export class ConcertScene {
       const a = pairedOutwardYaw(states.get(first.id)!.position, states.get(second.id)!.position, pairProgress, energy, blockers);
       const b = pairedOutwardYaw(states.get(second.id)!.position, states.get(first.id)!.position, pairProgress, energy, blockers);
       if (a && b) { outwardPair.set(first.id, a); outwardPair.set(second.id, b); }
+      const firstDuel = guitarDuelCue(states.get(first.id)!.position, states.get(second.id)!.position, pairProgress, energy, false, blockers);
+      const secondDuel = guitarDuelCue(states.get(second.id)!.position, states.get(first.id)!.position, pairProgress, energy, true, blockers);
+      if (firstDuel && secondDuel) { duelPair.set(first.id, firstDuel); duelPair.set(second.id, secondDuel); }
       const firstPose = backToBackPose(states.get(first.id)!.position, states.get(second.id)!.position, pairProgress, energy, blockers);
       const secondPose = backToBackPose(states.get(second.id)!.position, states.get(first.id)!.position, pairProgress, energy, blockers);
       if (firstPose && secondPose) { backPair.set(first.id, firstPose); backPair.set(second.id, secondPose); }
@@ -821,7 +825,12 @@ export class ConcertScene {
             // Blend rather than stack the two poses so the instrument stays
             // within the conservative outward yaw limit.
             const backPose = backPair.get(actor.id);
-            if (backPose) {
+            const duel = duelPair.get(actor.id);
+            if (duel) {
+              actor.root.rotation.y += T.MathUtils.lerp(baseYaw, duel.yaw, duel.blend);
+              actor.interactionTarget = targetPosition(other, 1.4);
+              actor.interactionStrength = duel.blend * .45;
+            } else if (backPose) {
               actor.root.position.x += backPose.x;
               actor.root.position.z += backPose.z;
               actor.root.rotation.y += T.MathUtils.lerp(baseYaw, backPose.yaw / backPose.blend, backPose.blend);
@@ -844,7 +853,7 @@ export class ConcertScene {
         : section === 'chorus' && (actor.role === 'vocals' || actor.role === 'guitar') ? 1.05
         : section === 'outro' && actor.role === 'drums' ? 1.08
         : 1;
-      const actorEnergy = T.MathUtils.clamp(energy * sectionScale * soloScale * roleScale, 0, 1.25);
+      const actorEnergy = T.MathUtils.clamp(energy * sectionScale * soloScale * roleScale * (1 + .15 * (duelPair.get(actor.id)?.emphasis ?? 0)), 0, 1.25);
       if (this.options?.television && this.venueProfile && state && !actor.walking && actor.performing) {
         const geometry = resolveTotpStudioStageGeometry(this.options.television.stageKey ?? 'main_stage', this.venueProfile);
         const move = studioPerformerMotion(state.position, geometry, t, actor.phase, actorEnergy, section,
