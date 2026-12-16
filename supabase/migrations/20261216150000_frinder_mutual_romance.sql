@@ -51,3 +51,25 @@ end $$;
 revoke all on function public.frinder_clear_romance_consent() from public,anon,authenticated;
 create trigger frinder_reset_consent before update of outing,choice on public.frinder_choices
 for each row execute function public.frinder_clear_romance_consent();
+
+-- Read consent only for currently visible mutual matches.
+create function public.frinder_romance_status(p_actor uuid,p_target uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare a public.frinder_choices%rowtype; b public.frinder_choices%rowtype;
+ bond public.romantic_relationships%rowtype;
+begin
+ if auth.uid() is null or not exists(select 1 from public.profiles where id=p_actor and user_id=auth.uid() and age>=18 and is_active and deleted_at is null)
+ or not exists(select 1 from public.profiles where id=p_target and user_id<>auth.uid() and age>=18 and is_active and deleted_at is null)
+ or exists(select 1 from public.player_blocks where removed_at is null and (blocker_id,blocked_id) in ((p_actor,p_target),(p_target,p_actor)))
+ then raise exception 'Profile unavailable'; end if;
+ select * into a from public.frinder_choices where actor=p_actor and target=p_target;
+ select * into b from public.frinder_choices where actor=p_target and target=p_actor;
+ if a.choice is distinct from 'like' or b.choice is distinct from 'like' then raise exception 'Match required'; end if;
+ select * into bond from public.romantic_relationships where partner_a_type='player' and partner_b_type='player'
+ and ((partner_a_id=p_actor and partner_b_id=p_target) or (partner_a_id=p_target and partner_b_id=p_actor))
+ order by created_at desc limit 1;
+ return jsonb_build_object('mine',a.romance_consent,'theirs',b.romance_consent,
+ 'agreed',a.outing is not null and a.outing=b.outing,'romance_id',bond.id,'active',bond.is_active);
+end $$;
+revoke all on function public.frinder_romance_status(uuid,uuid) from public,anon;
+grant execute on function public.frinder_romance_status(uuid,uuid) to authenticated;
