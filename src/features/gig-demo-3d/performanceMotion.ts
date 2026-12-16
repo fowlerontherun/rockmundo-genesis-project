@@ -206,3 +206,11 @@ export function sleeveBendWeight(angle: number, reduced: boolean) {
 export function sleeveRaiseWeight(angle: number, reduced: boolean) {
   return reduced || !Number.isFinite(angle) ? 0 : smoothMotion((angle - .35) / 1.25);
 }
+
+/** Close singers only; never pull distant stage slots into a shared mic pose. */
+export function sharedMicCue(a: readonly number[], b: readonly number[], progress: number, energy: number, blockers: readonly (readonly number[])[]) {
+  const dx = b[0] - a[0], dz = b[2] - a[2], distance = Math.hypot(dx, dz);
+  if (![...a, ...b, progress, energy].every(Number.isFinite) || distance < .85 || distance > 1.35 || Math.abs(dz) > .25 || Math.abs(a[1] - b[1]) > .08) return 0;
+  if (blockers.some(p => Math.hypot(p[0] - (a[0]+b[0])/2, p[2] - (a[2]+b[2])/2) < 1.35)) return 0;
+  return smoothMotion((progress - .25)/.18) * (1-smoothMotion((progress-.68)/.18)) * smoothMotion((energy-.55)/.45);
+}
