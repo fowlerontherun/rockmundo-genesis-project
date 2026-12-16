@@ -152,6 +152,7 @@ begin
  relief:=case pending.activity when 'Dinner' then 8 when 'Walk' then 6 when 'Live gig' then 4 else 5 end;
  update public.romantic_relationships set commitment_score=least(100,commitment_score+gain),
  passion_score=least(100,passion_score+passion),tension_score=greatest(0,tension_score-relief),
+ attraction_score=least(100,attraction_score+3),
  last_date_at=now(),updated_at=now() where id=bond.id returning * into bond;
  insert into public.romantic_events(romance_id,event_type,description,commitment_change,passion_change,tension_change)
  values(bond.id,'date','Completed a simulated shared date: '||pending.activity,gain,passion,-relief);
@@ -166,3 +167,62 @@ begin
 end $$;
 revoke all on function public.frinder_shared_date(uuid,uuid,text,text,uuid) from public,anon;
 grant execute on function public.frinder_shared_date(uuid,uuid,text,text,uuid) to authenticated;
+
+-- Explicit mutual stage progression, independently of discovery membership.
+create table public.frinder_stage_requests (
+ romance_id uuid primary key references public.romantic_relationships(id) on delete cascade,
+ proposer uuid not null, next_stage text not null check(next_stage in ('dating','exclusive')),
+ request_id uuid not null default gen_random_uuid(), expires_at timestamptz not null default now()+interval '48 hours'
+);
+alter table public.frinder_stage_requests enable row level security;
+revoke all on public.frinder_stage_requests from public,anon,authenticated;
+create function public.frinder_progress_romance(p_actor uuid,p_romance uuid,p_action text default 'read',p_request uuid default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare bond public.romantic_relationships%rowtype; pending public.frinder_stage_requests%rowtype;
+ other_id uuid; next_stage text; eligible boolean:=false;
+begin
+ if auth.uid() is null or not exists(select 1 from public.profiles where id=p_actor and user_id=auth.uid() and age>=18 and is_active and deleted_at is null)
+ then raise exception 'Character unavailable'; end if;
+ select * into bond from public.romantic_relationships where id=p_romance and partner_a_type='player' and partner_b_type='player'
+ and p_actor in (partner_a_id,partner_b_id) and metadata->>'source'='frinder' and is_active for update;
+ if not found then raise exception 'Relationship unavailable'; end if;
+ other_id:=case when p_actor=bond.partner_a_id then bond.partner_b_id else bond.partner_a_id end;
+ if not exists(select 1 from public.profiles where id=other_id and user_id<>auth.uid() and age>=18 and is_active and deleted_at is null)
+ or exists(select 1 from public.player_blocks where removed_at is null and (blocker_id,blocked_id) in ((p_actor,other_id),(other_id,p_actor)))
+ then raise exception 'Partner unavailable'; end if;
+ next_stage:=case bond.stage when 'flirting' then 'dating' when 'dating' then 'exclusive' end;
+ eligible:=case next_stage when 'dating' then bond.commitment_score>=10 and bond.last_date_at is not null
+ when 'exclusive' then bond.commitment_score>=60 and bond.attraction_score>=60 and bond.passion_score>=60 and bond.tension_score<=25 else false end;
+ select * into pending from public.frinder_stage_requests where romance_id=bond.id and expires_at>now();
+ if p_action='propose' then
+ if not eligible or pending.request_id is not null then raise exception 'Progression unavailable'; end if;
+ insert into public.frinder_stage_requests(romance_id,proposer,next_stage) values(bond.id,p_actor,next_stage)
+ on conflict(romance_id) do update set proposer=excluded.proposer,next_stage=excluded.next_stage,request_id=gen_random_uuid(),expires_at=now()+interval '48 hours';
+ elsif p_action in ('accept','cancel') then
+ if pending.request_id is null or p_request is distinct from pending.request_id then raise exception 'Invitation expired or changed'; end if;
+ if p_action='accept' then
+ if pending.proposer is distinct from other_id or not eligible or pending.next_stage is distinct from next_stage then raise exception 'Progression unavailable'; end if;
+ if next_stage='exclusive' then
+ -- Serialize competing commitments involving either character.
+ perform 1 from public.profiles where id in (p_actor,other_id) order by id for update;
+ if exists(select 1 from public.romantic_relationships r where r.id<>bond.id and r.is_active
+ and r.stage in ('exclusive','public_relationship','engaged','married')
+ and ((r.partner_a_type='player' and r.partner_a_id in (p_actor,other_id)) or (r.partner_b_type='player' and r.partner_b_id in (p_actor,other_id))))
+ then raise exception 'An existing commitment must be resolved first'; end if;
+ end if;
+ update public.romantic_relationships set stage=next_stage,stage_changed_at=now(),updated_at=now() where id=bond.id;
+ insert into public.romantic_events(romance_id,event_type,old_stage,new_stage,description)
+ values(bond.id,'stage_advance',bond.stage,next_stage,'Both characters agreed to progress their relationship.');
+ end if;
+ delete from public.frinder_stage_requests where romance_id=bond.id;
+ elsif p_action is distinct from 'read' then raise exception 'Unknown action'; end if;
+ select * into bond from public.romantic_relationships where id=p_romance;
+ select * into pending from public.frinder_stage_requests where romance_id=bond.id and expires_at>now();
+ next_stage:=case bond.stage when 'flirting' then 'dating' when 'dating' then 'exclusive' end;
+ eligible:=case next_stage when 'dating' then bond.commitment_score>=10 and bond.last_date_at is not null
+ when 'exclusive' then bond.commitment_score>=60 and bond.attraction_score>=60 and bond.passion_score>=60 and bond.tension_score<=25 else false end;
+ return jsonb_build_object('stage',bond.stage,'next_stage',next_stage,'eligible',eligible,'request_id',pending.request_id,
+ 'mine',pending.proposer=p_actor,'expires_at',pending.expires_at,'attraction',bond.attraction_score);
+end $$;
+revoke all on function public.frinder_progress_romance(uuid,uuid,text,uuid) from public,anon;
+grant execute on function public.frinder_progress_romance(uuid,uuid,text,uuid) to authenticated;
