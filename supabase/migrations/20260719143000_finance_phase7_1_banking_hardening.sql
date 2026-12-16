@@ -147,8 +147,8 @@ BEGIN
   IF existing IS NOT NULL THEN RETURN existing; END IF;
   SELECT * INTO provider FROM public.banking_providers WHERE id=p_provider_id;
   IF provider.id IS NULL THEN RAISE EXCEPTION 'banking provider not found'; END IF;
-  INSERT INTO public.financial_accounts(owner_type, owner_id, account_name, default_currency_code, is_primary, metadata)
-  VALUES ('system', NULL, provider.provider_code || ' ' || p_currency_code || ' ' || p_account_role, p_currency_code, false, jsonb_build_object('provider_id', p_provider_id, 'provider_account_role', p_account_role))
+  INSERT INTO public.financial_accounts(owner_type, owner_id, account_name, default_currency_code, currency_code, is_primary, metadata)
+  VALUES ('system', NULL, provider.provider_code || ' ' || p_currency_code || ' ' || p_account_role, p_currency_code, p_currency_code, false, jsonb_build_object('provider_id', p_provider_id, 'provider_account_role', p_account_role))
   RETURNING * INTO acct;
   INSERT INTO public.banking_provider_financial_accounts(provider_id,currency_code,account_role,finance_account_id) VALUES(p_provider_id,p_currency_code,p_account_role,acct.id)
   ON CONFLICT(provider_id,currency_code,account_role) DO UPDATE SET provider_id=EXCLUDED.provider_id RETURNING finance_account_id INTO existing;
