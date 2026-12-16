@@ -3,7 +3,7 @@ import * as T from 'three';
 import { describe, it, expect } from 'vitest';
 import { buildVenueProduction, productionLayout, stageLightPositions, stageMonitorPositions, addStageMonitorWedge } from './venueProduction';
 import { buildVenueEnvironment } from './venueEnvironment';
-import { productionEquipmentSpec } from './venueProductionQuality';
+import { productionEquipmentSpec, addPaCabinetHardware } from './venueProductionQuality';
 import { resolveVenueProfile, VENUE_TYPES } from './venueProfile';
 import { disposeModel } from '@/features/player-model/model';
 const label = () => new T.Mesh(new T.PlaneGeometry(1, .3), new T.MeshBasicMaterial());
@@ -159,4 +159,27 @@ it('grounds monitor wedges on stage and leaves the runway entrance clear', () =>
             disposeModel(root);
         }
     }
+});
+
+it('adds PA hardware with shared materials and preserves subwoofer floor contact', () => {
+    const spec = productionEquipmentSpec(4);
+    const shell = new T.MeshStandardMaterial(), steel = new T.MeshStandardMaterial();
+    for (const flown of [true, false]) {
+        const root = new T.Group();
+        const width = flown ? spec.paWidth : spec.subWidth;
+        const height = flown ? spec.paHeight : spec.subHeight;
+        const depth = flown ? spec.paDepth : spec.subDepth;
+        addPaCabinetHardware(root, width, height, depth, shell, steel, flown);
+        expect(root.children.length).toBeGreaterThan(10);
+        for (const child of root.children) {
+            expect(child).toBeInstanceOf(T.Mesh);
+            expect([shell, steel]).toContain((child as T.Mesh).material);
+            expect(child.name).toBe('');
+        }
+        const bounds = new T.Box3().setFromObject(root);
+        expect(bounds.min.y).toBeGreaterThanOrEqual(-height / 2 - .00001);
+        expect(bounds.max.y).toBeLessThanOrEqual(height / 2 + .00001);
+        root.traverse(child => { if (child instanceof T.Mesh) child.geometry.dispose(); });
+    }
+    shell.dispose(); steel.dispose();
 });
