@@ -1,7 +1,9 @@
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
+import { Home, GraduationCap, History } from "lucide-react";
 import { Link } from "react-router-dom";
 import { HubLayout } from "@/components/hub/HubLayout";
 import { characterHubNavigation } from "@/config/hubNavigation";
-import { Activity, Backpack, Cake, Heart, Palette, Sparkles, Trophy, User, Users, Wallet, Zap } from "lucide-react";
+import { Activity, Backpack, Cake, Heart, Palette, Sparkles, User, Users, Wallet } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -14,25 +16,6 @@ import { calculateCharacterAgeFromAnchor, getMonthName } from "@/utils/gameCalen
 import { PinnedBadgesPanel } from "@/components/achievements/PinnedBadgesPanel";
 
 
-
-const StatCard = ({ label, value, icon: Icon }: { label: string; value: string | number; icon: typeof Heart }) => (
-  <Card>
-    <CardContent className="p-4">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Icon className="h-4 w-4 text-primary" aria-hidden />
-        {label}
-      </div>
-      <p className="mt-2 text-xl font-semibold tabular-nums break-words text-foreground">{value}</p>
-    </CardContent>
-  </Card>
-);
-
-const quickLinks = [
-  { label: "Skills", path: "/skills", icon: Sparkles, description: "Review progression and unlocks." },
-  { label: "Wellness", path: "/wellness", icon: Heart, description: "Manage health, energy and recovery." },
-  { label: "Inventory", path: "/inventory", icon: Backpack, description: "Check items and owned stock." },
-  { label: "Wardrobe", path: "/clothing-shop", icon: Palette, description: "Shop and maintain your look." },
-];
 
 export default function CharacterOverview() {
   const { user, loading: authLoading } = useAuth();
@@ -146,47 +129,21 @@ export default function CharacterOverview() {
       </section>
 
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Character status">
-        <StatCard label="Health" value={profile.health == null ? "Unavailable" : `${profile.health}%`} icon={Heart} />
-        <StatCard label="Energy" value={profile.energy == null ? "Unavailable" : `${profile.energy}%`} icon={Zap} />
-        <Link to="/finances" className="block"><StatCard label="Personal finances" value="View wallet" icon={Wallet} /></Link>
-        <StatCard label="Level" value={profile.level == null ? "Unavailable" : `${profile.level}/100`} icon={Trophy} />
-        <StatCard label="Skill XP" value={xpWallet?.skill_xp_balance ?? xpWallet?.xp_balance ?? "Unavailable"} icon={Sparkles} />
+      <section aria-label="Character management" className="space-y-3">
+        <h2 className="text-lg font-semibold">Your life</h2>
+        <OverviewGrid>
+          <OverviewPanel title="Wellness" icon={Heart} to="/wellness" value={profile.health == null ? "Unavailable" : `Health ${profile.health}%`} description={profile.energy == null ? "Manage recovery" : `Energy ${profile.energy}%`} />
+          <OverviewPanel title="Skills & progression" icon={Sparkles} to="/skills" value={xpWallet?.skill_xp_balance ?? xpWallet?.xp_balance ?? "Unavailable"} description="Available skill XP" />
+          <OverviewPanel title="Education" icon={GraduationCap} to="/education" description="Courses and training" />
+          <OverviewPanel title="Personal finances" icon={Wallet} to="/finances" description="Accounts and obligations" />
+          <OverviewPanel title="Family" icon={Users} to="/family/timeline" description="Family milestones and history" />
+          <OverviewPanel title="Property" icon={Home} to="/housing" description="Homes and accommodation" />
+          <OverviewPanel title="Inventory" icon={Backpack} to="/inventory" description="Items and possessions" />
+          <OverviewPanel title="Wardrobe" icon={Palette} to="/clothing-shop" description="Clothing and appearance" />
+          <OverviewPanel title="Legacy" icon={History} to="/legacy" description="Career history and milestones" />
+        </OverviewGrid>
       </section>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="flex items-center gap-2"><Activity className="h-5 w-5 text-primary" />Current activity</CardTitle></CardHeader>
-          <CardContent>
-            {activityStatus ? (
-              <div className="rounded-lg border bg-muted/40 p-4">
-                <p className="font-medium">{activityStatus.status}</p>
-                {activityStatus.started_at ? <p className="text-sm text-muted-foreground">Started {new Date(activityStatus.started_at).toLocaleString()}</p> : null}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">No current activity is running.</p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle>Quick links</CardTitle></CardHeader>
-          <CardContent className="grid gap-2">
-            {quickLinks.map((link) => {
-              const Icon = link.icon;
-              return (
-                <Button key={link.path} asChild variant="ghost" className="h-auto justify-start gap-3 p-3 text-left">
-                  <Link to={link.path}>
-                    <Icon className="h-4 w-4 text-primary" aria-hidden />
-                    <span><span className="block font-medium">{link.label}</span><span className="block text-xs text-muted-foreground">{link.description}</span></span>
-                  </Link>
-                </Button>
-              );
-            })}
-          </CardContent>
-        </Card>
-      </div>
-
+      <OverviewPanel title="Current activity" icon={Activity} to="/schedule/current" value={activityStatus?.status ?? "No current activity"} description={activityStatus?.started_at ? `Started ${new Date(activityStatus.started_at).toLocaleString()}` : "View your schedule"} />
       {profile.id && <PinnedBadgesPanel profileId={profile.id} isOwn />}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
