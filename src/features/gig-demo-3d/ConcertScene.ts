@@ -109,6 +109,7 @@ export class ConcertScene {
   setPreviewCrowdReaction(reaction: string) { this.previewCrowdReaction = reaction; }
   private crowdTuning: Partial<CrowdTuningOptions> = {};
   private renderedAt = 0;
+  private viewportSize: { width: number; height: number; ratio: number } | null = null;
   private playback: ConcertFrame | null = null;
   private effectsEnabled = true;
   private effectsIntensity = 1;
@@ -304,10 +305,13 @@ export class ConcertScene {
   setEffects(enabled: boolean, intensity = 1) { this.effectsEnabled = enabled; this.effectsIntensity = T.MathUtils.clamp(intensity, 0, 1); }
   restart() { this.seconds = 0; this.last = 0; }
   private resize() {
-    if (this.disposed) return;
+    if (this.disposed || !this.hasContext) return;
     const rect = this.canvas.getBoundingClientRect(), width = Math.max(1, rect.width), height = Math.max(1, rect.height);
     const ratio = Math.min(window.devicePixelRatio || 1, this.settings.quality === 'high' ? 1.75 : this.settings.quality === 'low' ? .9 : 1.15);
+    const previous = this.viewportSize;
+    if (previous?.width === width && previous.height === height && previous.ratio === ratio) return;
     this.renderer.setPixelRatio(ratio); this.renderer.setSize(width, height, false); this.composer?.setPixelRatio(ratio); this.composer?.setSize(width, height);
+    this.viewportSize = { width, height, ratio };
     this.camera.aspect = width / height; this.camera.updateProjectionMatrix();
   }
   private moveCamera(dt: number) {
@@ -1077,6 +1081,7 @@ export class ConcertScene {
     geometries.forEach(g => g.dispose()); textures.forEach(t => t.dispose()); materials.forEach(m => m.dispose()); this.scene.clear();
   }
   destroy() {
+    if (this.disposed) return;
     this.disposed = true; cancelAnimationFrame(this.raf); this.resizeObserver?.disconnect(); document.removeEventListener('visibilitychange', this.visibilityChanged);
     this.canvas.removeEventListener('webglcontextlost', this.contextLost); this.canvas.removeEventListener('webglcontextrestored', this.contextRestored);
     this.disposeScene(); this.environment?.dispose(); this.composer?.passes.forEach(pass => pass.dispose()); this.composer?.dispose(); this.renderer?.dispose();
