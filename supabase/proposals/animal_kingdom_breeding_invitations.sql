@@ -40,6 +40,11 @@ returns boolean language sql stable security invoker set search_path=pg_catalog 
 $actor$;
 revoke all on function animal_kingdom.invitation_actor(uuid) from public,anon,authenticated,service_role;
 
+-- Remain closed until the private dog review module is installed.
+create function animal_kingdom.reviewed_dog_pair(uuid,uuid,uuid,uuid)
+returns boolean language sql security invoker set search_path=pg_catalog as $$ select false $$;
+revoke all on function animal_kingdom.reviewed_dog_pair(uuid,uuid,uuid,uuid) from public,anon,authenticated,service_role;
+
 -- Shared lock order for both parties and pets. Recheck current ownership,
 -- availability and basic model compatibility; this is NOT breeding eligibility.
 create function animal_kingdom.invitation_pair_current(p_sender uuid,p_recipient uuid,p_a uuid,p_b uuid)
@@ -50,14 +55,14 @@ begin
   return p_sender<>p_recipient and p_a<>p_b
     and (select count(*) from public.profiles where id in(p_sender,p_recipient)
       and is_active is true and deleted_at is null and died_at is null)=2
-    and exists(select 1 from public.player_pets a
+    and (animal_kingdom.reviewed_dog_pair(p_sender,p_recipient,p_a,p_b) or (exists(select 1 from public.player_pets a
       join public.player_pets b on b.id=p_b
       join animal_kingdom.pet_genomes ga on ga.pet_id=a.id
       join animal_kingdom.pet_genomes gb on gb.pet_id=b.id
       where a.id=p_a and a.profile_id=p_sender and b.profile_id=p_recipient
         and a.breed_id='hamster:syrian' and b.breed_id='hamster:syrian'
         and a.memorialized_at is null and b.memorialized_at is null and ga.sex<>gb.sex)
-    and animal_kingdom.pet_relatedness(p_a,p_b)='unrelated_in_model';
+    and animal_kingdom.pet_relatedness(p_a,p_b)='unrelated_in_model'));
 end $pair$;
 revoke all on function animal_kingdom.invitation_pair_current(uuid,uuid,uuid,uuid) from public,anon,authenticated,service_role;
 
