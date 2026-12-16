@@ -289,6 +289,21 @@ export const useEndRomance = () => {
       const rel = romance as unknown as RomanticRelationship;
       const stageDef = ROMANCE_STAGES.find(s => s.id === rel.stage);
 
+      if (rel.partner_b_type === 'player' && rel.metadata?.source === 'frinder') {
+        if (!profileId) throw new Error("No profile");
+        const {data, error: endError} = await supabase.rpc(asAny("frinder_end_player_romance"), asAny({
+          p_actor: profileId, p_romance: rel.id,
+        }));
+        if (endError) throw endError;
+        const result = data as unknown as {stage: RomanceStage; active: boolean};
+        return {
+          newStage: result.stage,
+          consequences: {happiness_change:0, loneliness_change:0, resentment_change:0, obsession_change:0,
+            attraction_loss:0, reputation_change:0, bandChemistry_change:0},
+          isEnding: !result.active,
+        };
+      }
+
       const newStage = input.targetStage
         ?? (rel.stage === 'married' || rel.stage === 'engaged' ? 'separated' : 'divorced');
 
