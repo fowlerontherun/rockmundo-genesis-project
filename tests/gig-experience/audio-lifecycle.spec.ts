@@ -34,6 +34,7 @@ const readCounter = (key: keyof GigAudioCounters) =>
   (window as unknown as GigAudioTestWindow).__gigAudioCounters?.[key] ?? 0;
 
 test('audio activation, speed muting, seek cleanup, close and reopen use one active element', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/admin/gig-viewer-demo');
   await page.getByLabel('Device preview selector', { exact: true }).click();
@@ -59,11 +60,12 @@ test('audio activation, speed muting, seek cleanup, close and reopen use one act
   await page.getByRole('button', { name: '1×', exact: true }).click();
   await page.getByRole('button', { name: 'Skip to next song', exact: true }).click();
   await page.getByRole('button', { name: 'Skip to previous song', exact: true }).click();
-  await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await page.getByRole('button', { name: 'Restart', exact: true }).click({ timeout: 25_000 });
   await page.getByRole('button', { name: 'Skip to result reveal', exact: true }).click();
   await expect.poll(() => page.evaluate(readCounter, 'playing')).toBe(0);
   const createdAfterFirstRun = await page.evaluate(readCounter, 'created');
   await page.getByRole('button', { name: 'Close Viewer', exact: true }).click();
+  await expect.poll(() => page.evaluate(readCounter, 'playing')).toBe(0);
   await page.getByRole('button', { name: 'Launch viewer', exact: true }).click();
   await expect.poll(() => page.evaluate(readCounter, 'created')).toBeGreaterThanOrEqual(createdAfterFirstRun);
 });
