@@ -213,6 +213,36 @@ export function addAmplifierStack(
   return root;
 }
 
+/** Shared-material recessed handle surrounds and rear connection panel.
+ * Anonymous meshes remain eligible for venue-wide static batching. */
+export function addPaCabinetHardware(root: T.Group, width: number, height: number, depth: number, shell: T.Material, steel: T.Material, flown: boolean) {
+  const handleHeight = Math.min(.12, height * .34);
+  const handleLength = Math.min(.23, depth * .45);
+  for (const side of [-1, 1]) {
+    const x = side * (width / 2 + .004);
+    box(root, [.012, handleHeight, handleLength], [x, 0, -depth * .13], shell);
+    for (const end of [-1, 1])
+      box(root, [.022, handleHeight, .024], [x, 0, -depth * .13 + end * handleLength / 2], steel);
+    box(root, [.026, .026, handleLength], [x, handleHeight * .22, -depth * .13], steel);
+    if (flown) {
+      for (const y of [-height * .30, height * .30]) {
+        const pin = cylinder(root, .018, .018, .025, [side * (width / 2 + .052), y, depth * .14], steel, 8);
+        pin.rotation.z = Math.PI / 2;
+      }
+    }
+  }
+  box(root, [width * .30, height * .40, .014], [0, 0, -depth / 2 - .007], steel);
+  for (const sign of [-1, 1]) {
+    const socket = cylinder(root, .021, .021, .012, [sign * width * .075, 0, -depth / 2 - .019], shell, 12);
+    socket.rotation.x = Math.PI / 2;
+  }
+  if (!flown) {
+    // Protective corner feet sit inside the cabinet envelope, preserving floor contact.
+    for (const side of [-1, 1]) for (const end of [-1, 1])
+      box(root, [.08, .04, .09], [side * (width / 2 - .05), -height / 2 + .02, end * (depth / 2 - .055)], steel);
+  }
+}
+
 export function addLineArrayCabinet(
   parent: T.Object3D, name: string, x: number, y: number, z: number, index: number,
   spec: ProductionEquipmentSpec, shell: T.Material, grille: T.Material, steel: T.Material,
@@ -233,6 +263,7 @@ export function addLineArrayCabinet(
     box(root, [.05, spec.paHeight * .73, spec.paDepth * .55], [xSide, 0, 0], steel);
     box(root, [.05, .04, .12], [xSide, spec.paHeight * .24, -.1], steel);
   }
+  addPaCabinetHardware(root, spec.paWidth, spec.paHeight, spec.paDepth, shell, steel, true);
   return root;
 }
 
@@ -249,6 +280,7 @@ export function addSubwoofer(
   speakerFront(root, spec.subWidth, spec.subHeight, spec.subDepth, grille, steel);
   for (const side of [-1, 1])
     box(root, [.12, .055, .22], [side * (spec.subWidth / 2 + .005), spec.subHeight * .17, 0], steel);
+  addPaCabinetHardware(root, spec.subWidth, spec.subHeight, spec.subDepth, shell, steel, false);
   return root;
 }
 
