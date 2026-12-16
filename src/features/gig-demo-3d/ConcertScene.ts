@@ -723,6 +723,7 @@ export class ConcertScene {
     this.actors.forEach(actor => {
       actor.interactionTarget = null;
       actor.interactionStrength = 0;
+      actor.pairedStep = null;
       actor.sharedMicBlend = duet.includes(actor) ? sharedBlend : 0;
       actor.sharedMicTarget = actor.sharedMicBlend > 0 ? sharedTarget : null;
       actor.sharedMicGuest = actor.sharedMicBlend > 0 && actor === duet[1];
@@ -831,6 +832,7 @@ export class ConcertScene {
               actor.interactionTarget = targetPosition(other, 1.4);
               actor.interactionStrength = duel.blend * .45;
             } else if (backPose) {
+              actor.pairedStep = { distance: Math.hypot(backPose.x, backPose.z) / backPose.blend, direction: Math.sign(backPose.x) };
               actor.root.position.x += backPose.x;
               actor.root.position.z += backPose.z;
               actor.root.rotation.y += T.MathUtils.lerp(baseYaw, backPose.yaw / backPose.blend, backPose.blend);
