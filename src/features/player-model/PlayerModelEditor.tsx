@@ -1,7 +1,7 @@
 import { STAGE_INSTRUMENTS, stageAssignment, type InstrumentId } from '@/features/gig-demo-3d/instrumentCatalog';
 import { mergeEquippedAvatarV1Accessories, type ResolvedEquippedClothing } from '@/features/clothing-preview/equippedClothing';
 import { useClothingItems, useOwnedSkins } from '@/hooks/useSkinStore';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { PlayerModelPreview } from './PlayerModelPreview';
 import { useEquippedRichClothing, useEquippedStageLuthieryInstruments, usePlayerModel, usePlayerStageTattoos } from './usePlayerModel';
 import { BODY_MUSCLE_LABELS, BODY_MUSCLE_TYPES, defaultAppearance, SLOTS, STYLES, STYLE_LABELS, type PlayerAppearance, type Style } from './appearance';
@@ -14,6 +14,9 @@ import { OutfitLooks } from './OutfitLooks';
 import { BandMerchWardrobe } from './BandMerchWardrobe';
 import { useAvatarMerchWearables } from './useAvatarMerchWearables';
 import './player-model.css';
+
+const EMPTY_TATTOOS: import('./tattoos').ResolvedTattooVisual[] = [];
+const EMPTY_INSTRUMENTS: import('@/features/luthiery/luthieryInstrument').LuthieryInstrumentVisual[] = [];
 
 const SKIN_COLORS = ['#f3d3b7', '#dfb18c', '#c58c63', '#a96f46', '#805132', '#593a2d', '#382a24'];
 const BREAST_SIZE_PRESETS = [
@@ -46,7 +49,7 @@ export default function PlayerModelEditor() {
   if (model.isLoading || (model.profileId && model.query.isPending)) return <p role="status" className="p-8">Loading your character’s stage model…</p>;
   if (model.error || model.query.isError) return <div role="alert" className="p-8"><p>Your saved model could not load.</p><button type="button" className="underline" onClick={() => void model.query.refetch()}>Try again</button></div>;
   if (!model.profileId || !model.query.data) return <p className="p-8">Select a character to create a stage model.</p>;
-  return <EditorSession key={model.profileId} profileId={model.profileId} initial={model.query.data} model={model} richClothing={shownClothing} richClothingError={richClothing.isError && shownClothing.length === 0} tattoos={tattoos.data ?? []} tattooError={tattoos.isError} luthieryInstruments={luthieryInstruments.data ?? []} luthieryStatus={{ error: luthieryInstruments.isError, fetching: luthieryInstruments.isFetching, message: luthieryInstruments.error instanceof Error ? luthieryInstruments.error.message : null, retry: () => { void luthieryInstruments.refetch(); } }} merchWearable={merch.query.data?.equipped ?? null} merchControl={{ pending: merch.equip.isPending, error: merch.equip.error, remove: () => merch.equip.mutate(null) }} />;
+  return <EditorSession key={model.profileId} profileId={model.profileId} initial={model.query.data} model={model} richClothing={shownClothing} richClothingError={richClothing.isError && shownClothing.length === 0} tattoos={tattoos.data ?? EMPTY_TATTOOS} tattooError={tattoos.isError} luthieryInstruments={luthieryInstruments.data ?? EMPTY_INSTRUMENTS} luthieryStatus={{ error: luthieryInstruments.isError, fetching: luthieryInstruments.isFetching, message: luthieryInstruments.error instanceof Error ? luthieryInstruments.error.message : null, retry: () => { void luthieryInstruments.refetch(); } }} merchWearable={merch.query.data?.equipped ?? null} merchControl={{ pending: merch.equip.isPending, error: merch.equip.error, remove: () => merch.equip.mutate(null) }} />;
 }
 
 function EditorSession({ profileId, initial, model, richClothing, richClothingError, tattoos, tattooError, luthieryInstruments, luthieryStatus, merchWearable, merchControl }: { profileId: string; initial: { appearance: PlayerAppearance; revision: number | null }; model: ReturnType<typeof usePlayerModel>; richClothing: ResolvedEquippedClothing[]; richClothingError: boolean; tattoos: import('./tattoos').ResolvedTattooVisual[]; tattooError: boolean; luthieryInstruments: import('@/features/luthiery/luthieryInstrument').LuthieryInstrumentVisual[]; luthieryStatus: { error: boolean; fetching: boolean; message: string | null; retry: () => void }; merchWearable: import('./merchWearables').ResolvedMerchWearable | null; merchControl: { pending: boolean; error: Error | null; remove: () => void } }) {
@@ -54,7 +57,8 @@ function EditorSession({ profileId, initial, model, richClothing, richClothingEr
   const [draft, setDraft] = useState(initial.appearance), [baseline, setBaseline] = useState(initial), [role, setRole] = useState('other'), [activeTab, setActiveTab] = useState<EditorTab>('body');
   const [feedback, setFeedback] = useState(''), [error, setError] = useState('');
   const currentDraft = useRef(draft);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(baseline.appearance);
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(baseline.appearance), [draft, baseline.appearance]);
+  const previewDraft = useDeferredValue(draft);
   const newerRevision = initial.revision !== baseline.revision;
   useEffect(() => {
     if (!newerRevision || dirty) return;
@@ -89,7 +93,7 @@ function EditorSession({ profileId, initial, model, richClothing, richClothingEr
   async function reload() {
     if (dirty && !window.confirm('Reload your saved avatar? Unsaved appearance changes will be lost.')) return;
     const result = await model.query.refetch();
-    if (result.data && !result.error) { setBaseline(result.data); setDraft(result.data.appearance); setError(''); setFeedback('Saved model reloaded.'); }
+    if (result.data && !result.error) { setBaseline(result.data); currentDraft.current = result.data.appearance; setDraft(result.data.appearance); setError(''); setFeedback('Saved model reloaded.'); }
     else setError('Your saved model could not be reloaded. Your edits are still here.');
   }
   return <section className="player-model-editor" aria-label="Full-body avatar creator">
@@ -107,7 +111,7 @@ function EditorSession({ profileId, initial, model, richClothing, richClothingEr
     <div className="player-model-editor__intro"><div><span className="player-model-editor__eyebrow">YOUR LOOK. YOUR STAGE.</span><h2>Your character</h2></div></div>
     <div className="player-model-editor__layout">
       <div className="player-model-editor__showcase">
-        <PlayerModelPreview appearance={draft} role={previewAssignment.role} instrument={role in STAGE_INSTRUMENTS ? role as InstrumentId : undefined} richClothing={richClothing} tattoos={tattoos} merchWearable={merchWearable} luthieryInstrument={previewLuthieryInstrument} />
+        <PlayerModelPreview appearance={previewDraft} role={previewAssignment.role} instrument={role in STAGE_INSTRUMENTS ? role as InstrumentId : undefined} richClothing={richClothing} tattoos={tattoos} merchWearable={merchWearable} luthieryInstrument={previewLuthieryInstrument} />
         {richClothing.length > 0 && <p className="player-model-editor__hint">Your currently equipped Skin Store clothing is layered over the base avatar and will also appear in 3D gigs.</p>}
         {richClothingError && <p role="status" className="player-model-editor__hint">Your equipped Skin Store clothing could not be loaded; the starter base outfit is shown.</p>}
         {tattoos.length > 0 && <p className="player-model-editor__hint">{tattoos.length} tattoo{tattoos.length === 1 ? '' : 's'} from the Tattoo Parlour {tattoos.length === 1 ? 'is' : 'are'} rendered directly on this stage model.</p>}
@@ -142,7 +146,7 @@ function EditorSession({ profileId, initial, model, richClothing, richClothingEr
           <div className="player-model-editor__outfit-presets">{BASIC_OUTFITS.map(preset => <button key={preset.id} type="button" onClick={() => basicOutfit(preset)}>{preset.label}</button>)}</div>
           <h3 className="player-model-editor__section-title">Style presets</h3>
           <div className="player-model-editor__choices" role="group" aria-label="Outfit presets">{STYLES.map(style => <button key={style} type="button" onClick={() => outfit(style)}>{STYLE_LABELS[style]}</button>)}</div>
-          <p className="player-model-editor__hint">Starter pieces update the live preview immediately. Equipped Skin Store items remain layered over matching areas.</p>
+          <p className="player-model-editor__hint">Starter pieces update the live preview as you edit. Equipped Skin Store items remain layered over matching areas.</p>
           {merchWearable && <div role="status" className="player-model-editor__hint">
             <p>Band merch “{merchWearable.design_name}” replaces your selected top or dress, including its colour. Your selected bottoms remain visible.</p>
             <button type="button" disabled={merchControl.pending} onClick={merchControl.remove}>{merchControl.pending ? 'Removing band merch…' : 'Use my selected top or dress'}</button>
