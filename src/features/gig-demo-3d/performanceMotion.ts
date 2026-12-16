@@ -214,3 +214,11 @@ export function sharedMicCue(a: readonly number[], b: readonly number[], progres
   if (blockers.some(p => Math.hypot(p[0] - (a[0]+b[0])/2, p[2] - (a[2]+b[2])/2) < 1.35)) return 0;
   return smoothMotion((progress - .25)/.18) * (1-smoothMotion((progress-.68)/.18)) * smoothMotion((energy-.55)/.45);
 }
+
+/** Planted backing-vocal interaction: stay at the stand mic and preserve instrument grips. */
+export function guitaristVocalCue(guitar: readonly number[], singer: readonly number[], progress: number, energy: number, blockers: readonly (readonly number[])[]) {
+  const dx = singer[0] - guitar[0], dz = singer[2] - guitar[2], distance = Math.hypot(dx, dz);
+  if (![...guitar, ...singer, progress, energy].every(Number.isFinite) || distance < 1.35 || distance > 3.2 || Math.abs(dz) > .65 || Math.abs(guitar[1] - singer[1]) > .15) return 0;
+  if (blockers.some(p => Math.hypot(p[0]-guitar[0], p[2]-guitar[2]) < 1.35 || Math.hypot(p[0]-singer[0], p[2]-singer[2]) < 1.35)) return 0;
+  return smoothMotion((progress-.18)/.18) * (1-smoothMotion((progress-.68)/.2)) * smoothMotion((energy-.4)/.6);
+}
