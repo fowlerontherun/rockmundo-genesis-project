@@ -47,13 +47,13 @@ interface IncomeBreakdownChartProps {
 export const IncomeBreakdownChart = ({ earningsBySource, currencyCode }: IncomeBreakdownChartProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const currencyFormatter = useMemo(() => createCurrencyFormatter(currencyCode), [currencyCode]);
-  const data = Object.entries(earningsBySource)
+  const data = useMemo(() => Object.entries(earningsBySource)
     .map(([source, amount]) => ({
       name: SOURCE_LABELS[source] || source.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
       value: amount,
     }))
-    .sort((left, right) => right.value - left.value);
-  const total = data.reduce((sum, entry) => sum + entry.value, 0);
+    .sort((left, right) => right.value - left.value), [earningsBySource]);
+  const total = useMemo(() => data.reduce((sum, entry) => sum + entry.value, 0), [data]);
   const onPieEnter = useCallback((_: unknown, index: number) => setActiveIndex(index), []);
 
   if (!data.length) {
@@ -75,7 +75,7 @@ export const IncomeBreakdownChart = ({ earningsBySource, currencyCode }: IncomeB
         <div className="h-[220px]">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie activeIndex={activeIndex} activeShape={(props: any) => renderActiveShape(props, (value) => currencyFormatter.format(value))} data={data} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={2} dataKey="value" onMouseEnter={onPieEnter}>
+              <Pie activeIndex={Math.min(activeIndex, data.length - 1)} activeShape={(props: any) => renderActiveShape(props, (value) => currencyFormatter.format(value))} data={data} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={2} dataKey="value" onMouseEnter={onPieEnter}>
                 {data.map((_, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} strokeWidth={0} />)}
               </Pie>
               <Tooltip formatter={(value: number) => [currencyFormatter.format(value), "Revenue"]} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
@@ -86,7 +86,7 @@ export const IncomeBreakdownChart = ({ earningsBySource, currencyCode }: IncomeB
           {data.map((item, index) => (
             <div key={item.name} className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2"><div className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} /><span className="max-w-[140px] truncate text-foreground">{item.name}</span></div>
-              <div className="flex items-center gap-2"><span className="text-muted-foreground">{((item.value / total) * 100).toFixed(1)}%</span><span className="w-[82px] text-right font-medium text-foreground">{currencyFormatter.format(item.value)}</span></div>
+              <div className="flex items-center gap-2"><span className="text-muted-foreground">{total === 0 ? "—" : `${((item.value / total) * 100).toFixed(1)}%`}</span><span className="w-[82px] text-right font-medium text-foreground">{currencyFormatter.format(item.value)}</span></div>
             </div>
           ))}
         </div>
