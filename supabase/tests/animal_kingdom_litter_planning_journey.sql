@@ -35,6 +35,34 @@ begin
           (c,q,'hamster:syrian','Plan C','Plan C',gen_random_uuid());
   select count(*) into before_count from public.player_pets;
   insert into animal_kingdom.housing_approvals(profile_id,property_id) values(p,home);
+  -- Roll back the dog fixtures before the existing hamster journey.
+  declare
+    puppy uuid:=gen_random_uuid();
+    reasons text[];
+  begin
+    if has_function_privilege('authenticated','animal_kingdom.dog_welfare_blockers(uuid,uuid,integer)','EXECUTE')
+      or has_table_privilege('authenticated','animal_kingdom.dog_home_reviews','UPDATE') then raise exception 'dog_privileges'; end if;
+    insert into public.player_pets(id,profile_id,breed_id,name,adoption_name,adoption_request_id)
+      values(puppy,p,'dog:poodle','Pip','Pip',gen_random_uuid());
+    reasons:=animal_kingdom.dog_welfare_blockers(p,puppy,4);
+    if not reasons @> array['dog_breeding_locked','dog_care_disabled','recent_feeding_required','recent_exercise_required',
+      'recent_wellness_check_required','dog_home_review_required'] then raise exception 'missing_checks %',reasons; end if;
+    if not animal_kingdom.dog_welfare_blockers(q,puppy,0) @> array['dog_unavailable']
+      or not animal_kingdom.dog_welfare_blockers(p,a,0) @> array['dog_unavailable'] then raise exception 'wrong_dog'; end if;
+    insert into animal_kingdom.dog_home_reviews(profile_id,property_id,companion_spaces) values(p,home,5);
+    insert into animal_kingdom.emergency_boarding(pet_id) values(puppy);
+    reasons:=animal_kingdom.dog_welfare_blockers(p,puppy,4);
+    if not reasons @> array['temporary_boarding','nursery_review_required','exercise_space_required','insufficient_companion_spaces']
+      then raise exception 'dog_capacity %',reasons; end if;
+    update animal_kingdom.dog_home_reviews set companion_spaces=6,nursery_approved=true,exercise_space=true where profile_id=p;
+    update public.player_pets set last_fed_at=now(),last_played_at=now(),last_wellness_check_at=now(),energy_after_play=0 where id=puppy;
+    reasons:=animal_kingdom.dog_welfare_blockers(p,puppy,4);
+    if not reasons @> array['temporary_boarding','rest_required','dog_breeding_locked']
+      or reasons && array['nursery_review_required','exercise_space_required','insufficient_companion_spaces','recent_feeding_required',
+      'recent_wellness_check_required','recent_exercise_required'] then raise exception 'dog_recheck %',reasons; end if;
+    raise exception 'rewind_dogs';
+  exception when raise_exception then if sqlerrm<>'rewind_dogs' then raise; end if;
+  end;
   insert into animal_kingdom.breeding_housing_approvals(profile_id,property_id,breed_id,separate_enclosures,nursery_approved)
     values(p,home,'hamster:syrian',6,true);
   update animal_kingdom.breeding_invitation_control set enabled=true where singleton;
