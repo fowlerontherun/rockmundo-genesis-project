@@ -11,7 +11,7 @@ interface BandCrewCatalogContextValue {
 const BandCrewCatalogContext = createContext<BandCrewCatalogContextValue | undefined>(undefined);
 
 export const BandCrewCatalogProvider = ({ children }: { children: React.ReactNode }) => {
-  const [catalog, setCatalog] = useState<CrewCatalogItem[]>(createInitialCrewCatalog());
+  const [catalog, setCatalog] = useState<CrewCatalogItem[]>(createInitialCrewCatalog);
 
   const resetCatalog = useCallback(() => {
     setCatalog(createInitialCrewCatalog());
