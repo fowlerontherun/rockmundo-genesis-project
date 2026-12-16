@@ -248,3 +248,18 @@ export function guitarDuelCue(a: readonly number[], b: readonly number[], progre
   const emphasis = responder ? answer : 1-answer;
   return { blend, yaw: Math.sign(dx)*.85, emphasis: blend*emphasis };
 }
+
+/** Two short side steps on approach, reversed on return. Absolute section
+ * progress makes foot placement reproducible during replay seeking. */
+export function pairedStepFootwork(progress: number, distance: number, side: -1 | 1, direction: number) {
+  if (![progress,distance,direction].every(Number.isFinite) || distance <= 0 || !direction) return { lateral: 0, lift: 0, blend: 0 };
+  const entering = progress >= .28 && progress < .48;
+  const leaving = progress > .65 && progress <= .85;
+  if (!entering && !leaving) return { lateral: 0, lift: 0, blend: 0 };
+  const u = Math.max(0, Math.min(1, entering ? (progress-.28)/.2 : (progress-.65)/.2));
+  const travel = Math.sign(direction) * (entering ? 1 : -1);
+  const leading = side === travel;
+  const phase = Math.max(0, Math.min(1, leading ? u*2 : (u-.5)*2));
+  const envelope = Math.sin(Math.PI*phase);
+  return { lateral: travel * Math.min(.14,distance) * envelope, lift: Math.min(.065,distance*.4)*envelope, blend: Math.sin(Math.PI*u) };
+}

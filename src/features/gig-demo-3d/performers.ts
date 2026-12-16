@@ -11,7 +11,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight , pairedStepFootwork } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -474,6 +474,7 @@ export class Musician {
     sharedMicTarget: T.Vector3 | null = null;
     sharedMicBlend = 0;
     sharedMicGuest = false;
+    pairedStep: { distance: number; direction: number } | null = null;
     performanceSection: PerformanceSection = 'idle';
     sectionProgress = 0;
     performanceGenre: string | null = null;
@@ -959,11 +960,12 @@ export class Musician {
                     const sign = side === 'L' ? 1 : -1;
                     const stance = (bass ? .19 : .22) + expression.stanceWidth;
                     const forward = sign * weight * (bass ? .018 : .028) + settle * .014;
+                    const step = this.pairedStep ? pairedStepFootwork(this.sectionProgress, this.pairedStep.distance, sign, this.pairedStep.direction) : { lateral: 0, lift: 0, blend: 0 };
                     reach(
                         this.bones.get(`UpperLeg.${side}`),
                         this.bones.get(`LowerLeg.${side}`),
                         this.bones.get(`Foot.${side}`),
-                        this.point(sign * stance, .045, .035 + forward),
+                        this.point(sign * stance + step.lateral, .045 + step.lift, .035 + forward),
                         this.point(sign * (stance + .07), .48, .36),
                     );
                 }
@@ -1180,7 +1182,7 @@ export class Musician {
             const foot = this.bones.get('Foot.R');
             const target = marker?.getWorldPosition(new T.Vector3());
             const rest = foot?.getWorldPosition(new T.Vector3());
-            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && performing && !this.action && !reduced);
+            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && !this.pairedStep && performing && !this.action && !reduced);
             const amount = pedalTap(seconds, available);
             if (target && rest && amount > 0) {
                 target.y += .035 + .045 * Math.sin(Math.PI * amount);
