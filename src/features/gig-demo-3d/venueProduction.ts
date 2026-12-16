@@ -57,7 +57,7 @@ export function addStageMonitorWedge(parent: T.Object3D, position: { x: number; 
     root.add(cabinet);
     const slope = Math.atan2(height - low, depth);
     const surface = new T.Mesh(new T.PlaneGeometry(width - .08, Math.hypot(depth, height - low) - .06), grille);
-    surface.rotation.x = -Math.PI / 2 + slope;
+    surface.rotation.x = -Math.PI / 2 - slope;
     surface.position.set(0, (height + low) / 2 + .006, 0);
     root.add(surface);
     return root;
