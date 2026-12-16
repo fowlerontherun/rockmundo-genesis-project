@@ -38,7 +38,9 @@ test('history replay covers the viewport on opening and after rotation', async (
   }
 
   await checkLayout();
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: size.height, height: size.width });
-  await checkLayout();
+  // The release workflow runs only the desktop Chromium project.
+  for (const [width, height] of [[320, 740], [740, 320], [390, 844], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await checkLayout();
+  }
 });
