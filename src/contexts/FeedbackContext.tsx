@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   ReactNode,
 } from "react";
@@ -100,15 +101,15 @@ const formatAmount = (n: number) => {
   return n.toLocaleString();
 };
 
-const PopupItem = ({ p, onDone }: { p: FeedbackPopup; onDone: () => void }) => {
+const PopupItem = ({ p, onDone }: { p: FeedbackPopup; onDone: (id: string) => void }) => {
   const big = p.kind === "levelup" || p.kind === "achievement";
   const cfg = CONFIG[p.kind];
   const Icon = cfg.icon;
 
   useEffect(() => {
-    const t = setTimeout(onDone, big ? 2400 : 1800);
+    const t = setTimeout(() => onDone(p.id), big ? 2400 : 1800);
     return () => clearTimeout(t);
-  }, [onDone, big]);
+  }, [onDone, big, p.id]);
 
   if (big) {
     return (
@@ -162,7 +163,7 @@ export const FeedbackProvider = ({ children }: { children: ReactNode }) => {
     setItems((prev) => prev.filter((i) => i.id !== id));
   }, []);
 
-  const value: FeedbackContextValue = {
+  const value = useMemo<FeedbackContextValue>(() => ({
     notify,
     xp: (amount, label) => notify({ kind: "xp", amount, label: label ?? "XP" }),
     money: (amount, label) => notify({ kind: "money", amount, label }),
@@ -174,7 +175,7 @@ export const FeedbackProvider = ({ children }: { children: ReactNode }) => {
     levelUp: (level, label) =>
       notify({ kind: "levelup", amount: level, label }),
     achievement: (title) => notify({ kind: "achievement", message: title }),
-  };
+  }), [notify]);
 
   const stack = items.filter(
     (i) => i.kind !== "levelup" && i.kind !== "achievement",
@@ -188,14 +189,14 @@ export const FeedbackProvider = ({ children }: { children: ReactNode }) => {
       {children}
       <div className="pointer-events-none fixed right-4 top-20 z-[90] flex flex-col items-end gap-2 sm:right-6">
         {stack.map((p) => (
-          <PopupItem key={p.id} p={p} onDone={() => remove(p.id)} />
+          <PopupItem key={p.id} p={p} onDone={remove} />
         ))}
       </div>
       {celebration && (
         <PopupItem
           key={celebration.id}
           p={celebration}
-          onDone={() => remove(celebration.id)}
+          onDone={remove}
         />
       )}
     </FeedbackContext.Provider>

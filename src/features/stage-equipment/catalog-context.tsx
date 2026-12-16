@@ -17,7 +17,7 @@ export const StageEquipmentCatalogProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
-  const [catalog, setCatalog] = useState<EquipmentCatalogItem[]>(createInitialStageEquipmentCatalog());
+  const [catalog, setCatalog] = useState<EquipmentCatalogItem[]>(createInitialStageEquipmentCatalog);
 
   const resetCatalog = useCallback(() => {
     setCatalog(createInitialStageEquipmentCatalog());
