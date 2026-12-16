@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useMemo, ReactNode } from "react";
 import { X, Bell, CheckCircle, AlertTriangle, Info, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -88,19 +88,15 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     setNotifications([]);
   }, []);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const value = useMemo<NotificationContextType>(() => ({
+    notifications,
+    unreadCount: notifications.filter((n) => !n.read).length,
+    addNotification, markAsRead, markAllAsRead, removeNotification, clearAll,
+  }), [notifications, addNotification, markAsRead, markAllAsRead, removeNotification, clearAll]);
 
   return (
     <NotificationContext.Provider
-      value={{
-        notifications,
-        unreadCount,
-        addNotification,
-        markAsRead,
-        markAllAsRead,
-        removeNotification,
-        clearAll,
-      }}
+      value={value}
     >
       {children}
     </NotificationContext.Provider>
