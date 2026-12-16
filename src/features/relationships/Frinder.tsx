@@ -80,6 +80,7 @@ function PlayerDeck({ profileId }: { profileId: string }) {
             {["Coffee","Live gig","Walk"].map(x=><Button size="sm" variant={c.mine===x?"default":"outline"} key={x}
               onClick={()=>send("date",c.id,x)}>{x}</Button>)}
             {c.mine && <Button size="sm" variant="ghost" onClick={()=>send("cancel_date",c.id)}>Withdraw suggestion</Button>}
+            <RomanceConsent profileId={profileId} target={c.id} agreed={!!c.mine && c.mine===c.theirs} date={c.mine} busy={change.isPending}/>
           </> : c.choice ? <Button onClick={()=>send("withdraw",c.id)}>{c.choice==="like"?"Withdraw like":"Undo pass"}</Button> :
             <><Button variant="outline" onClick={()=>send("pass",c.id)}>Pass</Button><Button onClick={()=>send("like",c.id)}>Like</Button></>}
           <Button variant="ghost" onClick={()=>{if(window.confirm("Hide both profiles from each other and clear any match?")) send("hide",c.id);}}>
@@ -262,4 +263,37 @@ function PartnerSupport({profileId,name}:{profileId:string;name:string}) {
       </Button>) : <Button size="sm" onClick={()=>claim.mutate(null)}>Relax with {name}</Button>}
     {claim.isError && <p role="alert">Couldn’t apply support. Check availability and retry.</p>}
   </fieldset>;
+}
+
+type ConsentStatus = {mine:boolean; theirs:boolean; agreed:boolean; romance_id:string|null; active:boolean|null};
+function RomanceConsent({profileId,target,agreed,date,busy}:{profileId:string;target:string;agreed:boolean;date:string|null;busy:boolean}) {
+  const client=useQueryClient();
+  const key=["frinder-consent",profileId,target,date,agreed];
+  const query=useQuery({queryKey:key,queryFn:async()=>{
+    const {data,error}=await supabase.rpc(asAny("frinder_romance_status"),asAny({p_actor:profileId,p_target:target}));
+    if(error) throw error;
+    return data as unknown as ConsentStatus;
+  },retry:false,staleTime:0,refetchInterval:15000});
+  const change=useMutation({
+    mutationFn:async(consent:boolean)=>{
+      const {error}=await supabase.rpc(asAny("frinder_start_romance"),asAny({p_actor:profileId,p_target:target,p_consent:consent}));
+      if(error) throw error;
+    },
+    onSettled:async()=>{
+      await Promise.all([client.invalidateQueries({queryKey:["frinder-consent",profileId,target]}),
+        client.invalidateQueries({queryKey:["romantic-relationships"]})]);
+    }
+  });
+  const state=query.data;
+  if(query.isError) return <div className="w-full text-sm" role="alert">Romance status unavailable. <Button size="sm" variant="outline" onClick={()=>query.refetch()}>Retry</Button></div>;
+  if(!state) return <p className="w-full text-sm">Checking romantic interest…</p>;
+  if(state.romance_id) return <p className="w-full text-sm" role="status">{state.active?"Relationship started. See Romance for details.":"A previous relationship exists."}</p>;
+  if(!agreed || !state.agreed) return <p className="w-full text-sm">Agree on a date activity before confirming romantic interest.</p>;
+  return <div className="w-full space-y-2 rounded-lg border p-3 text-sm">
+    <p role="status">{state.mine?"Your interest is confirmed. Waiting for mutual consent.":state.theirs?"Your match wants to begin an in-game romance.":"Would you like to start an in-game romance?"}</p>
+    <p>This does not book or complete a date. Both characters must agree.</p>
+    <Button size="sm" variant={state.mine?"outline":"default"} disabled={busy||change.isPending||query.isFetching}
+      onClick={()=>change.mutate(!state.mine)}>{state.mine?"Withdraw interest":state.theirs?"Accept romantic invitation":"Confirm romantic interest"}</Button>
+    {change.isError && <p role="alert">Could not update consent. Check the current match and try again.</p>}
+  </div>;
 }
