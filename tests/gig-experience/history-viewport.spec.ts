@@ -30,6 +30,8 @@ test('history replay covers the viewport on opening and after rotation', async (
   async function checkLayout() {
     const dialog = page.locator('body > div[data-state="open"]');
     await expect(dialog).toHaveCSS('animation-name', 'none');
+    await expect(dialog).toHaveCSS('transform', 'none');
+    await expect(dialog).toHaveCSS('max-height', 'none');
     const viewport = await page.evaluate(() => ({ x: 0, y: 0, width: innerWidth, height: innerHeight }));
     for (const element of [dialog, dialog.locator('div')]) {
       await expect.poll(() => element.boundingBox()).toEqual(viewport);
