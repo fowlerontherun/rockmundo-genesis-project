@@ -287,7 +287,7 @@ function RomanceConsent({profileId,target,agreed,date,busy}:{profileId:string;ta
   const state=query.data;
   if(query.isError) return <div className="w-full text-sm" role="alert">Romance status unavailable. <Button size="sm" variant="outline" onClick={()=>query.refetch()}>Retry</Button></div>;
   if(!state) return <p className="w-full text-sm">Checking romantic interest…</p>;
-  if(state.romance_id) return state.active ? <SharedDate key={state.romance_id} profileId={profileId} romanceId={state.romance_id} busy={busy}/> : <p className="w-full text-sm">A previous relationship exists.</p>;
+  if(state.romance_id) return state.active ? <div className="w-full space-y-3"><SharedDate key={state.romance_id} profileId={profileId} romanceId={state.romance_id} busy={busy}/><RelationshipProgress key={state.romance_id} profileId={profileId} romanceId={state.romance_id} busy={busy}/></div> : <p className="w-full text-sm">A previous relationship exists.</p>;
   if(!agreed || !state.agreed) return <p className="w-full text-sm">Agree on a date activity before confirming romantic interest.</p>;
   return <div className="w-full space-y-2 rounded-lg border p-3 text-sm">
     <p role="status">{state.mine?"Your interest is confirmed. Waiting for mutual consent.":state.theirs?"Your match wants to begin an in-game romance.":"Would you like to start an in-game romance?"}</p>
@@ -312,7 +312,7 @@ function SharedDate({profileId,romanceId,busy}:{profileId:string;romanceId:strin
     mutationFn:({action,activity,id}:{action:string;activity?:string;id?:string})=>request(action,activity,id),
     onMutate:async()=>{await client.cancelQueries({queryKey:key});},
     onSuccess:data=>{client.setQueryData(key,data);},
-    onSettled:async()=>{await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["romantic-relationships"]})]);}
+    onSettled:async()=>{await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["romantic-relationships"]}),client.invalidateQueries({queryKey:["frinder-stage",profileId,romanceId]})]);}
   });
   const state=query.data;
   if(query.isError) return <p className="w-full text-sm">Shared dates unavailable. <Button size="sm" onClick={()=>query.refetch()}>Retry</Button></p>;
@@ -330,5 +330,39 @@ function SharedDate({profileId,romanceId,busy}:{profileId:string;romanceId:strin
       <div className="flex flex-wrap gap-2">{["Coffee","Dinner","Live gig","Walk"].map(activity=><Button key={activity} size="sm" variant="outline" onClick={()=>change.mutate({action:"propose",activity})}>{activity}</Button>)}</div>}
     {change.isSuccess && change.data.completed && <p role="status">Shared date completed.</p>}
     {change.isError && <p role="alert">Could not update the invitation. Check the current status and retry.</p>}
+  </fieldset>;
+}
+
+type ProgressStatus = {stage:string;next_stage:"dating"|"exclusive"|null;eligible:boolean;request_id:string|null;mine:boolean|null;expires_at:string|null;attraction:number};
+function RelationshipProgress({profileId,romanceId,busy}:{profileId:string;romanceId:string;busy:boolean}) {
+  const client=useQueryClient();
+  const key=["frinder-stage",profileId,romanceId];
+  async function request(action:string,id?:string) {
+    const {data,error}=await supabase.rpc(asAny("frinder_progress_romance"),asAny({p_actor:profileId,p_romance:romanceId,p_action:action,p_request:id??null}));
+    if(error) throw error;
+    return data as unknown as ProgressStatus;
+  }
+  const query=useQuery({queryKey:key,queryFn:()=>request("read"),retry:false,refetchInterval:30000});
+  const change=useMutation({
+    mutationFn:({action,id}:{action:string;id?:string})=>request(action,id),
+    onMutate:async()=>{await client.cancelQueries({queryKey:key});},
+    onSuccess:data=>{client.setQueryData(key,data);},
+    onSettled:async()=>{await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["romantic-relationships"]})]);}
+  });
+  const state=query.data;
+  if(query.isError) return <div role="alert">Relationship progression unavailable. <Button size="sm" onClick={()=>query.refetch()}>Retry</Button></div>;
+  if(!state) return <p>Checking relationship progression…</p>;
+  return <fieldset disabled={busy||change.isPending} className="space-y-2 rounded-lg border p-3 text-sm">
+    <h4 className="font-semibold">Relationship progression</h4>
+    <p className="capitalize">Current stage: {state.stage.replaceAll("_"," ")}</p>
+    <p>Attraction {state.attraction}/100</p>
+    {state.next_stage && <p>{state.next_stage==="dating"?"Dating requires 10 commitment and a completed date.":"Exclusivity requires 60 commitment, attraction and passion, and no more than 25 tension."}</p>}
+    {state.request_id ? <>
+      <p role="status">{state.mine?"You proposed":"Your partner proposed"} {state.next_stage}.</p>
+      {state.expires_at && <p>Expires {new Date(state.expires_at).toLocaleString()}</p>}
+      {!state.mine && <Button size="sm" disabled={!state.eligible} onClick={()=>change.mutate({action:"accept",id:state.request_id!})}>Accept progression</Button>}
+      <Button size="sm" variant="outline" onClick={()=>change.mutate({action:"cancel",id:state.request_id!})}>{state.mine?"Withdraw proposal":"Decline proposal"}</Button>
+    </> : state.next_stage ? <Button size="sm" disabled={!state.eligible} onClick={()=>change.mutate({action:"propose"})}>{state.next_stage==="dating"?"Ask to start dating":"Ask to become exclusive"}</Button> : <p>No further progression currently available here.</p>}
+    {change.isError && <p role="alert">Unable to progress. Check eligibility and existing commitments.</p>}
   </fieldset>;
 }
