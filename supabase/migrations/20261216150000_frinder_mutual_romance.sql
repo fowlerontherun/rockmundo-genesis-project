@@ -112,3 +112,57 @@ begin
 end $$;
 revoke all on function public.frinder_end_player_romance(uuid,uuid) from public,anon;
 grant execute on function public.frinder_end_player_romance(uuid,uuid) to authenticated;
+
+create table public.frinder_date_requests (
+ romance_id uuid primary key references public.romantic_relationships(id) on delete cascade,
+ proposer uuid not null, activity text not null check(activity in ('Coffee','Dinner','Live gig','Walk')),
+ request_id uuid not null default gen_random_uuid(), expires_at timestamptz not null default now()+interval '24 hours'
+);
+alter table public.frinder_date_requests enable row level security;
+revoke all on public.frinder_date_requests from public,anon,authenticated;
+create function public.frinder_shared_date(p_actor uuid,p_romance uuid,p_action text default 'read',p_activity text default null,p_request uuid default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare bond public.romantic_relationships%rowtype; pending public.frinder_date_requests%rowtype;
+ other_id uuid; gain int; passion int; relief int; completed boolean:=false;
+begin
+ if auth.uid() is null or not exists(select 1 from public.profiles where id=p_actor and user_id=auth.uid() and age>=18 and is_active and deleted_at is null)
+ then raise exception 'Character unavailable'; end if;
+ select * into bond from public.romantic_relationships where id=p_romance and partner_a_type='player' and partner_b_type='player'
+ and p_actor in (partner_a_id,partner_b_id) and metadata->>'source'='frinder' and is_active
+ and stage in ('flirting','dating','exclusive') for update;
+ if not found then raise exception 'Relationship unavailable'; end if;
+ other_id:=case when p_actor=bond.partner_a_id then bond.partner_b_id else bond.partner_a_id end;
+ if not exists(select 1 from public.profiles where id=other_id and user_id<>auth.uid() and age>=18 and is_active and deleted_at is null)
+ or exists(select 1 from public.player_blocks where removed_at is null and (blocker_id,blocked_id) in ((p_actor,other_id),(other_id,p_actor)))
+ then raise exception 'Partner unavailable'; end if;
+ select * into pending from public.frinder_date_requests where romance_id=bond.id and expires_at>now();
+ if p_action='propose' then
+ if bond.last_date_at>now()-interval '24 hours' then raise exception 'Date cooldown'; end if;
+ if pending.request_id is not null then raise exception 'Respond to current invitation first'; end if;
+ if p_activity is null or p_activity not in ('Coffee','Dinner','Live gig','Walk') then raise exception 'Choose an activity'; end if;
+ insert into public.frinder_date_requests(romance_id,proposer,activity) values(bond.id,p_actor,p_activity)
+ on conflict(romance_id) do update set proposer=excluded.proposer,activity=excluded.activity,request_id=gen_random_uuid(),expires_at=now()+interval '24 hours';
+ elsif p_action in ('accept','cancel') then
+ if pending.request_id is null or p_request is distinct from pending.request_id then raise exception 'Invitation expired or changed'; end if;
+ if p_action='accept' then
+ if pending.proposer= p_actor or pending.proposer<>other_id then raise exception 'Only your partner can accept'; end if;
+ if bond.last_date_at>now()-interval '24 hours' then raise exception 'Date cooldown'; end if;
+ gain:=case pending.activity when 'Dinner' then 12 when 'Live gig' then 10 else 8 end;
+ passion:=case pending.activity when 'Dinner' then 8 when 'Live gig' then 6 when 'Walk' then 4 else 3 end;
+ relief:=case pending.activity when 'Dinner' then 8 when 'Walk' then 6 when 'Live gig' then 4 else 5 end;
+ update public.romantic_relationships set commitment_score=least(100,commitment_score+gain),
+ passion_score=least(100,passion_score+passion),tension_score=greatest(0,tension_score-relief),
+ last_date_at=now(),updated_at=now() where id=bond.id returning * into bond;
+ insert into public.romantic_events(romance_id,event_type,description,commitment_change,passion_change,tension_change)
+ values(bond.id,'date','Completed a simulated shared date: '||pending.activity,gain,passion,-relief);
+ completed:=true;
+ end if;
+ delete from public.frinder_date_requests where romance_id=bond.id;
+ elsif p_action is distinct from 'read' then raise exception 'Unknown action'; end if;
+ select * into pending from public.frinder_date_requests where romance_id=bond.id and expires_at>now();
+ return jsonb_build_object('request_id',pending.request_id,'activity',pending.activity,'mine',pending.proposer=p_actor,
+ 'expires_at',pending.expires_at,'next',bond.last_date_at+interval '24 hours','completed',completed,
+ 'commitment',bond.commitment_score,'passion',bond.passion_score,'tension',bond.tension_score);
+end $$;
+revoke all on function public.frinder_shared_date(uuid,uuid,text,text,uuid) from public,anon;
+grant execute on function public.frinder_shared_date(uuid,uuid,text,text,uuid) to authenticated;
