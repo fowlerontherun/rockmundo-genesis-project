@@ -65,3 +65,77 @@ begin
   return blocks;
 end $$;
 revoke all on function animal_kingdom.dog_welfare_blockers(uuid,uuid,integer) from public,anon,authenticated,service_role;
+
+-- Closed by default. A trusted reviewer must establish roles and unrelated
+-- ancestry for the specific dogs before the host may invite the other owner.
+create table animal_kingdom.dog_pair_reviews (
+  mother uuid references public.player_pets(id) on delete cascade,
+  father uuid references public.player_pets(id) on delete cascade,
+  valid_until timestamptz not null,
+  unrelated boolean not null default false,
+  primary key(mother,father), check(mother<>father)
+);
+alter table animal_kingdom.dog_pair_reviews enable row level security;
+revoke all on animal_kingdom.dog_pair_reviews from public,anon,authenticated,service_role;
+
+create or replace function animal_kingdom.reviewed_dog_pair(uuid,uuid,uuid,uuid)
+returns boolean language sql security invoker set search_path=pg_catalog as $$
+  select exists(select 1 from animal_kingdom.dog_pair_reviews r
+    join public.player_pets m on m.id=r.mother join public.player_pets f on f.id=r.father
+    cross join lateral animal_kingdom.dog_cross_preview(m.breed_id,f.breed_id) d
+    where m.profile_id=$1 and f.profile_id=$2 and m.id=$3 and f.id=$4
+      and m.memorialized_at is null and f.memorialized_at is null
+      and r.unrelated and r.valid_until>clock_timestamp()
+      and exists(select 1 from public.pet_species_care_rules where species='dog' and pilot_enabled)
+    for share of r);
+$$;
+
+-- Provisional maximum of eight spaces. No pregnancy or release authorization.
+create function animal_kingdom.reserve_dog_space(p_actor uuid,p_invitation uuid)
+returns integer language plpgsql security invoker set search_path=pg_catalog as $$
+declare
+  v animal_kingdom.breeding_invitations;
+  h animal_kingdom.housing_approvals;
+  s animal_kingdom.offspring_space_reservations;
+  slots constant integer:=8;
+  extra integer:=8;
+begin
+  perform 1 from animal_kingdom.breeding_invitation_control where singleton and enabled for share;
+  if not found then raise exception 'breeding_invitations_disabled'; end if;
+  perform 1 from animal_kingdom.litter_planning_control where singleton and enabled for share;
+  if not found then raise exception 'litter_planning_disabled'; end if;
+  select * into v from animal_kingdom.breeding_invitations where id=p_invitation;
+  if not found or not animal_kingdom.invitation_actor(p_actor) or v.sender_profile_id<>p_actor then
+    raise exception 'dog_host_required' using errcode='42501'; end if;
+  perform 1 from public.profiles where id in(v.sender_profile_id,v.recipient_profile_id) order by id for update;
+  perform 1 from public.player_pets where id in(v.sender_pet_id,v.recipient_pet_id) order by id for update;
+  select * into strict v from animal_kingdom.breeding_invitations where id=p_invitation for update;
+  if v.state<>'accepted' or v.expires_at<=clock_timestamp() or v.sender_profile_id<>p_actor
+    or not animal_kingdom.invitation_actor(p_actor)
+    or not animal_kingdom.reviewed_dog_pair(p_actor,v.recipient_profile_id,v.sender_pet_id,v.recipient_pet_id)
+    or not exists(select 1 from animal_kingdom.breeder_opt_ins where profile_id=p_actor and pet_id=v.sender_pet_id)
+    or not exists(select 1 from animal_kingdom.breeder_opt_ins where profile_id=v.recipient_profile_id and pet_id=v.recipient_pet_id)
+    then raise exception 'dog_consent_required'; end if;
+  delete from animal_kingdom.offspring_space_reservations where profile_id=p_actor and expires_at<=clock_timestamp();
+  select * into h from animal_kingdom.housing_approvals where profile_id=p_actor for share;
+  select * into s from animal_kingdom.offspring_space_reservations where invitation_id=v.id for update;
+  if found then
+    if (s.profile_id,s.mother_pet_id,s.property_id,s.rental_id,s.reserved_slots,s.expires_at)
+      is distinct from (p_actor,v.sender_pet_id,h.property_id,h.rental_id,slots,v.expires_at)
+      then raise exception 'dog_hold_mismatch'; end if;
+    -- Recheck nursery approval even on retries. The existing hold already counts.
+    extra:=0;
+  end if;
+  if not exists(select 1 from animal_kingdom.dog_home_reviews where profile_id=p_actor and nursery_approved for share)
+    or animal_kingdom.dog_welfare_blockers(p_actor,v.sender_pet_id,extra) is distinct from array['dog_breeding_locked']
+    or animal_kingdom.dog_welfare_blockers(v.recipient_profile_id,v.recipient_pet_id,0) is distinct from array['dog_breeding_locked']
+    then raise exception 'dog_welfare_review_required'; end if;
+  if v.expires_at<=clock_timestamp() then raise exception 'dog_consent_required'; end if;
+  if extra>0 then
+    insert into animal_kingdom.offspring_space_reservations
+      (invitation_id,profile_id,mother_pet_id,property_id,rental_id,reserved_slots,created_at,expires_at)
+      values(v.id,p_actor,v.sender_pet_id,h.property_id,h.rental_id,slots,clock_timestamp(),v.expires_at);
+  end if;
+  return slots;
+end $$;
+revoke all on function animal_kingdom.reserve_dog_space(uuid,uuid) from public,anon,authenticated,service_role;

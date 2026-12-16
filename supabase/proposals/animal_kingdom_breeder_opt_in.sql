@@ -35,7 +35,11 @@ begin
   end if;
   if not exists(select 1 from public.player_pets pp join animal_kingdom.pet_genomes g on g.pet_id=pp.id
     join animal_kingdom.pet_parentage l on l.pet_id=pp.id
-    where pp.id=p_pet and pp.profile_id=p_profile and pp.breed_id='hamster:syrian' and pp.memorialized_at is null) then
+    where pp.id=p_pet and pp.profile_id=p_profile and pp.breed_id='hamster:syrian' and pp.memorialized_at is null)
+    and not exists(select 1 from public.player_pets d join public.pet_breeds b on b.id=d.breed_id
+      join public.pet_species_care_rules r on r.species=b.species
+      where d.id=p_pet and d.profile_id=p_profile and d.memorialized_at is null
+        and b.species='dog' and b.id<>'dog:mixed' and r.pilot_enabled) then
     raise exception 'breeder_pet_unavailable';
   end if;
   insert into animal_kingdom.breeder_opt_ins(pet_id,profile_id) values(p_pet,p_profile)

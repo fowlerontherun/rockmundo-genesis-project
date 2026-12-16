@@ -38,6 +38,7 @@ begin
   -- Roll back the dog fixtures before the existing hamster journey.
   declare
     puppy uuid:=gen_random_uuid();
+    sire uuid:=gen_random_uuid();
     reasons text[];
   begin
     if has_function_privilege('authenticated','animal_kingdom.dog_welfare_blockers(uuid,uuid,integer)','EXECUTE')
@@ -60,6 +61,51 @@ begin
     if not reasons @> array['temporary_boarding','rest_required','dog_breeding_locked']
       or reasons && array['nursery_review_required','exercise_space_required','insufficient_companion_spaces','recent_feeding_required',
       'recent_wellness_check_required','recent_exercise_required'] then raise exception 'dog_recheck %',reasons; end if;
+    update animal_kingdom.breeding_invitation_control set enabled=true;
+    update animal_kingdom.litter_planning_control set enabled=true;
+    update public.pet_species_care_rules set pilot_enabled=true where species='dog';
+    update animal_kingdom.emergency_boarding set returned_at=now() where pet_id=puppy;
+    insert into animal_kingdom.housing_approvals(profile_id,property_id) values(q,other_home);
+    insert into animal_kingdom.dog_home_reviews(profile_id,property_id,companion_spaces,exercise_space) values(q,other_home,4,true);
+    insert into public.player_pets(id,profile_id,breed_id,name,adoption_name,adoption_request_id)
+      values(sire,q,'dog:labrador','Max','Max',gen_random_uuid());
+    select real_world_days_per_game_month into strict rate from public.game_calendar_config where is_active;
+    select (game_year-1)*360+(game_month-1)*30+game_day-1 into today_index from public.rockmundo_game_date_at(now());
+    update public.player_pets set last_fed_at=now(),last_played_at=now(),last_wellness_check_at=now(),
+      energy_after_play=100,birth_game_day_index=today_index-720,birth_calendar_days_per_month=rate where id in(puppy,sire);
+    insert into animal_kingdom.dog_pair_reviews values(puppy,sire,now()+interval '4 days',true);
+    perform set_config('request.jwt.claim.sub',w::text,true);
+    perform set_config('request.jwt.claims',jsonb_build_object('sub',w,'role','authenticated')::text,true);
+    perform animal_kingdom.set_breeder_opt_in(q,sire,true);
+    perform set_config('request.jwt.claim.sub',u::text,true);
+    perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+    perform animal_kingdom.set_breeder_opt_in(p,puppy,true);
+    first_id:=animal_kingdom.create_breeding_invitation(p,q,puppy,sire,gen_random_uuid());
+    begin
+      perform animal_kingdom.reserve_dog_space(p,first_id);
+      raise exception 'pending_hold_allowed';
+    exception when raise_exception then if sqlerrm<>'dog_consent_required' then raise; end if; end;
+    perform set_config('request.jwt.claim.sub',w::text,true);
+    perform set_config('request.jwt.claims',jsonb_build_object('sub',w,'role','authenticated')::text,true);
+    perform animal_kingdom.respond_breeding_invitation(q,first_id,'accept');
+    begin
+      perform animal_kingdom.reserve_dog_space(q,first_id);
+      raise exception 'wrong_host_allowed';
+    exception when insufficient_privilege then null; end;
+    perform set_config('request.jwt.claim.sub',u::text,true);
+    perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+    begin
+      perform animal_kingdom.reserve_dog_space(p,first_id);
+      raise exception 'overbooking_allowed';
+    exception when raise_exception then if sqlerrm<>'dog_welfare_review_required' then raise; end if; end;
+    update animal_kingdom.dog_home_reviews set companion_spaces=10 where profile_id=p;
+    perform animal_kingdom.reserve_dog_space(p,first_id);
+    if animal_kingdom.reserve_dog_space(p,first_id)<>8 then raise exception 'dog_retry_failed'; end if;
+    if not exists(select 1 from animal_kingdom.offspring_space_reservations where invitation_id=first_id and reserved_slots=8)
+      then raise exception 'dog_hold_missing'; end if;
+    perform animal_kingdom.set_breeder_opt_in(p,puppy,false);
+    if exists(select 1 from animal_kingdom.offspring_space_reservations where invitation_id=first_id)
+      then raise exception 'dog_hold_retained'; end if;
     raise exception 'rewind_dogs';
   exception when raise_exception then if sqlerrm<>'rewind_dogs' then raise; end if;
   end;
