@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Disc3, Guitar, ListMusic, Mic2, Music, Plus, Radio, Sparkles, Users } from "lucide-react";
 
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
 import HubLayout from "@/components/hub/HubLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -112,14 +113,22 @@ const MusicOverview = () => {
       ) : null}
       {!isLoading && !error ? (
         <div className="space-y-4">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            <SummaryCard title="Songs being written" value={stats.writing} icon={Sparkles} to="/music/songwriting" />
-            <SummaryCard title="Completed songs" value={stats.completed} icon={ListMusic} to="/music/songs" />
-            <SummaryCard title="Need practice" value={stats.needsPractice} icon={Guitar} to="/music/practice" />
-            <SummaryCard title="Recording ready" value={stats.recordingReady} icon={Disc3} to="/music/recording" />
-          </div>
+          <section aria-label="Music workflow" className="space-y-2">
+            <h2 className="text-lg font-semibold">Your creative pipeline</h2>
+            <p className="text-xs text-muted-foreground">Song counts reflect your latest 12 songs, not your entire catalogue.</p>
+            <OverviewGrid>
+              <OverviewPanel title="Songwriting" value={stats.writing} description="Recent drafts" icon={Sparkles} to="/music/songwriting" />
+              <OverviewPanel title="Song catalogue" value={stats.completed} description="Recent completed, recorded or released songs" icon={ListMusic} to="/music/songs" />
+              <OverviewPanel title="Practice" value={stats.needsPractice} description="Recent songs below 60 practice" icon={Guitar} to="/music/practice" />
+              <OverviewPanel title="Rehearsals" description="Prepare your band" icon={Users} to="/music/rehearsals" />
+              <OverviewPanel title="Recording" value={stats.recordingReady} description="Recent songs with quality score 50 or above" icon={Disc3} to="/music/recording" />
+              <OverviewPanel title="Releases" description="Plan and publish your music" icon={Radio} to="/music/releases" />
+              <OverviewPanel title="Jam sessions" description="Collaborate with musicians" icon={Mic2} to="/music/jam-sessions" />
+              <OverviewPanel title="Setlists" description="Organise live repertoire" icon={ListMusic} to="/music/setlists" />
+            </OverviewGrid>
+          </section>
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          <details className="rounded-xl border bg-card p-4"><summary className="cursor-pointer font-medium">Recent songs, recordings and releases</summary><div className="mt-4 grid gap-4 lg:grid-cols-3">
             <WorkflowCard title="Current songs" description="Continue writing or choose songs to practise next." to="/music/songs">
               {(songsQuery.data ?? []).slice(0, 4).map((song) => (
                 <li key={song.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
@@ -144,48 +153,12 @@ const MusicOverview = () => {
                 </li>
               ))}
             </WorkflowCard>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Creation-to-release workflow</CardTitle>
-              <CardDescription>Use the existing systems in order, or jump to the step you need.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              {[
-                ["Songwriting", "/music/songwriting", Sparkles],
-                ["Practice", "/music/practice", Guitar],
-                ["Rehearsals", "/music/rehearsals", Users],
-                ["Jam Sessions", "/music/jam-sessions", Mic2],
-                ["Recording", "/music/recording", Disc3],
-                ["Releases", "/music/releases", Radio],
-              ].map(([label, to, Icon]: any) => (
-                <Button key={to} asChild variant="outline" className="gap-2">
-                  <Link to={to}><Icon className="h-4 w-4" />{label}</Link>
-                </Button>
-              ))}
-            </CardContent>
-          </Card>
+          </div></details>
         </div>
       ) : null}
     </HubLayout>
   );
 };
-
-function SummaryCard({ title, value, icon: Icon, to }: { title: string; value: number; icon: typeof Music; to: string }) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        <Button asChild variant="link" className="h-auto p-0 text-xs"><Link to={to}>Open</Link></Button>
-      </CardContent>
-    </Card>
-  );
-}
 
 function WorkflowCard({ title, description, to, children }: { title: string; description: string; to: string; children: ReactNode }) {
   const hasItems = Array.isArray(children) ? children.length > 0 : true;
