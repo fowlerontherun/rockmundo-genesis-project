@@ -103,9 +103,70 @@ begin
     if animal_kingdom.reserve_dog_space(p,first_id)<>8 then raise exception 'dog_retry_failed'; end if;
     if not exists(select 1 from animal_kingdom.offspring_space_reservations where invitation_id=first_id and reserved_slots=8)
       then raise exception 'dog_hold_missing'; end if;
+    begin
+      perform animal_kingdom.start_dog_pregnancy(p,first_id);
+      raise exception 'disabled_dog_start_allowed';
+    exception when raise_exception then if sqlerrm<>'dog_pregnancy_disabled' then raise; end if; end;
+    update animal_kingdom.dog_pregnancy_control set enabled=true;
+    update animal_kingdom.pregnancy_start_control set enabled=true;
+    begin
+      perform animal_kingdom.start_dog_pregnancy(p,first_id);
+      raise exception 'missing_traits_allowed';
+    exception when raise_exception then if sqlerrm<>'dog_personality_required' then raise; end if; end;
+    insert into public.pet_personalities(pet_id,trait) values(puppy,'calm'),(sire,'shy');
+    begin
+      perform animal_kingdom.set_breeder_opt_in(p,puppy,false);
+      perform animal_kingdom.start_dog_pregnancy(p,first_id);
+      raise exception 'withdrawn_start_allowed';
+    exception when raise_exception then if sqlerrm<>'dog_hold_required' then raise; end if; end;
+    pregnancy:=animal_kingdom.start_dog_pregnancy(p,first_id);
+    if animal_kingdom.start_dog_pregnancy(p,first_id) is distinct from pregnancy
+      or exists(select 1 from animal_kingdom.offspring_space_reservations where invitation_id=first_id)
+      or not exists(select 1 from animal_kingdom.pet_pregnancies h where h.id=pregnancy
+        and h.due_game_day=today_index+63 and h.expected_offspring between 1 and 8
+        and h.expected_offspring=(select count(*) from animal_kingdom.puppy_plans where litter_id=pregnancy))
+      then raise exception 'dog_start_invalid'; end if;
+    begin
+      perform animal_kingdom.complete_pet_birth(pregnancy);
+      raise exception 'dog_used_hamster_birth';
+    exception when raise_exception then if sqlerrm<>'species_birth_unavailable' then raise; end if; end;
     perform animal_kingdom.set_breeder_opt_in(p,puppy,false);
-    if exists(select 1 from animal_kingdom.offspring_space_reservations where invitation_id=first_id)
-      then raise exception 'dog_hold_retained'; end if;
+    if not exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy and reserved_slots=8)
+      then raise exception 'dog_commitment_lost'; end if;
+    if has_function_privilege('authenticated','animal_kingdom.complete_dog_birth(uuid)','EXECUTE') then
+      raise exception 'dog_birth_exposed'; end if;
+    begin
+      perform animal_kingdom.complete_dog_birth(pregnancy);
+      raise exception 'early_dog_birth';
+    exception when raise_exception then if sqlerrm<>'birth_not_due' then raise; end if; end;
+    update animal_kingdom.pet_pregnancies set started_game_day=today_index-65 where id=pregnancy;
+    select expected_offspring into plan_count from animal_kingdom.pet_pregnancies where id=pregnancy;
+    begin
+      update animal_kingdom.dog_home_reviews set nursery_approved=false where profile_id=p;
+      perform animal_kingdom.complete_dog_birth(pregnancy);
+      perform animal_kingdom.reconcile_emergency_boarding(p);
+      if (select count(*) from animal_kingdom.emergency_boarding e join animal_kingdom.puppy_plans d
+          on e.pet_id=d.puppy_id where d.litter_id=pregnancy and e.nursery and e.returned_at is null)<>plan_count
+        then raise exception 'dog_nursery_missing'; end if;
+      update animal_kingdom.dog_home_reviews set nursery_approved=true where profile_id=p;
+      perform animal_kingdom.reconcile_emergency_boarding(p);
+      if exists(select 1 from animal_kingdom.emergency_boarding e join animal_kingdom.puppy_plans d
+          on e.pet_id=d.puppy_id where d.litter_id=pregnancy and e.returned_at is null)
+        then raise exception 'dog_return_failed'; end if;
+      raise exception 'rewind_dog_nursery';
+    exception when raise_exception then if sqlerrm<>'rewind_dog_nursery' then raise; end if; end;
+    perform animal_kingdom.complete_dog_birth(pregnancy);
+    if animal_kingdom.complete_dog_birth(pregnancy) is distinct from plan_count then raise exception 'dog_retry_invalid'; end if;
+    if exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy)
+      or not animal_kingdom.pet_recovery_blockers(puppy) @> array['recovery_in_progress']
+      or not exists(select 1 from animal_kingdom.pet_pregnancies where id=pregnancy and recovery_until_game_day=today_index+178)
+      or (select count(*) from animal_kingdom.puppy_plans d join public.player_pets pp on pp.id=d.puppy_id
+        join public.pet_personalities t on t.pet_id=pp.id and t.trait=d.trait
+        join animal_kingdom.pet_lifetimes l on l.pet_id=pp.id and l.lifespan_game_days=d.lifespan_game_days
+        where d.litter_id=pregnancy and pp.profile_id=p and pp.breed_id='dog:mixed'
+          and pp.birth_game_day_index=today_index-2 and not exists(
+            select 1 from animal_kingdom.emergency_boarding where pet_id=pp.id))<>plan_count
+      then raise exception 'dog_birth_invalid'; end if;
     raise exception 'rewind_dogs';
   exception when raise_exception then if sqlerrm<>'rewind_dogs' then raise; end if;
   end;
