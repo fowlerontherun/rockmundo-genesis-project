@@ -17,7 +17,7 @@ export function Frinder({ profileId }: { profileId: string }) {
       <Button aria-pressed={!players} variant={players ? "outline" : "default"} onClick={() => setPlayers(false)}>NPCs</Button>
       <Button aria-pressed={players} variant={players ? "default" : "outline"} onClick={() => setPlayers(true)}>Players</Button>
     </div>
-    {players ? <PlayerDeck key={profileId} profileId={profileId}/> : <NpcDeck profileId={profileId}/>}
+    {players ? <PlayerDeck key={profileId} profileId={profileId}/> : <NpcDeck key={profileId} profileId={profileId}/>}
   </>;
 }
 
@@ -67,6 +67,11 @@ function PlayerDeck({ profileId }: { profileId: string }) {
       <Button disabled={!adult} onClick={()=>send("join_adult",undefined,interest)}>Join discovery</Button>
     </> : <>
       <p className="text-sm">Your preference · {state.interest}. Shared interests appear first.</p>
+      <label className="block text-sm">Change favourite activity
+        <select disabled={change.isPending} className="ml-2 rounded border bg-background p-2" value={state.interest ?? "Gigs"} onChange={e=>send("join_adult",undefined,e.target.value)}>
+          {interests.map(x=><option key={x}>{x}</option>)}
+        </select>
+      </label>
       <div className="flex flex-wrap gap-2">{["Discover","Matches","Sent","Passed"].map(x=>
         <Button key={x} size="sm" variant={section===x?"default":"outline"} onClick={()=>setSection(x)}>{x}</Button>)}</div>
       {!cards.length && <p className="text-muted-foreground">No profiles here yet.</p>}
