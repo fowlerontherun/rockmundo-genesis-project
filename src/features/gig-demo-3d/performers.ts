@@ -471,6 +471,9 @@ export class Musician {
     actionProgress = 0;
     interactionTarget: T.Vector3 | null = null;
     interactionStrength = 0;
+    sharedMicTarget: T.Vector3 | null = null;
+    sharedMicBlend = 0;
+    sharedMicGuest = false;
     performanceSection: PerformanceSection = 'idle';
     sectionProgress = 0;
     performanceGenre: string | null = null;
@@ -1014,7 +1017,12 @@ export class Musician {
                 const target = this.mouth.getWorldPosition(new T.Vector3());
                 const offset = new T.Vector3(-.015, -.025 - (vocalActive ? vocals.breath * .08 * motionEnergy : .25), .14);
                 offset.applyQuaternion(this.root.getWorldQuaternion(new T.Quaternion()));
-                rig.right.position.copy(rig.root.worldToLocal(target.add(offset)));
+                target.add(offset);
+                if (this.sharedMicTarget && this.sharedMicBlend > 0) {
+                    const shared = this.sharedMicGuest ? this.point(-.28, 1.05, .18) : this.sharedMicTarget;
+                    target.lerp(shared, this.sharedMicBlend);
+                }
+                rig.right.position.copy(rig.root.worldToLocal(target));
                 rig.root.updateWorldMatrix(true, true);
             }
             if (rig.seated && !this.walking) {
@@ -1297,6 +1305,8 @@ export class Musician {
                 ?? new T.Vector3();
             mic.position.copy(mic.parent.worldToLocal(contact.clone()));
             mic.quaternion.copy(mic.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(this.root.getWorldQuaternion(new T.Quaternion())));
+            if (this.sharedMicGuest) mic.visible = this.sharedMicBlend < .98;
+            else mic.visible = true;
             mic.updateWorldMatrix(false, true);
         }
         if (rig?.family === 'kit' && !this.walking) {

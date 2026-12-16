@@ -16,7 +16,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildVenue, cylinder, rod, matte } from './stage';
 import { loadBand, type Musician, type DemoCrowd } from './performers';
-import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset, pairedOutwardYaw, drumTransitionAccent } from './performanceMotion';
+import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, sharedMicCue } from './performanceMotion';
 import type { CrowdTuningOptions } from '@/features/gig-experience/viewer/engine/CrowdTuning';
 import { resolveVenueProfile, stagePosition, stageTransform, type VenueProfile } from './venueProfile';
 import { djClubCameraPose, type DjClubCameraShot } from './djClubCamera';
@@ -677,6 +677,16 @@ export class ConcertScene {
       ? visibleActors.filter(actor => actor.hasVocals() && actor.instrumentRig?.family === 'voice' && !actor.equipment && states.has(actor.id) && !states.get(actor.id)?.action).slice(0, 2)
       : [];
     const duetOffsets = new Map<string, ReturnType<typeof duetStageOffset>>();
+    let sharedBlend = 0;
+    let sharedTarget: T.Vector3 | null = null;
+    if (duet.length === 2 && !this.settings.reducedMotion) {
+      const a = states.get(duet[0].id)!, b = states.get(duet[1].id)!;
+      const blockers = this.actors.filter(actor => !duet.includes(actor) && states.get(actor.id)?.visible).map(actor => states.get(actor.id)!.position);
+      if (!a.walking && !b.walking) {
+        sharedBlend = sharedMicCue(a.position, b.position, pairProgress, energy, blockers);
+        if (sharedBlend > 0) sharedTarget = new T.Vector3((a.position[0]+b.position[0])/2, (a.position[1]+b.position[1])/2 + 1.48, (a.position[2]+b.position[2])/2 + .20);
+      }
+    }
     if (duet.length === 2) {
       const [first, second] = duet;
       const blockers = this.actors.filter(actor => !duet.includes(actor) && states.get(actor.id)?.visible).map(actor => states.get(actor.id)!.position);
@@ -690,6 +700,9 @@ export class ConcertScene {
     this.actors.forEach(actor => {
       actor.interactionTarget = null;
       actor.interactionStrength = 0;
+      actor.sharedMicBlend = duet.includes(actor) ? sharedBlend : 0;
+      actor.sharedMicTarget = actor.sharedMicBlend > 0 ? sharedTarget : null;
+      actor.sharedMicGuest = actor.sharedMicBlend > 0 && actor === duet[1];
       if (visibleActors.includes(actor)) {
         let partner: Musician | undefined;
         let strength = 0;
@@ -763,6 +776,13 @@ export class ConcertScene {
         } else if (section === 'chorus') {
           const crowdOpen = Math.sin(t * .72 + actor.phase) * .045;
           actor.root.rotation.y += crowdOpen;
+          if (actor.sharedMicTarget && actor.sharedMicBlend > 0) {
+            const direction = Math.sign(actor.sharedMicTarget.x - actor.root.position.x);
+            actor.root.position.x += direction * .12 * actor.sharedMicBlend;
+            actor.root.rotation.y += direction * .32 * actor.sharedMicBlend;
+            actor.interactionTarget = actor.sharedMicTarget;
+            actor.interactionStrength = actor.sharedMicBlend * .65;
+          }
           const duetOffset = duetOffsets.get(actor.id);
           if (duetOffset) {
             actor.root.position.x += duetOffset.x;
