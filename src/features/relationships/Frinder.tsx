@@ -287,7 +287,7 @@ function RomanceConsent({profileId,target,agreed,date,busy}:{profileId:string;ta
   const state=query.data;
   if(query.isError) return <div className="w-full text-sm" role="alert">Romance status unavailable. <Button size="sm" variant="outline" onClick={()=>query.refetch()}>Retry</Button></div>;
   if(!state) return <p className="w-full text-sm">Checking romantic interest…</p>;
-  if(state.romance_id) return <p className="w-full text-sm" role="status">{state.active?"Relationship started. See Romance for details.":"A previous relationship exists."}</p>;
+  if(state.romance_id) return state.active ? <SharedDate key={state.romance_id} profileId={profileId} romanceId={state.romance_id} busy={busy}/> : <p className="w-full text-sm">A previous relationship exists.</p>;
   if(!agreed || !state.agreed) return <p className="w-full text-sm">Agree on a date activity before confirming romantic interest.</p>;
   return <div className="w-full space-y-2 rounded-lg border p-3 text-sm">
     <p role="status">{state.mine?"Your interest is confirmed. Waiting for mutual consent.":state.theirs?"Your match wants to begin an in-game romance.":"Would you like to start an in-game romance?"}</p>
@@ -296,4 +296,39 @@ function RomanceConsent({profileId,target,agreed,date,busy}:{profileId:string;ta
       onClick={()=>change.mutate(!state.mine)}>{state.mine?"Withdraw interest":state.theirs?"Accept romantic invitation":"Confirm romantic interest"}</Button>
     {change.isError && <p role="alert">Could not update consent. Check the current match and try again.</p>}
   </div>;
+}
+
+type SharedDateStatus = {request_id:string|null;activity:string|null;mine:boolean|null;expires_at:string|null;next:string|null;completed:boolean;commitment:number;passion:number;tension:number};
+function SharedDate({profileId,romanceId,busy}:{profileId:string;romanceId:string;busy:boolean}) {
+  const client=useQueryClient();
+  const key=["frinder-shared-date",profileId,romanceId];
+  async function request(action:string,activity?:string,id?:string) {
+    const {data,error}=await supabase.rpc(asAny("frinder_shared_date"),asAny({p_actor:profileId,p_romance:romanceId,p_action:action,p_activity:activity??null,p_request:id??null}));
+    if(error) throw error;
+    return data as unknown as SharedDateStatus;
+  }
+  const query=useQuery({queryKey:key,queryFn:()=>request("read"),retry:false,refetchInterval:30000});
+  const change=useMutation({
+    mutationFn:({action,activity,id}:{action:string;activity?:string;id?:string})=>request(action,activity,id),
+    onMutate:async()=>{await client.cancelQueries({queryKey:key});},
+    onSuccess:data=>{client.setQueryData(key,data);},
+    onSettled:async()=>{await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["romantic-relationships"]})]);}
+  });
+  const state=query.data;
+  if(query.isError) return <p className="w-full text-sm">Shared dates unavailable. <Button size="sm" onClick={()=>query.refetch()}>Retry</Button></p>;
+  if(!state) return <p>Checking date availability…</p>;
+  return <fieldset disabled={busy||change.isPending} className="w-full space-y-2 rounded-lg border p-3 text-sm">
+    <h4 className="font-semibold">Shared dates</h4>
+    <p>Commitment {state.commitment}/100 · Passion {state.passion}/100 · Tension {state.tension}/100</p>
+    <p>Agree to a simulated date together. No venue booking or calendar reservation is made.</p>
+    {state.request_id ? <>
+      <p role="status">{state.mine?"You suggested":"Your partner suggested"} {state.activity}.</p>
+      {state.expires_at && <p>Expires {new Date(state.expires_at).toLocaleString()}</p>}
+      {!state.mine && <Button size="sm" onClick={()=>change.mutate({action:"accept",id:state.request_id!})}>Accept date</Button>}
+      <Button size="sm" variant="outline" onClick={()=>change.mutate({action:"cancel",id:state.request_id!})}>{state.mine?"Withdraw invitation":"Decline date"}</Button>
+    </> : state.next && Date.parse(state.next)>Date.now() ? <p>Next date available {new Date(state.next).toLocaleString()}</p> :
+      <div className="flex flex-wrap gap-2">{["Coffee","Dinner","Live gig","Walk"].map(activity=><Button key={activity} size="sm" variant="outline" onClick={()=>change.mutate({action:"propose",activity})}>{activity}</Button>)}</div>}
+    {change.isSuccess && change.data.completed && <p role="status">Shared date completed.</p>}
+    {change.isError && <p role="alert">Could not update the invitation. Check the current status and retry.</p>}
+  </fieldset>;
 }
