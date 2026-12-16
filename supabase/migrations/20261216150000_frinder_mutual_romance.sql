@@ -73,3 +73,20 @@ begin
 end $$;
 revoke all on function public.frinder_romance_status(uuid,uuid) from public,anon;
 grant execute on function public.frinder_romance_status(uuid,uuid) to authenticated;
+
+-- Restrictive policies protect player-player consent without changing legacy NPC writes.
+-- Server-owned SECURITY DEFINER functions retain the ability to perform validated mutations.
+create policy frinder_no_direct_player_romance_insert on public.romantic_relationships
+as restrictive for insert to authenticated
+with check (partner_b_type <> 'player' and coalesce(metadata->>'source','') <> 'frinder');
+create policy frinder_no_direct_player_romance_update on public.romantic_relationships
+as restrictive for update to authenticated
+using (partner_b_type <> 'player' and coalesce(metadata->>'source','') <> 'frinder')
+with check (partner_b_type <> 'player' and coalesce(metadata->>'source','') <> 'frinder');
+create policy frinder_no_direct_player_romance_delete on public.romantic_relationships
+as restrictive for delete to authenticated
+using (partner_b_type <> 'player' and coalesce(metadata->>'source','') <> 'frinder');
+create policy frinder_no_direct_player_event_insert on public.romantic_events
+as restrictive for insert to authenticated
+with check (exists(select 1 from public.romantic_relationships r where r.id=romance_id
+and r.partner_b_type <> 'player' and coalesce(r.metadata->>'source','') <> 'frinder'));
