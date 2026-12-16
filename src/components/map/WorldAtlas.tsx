@@ -27,6 +27,7 @@ interface WorldAtlasProps {
   onPlanRoute?: (cityIds: string[]) => void;
 }
 
+const EMPTY_FAME_VALUES: Record<string, number> = {};
 const EMPTY_WORLD_SCENES: Record<string, WorldSceneCity> = {};
 
 /** A shared city selection surface. Travel booking remains with the authoritative travel/tour flows. */
@@ -55,14 +56,15 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
   ), [cities, search, playedFilter, fame, fameUnavailable]);
   // Hidden/filtered cities must not remain actionable in the details panel.
   const selected = filtered.find(city => city.id === selectedId);
-  const routePoints: RoutePoint[] = plannedStops.flatMap((id, index) => {
-    const city = cities.find(item => item.id === id);
+  const cityIndex = useMemo(() => new Map(cities.map(city => [city.id, city])), [cities]);
+  const routePoints: RoutePoint[] = useMemo(() => plannedStops.flatMap((id, index) => {
+    const city = cityIndex.get(id);
     if (!city || city.latitude == null || city.longitude == null ||
         !Number.isFinite(city.latitude) || !Number.isFinite(city.longitude) ||
         Math.abs(city.latitude) > 90 || Math.abs(city.longitude) > 180) return [];
     return [{ cityName: city.name, country: city.country, lat: city.latitude,
       lng: city.longitude, index, status: "scheduled" }];
-  });
+  }), [plannedStops, cityIndex]);
   const selectedFame = selected ? fame.get(selected.id) : null;
   const selectedScene = selected ? sceneStatusByCity[selected.id] : undefined;
   const sceneValues = useMemo(() => Object.fromEntries(Object.entries(sceneStatusByCity)
@@ -96,7 +98,7 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
         <p className="text-xs text-muted-foreground">Preview only. Stops are not booked; confirm cities, dates and venues in the tour planner.</p>
         <ol className="flex flex-wrap gap-2 text-sm">
           {plannedStops.map((id, index) => {
-            const city = cities.find(item => item.id === id);
+            const city = cityIndex.get(id);
             return <li key={id} className="rounded bg-muted px-2 py-1">
               {index + 1}. {city?.name}
               <button type="button" className="ml-2 underline" aria-label={`Remove ${city?.name} from route`}
@@ -112,7 +114,7 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
         <div className="h-[420px] md:h-[600px] min-w-0 overflow-hidden rounded-lg border">
           <InteractiveWorldMap cities={filtered} currentCityId={currentCityId}
             routeCityIds={plannedStops} routeCities={cities} onCityClick={choose}
-            cityValues={mode === "scene" ? sceneValues : fameUnavailable ? {} : cityFameValues}
+            cityValues={mode === "scene" ? sceneValues : fameUnavailable ? EMPTY_FAME_VALUES : cityFameValues}
             valueMode={mode === "scene" ? "scene" : mode === "fame" && !fameUnavailable ? "fame" : "default"} />
         </div>
         <aside className="rounded-lg border p-3 space-y-3" aria-label="Map city details">

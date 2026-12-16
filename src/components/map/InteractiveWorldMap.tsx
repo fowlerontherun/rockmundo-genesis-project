@@ -23,6 +23,7 @@ interface InteractiveWorldMapProps {
 }
 
 const EMPTY_ROUTE_CITY_IDS: string[] = [];
+const EMPTY_CITY_VALUES: Record<string, number> = {};
 type MapLibreRuntime = typeof import('mapbox-gl');
 const MAPLIBRE_SCRIPT_URL = 'https://unpkg.com/maplibre-gl@5.7.1/dist/maplibre-gl.js';
 const MAPLIBRE_CSS_URL = 'https://unpkg.com/maplibre-gl@5.7.1/dist/maplibre-gl.css';
@@ -97,12 +98,14 @@ const OPEN_MAP_STYLE = {
   layers: [{ id: 'osm', type: 'raster' as const, source: 'osm' }],
 };
 
-const InteractiveWorldMap = ({ cities, currentCityId, onCityClick, routeCityIds = EMPTY_ROUTE_CITY_IDS, routeCities, cityValues = {}, valueMode = "default" }: InteractiveWorldMapProps) => {
+const InteractiveWorldMap = ({ cities, currentCityId, onCityClick, routeCityIds = EMPTY_ROUTE_CITY_IDS, routeCities, cityValues = EMPTY_CITY_VALUES, valueMode = "default" }: InteractiveWorldMapProps) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const runtime = useRef<MapLibreRuntime | null>(null);
   const map = useRef<InstanceType<MapLibreRuntime['Map']> | null>(null);
   const markers = useRef<Array<InstanceType<MapLibreRuntime['Marker']>>>([]);
   const navigate = useNavigate();
+  const clickHandler = useRef(onCityClick);
+  useEffect(() => { clickHandler.current = onCityClick; }, [onCityClick]);
   const [isLoading, setIsLoading] = useState(true);
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -319,8 +322,8 @@ const InteractiveWorldMap = ({ cities, currentCityId, onCityClick, routeCityIds 
 
         // Add click handler
         el.addEventListener('click', () => {
-          if (onCityClick) {
-            onCityClick(city.id);
+          if (clickHandler.current) {
+            clickHandler.current(city.id);
           } else {
             navigate(`/cities/${encodeURIComponent(city.id)}`);
           }
@@ -334,7 +337,7 @@ const InteractiveWorldMap = ({ cities, currentCityId, onCityClick, routeCityIds 
       markers.current.forEach(marker => marker.remove());
       markers.current = [];
     };
-  }, [cities, currentCityId, navigate, onCityClick, mapReady, cityValues, valueMode]);
+  }, [cities, currentCityId, navigate, mapReady, cityValues, valueMode]);
 
   // Draw the player's proposed tour directly on the globe, without changing bookings.
   useEffect(() => {
@@ -342,8 +345,9 @@ const InteractiveWorldMap = ({ cities, currentCityId, onCityClick, routeCityIds 
     if (!activeMap) return;
     const sourceId = 'atlas-draft-route';
     const layerId = 'atlas-draft-route-line';
+    const cityIndex = new Map((routeCities ?? cities).map(city => [city.id, city]));
     const points = routeCityIds.flatMap(id => {
-      const city = (routeCities ?? cities).find(item => item.id === id);
+      const city = cityIndex.get(id);
       if (!city || city.latitude == null || city.longitude == null ||
           !Number.isFinite(city.latitude) || !Number.isFinite(city.longitude) ||
           Math.abs(city.latitude) > 90 || Math.abs(city.longitude) > 180) return [];
