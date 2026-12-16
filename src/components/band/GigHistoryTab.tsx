@@ -373,8 +373,8 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
         {/* Stage View Viewer */}
         {showStageViewer && reviewGigId && (
           <Dialog open={showStageViewer} onOpenChange={setShowStageViewer}>
-            <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
-              <DialogHeader>
+            <DialogContent className="inset-0 flex h-[100dvh] max-h-none w-full max-w-none flex-col items-center justify-center overflow-hidden rounded-none border-0 bg-slate-950 p-4 translate-x-0 translate-y-0 transform-none data-[state=open]:animate-none data-[state=closed]:animate-none">
+              <DialogHeader className="sr-only">
                 <DialogTitle>3D Stage View</DialogTitle>
                 <DialogDescription>Rewatch this completed performance.</DialogDescription>
               </DialogHeader>
