@@ -1,0 +1,53 @@
+-- A separate explicit consent step, not merely a shared date suggestion.
+alter table public.frinder_choices add column romance_consent boolean not null default false;
+
+create function public.frinder_start_romance(p_actor uuid,p_target uuid,p_consent boolean)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare a public.frinder_choices%rowtype;
+ b public.frinder_choices%rowtype;
+ bond uuid;
+ target_name text;
+begin
+ if auth.uid() is null or p_actor=p_target or p_consent is null or not exists(
+ select 1 from public.profiles where id=p_actor and user_id=auth.uid() and age>=18 and is_active and deleted_at is null)
+ then raise exception 'Character unavailable'; end if;
+ perform 1 from public.frinder_members where id in(p_actor,p_target) order by id for update;
+ select coalesce(nullif(display_name,''),'Musician') into target_name from public.profiles
+ where id=p_target and user_id<>auth.uid() and age>=18 and is_active and deleted_at is null;
+ if not found or exists(select 1 from public.player_blocks where removed_at is null and
+ (blocker_id,blocked_id) in ((p_actor,p_target),(p_target,p_actor))) then raise exception 'Profile unavailable'; end if;
+ select * into a from public.frinder_choices where actor=p_actor and target=p_target;
+ select * into b from public.frinder_choices where actor=p_target and target=p_actor;
+ if a.choice is distinct from 'like' or b.choice is distinct from 'like' then raise exception 'Match required'; end if;
+ if p_consent and (a.outing is null or a.outing is distinct from b.outing) then raise exception 'Agree on a date first'; end if;
+ select id into bond from public.romantic_relationships where partner_a_type='player' and partner_b_type='player'
+ and ((partner_a_id=p_actor and partner_b_id=p_target) or (partner_a_id=p_target and partner_b_id=p_actor))
+ order by created_at desc limit 1;
+ if bond is not null then return jsonb_build_object('existing',true,'romance_id',bond); end if;
+ update public.frinder_choices set romance_consent=p_consent where actor=p_actor and target=p_target;
+ if p_consent and b.romance_consent then
+ insert into public.romantic_relationships(partner_a_id,partner_b_id,partner_b_name,stage,initiated_by,metadata)
+ values(p_actor,p_target,target_name,'flirting',p_target,jsonb_build_object('source','frinder','suggested_date',a.outing))
+ returning id into bond;
+ insert into public.romantic_events(romance_id,event_type,new_stage,description)
+ values(bond,'romance_started','flirting','Both characters agreed to begin a romance through Frinder.');
+ update public.frinder_choices set romance_consent=false where (actor,target) in ((p_actor,p_target),(p_target,p_actor));
+ end if;
+ return jsonb_build_object('romance_id',bond,'pending',p_consent and bond is null);
+end $$;
+revoke all on function public.frinder_start_romance(uuid,uuid,boolean) from public,anon;
+grant execute on function public.frinder_start_romance(uuid,uuid,boolean) to authenticated;
+
+-- Any change to the agreed date invalidates both consents, including withdrawal.
+create function public.frinder_clear_romance_consent() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ if old.outing is distinct from new.outing or old.choice is distinct from new.choice then
+ new.romance_consent:=false;
+ update public.frinder_choices set romance_consent=false where actor=old.target and target=old.actor and romance_consent;
+ end if;
+ return new;
+end $$;
+revoke all on function public.frinder_clear_romance_consent() from public,anon,authenticated;
+create trigger frinder_reset_consent before update of outing,choice on public.frinder_choices
+for each row execute function public.frinder_clear_romance_consent();
