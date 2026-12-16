@@ -23,6 +23,46 @@ export function productionLayout(p: VenueProfile) {
     const tier = p.production === 'portable' ? 0 : p.capacity <= 500 ? 1 : p.capacity <= 3000 ? 2 : p.capacity <= 15000 ? 3 : 4;
     return { tier, rows: [1, 1, 2, 3, 4][tier], columns: [2, 4, 6, 10, 14][tier], arrayBoxes: [0, 2, 4, 8, 12][tier], subs: [0, 2, 4, 8, 14][tier], monitors: [2, 3, 4, 6, 8][tier], wings: tier >= 3, runway: tier >= 4 && ['stadium', 'festival_stage', 'indoor_arena'].includes(p.kind) };
 }
+/** Keep wedges on the deck, outside the central runway entrance. */
+export function stageMonitorPositions(p: VenueProfile) {
+    const layout = productionLayout(p);
+    const width = Math.min(.8 + layout.tier * .09, p.stageWidth / (layout.monitors + 1));
+    const depth = .55 + layout.tier * .04;
+    const spread = Math.min(p.stageWidth * (p.kind === 'tv_studio' ? .9 : .8), 22, Math.max(0, p.stageWidth - width - .2));
+    return Array.from({ length: layout.monitors }, (_, i) => ({
+        x: (i / Math.max(1, layout.monitors - 1) - .5) * spread,
+        z: -.2, width, depth, height: .32 + layout.tier * .035,
+    })).filter(monitor => !layout.runway || Math.abs(monitor.x) - width / 2 >= 1.6);
+}
+
+/** True floor wedge: flat base, sloped grille faces up and toward the artist (-Z). */
+export function addStageMonitorWedge(parent: T.Object3D, position: { x: number; z: number; width: number; depth: number; height: number }, floor: number, shell: T.Material, grille: T.Material) {
+    const { x, z, width, depth, height } = position;
+    const root = new T.Group();
+    root.name = 'stage-monitor-wedge';
+    root.position.set(x, floor, z);
+    parent.add(root);
+    const low = height * .25;
+    const shape = new T.Shape();
+    shape.moveTo(-depth / 2, 0);
+    shape.lineTo(depth / 2, 0);
+    shape.lineTo(depth / 2, height);
+    shape.lineTo(-depth / 2, low);
+    shape.closePath();
+    const geometry = new T.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
+    geometry.rotateY(-Math.PI / 2);
+    geometry.translate(width / 2, 0, 0);
+    const cabinet = new T.Mesh(geometry, shell);
+    cabinet.castShadow = true; cabinet.receiveShadow = true;
+    root.add(cabinet);
+    const slope = Math.atan2(height - low, depth);
+    const surface = new T.Mesh(new T.PlaneGeometry(width - .08, Math.hypot(depth, height - low) - .06), grille);
+    surface.rotation.x = -Math.PI / 2 - slope;
+    surface.position.set(0, (height + low) / 2 + .006, 0);
+    root.add(surface);
+    return root;
+}
+
 export function stageLightPositions(p: VenueProfile) {
     const layout = productionLayout(p), positions: [
         number,
@@ -343,15 +383,19 @@ export function buildVenueProduction(scene: T.Scene, p: VenueProfile, wood: T.Ma
         if (layout.runway && Math.abs(x) < 2) continue;
         addSubwoofer(root, 'subwoofer-' + i, x, 1.2, equipment, black, subGrille, steel);
     }
-    for (let i = 0; i < layout.monitors; i++) {
-        const spread = Math.min(p.stageWidth * (p.kind === 'tv_studio' ? .9 : .8), 22);
-        const x = (i / Math.max(1, layout.monitors - 1) - .5) * spread;
-        const monitorWidth = .8 + layout.tier * .09;
-        const monitor = box(root, [monitorWidth, .32 + layout.tier * .035, .55 + layout.tier * .04],
-            [x, y + .2, -.2], black);
-        monitor.rotation.x = -.28;
-        box(monitor, [monitorWidth - .09, .02, .4 + layout.tier * .04],
-            [0, .17 + layout.tier * .0175, 0], grille);
+    if (p.kind === 'tv_studio') {
+        for (let i = 0; i < layout.monitors; i++) {
+            const spread = Math.min(p.stageWidth * (p.kind === 'tv_studio' ? .9 : .8), 22);
+            const x = (i / Math.max(1, layout.monitors - 1) - .5) * spread;
+            const monitorWidth = .8 + layout.tier * .09;
+            const monitor = box(root, [monitorWidth, .32 + layout.tier * .035, .55 + layout.tier * .04],
+                [x, y + .2, -.2], black);
+            monitor.rotation.x = -.28;
+            box(monitor, [monitorWidth - .09, .02, .4 + layout.tier * .04],
+                [0, .17 + layout.tier * .0175, 0], grille);
+        }
+    } else {
+        for (const monitor of stageMonitorPositions(p)) addStageMonitorWedge(root, monitor, y, black, grille);
     }
     // Projection towers and crowd delay PA scale up with production capacity.
     if (layout.wings)

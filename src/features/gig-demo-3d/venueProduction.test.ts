@@ -1,7 +1,7 @@
 // @vitest-environment node
 import * as T from 'three';
 import { describe, it, expect } from 'vitest';
-import { buildVenueProduction, productionLayout, stageLightPositions } from './venueProduction';
+import { buildVenueProduction, productionLayout, stageLightPositions, stageMonitorPositions, addStageMonitorWedge } from './venueProduction';
 import { buildVenueEnvironment } from './venueEnvironment';
 import { productionEquipmentSpec } from './venueProductionQuality';
 import { resolveVenueProfile, VENUE_TYPES } from './venueProfile';
@@ -140,4 +140,23 @@ describe('capacity-driven stage production detail', () => {
         disposeModel(smallScene);
         disposeModel(largeScene);
     });
+});
+
+it('grounds monitor wedges on stage and leaves the runway entrance clear', () => {
+    for (const type of ['rock_club', 'festival_stage', 'stadium']) {
+        const p = resolveVenueProfile({ type });
+        const positions = stageMonitorPositions(p);
+        expect(positions.length).toBeGreaterThan(0);
+        for (const monitor of positions) {
+            expect(Math.abs(monitor.x) + monitor.width / 2).toBeLessThanOrEqual(p.stageWidth / 2);
+            if (productionLayout(p).runway) expect(Math.abs(monitor.x) - monitor.width / 2).toBeGreaterThanOrEqual(1.6);
+            const root = new T.Group();
+            const wedge = addStageMonitorWedge(root, monitor, p.stageHeight, new T.MeshStandardMaterial(), new T.MeshStandardMaterial());
+            const bounds = new T.Box3().setFromObject(wedge);
+            expect(bounds.min.y).toBeCloseTo(p.stageHeight);
+            expect(bounds.max.y).toBeCloseTo(p.stageHeight + monitor.height);
+            expect(bounds.max.z).toBeLessThan(.65);
+            disposeModel(root);
+        }
+    }
 });
