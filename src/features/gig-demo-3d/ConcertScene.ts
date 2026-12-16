@@ -16,7 +16,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildVenue, cylinder, rod, matte } from './stage';
 import { loadBand, type Musician, type DemoCrowd } from './performers';
-import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, sharedMicCue } from './performanceMotion';
+import { smoothMotion, pairedStringYaw, duetInteraction, duetStageOffset, pairedOutwardYaw, drumTransitionAccent, sharedMicCue, guitaristVocalCue } from './performanceMotion';
 import type { CrowdTuningOptions } from '@/features/gig-experience/viewer/engine/CrowdTuning';
 import { resolveVenueProfile, stagePosition, stageTransform, type VenueProfile } from './venueProfile';
 import { djClubCameraPose, type DjClubCameraShot } from './djClubCamera';
@@ -697,6 +697,21 @@ export class ConcertScene {
         duetOffsets.set(second.id, b);
       }
     }
+    // Backing vocalists with guitars stay at their own fixed stand microphone.
+    // Reserve the dedicated shared handheld cue for two unencumbered singers.
+    let backingPair: [Musician, Musician] | null = null;
+    let backingBlend = 0;
+    if (!this.options?.television && active && section === 'chorus' && sharedBlend === 0) {
+      const lead = visibleActors.find(actor => actor.instrumentRig?.family === 'voice' && actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action);
+      if (lead) {
+        for (const guitarist of stringPlayers) {
+          if (!guitarist.hasVocals() || guitarist.instrumentRig?.family !== 'strum' || !states.has(guitarist.id) || states.get(guitarist.id)?.action) continue;
+          const blockers = visibleActors.filter(actor => actor !== lead && actor !== guitarist && states.has(actor.id)).map(actor => states.get(actor.id)!.position);
+          const blend = guitaristVocalCue(states.get(guitarist.id)!.position, states.get(lead.id)!.position, pairProgress, energy, blockers);
+          if (blend > backingBlend) { backingBlend = blend; backingPair = [guitarist, lead]; }
+        }
+      }
+    }
     this.actors.forEach(actor => {
       actor.interactionTarget = null;
       actor.interactionStrength = 0;
@@ -734,6 +749,12 @@ export class ConcertScene {
           actor.interactionTarget = targetPosition(partner, partner.role === 'drums' ? 1.15 : 1.35);
           actor.interactionStrength = strength;
         }
+      }
+      if (backingPair?.includes(actor)) {
+        const partner = backingPair[0] === actor ? backingPair[1] : backingPair[0];
+        actor.interactionTarget = targetPosition(partner, 1.42);
+        // Smaller upper-body turn for the guitarist, keeping the stand microphone and fret/pick targets aligned.
+        actor.interactionStrength = backingBlend * (actor === backingPair[0] ? .22 : .48);
       }
       const state = states.get(actor.id);
       if (state) {
