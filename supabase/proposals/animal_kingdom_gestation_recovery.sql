@@ -16,7 +16,7 @@ create table animal_kingdom.pet_pregnancies (
   mother_pet_id uuid not null references public.player_pets(id) on delete cascade,
   father_pet_id uuid not null,
   owner_profile_id uuid not null references public.profiles(id) on delete cascade,
-  breed_id text not null references public.pet_breeds(id) check(breed_id='hamster:syrian'),
+  breed_id text not null references public.pet_breeds(id) check(breed_id in ('hamster:syrian','dog:mixed')),
   calendar_days_per_month numeric not null check(calendar_days_per_month>=1),
   started_game_day integer not null check(started_game_day between 0 and 1000000000),
   gestation_game_days integer not null check(gestation_game_days between 1 and 360),

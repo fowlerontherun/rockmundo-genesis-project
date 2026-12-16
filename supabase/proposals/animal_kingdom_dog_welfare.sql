@@ -116,6 +116,7 @@ begin
     or not exists(select 1 from animal_kingdom.breeder_opt_ins where profile_id=p_actor and pet_id=v.sender_pet_id)
     or not exists(select 1 from animal_kingdom.breeder_opt_ins where profile_id=v.recipient_profile_id and pet_id=v.recipient_pet_id)
     then raise exception 'dog_consent_required'; end if;
+  if exists(select 1 from animal_kingdom.pet_pregnancies where invitation_id=v.id) then raise exception 'invitation_already_committed'; end if;
   delete from animal_kingdom.offspring_space_reservations where profile_id=p_actor and expires_at<=clock_timestamp();
   select * into h from animal_kingdom.housing_approvals where profile_id=p_actor for share;
   select * into s from animal_kingdom.offspring_space_reservations where invitation_id=v.id for update;
@@ -139,3 +140,69 @@ begin
   return slots;
 end $$;
 revoke all on function animal_kingdom.reserve_dog_space(uuid,uuid) from public,anon,authenticated,service_role;
+
+-- Fictional pilot values. Separate disabled switch until dog settlement exists.
+create table animal_kingdom.dog_pregnancy_control (
+  singleton boolean primary key default true check(singleton),
+  enabled boolean not null default false
+);
+insert into animal_kingdom.dog_pregnancy_control default values;
+alter table animal_kingdom.dog_pregnancy_control enable row level security;
+revoke all on animal_kingdom.dog_pregnancy_control from public,anon,authenticated,service_role;
+
+create function animal_kingdom.start_dog_pregnancy(p_actor uuid,p_invitation uuid)
+returns uuid language plpgsql security invoker set search_path=pg_catalog as $$
+declare
+  v animal_kingdom.breeding_invitations;
+  hold animal_kingdom.offspring_space_reservations;
+  result uuid;
+  n integer;
+  today integer;
+  rate numeric;
+  mat text;
+  pat text;
+  mt text;
+  ft text;
+begin
+  perform 1 from animal_kingdom.dog_pregnancy_control where enabled for share;
+  if not found then raise exception 'dog_pregnancy_disabled'; end if;
+  perform 1 from animal_kingdom.pregnancy_start_control where enabled for share;
+  if not found then raise exception 'pregnancy_start_disabled'; end if;
+  select * into v from animal_kingdom.breeding_invitations where id=p_invitation;
+  if not found or p_actor is distinct from v.sender_profile_id or not animal_kingdom.invitation_actor(p_actor)
+    then raise exception 'dog_host_required' using errcode='42501'; end if;
+  perform 1 from public.profiles where id in(v.sender_profile_id,v.recipient_profile_id) order by id for update;
+  perform 1 from public.player_pets where id in(v.sender_pet_id,v.recipient_pet_id) order by id for update;
+  if not animal_kingdom.invitation_actor(p_actor) then raise exception 'dog_host_required' using errcode='42501'; end if;
+  select id into result from animal_kingdom.pet_pregnancies
+    where invitation_id=p_invitation and owner_profile_id=p_actor and breed_id='dog:mixed';
+  if found then return result; end if;
+
+  perform 1 from animal_kingdom.breeding_invitations where id=p_invitation for update;
+  select * into hold from animal_kingdom.offspring_space_reservations where invitation_id=p_invitation for update;
+  if not found or hold.expires_at<=clock_timestamp() then raise exception 'dog_hold_required'; end if;
+  -- Reuse consent, current review, both welfare checks and exact home matching.
+  if animal_kingdom.reserve_dog_space(p_actor,p_invitation) is distinct from hold.reserved_slots
+    or hold.expires_at<=clock_timestamp() then raise exception 'dog_hold_required'; end if;
+  if animal_kingdom.pet_recovery_blockers(v.sender_pet_id) is distinct from array[]::text[]
+    or animal_kingdom.pet_recovery_blockers(v.recipient_pet_id) is distinct from array[]::text[]
+    then raise exception 'dog_recovery_required'; end if;
+  select real_world_days_per_game_month into strict rate from public.game_calendar_config where is_active for share;
+  select (game_year-1)*360+(game_month-1)*30+game_day-1 into strict today from public.rockmundo_game_date_at(now());
+  select m.breed_id,f.breed_id,a.trait,b.trait into mat,pat,mt,ft
+    from public.player_pets m join public.pet_personalities a on a.pet_id=m.id
+    join public.player_pets f on f.id=v.recipient_pet_id join public.pet_personalities b on b.pet_id=f.id
+    where m.id=v.sender_pet_id for share of a,b;
+  if not found then raise exception 'dog_personality_required'; end if;
+  result:=gen_random_uuid();
+  n:=1+mod(animal_kingdom.offspring_draw_v1(result,1,'dog:litter-size'),hold.reserved_slots)::integer;
+  insert into animal_kingdom.pet_pregnancies(id,invitation_id,mother_pet_id,father_pet_id,owner_profile_id,
+    breed_id,calendar_days_per_month,started_game_day,gestation_game_days,recovery_game_days,expected_offspring)
+    values(result,p_invitation,v.sender_pet_id,v.recipient_pet_id,p_actor,'dog:mixed',rate,today,63,180,n);
+  insert into animal_kingdom.pregnancy_space_commitments(pregnancy_id,property_id,rental_id,reserved_slots)
+    values(result,hold.property_id,hold.rental_id,hold.reserved_slots);
+  delete from animal_kingdom.offspring_space_reservations where invitation_id=p_invitation;
+  perform animal_kingdom.save_dog_litter_v1(result,v.sender_pet_id,v.recipient_pet_id,mat,pat,mt,ft,n);
+  return result;
+end $$;
+revoke all on function animal_kingdom.start_dog_pregnancy(uuid,uuid) from public,anon,authenticated,service_role;
