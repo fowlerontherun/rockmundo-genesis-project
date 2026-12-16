@@ -122,6 +122,7 @@ begin
   if not found then raise exception 'birth_owner_unavailable'; end if;
   select * into strict h from animal_kingdom.pet_pregnancies
     where id=p_id and owner_profile_id=owner_id for update;
+  if h.breed_id<>'hamster:syrian' then raise exception 'species_birth_unavailable'; end if;
   if h.completed_game_day is not null then return h.expected_offspring; end if;
   select real_world_days_per_game_month into strict rate from public.game_calendar_config where is_active for share;
   if rate is distinct from h.calendar_days_per_month then raise exception 'birth_calendar_changed'; end if;
