@@ -164,6 +164,7 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
         </Button> : result.call_at && <p>Next call available {new Date(result.call_at).toLocaleString()}</p>}
         <p className="text-muted-foreground">Calls reset the contact window and reduce tension by up to {result.relief}. You can still go on a date today if one is available.</p>
       </div>
+      {result.stage !== "flirting" && <PartnerSupport key={result.commitment + ":" + result.tension} profileId={profileId} name={name}/>}
       {result.last && <p className="text-sm">Last date · {result.last} · +{result.gain} commitment</p>}
       {result.ready ? <>
         <p className="text-sm">Go on a date now. Free once every 24 hours with {name}.</p>
@@ -224,4 +225,41 @@ function NpcDeck({ profileId }: { profileId: string }) {
       {temporary && <p role="status">Browser storage unavailable. Changes will only last while this panel is open.</p>}
     </section>
   );
+}
+
+function PartnerSupport({profileId,name}:{profileId:string;name:string}) {
+  const key=["partner-support",profileId,name];
+  const client=useQueryClient();
+  async function request(claim:boolean,song?:string) {
+    const {data,error}=await supabase.rpc(asAny("frinder_partner_support"),asAny({
+      p_actor:profileId,p_name:name,p_claim:claim,p_song:song ?? null
+    }));
+    if(error) throw error;
+    return data as unknown as {reason?:string; next?:string; songs?:{id:string;title:string}[]};
+  }
+  const query=useQuery({queryKey:key,queryFn:()=>request(false),retry:false,gcTime:0,refetchInterval:60000});
+  const claim=useMutation({
+    mutationFn:(song:string|null)=>request(true,song ?? undefined),
+    onSuccess:data=>{
+      client.setQueryData(key,data);
+      if(data.next) for(const prefix of ["profile","game-data","songwriting-projects","songwriting"]) {
+        void client.invalidateQueries({queryKey:[prefix]});
+      }
+    },
+    onError:()=>{void query.refetch();}
+  });
+  const info=query.data;
+  if(query.isError) return <Button variant="outline" onClick={()=>query.refetch()}>Retry partner support</Button>;
+  if(!info) return <p>Checking partner support…</p>;
+  const music=["Maya","June","Alex"].includes(name);
+  return <fieldset disabled={claim.isPending} className="space-y-2 rounded-lg border p-3 text-sm">
+    <h3 className="font-semibold">{music?"Write together":"Relax together"}</h3>
+    <p>{music?"Add up to 50 points each to music and lyrics. You finish the song yourself.":"Restore up to 10 energy and reduce stress by up to 8."}</p>
+    <p>One benefit every 24 hours across all NPC partners.</p>
+    {info.reason ? <p role="status">{info.reason} {info.next && "Available "+new Date(info.next).toLocaleString()}</p> :
+      music ? info.songs?.map(song=><Button key={song.id} className="w-full" size="sm" onClick={()=>claim.mutate(song.id)}>
+        <span className="truncate">Write · {song.title || "Untitled"}</span>
+      </Button>) : <Button size="sm" onClick={()=>claim.mutate(null)}>Relax with {name}</Button>}
+    {claim.isError && <p role="alert">Couldn’t apply support. Check availability and retry.</p>}
+  </fieldset>;
 }
