@@ -155,7 +155,22 @@ begin
         then raise exception 'dog_return_failed'; end if;
       raise exception 'rewind_dog_nursery';
     exception when raise_exception then if sqlerrm<>'rewind_dog_nursery' then raise; end if; end;
-    perform animal_kingdom.complete_dog_birth(pregnancy);
+    update animal_kingdom.boarding_scheduler_control set enabled=true;
+    perform animal_kingdom.run_boarding_tick();
+    if exists(select 1 from animal_kingdom.pet_pregnancies where id=pregnancy and completed_game_day is not null)
+      then raise exception 'disabled_birth_processing'; end if;
+    update animal_kingdom.boarding_scheduler_control set births_enabled=true;
+    update animal_kingdom.pet_pregnancies set calendar_days_per_month=rate+1 where id=pregnancy;
+    if (animal_kingdom.run_boarding_tick()->>'birth_failures')::integer is distinct from 1
+      then raise exception 'birth_failure_not_counted'; end if;
+    if not exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy)
+      or not exists(select 1 from animal_kingdom.pet_pregnancies where id=pregnancy and birth_error_state is not null)
+      then raise exception 'failed_birth_lost'; end if;
+    update animal_kingdom.pet_pregnancies set calendar_days_per_month=rate where id=pregnancy;
+    if (animal_kingdom.run_boarding_tick()->>'litters')::integer is distinct from 1
+      then raise exception 'dog_tick_failed'; end if;
+    if (animal_kingdom.run_boarding_tick()->>'litters')::integer is distinct from 0
+      then raise exception 'duplicate_dog_tick'; end if;
     if animal_kingdom.complete_dog_birth(pregnancy) is distinct from plan_count then raise exception 'dog_retry_invalid'; end if;
     if exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy)
       or not animal_kingdom.pet_recovery_blockers(puppy) @> array['recovery_in_progress']
@@ -437,7 +452,8 @@ begin
   if not exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy)
     or (select count(*) from public.player_pets)<>before_count then raise exception 'birth_rollback_failed'; end if;
   update public.pet_breeds set lifespan_min_years=4,lifespan_max_years=5 where id='hamster:syrian';
-  if animal_kingdom.complete_pet_birth(pregnancy) is distinct from plan_count then raise exception 'birth_failed'; end if;
+  update animal_kingdom.boarding_scheduler_control set enabled=true,births_enabled=true;
+  if (animal_kingdom.run_boarding_tick()->>'litters')::integer is distinct from 1 then raise exception 'birth_failed'; end if;
   if animal_kingdom.complete_pet_birth(pregnancy) is distinct from plan_count then raise exception 'birth_retry_failed'; end if;
   if exists(select 1 from animal_kingdom.emergency_boarding eb join animal_kingdom.offspring_plans o
       on o.offspring_id=eb.pet_id where o.pregnancy_id=pregnancy)
