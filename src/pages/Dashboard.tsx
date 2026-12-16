@@ -3,7 +3,8 @@ import { Heart, Wallet, Users, Mic2, Globe, MessageSquare } from "lucide-react";
 import { WeeklyCommunityGoal } from "@/features/weekly-song-spotlight/WeeklyCommunityGoal";
 import { ActivityScene } from "@/components/dashboard/ActivityScene";
 import { fetchUnreadCharacterNotifications } from "@/lib/unreadNotifications";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { DetailDrawer, DetailMetricList } from "@/components/hub/DetailDrawer";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -307,6 +308,8 @@ const Dashboard = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'day' | 'week'>('day');
   const [activeTab, setActiveTab] = useState("profile");
+  const [wellnessOpen, setWellnessOpen] = useState(false);
+  const wellnessTrigger = useRef<HTMLElement | null>(null);
   const [sceneOpen, setSceneOpen] = useState(false);
   const [extrasOpen, setExtrasOpen] = useState(false);
   const [surveyOpen, setSurveyOpen] = useState(false);
@@ -428,7 +431,7 @@ const Dashboard = () => {
           <section aria-labelledby="dashboard-overview-heading" className="space-y-3">
             <h2 id="dashboard-overview-heading" className="text-lg font-semibold">Your overview</h2>
             <OverviewGrid>
-              <OverviewPanel title="Wellness" icon={Heart} to="/wellness" value={profile?.health == null ? "—" : `Health ${profile.health}%`} description={profile?.energy == null ? "View your condition" : `Energy ${profile.energy}%`} />
+              <OverviewPanel title="Wellness" icon={Heart} onClick={() => { wellnessTrigger.current = document.activeElement as HTMLElement; setWellnessOpen(true); }} value={profile?.health == null ? "—" : `Health ${profile.health}%`} description={profile?.energy == null ? "View your condition" : `Energy ${profile.energy}%`} />
               <OverviewPanel title="Music" icon={Music2} to="/music" description="Songs, practice, recording and releases" />
               <OverviewPanel title="My band" icon={Users} to="/band" description="Members, chemistry and equipment" />
               <OverviewPanel title="Live performances" icon={Mic2} to="/band/gigs" description="Upcoming gigs and preparation" />
@@ -663,6 +666,13 @@ const Dashboard = () => {
 
         </TabsContent>
       </Tabs>
+      <DetailDrawer open={wellnessOpen} onOpenChange={setWellnessOpen} title="Wellness" description="Your active character’s current condition." returnFocus={() => wellnessTrigger.current?.focus()}>
+        <DetailMetricList metrics={[
+          { label: "Health", value: profile?.health == null ? null : `${profile.health}%` },
+          { label: "Energy", value: profile?.energy == null ? null : `${profile.energy}%` },
+        ]} />
+        <Button asChild className="w-full"><Link to="/wellness" onClick={() => setWellnessOpen(false)}>Open full wellness management</Link></Button>
+      </DetailDrawer>
       {shareMoment && <AvatarShareStudio moment={shareMoment} open={true} onOpenChange={(open) => { if (!open) setShareMoment(null); }} />}
     </StandardPageLayout>;
 };
