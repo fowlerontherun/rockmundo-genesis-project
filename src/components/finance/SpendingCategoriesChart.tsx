@@ -33,19 +33,20 @@ interface SpendingCategoriesChartProps {
 
 export const SpendingCategoriesChart = ({ transactions, currencyCode }: SpendingCategoriesChartProps) => {
   const currencyFormatter = useMemo(() => createCurrencyFormatter(currencyCode), [currencyCode]);
+  const data = useMemo(() => {
   const byCategory: Record<string, number> = {};
-  transactions
-    .filter((transaction) => transaction.type === "expense" && transaction.externalCashFlow && transaction.currencyCode === currencyCode)
-    .forEach((transaction) => {
+  transactions.forEach((transaction) => {
+      if (transaction.type !== "expense" || !transaction.externalCashFlow || transaction.currencyCode !== currencyCode) return;
       const label = SOURCE_LABELS[transaction.source] || transaction.source.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
       byCategory[label] = (byCategory[label] || 0) + transaction.amount;
     });
 
-  const data = Object.entries(byCategory)
+  return Object.entries(byCategory)
     .map(([name, value]) => ({ name, value }))
     .sort((left, right) => right.value - left.value)
     .slice(0, 6);
-  const total = data.reduce((sum, entry) => sum + entry.value, 0);
+  }, [transactions, currencyCode]);
+  const total = useMemo(() => data.reduce((sum, entry) => sum + entry.value, 0), [data]);
 
   if (!data.length) {
     return (

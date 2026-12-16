@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import { BarChart3 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,11 +17,14 @@ const chartConfig = {
 };
 
 export const IncomeExpenseChart = ({ data, currencyCode }: IncomeExpenseChartProps) => {
+  const gradientId = useId();
   const currencyFormatter = useMemo(() => createCurrencyFormatter(currencyCode), [currencyCode]);
   const enrichedData = useMemo(() => data.map((entry) => ({ ...entry, net: entry.income - entry.expenses })), [data]);
-  const hasData = data.some((entry) => entry.income !== 0 || entry.expenses !== 0);
-  const totalIncome = data.reduce((sum, entry) => sum + entry.income, 0);
-  const totalExpenses = data.reduce((sum, entry) => sum + entry.expenses, 0);
+  const { hasData, totalIncome, totalExpenses } = useMemo(() => data.reduce((totals, entry) => ({
+    hasData: totals.hasData || entry.income !== 0 || entry.expenses !== 0,
+    totalIncome: totals.totalIncome + entry.income,
+    totalExpenses: totals.totalExpenses + entry.expenses,
+  }), { hasData: false, totalIncome: 0, totalExpenses: 0 }), [data]);
   const totalNet = totalIncome - totalExpenses;
 
   return (
@@ -45,15 +48,15 @@ export const IncomeExpenseChart = ({ data, currencyCode }: IncomeExpenseChartPro
           <ChartContainer config={chartConfig} className="h-full w-full">
             <ComposedChart data={enrichedData} margin={{ left: 8, right: 8, top: 8 }}>
               <defs>
-                <linearGradient id="income-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--color-income)" stopOpacity={0.3} /><stop offset="95%" stopColor="var(--color-income)" stopOpacity={0.02} /></linearGradient>
-                <linearGradient id="expense-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--color-expenses)" stopOpacity={0.3} /><stop offset="95%" stopColor="var(--color-expenses)" stopOpacity={0.02} /></linearGradient>
+                <linearGradient id={`${gradientId}-income`} x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--color-income)" stopOpacity={0.3} /><stop offset="95%" stopColor="var(--color-income)" stopOpacity={0.02} /></linearGradient>
+                <linearGradient id={`${gradientId}-expense`} x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--color-expenses)" stopOpacity={0.3} /><stop offset="95%" stopColor="var(--color-expenses)" stopOpacity={0.02} /></linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" vertical={false} />
               <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} />
               <YAxis tickLine={false} axisLine={false} tickMargin={4} width={70} tick={{ fontSize: 10 }} tickFormatter={(value) => currencyFormatter.format(Number(value))} />
               <ChartTooltip cursor={{ strokeDasharray: "4 4" }} content={<ChartTooltipContent formatter={(value, name) => [currencyFormatter.format(typeof value === "number" ? value : Number(value)), chartConfig[name as keyof typeof chartConfig]?.label ?? name]} />} />
-              <Area type="monotone" dataKey="income" stroke="var(--color-income)" fill="url(#income-gradient)" strokeWidth={2} />
-              <Area type="monotone" dataKey="expenses" stroke="var(--color-expenses)" fill="url(#expense-gradient)" strokeWidth={2} />
+              <Area type="monotone" dataKey="income" stroke="var(--color-income)" fill={`url(#${gradientId}-income)`} strokeWidth={2} />
+              <Area type="monotone" dataKey="expenses" stroke="var(--color-expenses)" fill={`url(#${gradientId}-expense)`} strokeWidth={2} />
               <Line type="monotone" dataKey="net" stroke="var(--color-net)" strokeWidth={2} strokeDasharray="5 3" dot={{ r: 3, fill: "var(--color-net)" }} activeDot={{ r: 5 }} />
             </ComposedChart>
           </ChartContainer>
