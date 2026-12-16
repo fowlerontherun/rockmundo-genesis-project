@@ -90,3 +90,25 @@ create policy frinder_no_direct_player_event_insert on public.romantic_events
 as restrictive for insert to authenticated
 with check (exists(select 1 from public.romantic_relationships r where r.id=romance_id
 and r.partner_b_type <> 'player' and coalesce(r.metadata->>'source','') <> 'frinder'));
+
+-- Either participant may leave an early romance, even after blocking or leaving discovery.
+create function public.frinder_end_player_romance(p_actor uuid,p_romance uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare bond public.romantic_relationships%rowtype;
+begin
+ if auth.uid() is null or not exists(select 1 from public.profiles where id=p_actor and user_id=auth.uid()) then
+ raise exception 'Character unavailable'; end if;
+ select * into bond from public.romantic_relationships where id=p_romance
+ and partner_a_type='player' and partner_b_type='player'
+ and p_actor in (partner_a_id,partner_b_id) and metadata->>'source'='frinder' for update;
+ if not found then raise exception 'Relationship unavailable'; end if;
+ if not bond.is_active then return jsonb_build_object('stage',bond.stage,'active',false); end if;
+ if bond.stage not in ('flirting','dating','exclusive') then raise exception 'Use the separation or marriage process'; end if;
+ update public.romantic_relationships set stage='separated',is_active=false,
+ ended_by=p_actor,end_reason='breakup',stage_changed_at=now(),updated_at=now() where id=bond.id;
+ insert into public.romantic_events(romance_id,event_type,old_stage,new_stage,description)
+ values(bond.id,'romance_ended',bond.stage,'separated','A character ended the relationship.');
+ return jsonb_build_object('stage','separated','active',false);
+end $$;
+revoke all on function public.frinder_end_player_romance(uuid,uuid) from public,anon;
+grant execute on function public.frinder_end_player_romance(uuid,uuid) to authenticated;
