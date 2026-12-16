@@ -63,16 +63,17 @@ export function GigCancellationDialog({
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [reason, setReason] = useState("");
 
+  const gigId = gig?.id;
   useEffect(() => {
     let active = true;
     setPreview(null);
     setPreviewError(null);
     setReason("");
 
-    if (!gig) return () => { active = false; };
+    if (!gigId) { setIsLoadingPreview(false); return () => { active = false; }; }
 
     setIsLoadingPreview(true);
-    void previewCancellation(gig.id)
+    void previewCancellation(gigId)
       .then((result) => {
         if (active) setPreview(result);
       })
@@ -84,7 +85,7 @@ export function GigCancellationDialog({
       });
 
     return () => { active = false; };
-  }, [gig, previewCancellation]);
+  }, [gigId, previewCancellation]);
 
   const penalties = useMemo(() => {
     if (!preview) return [];
@@ -111,7 +112,7 @@ export function GigCancellationDialog({
 
   return (
     <AlertDialog open={Boolean(gig)} onOpenChange={(open) => !open && !isCancelling && onClose()}>
-      <AlertDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <AlertDialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel this show?</AlertDialogTitle>
           <AlertDialogDescription asChild>
@@ -129,7 +130,7 @@ export function GigCancellationDialog({
 
         {isLoadingPreview && (
           <div className="flex items-center justify-center gap-2 rounded-lg border p-6 text-sm text-muted-foreground">
-            <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-primary" />
+            <div className="h-5 w-5 motion-safe:animate-spin rounded-full border-b-2 border-primary" />
             Calculating the authoritative cancellation terms…
           </div>
         )}
