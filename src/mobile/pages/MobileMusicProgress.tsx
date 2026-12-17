@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { ArrowLeft, Disc3, Mic2, Music2, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
@@ -35,6 +37,7 @@ function ProjectRow({ project }: { project: MobileWritingProject }) {
 
 export default function MobileMusicProgress() {
   const navigate = useNavigate();
+  const [expanded, setExpanded] = useState<"writing" | "recording" | "releases" | null>(null);
   const { profileId, isProfileLoading, profileError, membership, bandIds, projects,
     personalRecordings, bandRecordings, releases, refresh } = useMobileMusicProgress();
   const { rewards: starterRewards } = useFirstSongStarterRewards(profileId);
@@ -53,7 +56,17 @@ export default function MobileMusicProgress() {
       <MobileErrorState message="Your active character could not be loaded. Try again." /> : !profileId ?
       <MobileSectionCard title="Choose a character"><EmptyState title="No active character" message="Choose a character in the desktop game to see their music progress." /></MobileSectionCard> : <>
       {starterRewards.isError ? <MobileErrorState title="Starter rewards unavailable" message="Your first-song reward status could not be loaded." onRetry={() => void starterRewards.refetch()} /> : starterRewards.data?.eligible && <MobileStarterJourney rewards={starterRewards.data} profileId={profileId} recordings={personalRecordings.data ?? []} />}
+      <section aria-label="Music summary" className="space-y-2">
+        <h2 className="text-sm font-semibold">Your music at a glance</h2>
+        <div className="grid grid-cols-2 gap-2">
+          <OverviewPanel title="Writing" icon={Music2} value={projects.isError ? "Unavailable" : projects.isLoading ? "Loading…" : writing.length} description="Active drafts shown below" onClick={() => setExpanded(value => value === "writing" ? null : "writing")} />
+          <OverviewPanel title="Recording" icon={Mic2} value={membership.isError || personalRecordings.isError || (bandIds.length > 0 && bandRecordings.isError) ? "Unavailable" : membership.isLoading || personalRecordings.isLoading || (bandIds.length > 0 && bandRecordings.isLoading) ? "Loading…" : recordings.length} description="Recent sessions shown below" onClick={() => setExpanded(value => value === "recording" ? null : "recording")} />
+          <OverviewPanel title="Releases" icon={Disc3} value={membership.isError || (bandIds.length > 0 && releases.isError) ? "Unavailable" : membership.isLoading || (bandIds.length > 0 && releases.isLoading) ? "Loading…" : (bandIds.length ? (releases.data ?? []).slice(0, 6).length : 0)} description="Recent band releases shown below" onClick={() => setExpanded(value => value === "releases" ? null : "releases")} />
+        </div>
+        <p className="text-xs text-muted-foreground">Counts describe the limited recent records displayed here, not lifetime totals.</p>
+      </section>
       {!membership.isLoading && !membership.isError && bandIds.length > 0 && <MobileStreamingPerformance key={`${profileId}:${bandIds.join(",")}`} profileId={profileId} bandIds={bandIds} />}
+      <details open={expanded === "writing"} onToggle={event => { if (event.currentTarget.open) setExpanded("writing"); else setExpanded(current => current === "writing" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Songwriting</summary>
       <MobileSectionCard title="Songwriting" subtitle="Your character's recent projects. Music and lyric percentages are separate, not an overall completion score.">
         {projects.isLoading ? <SkeletonCard /> : projects.isError ?
           <MobileErrorState message="Your writing projects could not be loaded." onRetry={() => void projects.refetch()} /> : !(projects.data?.length) ?
@@ -67,7 +80,9 @@ export default function MobileMusicProgress() {
             </>}
           </div>}
       </MobileSectionCard>
+      </details>
 
+      <details open={expanded === "recording"} onToggle={event => { if (event.currentTarget.open) setExpanded("recording"); else setExpanded(current => current === "recording" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Recording sessions</summary>
       <MobileSectionCard title="Recording sessions" subtitle="Your character's sessions and recordings by their current bands. Status is taken from the studio record.">
         {personalRecordings.isLoading || membership.isLoading || (bandIds.length > 0 && bandRecordings.isLoading) ? <SkeletonCard /> : <>
           {(personalRecordings.isError || membership.isError || (bandIds.length > 0 && bandRecordings.isError)) &&
@@ -83,7 +98,9 @@ export default function MobileMusicProgress() {
             </div>)}</div>}
         </>}
       </MobileSectionCard>
+      </details>
 
+      <details open={expanded === "releases"} onToggle={event => { if (event.currentTarget.open) setExpanded("releases"); else setExpanded(current => current === "releases" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Band releases</summary>
       <MobileSectionCard title="Band releases" subtitle="Recent releases belonging to your character's current bands. Solo releases cannot safely be matched to a character here.">
         {membership.isLoading ? <SkeletonCard /> : membership.isError ?
           <MobileErrorState message="Band memberships could not be loaded, so releases cannot be checked." onRetry={() => void membership.refetch()} /> : !bandIds.length ?
@@ -101,6 +118,7 @@ export default function MobileMusicProgress() {
             <MobileStatusBadge tone={release.release_status === "released" ? "success" : "neutral"}>{release.release_status.replaceAll("_", " ")}</MobileStatusBadge>
           </div>)}</div>}
       </MobileSectionCard>
+      </details>
     </>}
     <p className="px-2 text-xs text-muted-foreground"><SlidersHorizontal className="mr-1 inline h-3.5 w-3.5" />Song creation, recording bookings, production choices and release management stay in the full desktop game.</p>
   </MobilePageShell>;
