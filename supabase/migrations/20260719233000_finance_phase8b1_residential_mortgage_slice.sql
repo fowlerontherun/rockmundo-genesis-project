@@ -1,7 +1,7 @@
 -- Finance Phase 8B.1: residential mortgage vertical slice corrections.
 
 ALTER TABLE public.banking_provider_financial_accounts DROP CONSTRAINT IF EXISTS banking_provider_financial_accounts_account_role_check;
-ALTER TABLE public.banking_provider_financial_accounts ADD CONSTRAINT banking_provider_financial_accounts_account_role_check CHECK (account_role IN ('lending_funding','loan_receivable','interest_income','fee_income','loss_write_off','interest_expense','mortgage_funding_cash','mortgage_receivable','mortgage_interest_income','mortgage_fee_income','mortgage_settlement_clearing','mortgage_credit_loss_expense'));
+ALTER TABLE public.banking_provider_financial_accounts ADD CONSTRAINT banking_provider_financial_accounts_account_role_check CHECK (account_role IN ('lending_funding','loan_receivable','interest_income','fee_income','loss_write_off','interest_expense','settlement_clearing','provider_equity','mortgage_funding_cash','mortgage_receivable','mortgage_interest_income','mortgage_fee_income','mortgage_settlement_clearing','mortgage_credit_loss_expense'));
 
 UPDATE public.mortgage_products mp SET provider_id=(SELECT id FROM public.banking_providers WHERE provider_code='aurora_international') WHERE mp.provider_id IS NULL;
 ALTER TABLE public.mortgage_products ALTER COLUMN provider_id SET NOT NULL;
