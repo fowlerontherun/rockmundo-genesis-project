@@ -150,6 +150,7 @@ export function HubLayout({
   // Keep overview, the most common destinations and the current page visible.
   const primaryItems = navigation.filter((item, index) => index < 4 || item.id === activeItem?.id);
   const overflowItems = navigation.filter(item => !primaryItems.includes(item));
+  const mobileOverflowCount = overflowItems.filter(item => item.mobileVisible !== false).length;
   const logicalBreadcrumbs = breadcrumbs ?? [
     { label: title, path: overviewPath },
     ...(activeItem && activeItem.path !== overviewPath ? [{ label: activeItem.label }] : []),
@@ -201,7 +202,7 @@ export function HubLayout({
             const Icon = item.icon;
             const active = item.id === activeItem?.id;
             return (
-              <Button key={item.id} asChild variant={active ? "secondary" : "ghost"} size="sm" className={cn("h-10 shrink-0 justify-start gap-2", item.mobileVisible === false && "hidden md:inline-flex")} aria-current={active ? "page" : undefined}>
+              <Button key={item.id} asChild variant={active ? "secondary" : "ghost"} size="sm" className={cn("h-10 shrink-0 justify-start gap-2", item.mobileVisible === false && !active && "hidden md:inline-flex")} aria-current={active ? "page" : undefined}>
                 <Link to={item.path} aria-label={item.description ? `${item.label}: ${item.description}` : item.label}>
                   {Icon && <Icon className="h-4 w-4" aria-hidden />}
                   <span>{item.label}</span>
@@ -212,8 +213,8 @@ export function HubLayout({
           })}
         </div>
         {overflowItems.length > 0 && (
-          <details key={currentPath} className="border-t border-border/50 px-2 py-1">
-            <summary className="cursor-pointer rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">More sections ({overflowItems.length})</summary>
+          <details key={currentPath} className={cn("border-t border-border/50 px-2 py-1", mobileOverflowCount === 0 && "hidden md:block")}>
+            <summary className="cursor-pointer rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">More sections <span className="md:hidden">({mobileOverflowCount})</span><span className="hidden md:inline">({overflowItems.length})</span></summary>
             <div className="grid gap-1 pb-2 sm:grid-cols-2 lg:grid-cols-3">
               {overflowItems.map(item => {
                 const Icon = item.icon;
