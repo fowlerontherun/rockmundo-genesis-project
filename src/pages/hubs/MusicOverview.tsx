@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Disc3, Guitar, ListMusic, Mic2, Music, Plus, Radio, Sparkles, Users } from "lucide-react";
@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 const MusicOverview = () => {
   const { profileId } = useActiveProfile();
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const { profile } = useGameData();
   const userId = profile?.user_id ?? profileId;
 
@@ -40,7 +41,7 @@ const MusicOverview = () => {
 
   const recordingsQuery = useQuery({
     queryKey: ["recording_sessions", userId, "music-overview"],
-    enabled: !!userId,
+    enabled: detailsOpen && !!userId,
     queryFn: async () => {
       if (!userId) return [];
       const { data, error } = await (supabase as any)
@@ -56,7 +57,7 @@ const MusicOverview = () => {
 
   const releasesQuery = useQuery({
     queryKey: ["releases", profileId, "music-overview"],
-    enabled: !!profileId,
+    enabled: detailsOpen && !!profileId,
     queryFn: async () => {
       if (!profileId) return [];
       const { data, error } = await (supabase as any)
@@ -87,8 +88,8 @@ const MusicOverview = () => {
     { label: "Create release", path: "/music/releases", icon: Radio, variant: "outline" as const },
   ];
 
-  const isLoading = songsQuery.isLoading || recordingsQuery.isLoading || releasesQuery.isLoading;
-  const error = songsQuery.error || recordingsQuery.error || releasesQuery.error;
+  const isLoading = songsQuery.isLoading;
+  const error = songsQuery.error;
 
   return (
     <HubLayout
@@ -99,15 +100,13 @@ const MusicOverview = () => {
       navigation={musicHubNavigation}
       actions={actions}
     >
-      {isLoading ? <PageLoadingState title="Loading Music" description="Checking your songs, recordings and releases." /> : null}
+      {isLoading ? <PageLoadingState title="Loading Music" description="Checking your recent songs." /> : null}
       {error ? (
         <PageErrorState
           title="Music could not be loaded"
           description="Retry to reload your music overview without leaving the hub."
           onRetry={() => {
             void songsQuery.refetch();
-            void recordingsQuery.refetch();
-            void releasesQuery.refetch();
           }}
         />
       ) : null}
@@ -128,7 +127,7 @@ const MusicOverview = () => {
             </OverviewGrid>
           </section>
 
-          <details className="rounded-xl border bg-card p-4"><summary className="cursor-pointer font-medium">Recent songs, recordings and releases</summary><div className="mt-4 grid gap-4 lg:grid-cols-3">
+          <details onToggle={event => setDetailsOpen(event.currentTarget.open)} className="rounded-xl border bg-card p-4"><summary className="cursor-pointer font-medium">Recent songs, recordings and releases</summary>{detailsOpen && <div className="mt-4 grid gap-4 lg:grid-cols-3">
             <WorkflowCard title="Current songs" description="Continue writing or choose songs to practise next." to="/music/songs">
               {(songsQuery.data ?? []).slice(0, 4).map((song) => (
                 <li key={song.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
@@ -137,23 +136,23 @@ const MusicOverview = () => {
                 </li>
               ))}
             </WorkflowCard>
-            <WorkflowCard title="Recording" description="Review recent or booked studio sessions." to="/music/recording">
+            {recordingsQuery.isLoading ? <PageLoadingState title="Loading recordings" /> : recordingsQuery.isError ? <PageErrorState title="Recordings unavailable" description="Retry to load recent recording sessions." onRetry={() => void recordingsQuery.refetch()} /> : <WorkflowCard title="Recording" description="Review recent or booked studio sessions." to="/music/recording">
               {(recordingsQuery.data ?? []).slice(0, 4).map((session: any) => (
                 <li key={session.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
                   <span className="truncate font-medium">{session.songs?.title ?? "Studio session"}</span>
                   <Badge variant="secondary">{session.status}</Badge>
                 </li>
               ))}
-            </WorkflowCard>
-            <WorkflowCard title="Releases" description="Check recent drafts, planned releases and live releases." to="/music/releases">
+            </WorkflowCard>}
+            {releasesQuery.isLoading ? <PageLoadingState title="Loading releases" /> : releasesQuery.isError ? <PageErrorState title="Releases unavailable" description="Retry to load recent releases." onRetry={() => void releasesQuery.refetch()} /> : <WorkflowCard title="Releases" description="Check recent drafts, planned releases and live releases." to="/music/releases">
               {(releasesQuery.data ?? []).slice(0, 4).map((release) => (
                 <li key={release.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
                   <span className="truncate font-medium">{release.title}</span>
                   <Badge>{release.release_status}</Badge>
                 </li>
               ))}
-            </WorkflowCard>
-          </div></details>
+            </WorkflowCard>}
+          </div>}</details>
         </div>
       ) : null}
     </HubLayout>
