@@ -24,6 +24,7 @@ import { getSongwritingProgressPercent, OPEN_SONGWRITING_PROJECT_STATUSES } from
 interface DashboardHeroProps {
   profile: any;
   userId?: string | null;
+  data?: ReturnType<typeof useDashboardHeroData>;
 }
 
 const currency = new Intl.NumberFormat("en-US", {
@@ -194,12 +195,10 @@ const toneRing: Record<NonNullable<NextBestAction["tone"]>, string> = {
     "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
 };
 
-export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
-  const profileId = profile?.id;
-
+export function useDashboardHeroData(profileId: string | undefined, userId?: string | null, enabled = true) {
   const { data: unreadCount = 0, isError: unreadError, isLoading: unreadLoading } = useQuery({
     queryKey: ["dashboard-unread", userId, profileId],
-    enabled: !!userId && !!profileId,
+    enabled: enabled && !!userId && !!profileId,
     queryFn: async () => {
       return (await fetchUnreadCharacterNotifications(userId!, profileId!)).length;
     },
@@ -207,7 +206,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
 
   const { data: unreadInbox = 0, isError: inboxError, isLoading: inboxLoading } = useQuery({
     queryKey: ["dashboard-unread-inbox", userId, profileId],
-    enabled: !!userId,
+    enabled: enabled && !!userId,
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("player_inbox")
@@ -227,9 +226,9 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     refetchInterval: 30000,
   });
 
-  const { data: pendingGigsToday = 0, isError: gigsError } = useQuery({
+  const { data: pendingGigsToday = 0, isError: gigsError, isLoading: gigsLoading } = useQuery({
     queryKey: ["dashboard-gigs-today", profileId],
-    enabled: !!profileId,
+    enabled: enabled && !!profileId,
     queryFn: async () => {
       const start = new Date();
       start.setHours(0, 0, 0, 0);
@@ -257,7 +256,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
 
   const { data: pendingOffers = 0, isError: offersError } = useQuery({
     queryKey: ["dashboard-pending-offers", profileId],
-    enabled: !!profileId,
+    enabled: enabled && !!profileId,
     queryFn: async () => {
       const { data: bm, error: membershipError } = await (supabase as any)
         .from("band_members")
@@ -279,7 +278,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
 
   const { data: currentProject, isError: projectError, isLoading: projectLoading } = useQuery({
     queryKey: ["dashboard-current-project", profileId],
-    enabled: !!profileId,
+    enabled: enabled && !!profileId,
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("songwriting_projects")
@@ -294,9 +293,9 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
     },
   });
 
-  const { data: songCount = null, isError: songCountError } = useQuery({
+  const { data: songCount = null, isError: songCountError, isLoading: songCountLoading } = useQuery({
     queryKey: ["dashboard-song-count", profileId],
-    enabled: !!profileId,
+    enabled: enabled && !!profileId,
     queryFn: async (): Promise<number> => {
       const { count, error } = await supabase
         .from("songs")
@@ -310,7 +309,7 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
 
   const { data: recentAchievements = [] } = useQuery({
     queryKey: ["dashboard-recent-achievements", profileId],
-    enabled: !!profileId,
+    enabled: enabled && !!profileId,
     queryFn: async () => {
       const { data } = await (supabase as any)
         .from("player_achievements")
@@ -321,6 +320,16 @@ export const DashboardHero = ({ profile, userId }: DashboardHeroProps) => {
       return data ?? [];
     },
   });
+
+
+  return { unreadCount, unreadError, unreadLoading, unreadInbox, inboxError, inboxLoading, pendingGigsToday, gigsError, gigsLoading, pendingOffers, offersError, currentProject, projectError, projectLoading, songCount, songCountError, songCountLoading, recentAchievements };
+}
+
+export const DashboardHero = ({ profile, userId, data: suppliedData }: DashboardHeroProps) => {
+  const fallbackData = useDashboardHeroData(profile?.id, userId, !suppliedData);
+  const data = suppliedData ?? fallbackData;
+
+  const { unreadCount, unreadError, unreadLoading, unreadInbox, inboxError, inboxLoading, pendingGigsToday, gigsError, pendingOffers, offersError, currentProject, projectError, projectLoading, songCount, songCountError, recentAchievements } = data;
 
   const actions = useMemo(
     () =>

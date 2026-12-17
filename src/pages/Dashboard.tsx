@@ -23,7 +23,7 @@ import { StandardPageLayout } from "@/components/ui/StandardPageLayout";
 import { PageEmptyState, PageErrorState, PageLoadingState } from "@/components/ui/page-state";
 
 import { DashboardQuickActions } from "@/components/dashboard/DashboardQuickActions";
-import { DashboardHero } from "@/components/dashboard/DashboardHero";
+import { DashboardHero, useDashboardHeroData } from "@/components/dashboard/DashboardHero";
 import { RecentActivitySection } from "@/components/dashboard/RecentActivitySection";
 import { DaySchedule } from "@/components/schedule/DaySchedule";
 import { DebtWarningBanner } from "@/components/prison/DebtWarningBanner";
@@ -302,6 +302,7 @@ const Dashboard = () => {
   const {
     profile,
     currentCity,
+    xpWallet,
     refetch
   } = useGameData();
   const { t } = useTranslation();
@@ -309,6 +310,7 @@ const Dashboard = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'day' | 'week'>('day');
   const [activeTab, setActiveTab] = useState("profile");
+  const heroData = useDashboardHeroData(profile?.id, user?.id, activeTab === "profile");
   const [wellnessOpen, setWellnessOpen] = useState(false);
   const wellnessTrigger = useRef<HTMLElement | null>(null);
   const [sceneOpen, setSceneOpen] = useState(false);
@@ -431,16 +433,16 @@ const Dashboard = () => {
           </div>
           <PersonalisedOverview key={user?.id ?? "guest"} accountId={user?.id} panels={[
               { id: "wellness", label: "Wellness", content: (<OverviewPanel title="Wellness" icon={Heart} onClick={() => { wellnessTrigger.current = document.activeElement as HTMLElement; setWellnessOpen(true); }} value={profile?.health == null ? "—" : `Health ${profile.health}%`} description={profile?.energy == null ? "View your condition" : `Energy ${profile.energy}%`} />) },
-              { id: "music", label: "Music", content: (<OverviewPanel title="Music" icon={Music2} to="/music" description="Songs, practice, recording and releases" />) },
+              { id: "music", label: "Music", content: (<OverviewPanel title="Music" icon={Music2} to="/music" value={heroData.projectError ? "Unavailable" : heroData.projectLoading ? "Loading…" : heroData.currentProject?.title ?? "No active project"} description={heroData.songCountError || heroData.songCountLoading || heroData.songCount == null ? "Songs, practice, recording and releases" : `${heroData.songCount} songs in catalogue`} />) },
               { id: "band", label: "My band", content: (<OverviewPanel title="My band" icon={Users} to="/band" description="Members, chemistry and equipment" />) },
-              { id: "live", label: "Live performances", content: (<OverviewPanel title="Live performances" icon={Mic2} to="/band/gigs" description="Upcoming gigs and preparation" />) },
+              { id: "live", label: "Live performances", content: (<OverviewPanel title="Live performances" icon={Mic2} to="/band/gigs" value={!profile?.id || heroData.gigsError ? "Unavailable" : heroData.gigsLoading ? "Loading…" : `${heroData.pendingGigsToday} gigs today`} description="Scheduled or live shows today" />) },
               { id: "finances", label: "Finances", content: (<OverviewPanel title="Finances" icon={Wallet} to="/career/finances" description="Balances, income and expenses" />) },
-              { id: "fame", label: "Fame & fans", content: (<OverviewPanel title="Fame & fans" icon={Star} onClick={() => setActiveTab("fame")} description="Audience and reputation breakdown" />) },
-              { id: "skills", label: "Skills & progression", content: (<OverviewPanel title="Skills & progression" icon={Trophy} to="/skills" description="Experience, skills and development" />) },
+              { id: "fame", label: "Fame & fans", content: (<OverviewPanel title="Fame & fans" icon={Star} onClick={() => setActiveTab("fame")} value={profile?.fans == null ? "Unavailable" : `${profile.fans.toLocaleString()} fans`} description={profile?.fame == null ? "Audience and reputation breakdown" : `Fame ${profile.fame.toLocaleString()}`} />) },
+              { id: "skills", label: "Skills & progression", content: (<OverviewPanel title="Skills & progression" icon={Trophy} to="/skills" value={xpWallet?.skill_xp_balance == null ? "Unavailable" : `${xpWallet.skill_xp_balance.toLocaleString()} XP`} description={profile?.level == null ? "Experience, skills and development" : `Career level ${profile.level}/100`} />) },
               { id: "social", label: "Social", content: (<OverviewPanel title="Social" icon={MessageSquare} to="/social" description="Friends, messages and relationships" />) },
               { id: "world", label: "World", content: (<OverviewPanel title="World" icon={Globe} to="/world-map" value={currentCity?.name ?? "—"} description="Location, cities and travel" />) },
           ]} />
-          <DashboardHero profile={profile} userId={user?.id} />
+          <DashboardHero profile={profile} userId={user?.id} data={heroData} />
           <DashboardQuickActions />
           <details open={sceneOpen} onToggle={(event) => setSceneOpen(event.currentTarget.open)} className="rounded-lg border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Current activity scene</summary>{sceneOpen && <div className="mt-3"><ActivityScene userId={user?.id} /></div>}</details>
           <details open={extrasOpen} onToggle={(event) => setExtrasOpen(event.currentTarget.open)} className="rounded-lg border bg-card p-4"><summary className="cursor-pointer text-sm font-medium">Community, rewards and extras</summary>{extrasOpen && <div className="mt-4 space-y-4">
