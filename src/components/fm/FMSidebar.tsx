@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/use-auth-context";
+import { getNavigationDestinations, readNavigationStore, NAVIGATION_STORE_CHANGED } from "@/lib/navigationProductivity";
+import { Star, Search } from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useCurrentMayorOffice } from "@/hooks/useCurrentMayorOffice";
 import { useUnifiedInboxUnreadCount } from "@/hooks/useUnifiedInbox";
@@ -41,7 +44,24 @@ export const FMSidebar = () => {
   const { pathname, search } = useLocation();
   const { language } = useTranslation();
   const mod = findModuleForPath(pathname);
-  const { isAdmin } = useUserRole();
+  const { isAdmin, userRole } = useUserRole();
+  const { user } = useAuth();
+  const [navigationVersion, setNavigationVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setNavigationVersion(v => v + 1);
+    window.addEventListener(NAVIGATION_STORE_CHANGED, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(NAVIGATION_STORE_CHANGED, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+  const allowedDestinations = useMemo(() => new Map(getNavigationDestinations(userRole).map(item => [item.path, item])), [userRole]);
+  const navigationStore = useMemo(() => readNavigationStore(user?.id), [user?.id, navigationVersion]);
+  const favourites = navigationStore.favourites.flatMap(item => {
+    const destination = allowedDestinations.get(item.path);
+    return destination?.favouriteEligible ? [destination] : [];
+  }).slice(0, 6);
   const unread = useUnifiedInboxUnreadCount();
   const { data: mayor } = useCurrentMayorOffice();
   const { primary, overflow } = partitionFMModules(isAdmin());
@@ -212,6 +232,15 @@ export const FMSidebar = () => {
           {overflow.some(module => module.id !== mod.id) && <button type="button" onClick={() => setMoreModulesOpen(open => !open)} aria-expanded={moreModulesOpen} aria-label={moreModulesOpen ? "Hide additional modules" : "Show additional modules"} title={moreModulesOpen ? "Hide additional modules" : "More modules"} className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg">{moreModulesOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}{!collapsed && <span>More</span>}</button>}
           {mayor && <button type="button" onClick={() => navigate(buildMayorOfficePath(mayor.cityId))} aria-label={translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)} title={translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)} aria-current={mayorOffice ? "true" : undefined} className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm", mayorOffice ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2")}><MAYOR_OFFICE_MODULE_ICON className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)}</button>}
         </nav>
+        <div className="shrink-0 px-2 pb-2">
+          <button type="button" onClick={() => window.dispatchEvent(new Event("fm:open-command"))} title={translateFMLabel(language, "Search")} aria-label={translateFMLabel(language, "Search")} className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-fm-border px-2 text-sm text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg">
+            <Search className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && <span>{translateFMLabel(language, "Search")}</span>}
+          </button>
+          {!collapsed && favourites.length > 0 && <nav aria-label={translateFMText(language, "favourites")} className="mt-2 max-h-40 overflow-y-auto">
+            <p className="px-2 py-1 text-xs font-medium text-fm-fg-muted">{translateFMText(language, "favourites")}</p>
+            {favourites.map(item => <button type="button" key={item.path} onClick={() => navigate(item.path)} aria-current={pathname + search === item.path ? "page" : undefined} className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-xs text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg"><Star className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="truncate">{translateFMLabel(language, item.label)}</span></button>)}
+          </nav>}
+        </div>
         <nav className="flex-1 min-h-0 overflow-y-auto" aria-label={translateFMText(language, "sections", { module: translateFMLabel(language, shellLabel) })}>
         {groups.map((group) => (
           <div key={group.label} className="mb-2">

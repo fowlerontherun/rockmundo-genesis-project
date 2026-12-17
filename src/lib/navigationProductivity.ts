@@ -23,6 +23,7 @@ export type NavigationDestination = StoredNavigationDestination & {
 export const NAV_PRODUCTIVITY_VERSION = 1;
 export const MAX_FAVOURITES = 12;
 export const MAX_RECENTS = 8;
+export const NAVIGATION_STORE_CHANGED = "rockmundo:navigation-store-changed";
 const STORAGE_PREFIX = "rm-navigation-productivity";
 
 const aliasByPath: Record<string, string[]> = {
@@ -164,7 +165,8 @@ export const readNavigationStore = (userId?: string | null): Store => {
 };
 
 const writeStore = (userId: string | null | undefined, store: Store) => {
-  try { localStorage.setItem(storageKey(userId), JSON.stringify(store)); } catch { /* ignore */ }
+  try { localStorage.setItem(storageKey(userId), JSON.stringify(store)); } catch { return; }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(NAVIGATION_STORE_CHANGED));
 };
 
 export const toggleFavourite = (userId: string | null | undefined, destination: StoredNavigationDestination) => {
