@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { ArrowLeft, Award, CalendarClock, CalendarDays, Music2, RefreshCw, Ticket } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -29,6 +31,7 @@ function gigTime(gig: CompanionGig) {
 
 export default function MobileBand() {
   const navigate = useNavigate();
+  const [expanded, setExpanded] = useState<"gigs" | "results" | null>(null);
   const { profileId, isProfileLoading, profileError, bands, selectedBand, setPreferredBandId, membership, gigs, outcomes, refresh } = useMobileBandSnapshot();
   const upcoming = upcomingCompanionGigs(gigs.data ?? [], new Date()).slice(0, 8);
 
@@ -60,6 +63,13 @@ export default function MobileBand() {
         </div>
       </MobileSectionCard>
 
+      <section aria-label="Live performance summary" className="grid grid-cols-2 gap-2">
+        <OverviewPanel title="Upcoming gigs" icon={CalendarDays} value={gigs.isError ? "Unavailable" : gigs.isLoading ? "Loading…" : upcoming.length} description="Recent bookings shown here" onClick={() => setExpanded(value => value === "gigs" ? null : "gigs")} />
+        <OverviewPanel title="Recent results" icon={Award} value={outcomes.isError ? "Unavailable" : outcomes.isLoading ? "Loading…" : (outcomes.data ?? []).length} description="Recorded outcomes shown here" onClick={() => setExpanded(value => value === "results" ? null : "results")} />
+        <OverviewPanel title="Gig day" icon={CalendarClock} to="/mobile/gig-day" description="Next show preparation" />
+        <OverviewPanel title="Festivals" icon={Music2} to="/mobile/festivals" description="Festival appearances" />
+      </section>
+      <details open={expanded === "gigs"} onToggle={event => { if (event.currentTarget.open) setExpanded("gigs"); else setExpanded(current => current === "gigs" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Upcoming booked gigs</summary>
       <MobileSectionCard title="Upcoming booked gigs" subtitle="Recorded bookings and ticket sales. Forecasts are estimates, not sell-out figures.">
         {gigs.isLoading ? <SkeletonCard /> : gigs.isError ?
           <MobileErrorState message="Gig bookings could not be refreshed." onRetry={() => void gigs.refetch()} /> : !upcoming.length ?
@@ -84,7 +94,9 @@ export default function MobileBand() {
             </div>;
           })}</div>}
       </MobileSectionCard>
+      </details>
 
+      <details open={expanded === "results"} onToggle={event => { if (event.currentTarget.open) setExpanded("results"); else setExpanded(current => current === "results" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Recent gig results</summary>
       <MobileSectionCard title="Recent gig results" subtitle="Recorded performances and band growth, without financial or booking actions.">
         {outcomes.isLoading ? <SkeletonCard /> : outcomes.isError ?
           <MobileErrorState message="Recent gig results could not be loaded." onRetry={() => void outcomes.refetch()} /> : !(outcomes.data?.length) ?
@@ -98,6 +110,7 @@ export default function MobileBand() {
             </div>
           </div>)}</div>}
       </MobileSectionCard>
+      </details>
     </>}
     <Button variant="outline" className="min-h-11 w-full" onClick={() => navigate("/mobile/gig-day")}><CalendarClock className="mr-2 h-4 w-4" />Open gig-day briefing</Button>
     <Button variant="outline" className="min-h-11 w-full" onClick={() => navigate("/mobile/festivals")}><CalendarDays className="mr-2 h-4 w-4" />See festival appearances</Button>
