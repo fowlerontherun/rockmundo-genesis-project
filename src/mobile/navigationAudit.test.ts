@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { getCompanionNavSection } from "./routeRegistry";
+import { getCompanionNavSection, getMobileRouteMeta, resolveNotificationActionPath } from "./routeRegistry";
 const bottom = readFileSync("src/mobile/shell/BottomNav.tsx", "utf8");
 const top = readFileSync("src/mobile/shell/TopAppBar.tsx", "utf8");
 const fab = readFileSync("src/mobile/shell/FabMenu.tsx", "utf8");
@@ -31,6 +31,37 @@ describe("stripped mobile navigation", () => {
     ["/mobile/festivals", "more"],
   ])("maps %s to the correct navigation section", (path, section) => {
     expect(getCompanionNavSection(path)).toBe(section);
+  });
+  it("registers every primary and More menu destination as a dedicated player route", () => {
+    const primary = [...bottom.matchAll(/\{ to: "([^"]+)", label: "([^"]+)"/g)].map(([, to]) => to);
+    const actions = [...fab.matchAll(/\bto: "(\/mobile[^"]*)"/g)].map(([, to]) => to);
+    expect(primary).toHaveLength(4);
+    expect(actions.length).toBeGreaterThan(10);
+    for (const destination of [...primary, ...actions]) {
+      const pathname = destination.split("?")[0];
+      const meta = getMobileRouteMeta(pathname);
+      expect(meta, destination).toBeDefined();
+      expect(meta?.auth, destination).toBe("player");
+      expect(meta?.fallbackStatus, destination).toBe("dedicated");
+      if (pathname !== "/mobile") {
+        expect(app, destination).toContain(`path="${pathname.slice("/mobile/".length)}" element={`);
+      }
+    }
+  });
+  it.each([
+    ["/mobile/share", "social"],
+    ["/mobile/alerts", "schedule"],
+    ["/mobile/feedback", "more"],
+    ["/mobile/university/example", "career"],
+    ["/mobile/festivals/example", "more"],
+  ])("highlights the correct section for secondary route %s", (path, section) => {
+    expect(getCompanionNavSection(path)).toBe(section);
+  });
+  it("preserves supported notification destinations and rejects unsupported mobile paths", () => {
+    expect(resolveNotificationActionPath("/mobile/gig-day?gig=123")).toBe("/mobile/gig-day?gig=123");
+    expect(resolveNotificationActionPath("/mobile/chat?room=friends")).toBe("/mobile/chat?room=friends");
+    expect(resolveNotificationActionPath("/mobile/nonexistent")).toBeNull();
+    expect(resolveNotificationActionPath("//example.com")).toBeNull();
   });
   it("removes unsupported top-bar and quick-action links", () => {
     expect(top).not.toContain("/mobile/world");
