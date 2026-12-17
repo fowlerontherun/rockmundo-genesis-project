@@ -833,7 +833,7 @@ export class ConcertScene {
               actor.interactionTarget = targetPosition(other, 1.4);
               actor.interactionStrength = duel.blend * .45;
             } else if (backPose) {
-              actor.pairedStep = { distance: Math.hypot(backPose.x, backPose.z) / backPose.blend, direction: Math.sign(backPose.x) };
+              actor.pairedStep = { origin: actor.root.getWorldPosition(new T.Vector3()), dx: backPose.x / backPose.blend, dz: backPose.z / backPose.blend };
               actor.root.position.x += backPose.x;
               actor.root.position.z += backPose.z;
               actor.root.rotation.y += T.MathUtils.lerp(baseYaw, backPose.yaw / backPose.blend, backPose.blend);
