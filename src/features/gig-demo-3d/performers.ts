@@ -11,7 +11,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight , pairedStepFootwork } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -474,7 +474,7 @@ export class Musician {
     sharedMicTarget: T.Vector3 | null = null;
     sharedMicBlend = 0;
     sharedMicGuest = false;
-    pairedStep: { distance: number; direction: number } | null = null;
+    pairedStep: { origin: T.Vector3; dx: number; dz: number } | null = null;
     performanceSection: PerformanceSection = 'idle';
     sectionProgress = 0;
     performanceGenre: string | null = null;
@@ -960,12 +960,17 @@ export class Musician {
                     const sign = side === 'L' ? 1 : -1;
                     const stance = (bass ? .19 : .22) + expression.stanceWidth;
                     const forward = sign * weight * (bass ? .018 : .028) + settle * .014;
-                    const step = this.pairedStep ? pairedStepFootwork(this.sectionProgress, this.pairedStep.distance, sign, this.pairedStep.direction) : { lateral: 0, lift: 0, blend: 0 };
+                    const footTarget = this.point(sign * stance, .045, .035 + forward);
+                    if (this.pairedStep) {
+                        const step = pairedFootLock(this.sectionProgress, this.pairedStep.dx, this.pairedStep.dz, sign);
+                        // Use stable stage axes rather than the rotating avatar frame.
+                        footTarget.copy(this.pairedStep.origin).add(new T.Vector3(sign * (bass ? .19 : .22) * this.root.scale.x + step.x, (.045 + step.lift) * this.root.scale.y, .035 * this.root.scale.z + step.z));
+                    }
                     reach(
                         this.bones.get(`UpperLeg.${side}`),
                         this.bones.get(`LowerLeg.${side}`),
                         this.bones.get(`Foot.${side}`),
-                        this.point(sign * stance + step.lateral, .045 + step.lift, .035 + forward),
+                        footTarget,
                         this.point(sign * (stance + .07), .48, .36),
                     );
                 }

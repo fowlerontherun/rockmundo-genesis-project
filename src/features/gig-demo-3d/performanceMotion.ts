@@ -263,3 +263,17 @@ export function pairedStepFootwork(progress: number, distance: number, side: -1 
   const envelope = Math.sin(Math.PI*phase);
   return { lateral: travel * Math.min(.14,distance) * envelope, lift: Math.min(.065,distance*.4)*envelope, blend: Math.sin(Math.PI*u) };
 }
+
+/** Absolute stage displacement of each foot, holding the supporting foot
+ * at its previous landing point until its own swing begins. */
+export function pairedFootLock(progress: number, dx: number, dz: number, side: -1 | 1) {
+  const direction = Math.sign(dx);
+  const distance = Math.hypot(dx,dz);
+  if (![progress,dx,dz].every(Number.isFinite) || !direction || distance <= 0) return { x: 0, z: 0, lift: 0 };
+  const leaving = progress > .65;
+  const u = Math.max(0, Math.min(1, leaving ? (progress-.65)/.2 : (progress-.28)/.2));
+  const leading = side === (leaving ? -direction : direction);
+  const phase = Math.max(0, Math.min(1, leading ? u*2 : (u-.5)*2));
+  const travel = leaving ? 1-smoothMotion(phase) : smoothMotion(phase);
+  return { x: dx*travel, z: dz*travel, lift: Math.min(.065,distance*.4)*Math.sin(Math.PI*phase) };
+}
