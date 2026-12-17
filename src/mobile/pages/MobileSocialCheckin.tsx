@@ -1,3 +1,4 @@
+import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { ArrowLeft, Check, Gift, MessageCircle, MessageSquare, RefreshCw, Share2, Users, X } from "lucide-react";
@@ -28,6 +29,7 @@ export default function MobileSocialCheckin() {
   const interactions = useRelationshipFeed(5);
   const [busyRequest, setBusyRequest] = useState<string | null>(null);
   const [showAllFriends, setShowAllFriends] = useState(false);
+  const [section, setSection] = useState<"requests" | "friends" | "invites" | "activity">("requests");
 
   const friends = friendships.filter((entry) => entry.friendship.status === "accepted" && entry.otherProfile);
   const requests = friendships.filter((entry) => entry.friendship.status === "pending" && !entry.isRequester);
@@ -57,20 +59,17 @@ export default function MobileSocialCheckin() {
     {profileLoading ? <SkeletonCard /> : profileError ?
       <MobileErrorState message="Your active character could not be loaded. Try again from the mobile home screen." /> : !profileId ?
       <MobileSectionCard title="Choose a character"><EmptyState title="No active character" message="Select a character in the desktop game to see your social updates." /></MobileSectionCard> : <>
-      <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2" role="group" aria-label="Social summary">
-        <div className="rounded-xl border bg-muted/20 p-3 text-center"><p className="text-xl font-bold tabular-nums">{friendsLoading || friendsError ? "—" : friends.length}</p><p className="text-xs text-muted-foreground">Friends</p></div>
-        <div className="rounded-xl border bg-muted/20 p-3 text-center"><p className="text-xl font-bold tabular-nums">{friendsLoading || friendsError ? "—" : requests.length}</p><p className="text-xs text-muted-foreground">Requests</p></div>
-        <div className="rounded-xl border bg-muted/20 p-3 text-center"><p className="text-xl font-bold tabular-nums">{invites.isLoading || invites.isError ? "—" : pendingInvites.length}</p><p className="text-xs text-muted-foreground">Invitations</p></div>
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Social summary">
+        <OverviewPanel title="Friends" icon={Users} value={friendsLoading ? "Loading…" : friendsError ? "Unavailable" : friends.length} description="Accepted contacts" onClick={() => setSection("friends")} />
+        <OverviewPanel title="Friend requests" icon={Check} value={friendsLoading ? "Loading…" : friendsError ? "Unavailable" : requests.length} description="Awaiting your response" tone={!friendsLoading && !friendsError && requests.length > 0 ? "attention" : "default"} onClick={() => setSection("requests")} />
+        <OverviewPanel title="Invitations" icon={Gift} value={invites.isLoading ? "Loading…" : invites.isError ? "Unavailable" : pendingInvites.length} description="Pending invitations" tone={!invites.isLoading && !invites.isError && pendingInvites.length > 0 ? "attention" : "default"} onClick={() => setSection("invites")} />
+        <OverviewPanel title="Direct messages" icon={MessageCircle} value={unread.isLoading ? "Loading…" : unread.isError ? "Unavailable" : unread.data ?? 0} description="Unread messages" to="/mobile/chat?room=friends" />
+      </div>
+      <div role="group" aria-label="Social details" className="flex flex-wrap gap-2">
+        {([{ id: "requests", label: "Requests" }, { id: "friends", label: "Friends" }, { id: "invites", label: "Invitations" }, { id: "activity", label: "Activity" }] as const).map(item => <Button key={item.id} type="button" size="sm" className="min-h-11" variant={section === item.id ? "default" : "outline"} aria-pressed={section === item.id} onClick={() => setSection(item.id)}>{item.label}</Button>)}
       </div>
 
-      <MobileSectionCard title="Messages" subtitle="Pick up a conversation or join a chat room.">
-        <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
-          <div><p className="font-semibold">Direct messages</p><p className="text-xs text-muted-foreground">{unread.isLoading ? "Checking unread messages…" : unread.isError ? "Unread count unavailable" : `${unread.data ?? 0} unread`}</p></div>
-          <Button className="min-h-11" onClick={() => navigate("/mobile/chat?room=friends")}><MessageCircle className="mr-1.5 h-4 w-4" />Open</Button>
-        </div>
-      </MobileSectionCard>
-
-      <MobileSectionCard title="Friend requests" subtitle="A quick way to welcome someone into your music circle.">
+      {section === "requests" && <MobileSectionCard title="Friend requests" subtitle="A quick way to welcome someone into your music circle.">
         {friendsLoading ? <SkeletonCard /> : friendsError ? <MobileErrorState message="Friend requests could not be loaded." onRetry={() => void refresh()} /> : !requests.length ?
           <p className="text-sm text-muted-foreground">No requests waiting for you.</p> : <div className="space-y-2">{requests.map((entry) => {
             const name = entry.otherProfile?.display_name ?? entry.otherProfile?.username ?? "Player";
@@ -82,9 +81,9 @@ export default function MobileSocialCheckin() {
               </div>
             </div>;
           })}</div>}
-      </MobileSectionCard>
+      </MobileSectionCard>}
 
-      <MobileSectionCard title="Your friends" subtitle="Send a quick message without opening the desktop Social hub.">
+      {section === "friends" && <MobileSectionCard title="Your friends" subtitle="Send a quick message without opening the desktop Social hub.">
         {friendsLoading ? <SkeletonCard /> : friendsError ? <MobileErrorState message="Friends could not be loaded." onRetry={() => void refresh()} /> : !friends.length ?
           <EmptyState title="No friends yet" message="Use the desktop Social hub to discover musicians. Once connected, message them here." /> : <div className="space-y-2">
           {(showAllFriends ? friends : friends.slice(0, 6)).map((entry) => {
@@ -97,18 +96,18 @@ export default function MobileSocialCheckin() {
           })}
           {friends.length > 6 && <Button variant="ghost" className="min-h-11 w-full" onClick={() => setShowAllFriends((value) => !value)}>{showAllFriends ? "Show fewer friends" : `Show all ${friends.length} friends`}</Button>}
         </div>}
-      </MobileSectionCard>
+      </MobileSectionCard>}
 
-      <MobileSectionCard title="Invitations" subtitle="Upcoming invitations from other players. Accepting and scheduling stay in desktop Social.">
+      {section === "invites" && <MobileSectionCard title="Invitations" subtitle="Upcoming invitations from other players. Accepting and scheduling stay in desktop Social.">
         {invites.isLoading ? <SkeletonCard /> : invites.isError ? <MobileErrorState message="Invitations could not be loaded." onRetry={() => void invites.refetch()} /> : !pendingInvites.length ?
           <p className="text-sm text-muted-foreground">No pending invitations.</p> : <div className="space-y-2">{pendingInvites.slice(0, 3).map((invite) => <div key={invite.id} className="flex items-start gap-2 rounded-xl border p-3">
             <Gift className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{INVITE_KIND_LABELS[invite.kind]} invitation</p>
               <p className="text-xs text-muted-foreground">Sent {when(invite.created_at)}{invite.scheduled_at ? ` · Planned ${new Date(invite.scheduled_at).toLocaleString()}` : ""}</p>
             </div><MobileStatusBadge tone="warning">Pending</MobileStatusBadge>
           </div>)}</div>}
-      </MobileSectionCard>
+      </MobileSectionCard>}
 
-      <MobileSectionCard title="Recent friend interactions" subtitle="XP earned from your shared activities, not a public friends feed.">
+      {section === "activity" && <MobileSectionCard title="Recent friend interactions" subtitle="XP earned from your shared activities, not a public friends feed.">
         {interactions.isLoading ? <SkeletonCard /> : interactions.isError ? <MobileErrorState message="Recent interactions could not be loaded." onRetry={() => void interactions.refetch()} /> : !(interactions.data?.length) ?
           <p className="text-sm text-muted-foreground">No recent interactions. Say hello to a friend to get started.</p> : <div className="space-y-2">{interactions.data.map((item) => {
             const name = item.other_display_name ?? item.other_username ?? "Friend";
@@ -118,7 +117,7 @@ export default function MobileSocialCheckin() {
               <div className="shrink-0 text-right"><p className="text-xs font-semibold text-primary">+{item.xp_awarded} XP</p>{canMessage && <button className="mt-1 text-xs font-semibold underline" onClick={() => navigate(`/mobile/conversation/${item.other_profile_id}`)}>Message</button>}</div>
             </div>;
           })}</div>}
-      </MobileSectionCard>
+      </MobileSectionCard>}
     </>}
     <div className="grid grid-cols-2 gap-2">
       <Button variant="outline" className="min-h-12" onClick={() => navigate("/mobile/chat")}><Users className="mr-1.5 h-4 w-4" />Chat rooms</Button>
