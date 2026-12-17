@@ -147,6 +147,9 @@ export function HubLayout({
   const currentPath = `${pathname}${search}`;
   const titleId = useId();
   const activeItem = selectHubNavigationItem(currentPath, navigation);
+  // Keep overview, the most common destinations and the current page visible.
+  const primaryItems = navigation.filter((item, index) => index < 4 || item.id === activeItem?.id);
+  const overflowItems = navigation.filter(item => !primaryItems.includes(item));
   const logicalBreadcrumbs = breadcrumbs ?? [
     { label: title, path: overviewPath },
     ...(activeItem && activeItem.path !== overviewPath ? [{ label: activeItem.label }] : []),
@@ -194,7 +197,7 @@ export function HubLayout({
       {status ? <div aria-label={`${title} summary`}>{status}</div> : null}
       <nav aria-label={navigationLabel ?? `${title} pages`} className="rounded-xl border bg-card/70 p-1 shadow-sm">
         <div className="flex gap-1 overflow-x-auto fm-scrollbar-thin">
-          {navigation.map((item) => {
+          {primaryItems.map((item) => {
             const Icon = item.icon;
             const active = item.id === activeItem?.id;
             return (
@@ -208,6 +211,22 @@ export function HubLayout({
             );
           })}
         </div>
+        {overflowItems.length > 0 && (
+          <details key={currentPath} className="border-t border-border/50 px-2 py-1">
+            <summary className="cursor-pointer rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">More sections ({overflowItems.length})</summary>
+            <div className="grid gap-1 pb-2 sm:grid-cols-2 lg:grid-cols-3">
+              {overflowItems.map(item => {
+                const Icon = item.icon;
+                return <Button key={item.id} asChild variant="ghost" size="sm" className={cn("h-auto min-h-10 justify-start gap-2 whitespace-normal text-left", item.mobileVisible === false && "hidden md:inline-flex")}>
+                  <Link to={item.path} aria-label={item.description ? `${item.label}: ${item.description}` : item.label}>
+                    {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}
+                    <span>{item.label}</span>{item.badge}
+                  </Link>
+                </Button>;
+              })}
+            </div>
+          </details>
+        )}
       </nav>
       <div className={cn("min-w-0 space-y-4", contentClassName)} aria-busy={state?.type === "loading" ? true : undefined}>
         {stateContent ?? children}

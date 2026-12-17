@@ -61,6 +61,7 @@ import { reactivateBand } from "@/utils/bandHiatus";
 import { getBandStatusLabel, getBandStatusColor } from "@/utils/bandStatus";
 import { useAutoGigExecution } from "@/hooks/useAutoGigExecution";
 import { BandLiveWorkflowNav } from "@/components/band/BandLiveWorkflowNav";
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
 import HubLayout from "@/components/hub/HubLayout";
 import { bandHubNavigation } from "@/config/hubNavigation";
 import { PageLoadingState } from "@/components/ui/page-state";
@@ -498,6 +499,20 @@ export default function BandManager() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
+          <section aria-label="Band management overview" className="space-y-2">
+            <h2 className="text-lg font-semibold">Manage your band</h2>
+            <OverviewGrid>
+              <OverviewPanel title="Members & roles" icon={Users} onClick={() => selectSection("members")} description="Roster, roles and invitations" />
+              <OverviewPanel title="Fame & fans" icon={Star} onClick={() => selectSection("fame")} description="Audience and reputation" />
+              <OverviewPanel title="Repertoire" icon={Library} onClick={() => selectSection("repertoire")} description="Songs and performance readiness" />
+              <OverviewPanel title="Finances" icon={DollarSign} onClick={() => selectSection("finances")} description="Band accounts and transactions" />
+              <OverviewPanel title="Chemistry" icon={Zap} onClick={() => selectSection("chemistry")} description="Member relationships" />
+              <OverviewPanel title="Live performances" icon={Mic2} to="/band/gigs" description="Upcoming and completed gigs" />
+              <OverviewPanel title="Tours" icon={Calendar} to="/band/tours" description="Plan and manage touring" />
+              <OverviewPanel title="Equipment & crew" icon={Package} to="/stage-equipment" description="Production equipment and stage setup" />
+              <OverviewPanel title="Settings & management" icon={Settings} onClick={() => selectSection("settings")} description="Band configuration" />
+            </OverviewGrid>
+          </section>
           <BandOverview
             bandId={selectedBand.id}
             isLeader={isLeader}
