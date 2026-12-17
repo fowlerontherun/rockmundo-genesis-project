@@ -16,6 +16,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { useTranslation } from "@/hooks/useTranslation";
 import { translateFMLabel, translateFMText } from "@/i18n/fm";
 import {
+  NAVIGATION_STORE_CHANGED,
   getNavigationDestinations,
   readNavigationStore,
   recordRecentDestination,
@@ -63,6 +64,16 @@ export const FMCommandPalette = () => {
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("fm:open-command", onOpen as EventListener);
+    };
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => setStoreVersion(value => value + 1);
+    window.addEventListener(NAVIGATION_STORE_CHANGED, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(NAVIGATION_STORE_CHANGED, refresh);
+      window.removeEventListener("storage", refresh);
     };
   }, []);
 
