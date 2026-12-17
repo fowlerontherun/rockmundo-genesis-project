@@ -1,3 +1,5 @@
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
+import { BarChart3, TrendingUp, Wallet, Disc3 } from "lucide-react";
 import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { Link } from "react-router-dom";
 import { Building2, Briefcase, DollarSign, Megaphone, Search, Users } from "lucide-react";
@@ -6,7 +8,7 @@ import { PageErrorState } from "@/components/ui/page-state";
 import HubLayout from "@/components/hub/HubLayout";
 import { businessHubNavigation } from "@/config/hubNavigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { useCompanies, useCompanyFinancialSummary } from "@/hooks/useCompanies";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -38,16 +40,18 @@ export default function BusinessOverview() {
       ) : hasCompanies ? (
         <div className="space-y-6">
           {summaryError && <PageErrorState title="Company financial summary unavailable" onRetry={() => void retrySummary()} />}
-          <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card><CardHeader><CardTitle className="text-sm">Companies managed</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{companies?.length ?? 0}</p><p className="text-sm text-muted-foreground">Active company context remains entity-specific on legacy management routes.</p></CardContent></Card>
-            <Card><CardHeader><CardTitle className="text-sm">Company cash</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{summaryLoading ? "…" : summaryError || !financialSummary ? "Unavailable" : formatCurrency(financialSummary?.total_balance ?? 0)}</p><p className="text-sm text-muted-foreground">Recorded company balances; not a consolidated bank account.</p></CardContent></Card>
-            <Card><CardHeader><CardTitle className="text-sm">30-day revenue</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{summaryLoading ? "…" : summaryError || !financialSummary ? "Unavailable" : formatCurrency(financialSummary?.monthly_income ?? 0)}</p><p className="text-sm text-muted-foreground">Posted income · last 30 UTC dates.</p></CardContent></Card>
-            <Card><CardHeader><CardTitle className="text-sm">30-day profit/loss</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{summaryLoading ? "…" : summaryError || !financialSummary ? "Unavailable" : formatCurrency(financialSummary?.monthly_net ?? 0)}</p><p className="text-sm text-muted-foreground">Operating profit before separately reported corporate tax.</p></CardContent></Card>
-          </section>
-          <section className="grid gap-4 md:grid-cols-3">
-            <Button asChild variant="outline"><Link to="/business/companies"><Building2 className="mr-2 h-4 w-4" />Open companies</Link></Button>
-            <Button asChild variant="outline"><Link to="/business/finances"><DollarSign className="mr-2 h-4 w-4" />Review company finances</Link></Button>
-            <Button asChild variant="outline"><Link to="/business/recruitment"><Users className="mr-2 h-4 w-4" />Review recruitment</Link></Button>
+          <section aria-label="Company management overview" className="space-y-3">
+            <h2 className="text-lg font-semibold">Company overview</h2>
+            <OverviewGrid>
+              <OverviewPanel title="Companies managed" icon={Building2} to="/business/companies" value={companies?.length ?? 0} description="Manage individual companies" />
+              <OverviewPanel title="Company cash" icon={Wallet} to="/business/finances" value={summaryLoading ? "…" : summaryError || !financialSummary ? "Unavailable" : formatCurrency(financialSummary.total_balance ?? 0)} description="Recorded balances, not a consolidated bank account" />
+              <OverviewPanel title="30-day revenue" icon={TrendingUp} to="/business/finances" value={summaryLoading ? "…" : summaryError || !financialSummary ? "Unavailable" : formatCurrency(financialSummary.monthly_income ?? 0)} description="Posted income · last 30 UTC dates" />
+              <OverviewPanel title="30-day profit/loss" icon={BarChart3} to="/business/reports" value={summaryLoading ? "…" : summaryError || !financialSummary ? "Unavailable" : formatCurrency(financialSummary.monthly_net ?? 0)} description="Operating profit before separately reported corporate tax" />
+              <OverviewPanel title="Staff & recruitment" icon={Users} to="/business/recruitment" description="Review recruitment and applications" />
+              <OverviewPanel title="Advertising" icon={Megaphone} to="/business/advertising" description="Public relations and campaigns" />
+              <OverviewPanel title="Record labels" icon={Disc3} to="/business/labels" description="Label operations" />
+              <OverviewPanel title="Reports" icon={DollarSign} to="/business/reports" description="Operational and financial breakdowns" />
+            </OverviewGrid>
           </section>
         </div>
       ) : (
