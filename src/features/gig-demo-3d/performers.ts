@@ -1516,6 +1516,8 @@ export class DemoCrowd {
         handPoses: CrowdPoseAnchors;
     }[] = [];
     private transform = new T.Object3D();
+    private readonly surfPivot = new T.Vector3();
+    private readonly phoneOffset = new T.Vector3(0, .045, .015);
     private allFans: Fan[] = [];
     private phones: T.InstancedMesh;
     private time = { value: 0 };
@@ -1589,7 +1591,12 @@ export class DemoCrowd {
         const surfBaseZ = surfer ? 2.15 + (surfer.z - 2.15) * eventArea.depth / 13 : 0;
         const surfPose = crowdSurfPose({ x: surfBaseX, z: surfBaseZ }, event, eventArea);
         const surfX = surfPose.x, surfZ = surfPose.z;
-        const pivot = new T.Vector3();
+        const pivot = this.surfPivot;
+        const waveWidth = this.venue?.crowdWidth ?? area.width;
+        const waveClock = transition.rhythmSeconds ?? t;
+        const beatAligned = this.venue?.kind !== 'tv_studio' && /^(jump|bounce)$/.test(reaction);
+        const automaticReaction = !/^(tv_|still|disperse|phone_lights|wave)|applause|clap|jump|mosh|sway|singalong|cheer|roar/.test(reaction);
+        const stage = this.venue?.kind === 'tv_studio' ? resolveTotpStudioStageGeometry(this.televisionStage, this.venue) : null;
         for (const { mesh, motion, fans, handPoses } of this.batches) {
             mesh.count = 0;
             for (const fan of fans) {
@@ -1603,11 +1610,9 @@ export class DemoCrowd {
                 const phase = (transition.rhythmSeconds ?? t) * fan.pace + fan.phase, active = !reduced && mode !== 0;
                 let blend = reduced ? 1 : reactionBlend(transition.reactionElapsed, fan.personality);
                 let previous: number = crowdMotion(transition.previousReaction ?? reaction, fanEnergy, fan.personality, t, transition.genre);
-                const waveX = basePosition(fan).x;
-                const waveWidth = this.venue?.crowdWidth ?? area.width;
-                const waveClock = transition.rhythmSeconds ?? t;
+                const waveX = position.x;
                 const previousAmount = transition.previousReaction === 'wave' ? waveAmount(waveClock, waveX, waveWidth) : previous === 5 ? 1 : Math.max(.3, fanEnergy);
-                if (blend === 1 && !reduced && !/^(tv_|still|disperse|phone_lights|wave)|applause|clap|jump|mosh|sway|singalong|cheer|roar/.test(reaction)) {
+                if (blend === 1 && !reduced && automaticReaction) {
                     const boundary = (Math.floor(t / 7 + fan.personality * 13) - fan.personality * 13) * 7;
                     previous = crowdMotion(reaction, fanEnergy, fan.personality, boundary - .001, transition.genre);
                     blend = ease((t - boundary) / .65);
@@ -1618,13 +1623,11 @@ export class DemoCrowd {
                     mode = singerResponse.mode;
                     blend = singerResponse.strength;
                 }
-                const beatAligned = this.venue?.kind !== 'tv_studio' && /^(jump|bounce)$/.test(reaction);
                 const bounce = !reduced && mode !== 0
                     ? (beatAligned ? crowdBeatBounce(transition.rhythmSeconds ?? t, fan.personality) : Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))))
                         * fanEnergy * (mode === 6 ? .15 : mode === 2 ? .035 : .012)
                     : 0;
-                if (this.venue?.kind === 'tv_studio') {
-                    const stage = resolveTotpStudioStageGeometry(this.televisionStage, this.venue);
+                if (this.venue?.kind === 'tv_studio' && stage) {
                     const row = Math.floor(fan.rank / 24) % 5;
                     const slot = fan.rank % 24;
                     const lane = fan.rank % 5;
@@ -1713,7 +1716,7 @@ export class DemoCrowd {
                 const instance = mesh.count++;
                 if ((mode === 5 || oldMode === 5 && poseBlend < 1) && !reduced) {
                     const screen = blendedCrowdHand(handPoses, motion.getX(instance), motion.getY(instance), motion.getZ(instance), motion.getW(instance), this.time.value)
-                        .add(new T.Vector3(0, .045, .015)).applyMatrix4(this.transform.matrix);
+                        .add(this.phoneOffset).applyMatrix4(this.transform.matrix);
                     this.transform.position.copy(screen);
                     this.transform.scale.multiplyScalar(mode === 5 ? poseBlend : 1 - poseBlend);
                     this.transform.updateMatrix();
