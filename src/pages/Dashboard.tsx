@@ -1,3 +1,4 @@
+import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { fetchFinanceCommandCenter } from "@/lib/api/financeCommandCenter";
 import { formatMoney, fromMinorUnits } from "@/lib/financeFormatting";
 import { PersonalisedOverview } from "@/components/dashboard/PersonalisedOverview";
@@ -297,7 +298,7 @@ const NotificationsPanel = ({ userId, profileId }: { userId?: string; profileId?
   );
 };
 
-const Dashboard = () => {
+const DashboardContent = () => {
   const {
     user
   } = useAuth();
@@ -684,5 +685,14 @@ const Dashboard = () => {
       </DetailDrawer>
       {shareMoment && <AvatarShareStudio moment={shareMoment} open={true} onOpenChange={(open) => { if (!open) setShareMoment(null); }} />}
     </StandardPageLayout>;
+};
+const Dashboard = () => {
+  const { user } = useAuth();
+  const { profileId, isLoading, error } = useActiveProfile();
+  const { profile, loading } = useGameData();
+  if (error) return <PageErrorState title="Character unavailable" description="Your active character could not be verified." />;
+  if (isLoading || loading || (profileId && profile?.id !== profileId)) return <PageLoadingState title="Loading your character" />;
+  if (!profileId || !user?.id) return <PageEmptyState title="No active character" description="Choose a character to view your dashboard." />;
+  return <DashboardContent key={`${user.id}:${profileId}`} />;
 };
 export default Dashboard;

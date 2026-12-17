@@ -37,7 +37,7 @@ describe("Shareable Moments migrated entrypoint contracts", () => {
     const socialHub = read("src/pages/SocialHub.tsx");
 
     expect(dashboard).toContain('to="/social/share-studio"');
-    expect(dashboard).toContain(">Share</Button>");
+    expect(dashboard).toMatch(/<Link\b[^>]*to="\/social\/share-studio"[^>]*>[^]*?Share<\/Link>/);
     expect(fmNavigation).toContain('{ label: "Share Studio", path: "/social/share-studio", icon: Share2');
     expect(mobileFab).toContain('key: "share"');
     expect(mobileFab).toContain('to: "/mobile/share"');
