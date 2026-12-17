@@ -1,4 +1,5 @@
-import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
+import { PersonalisedOverview } from "@/components/dashboard/PersonalisedOverview";
+import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { Heart, Wallet, Users, Mic2, Globe, MessageSquare } from "lucide-react";
 import { WeeklyCommunityGoal } from "@/features/weekly-song-spotlight/WeeklyCommunityGoal";
 import { ActivityScene } from "@/components/dashboard/ActivityScene";
@@ -428,20 +429,17 @@ const Dashboard = () => {
             <UpcomingSchedulePanel currentDate={new Date()} userId={user?.id} />
             <TodaysBriefing profile={profile} userId={user?.id} />
           </div>
-          <section aria-labelledby="dashboard-overview-heading" className="space-y-3">
-            <h2 id="dashboard-overview-heading" className="text-lg font-semibold">Your overview</h2>
-            <OverviewGrid>
-              <OverviewPanel title="Wellness" icon={Heart} onClick={() => { wellnessTrigger.current = document.activeElement as HTMLElement; setWellnessOpen(true); }} value={profile?.health == null ? "—" : `Health ${profile.health}%`} description={profile?.energy == null ? "View your condition" : `Energy ${profile.energy}%`} />
-              <OverviewPanel title="Music" icon={Music2} to="/music" description="Songs, practice, recording and releases" />
-              <OverviewPanel title="My band" icon={Users} to="/band" description="Members, chemistry and equipment" />
-              <OverviewPanel title="Live performances" icon={Mic2} to="/band/gigs" description="Upcoming gigs and preparation" />
-              <OverviewPanel title="Finances" icon={Wallet} to="/career/finances" description="Balances, income and expenses" />
-              <OverviewPanel title="Fame & fans" icon={Star} onClick={() => setActiveTab("fame")} description="Audience and reputation breakdown" />
-              <OverviewPanel title="Skills & progression" icon={Trophy} to="/skills" description="Experience, skills and development" />
-              <OverviewPanel title="Social" icon={MessageSquare} to="/social" description="Friends, messages and relationships" />
-              <OverviewPanel title="World" icon={Globe} to="/world-map" value={currentCity?.name ?? "—"} description="Location, cities and travel" />
-            </OverviewGrid>
-          </section>
+          <PersonalisedOverview key={user?.id ?? "guest"} accountId={user?.id} panels={[
+              { id: "wellness", label: "Wellness", content: (<OverviewPanel title="Wellness" icon={Heart} onClick={() => { wellnessTrigger.current = document.activeElement as HTMLElement; setWellnessOpen(true); }} value={profile?.health == null ? "—" : `Health ${profile.health}%`} description={profile?.energy == null ? "View your condition" : `Energy ${profile.energy}%`} />) },
+              { id: "music", label: "Music", content: (<OverviewPanel title="Music" icon={Music2} to="/music" description="Songs, practice, recording and releases" />) },
+              { id: "band", label: "My band", content: (<OverviewPanel title="My band" icon={Users} to="/band" description="Members, chemistry and equipment" />) },
+              { id: "live", label: "Live performances", content: (<OverviewPanel title="Live performances" icon={Mic2} to="/band/gigs" description="Upcoming gigs and preparation" />) },
+              { id: "finances", label: "Finances", content: (<OverviewPanel title="Finances" icon={Wallet} to="/career/finances" description="Balances, income and expenses" />) },
+              { id: "fame", label: "Fame & fans", content: (<OverviewPanel title="Fame & fans" icon={Star} onClick={() => setActiveTab("fame")} description="Audience and reputation breakdown" />) },
+              { id: "skills", label: "Skills & progression", content: (<OverviewPanel title="Skills & progression" icon={Trophy} to="/skills" description="Experience, skills and development" />) },
+              { id: "social", label: "Social", content: (<OverviewPanel title="Social" icon={MessageSquare} to="/social" description="Friends, messages and relationships" />) },
+              { id: "world", label: "World", content: (<OverviewPanel title="World" icon={Globe} to="/world-map" value={currentCity?.name ?? "—"} description="Location, cities and travel" />) },
+          ]} />
           <DashboardHero profile={profile} userId={user?.id} />
           <DashboardQuickActions />
           <details open={sceneOpen} onToggle={(event) => setSceneOpen(event.currentTarget.open)} className="rounded-lg border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Current activity scene</summary>{sceneOpen && <div className="mt-3"><ActivityScene userId={user?.id} /></div>}</details>
