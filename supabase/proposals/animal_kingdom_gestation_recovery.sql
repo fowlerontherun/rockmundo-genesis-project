@@ -117,3 +117,43 @@ begin
 end $$;
 revoke all on function public.get_pet_pregnancy_status(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.get_pet_pregnancy_status(uuid) to authenticated;
+
+-- Only current parties see open requests. Never disclose another character's
+-- identifiers, hidden genetics, accommodation or care history.
+create function public.get_pet_invitations(p_profile_id uuid)
+returns table(invitation_id uuid,incoming boolean,own_pet text,other_pet text,
+  other_breed text,status text,expires_at timestamptz,accept_enabled boolean)
+language plpgsql stable security definer set search_path=pg_catalog as $$
+begin
+  if not animal_kingdom.invitation_actor(p_profile_id) then
+    raise exception 'active_profile_required' using errcode='42501';
+  end if;
+  return query
+    select i.id,i.recipient_profile_id=p_profile_id,m.name,o.name,b.name,i.state,i.expires_at,
+      exists(select 1 from animal_kingdom.breeding_invitation_control where enabled)
+    from animal_kingdom.breeding_invitations i
+    join public.player_pets m on m.id=case when i.sender_profile_id=p_profile_id then i.sender_pet_id else i.recipient_pet_id end
+    join public.player_pets o on o.id=case when i.sender_profile_id=p_profile_id then i.recipient_pet_id else i.sender_pet_id end
+    join public.pet_breeds b on b.id=o.breed_id
+    where p_profile_id in(i.sender_profile_id,i.recipient_profile_id) and m.profile_id=p_profile_id
+      and o.profile_id=case when i.sender_profile_id=p_profile_id then i.recipient_profile_id else i.sender_profile_id end
+      and i.state in ('pending','accepted') and i.expires_at>now()
+      and not exists(select 1 from animal_kingdom.pet_pregnancies h where h.invitation_id=i.id)
+    order by i.expires_at,i.id;
+end $$;
+revoke all on function public.get_pet_invitations(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.get_pet_invitations(uuid) to authenticated;
+
+create function public.respond_pet_invitation(p_profile_id uuid,p_invitation uuid,p_action text)
+returns text language plpgsql security definer set search_path=pg_catalog as $$
+declare
+  result text;
+begin
+  result:=animal_kingdom.respond_breeding_invitation(p_profile_id,p_invitation,p_action);
+  -- The helper holds the invitation lock. Roll back any stale response after start.
+  if exists(select 1 from animal_kingdom.pet_pregnancies where invitation_id=p_invitation)
+    then raise exception 'invitation_already_committed'; end if;
+  return result;
+end $$;
+revoke all on function public.respond_pet_invitation(uuid,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function public.respond_pet_invitation(uuid,uuid,text) to authenticated;
