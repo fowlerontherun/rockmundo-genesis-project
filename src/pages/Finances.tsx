@@ -1,3 +1,6 @@
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
+import { formatMoney } from "@/lib/financeFormatting";
+import { Wallet, TrendingUp, TrendingDown, Landmark, Users, Receipt, Handshake, Heart, History, Building2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertCircle, DollarSign, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -100,6 +103,24 @@ const Finances = () => {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
+          <section aria-label="Financial breakdowns" className="space-y-3">
+            <h2 className="text-lg font-semibold">Explore your finances</h2>
+            <OverviewGrid>
+              <OverviewPanel title="Personal & tax" icon={Wallet} to="?tab=personal" value={formatMoney(summary.personalAccounts, summary.currencyCode)} description="Across personal accounts" />
+              <OverviewPanel title="Income & spending" icon={TrendingUp} to="?tab=transactions" value={formatMoney(summary.monthlyIncome - summary.monthlyExpenses, summary.currencyCode)} description="Average monthly net cash flow" />
+              <OverviewPanel title="Band treasuries" icon={Users} to="?tab=bands" value={bands.length} description="Separate from personal spending" />
+              <OverviewPanel title="Investments" icon={Landmark} to="?tab=investments" value={formatMoney(summary.investmentValue, summary.currencyCode)} description="Current investment value" />
+              <OverviewPanel title="Loans" icon={TrendingDown} to="?tab=loans" description="Review borrowing and repayments" />
+              <OverviewPanel title="Obligations" icon={Receipt} to="?tab=obligations" description="Bills and upcoming commitments" />
+              <OverviewPanel title="Sponsorships" icon={Handshake} to="?tab=sponsorships" description="Commercial opportunities" />
+              <OverviewPanel title="Charity" icon={Heart} to="?tab=charity" description="Donations" />
+              <OverviewPanel title="City treasury" icon={Building2} to="?tab=city" description="Public finances" />
+              <OverviewPanel title="Wallet ledger" icon={History} to="?tab=ledger" description="Full balance history" />
+            </OverviewGrid>
+          </section>
+          <details className="rounded-xl border bg-card p-4">
+            <summary className="cursor-pointer font-medium">Detailed financial charts and recent transactions</summary>
+            <div className="mt-4 space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
             <PersonalFinanceBreakdown summary={summary} />
             <BandFinanceDetail bands={bands} />
@@ -110,6 +131,8 @@ const Finances = () => {
             <SpendingCategoriesChart transactions={transactions} currencyCode={summary.currencyCode} />
           </div>
           <TransactionsList transactions={transactions.slice(0, 10)} currencyCode={summary.currencyCode} />
+            </div>
+          </details>
         </TabsContent>
 
         <TabsContent value="personal" className="space-y-6">
