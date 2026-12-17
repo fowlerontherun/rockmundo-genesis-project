@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { OverviewPanel } from "@/components/hub/OverviewPanel";
+import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AlertCircle, BookOpen, GraduationCap, BookMarked, ArrowRight, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -21,6 +22,7 @@ import { visibleEducationActivities } from "../utils/educationActivityVisibility
 const EMPTY_ACCESS = new Map<string, boolean>();
 
 export const EducationOverviewTab = () => {
+  const [recommendationsOpen, setRecommendationsOpen] = useState(false);
   const isMobile = useLocation().pathname.startsWith("/mobile");
   const educationBase = isMobile ? "/mobile/education" : "/education";
   const universityBase = isMobile ? "/mobile/university/" : "/university/";
@@ -76,14 +78,22 @@ export const EducationOverviewTab = () => {
       {hiddenActiveCount > 0 && !tierAccess.isLoading && !tierAccess.isError && (
         <Alert role="status"><AlertDescription>Some legacy learning activities need additional skill prerequisites before they can continue. You can manage existing reading or courses from Find Learning.</AlertDescription></Alert>
       )}
+      {isMobile ? <div className="grid grid-cols-2 gap-2" aria-label="Learning summary">
+        <OverviewPanel title="Skills learned" icon={GraduationCap} value={incomplete ? "Unavailable" : skills.length} to={educationBase + "?tab=skills"} />
+        <OverviewPanel title="In progress" icon={BookOpen} value={incomplete ? "Unavailable" : visibleBooks.length + visibleEnrollments.length} onClick={() => document.getElementById("education-current-learning")?.scrollIntoView({ block: "start" })} />
+        <OverviewPanel title="Course certificates" icon={CheckCircle2} value={incomplete ? "Unavailable" : visibleCompleted.length} onClick={() => document.getElementById("education-certificates")?.scrollIntoView({ block: "start" })} description="Completed eligible courses" />
+        <OverviewPanel title="XP yesterday" icon={BookMarked} value={incomplete ? "Unavailable" : "+" + yesterdayProgress.totalXp.toLocaleString()} to="/mobile/progression" description="Education XP · city time" />
+      </div> : (
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
         <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : skills.length}</p><p className="text-xs text-muted-foreground">Skills learned</p></CardContent></Card>
         <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : visibleBooks.length + visibleEnrollments.length}</p><p className="text-xs text-muted-foreground">In progress</p></CardContent></Card>
         <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : visibleCompleted.length}</p><p className="text-xs text-muted-foreground">Course certificates</p></CardContent></Card>
         <Card><CardContent className="p-3 sm:p-4 text-center"><p className="break-words text-xl sm:text-2xl font-bold">{incomplete ? "—" : "+" + yesterdayProgress.totalXp.toLocaleString()}</p><p className="text-xs text-muted-foreground">Education XP yesterday (city time)</p></CardContent></Card>
       </div>
+      )}
 
-      <section className="space-y-3" aria-label="Current learning">
+
+      <section id="education-current-learning" className="space-y-3 scroll-mt-2" aria-label="Current learning">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-semibold text-lg">Continue learning</h2>
           <Button asChild size="sm" variant="outline"><Link to={`${educationBase}?tab=find`}>Find learning <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link></Button>
@@ -174,10 +184,10 @@ export const EducationOverviewTab = () => {
         </CardContent></Card>
       </section>
 
-      <details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer font-medium">Recommended learning</summary><div className="mt-3"><EducationRecommendations activeSkills={[
+      <details onToggle={event => setRecommendationsOpen(event.currentTarget.open)} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer font-medium">Recommended learning</summary>{recommendationsOpen && <div className="mt-3"><EducationRecommendations activeSkills={[
         ...activeBooks.map((book) => book.skill_books?.skill_slug).filter((slug): slug is string => Boolean(slug)),
         ...activeEnrollments.map((course) => course.university_courses?.skill_slug).filter((slug): slug is string => Boolean(slug)),
-      ]} /></div></details>
+      ]} /></div>}</details>
 
       <EducationLearningActions
         isMobile={isMobile}
@@ -185,9 +195,10 @@ export const EducationOverviewTab = () => {
         certificatesEarned={incomplete ? null : visibleCompleted.length}
       />
 
-      {visibleCompleted.length > 0 && (
-        <section className="space-y-2" aria-label="Recent achievements">
+      {(visibleCompleted.length > 0 || isMobile) && (
+        <section id="education-certificates" className="space-y-2 scroll-mt-2" aria-label="Recent achievements">
           <h2 className="font-semibold text-lg">Course certificates</h2>
+          {visibleCompleted.length === 0 && <p className="text-sm text-muted-foreground">{incomplete ? "Certificates could not be verified." : "No eligible course certificates yet."}</p>}
           {visibleCompleted.slice(0, 3).map((enrollment) => (
             <div key={enrollment.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
               <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
