@@ -180,7 +180,7 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
         <Button size="sm" disabled={!result.eligible} onClick={()=>{if(window.confirm(result.next_stage==="engaged"?"Propose marriage to "+name+"?":"Ask "+name+" to become exclusive?")) change.mutate({action:"progress"});}}>{result.next_stage==="engaged"?"Propose marriage":"Ask to become exclusive"}</Button>
       </div>}
       {result.stage==="engaged" && <NpcWeddingPlanner profileId={profileId} name={name}/>}
-      {result.stage==="married" ? <p role="status">Married to {name}. Divorce requires a separate process (not yet available).</p> : <Button variant="ghost" onClick={()=>{
+      {result.stage==="married" ? <MarriageMilestones profileId={profileId} name={name}/> : <Button variant="ghost" onClick={()=>{
         if(window.confirm("End this relationship permanently? You cannot rematch this character.")) change.mutate({action:"end"});
       }}>End relationship</Button>}
     </> : result.stage==="married" ? <p role="status">Married to {name}. Married-life activities are not yet available here.</p> : <p>Manage this relationship in Romance.</p>}
@@ -428,5 +428,35 @@ function NpcWeddingPlanner({profileId,name}:{profileId:string;name:string}) {
     <p>Choose a date between one hour and 90 days from now.</p>
     <Button size="sm" disabled={!valid} onClick={()=>change.mutate("save")}>{plan?"Replace plan":"Save wedding plan"}</Button>
     {change.isError && <p role="alert">Could not save the wedding plan. Check eligibility and date.</p>}
+  </fieldset>;
+}
+
+type MarriageMilestoneStatus = {married_at:string;divorced_at:string|null;years_elapsed:number;next_anniversary:string;celebrated_year:number;can_celebrate:boolean};
+function MarriageMilestones({profileId,name}:{profileId:string;name:string}) {
+  const client=useQueryClient();
+  const key=["frinder-marriage-milestones",profileId,name];
+  async function request(action:string) {
+    const {data,error}=await supabase.rpc(asAny("frinder_marriage_milestone"),asAny({p_actor:profileId,p_name:name,p_action:action}));
+    if(error) throw error;
+    return data as unknown as MarriageMilestoneStatus;
+  }
+  const query=useQuery({queryKey:key,queryFn:()=>request("read"),retry:false,refetchInterval:60000});
+  const change=useMutation({mutationFn:request,onMutate:async()=>{await client.cancelQueries({queryKey:key});},
+    onSuccess:data=>{client.setQueryData(key,data);},
+    onSettled:async()=>{await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["frinder-npc",profileId,name]}),client.invalidateQueries({queryKey:["romantic-relationships"]}),client.invalidateQueries({queryKey:["partner-support",profileId,name]})]);}
+  });
+  if(query.isError) return <p role="alert">Marriage history unavailable. <Button size="sm" onClick={()=>query.refetch()}>Retry</Button></p>;
+  const state=query.data;
+  if(!state) return <p>Loading marriage details…</p>;
+  if(state.divorced_at) return <p role="status">Divorced on {new Date(state.divorced_at).toLocaleDateString()}.</p>;
+  return <fieldset disabled={change.isPending} className="space-y-2 rounded-lg border p-3 text-sm">
+    <h4 className="font-semibold">Married to {name}</h4>
+    <p>Married since {new Date(state.married_at).toLocaleDateString()} · {state.years_elapsed} completed years</p>
+    <p>Next anniversary: {new Date(state.next_anniversary).toLocaleDateString()}</p>
+    {state.can_celebrate && <><p>Celebrate your latest anniversary for up to 10 commitment and 10 tension reduction.</p>
+      <Button size="sm" onClick={()=>change.mutate("celebrate")}>Celebrate anniversary</Button></>}
+    <p>Last anniversary celebrated: {state.celebrated_year||"None yet"}</p>
+    <Button size="sm" variant="outline" onClick={()=>{if(window.confirm("Permanently divorce "+name+"? Spouse benefits will end. Your marriage history will be retained and you cannot rematch this NPC.")) change.mutate("divorce");}}>Divorce</Button>
+    {change.isError && <p role="alert">Unable to update marriage. Check current status and try again.</p>}
   </fieldset>;
 }
