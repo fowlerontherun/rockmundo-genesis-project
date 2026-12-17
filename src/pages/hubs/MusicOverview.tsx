@@ -11,28 +11,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PageErrorState, PageLoadingState } from "@/components/ui/page-state";
 import { musicHubNavigation } from "@/config/hubNavigation";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { useGameData } from "@/hooks/useGameData";
 import { supabase } from "@/integrations/supabase/client";
 
 const MusicOverview = () => {
-  const { profileId } = useActiveProfile();
+  const { profileId, isLoading: profileLoading, error: profileError } = useActiveProfile();
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const { profile } = useGameData();
-  const userId = profile?.user_id ?? profileId;
 
   const songsQuery = useQuery({
-    queryKey: ["user-songs", profileId, userId],
-    enabled: !!profileId || !!userId,
+    queryKey: ["music-overview-songs", profileId],
+    enabled: !!profileId,
+    staleTime: 60_000,
     queryFn: async () => {
-      if (!profileId && !userId) return [];
-      let query = (supabase as any)
+      if (!profileId) return [];
+      const query = (supabase as any)
         .from("songs")
         .select("id,title,status,genre,quality_score,practice_level,archived,created_at,profile_id");
-      // Scope to the active character; legacy rows without a character fall back to the account.
-      if (profileId && userId) query = query.or(`profile_id.eq.${profileId},and(profile_id.is.null,user_id.eq.${userId})`);
-      else if (profileId) query = query.eq("profile_id", profileId);
-      else query = query.eq("user_id", userId);
-      const { data, error } = await query.order("created_at", { ascending: false }).limit(12);
+      const { data, error } = await query.eq("profile_id", profileId).order("created_at", { ascending: false }).limit(12);
       if (error) throw error;
       return data ?? [];
     },
@@ -40,14 +34,15 @@ const MusicOverview = () => {
 
 
   const recordingsQuery = useQuery({
-    queryKey: ["recording_sessions", userId, "music-overview"],
-    enabled: detailsOpen && !!userId,
+    queryKey: ["recording_sessions", profileId, "music-overview"],
+    enabled: detailsOpen && !!profileId,
+    staleTime: 60_000,
     queryFn: async () => {
-      if (!userId) return [];
+      if (!profileId) return [];
       const { data, error } = await (supabase as any)
         .from("recording_sessions")
         .select("id,status,scheduled_start,scheduled_end,song_id,songs:songs!recording_sessions_song_id_fkey(title)")
-        .eq("user_id", userId)
+        .eq("profile_id", profileId)
         .order("scheduled_start", { ascending: false })
         .limit(5);
       if (error) throw error;
@@ -58,6 +53,7 @@ const MusicOverview = () => {
   const releasesQuery = useQuery({
     queryKey: ["releases", profileId, "music-overview"],
     enabled: detailsOpen && !!profileId,
+    staleTime: 60_000,
     queryFn: async () => {
       if (!profileId) return [];
       const { data, error } = await (supabase as any)
@@ -88,8 +84,8 @@ const MusicOverview = () => {
     { label: "Create release", path: "/music/releases", icon: Radio, variant: "outline" as const },
   ];
 
-  const isLoading = songsQuery.isLoading;
-  const error = songsQuery.error;
+  const isLoading = profileLoading || songsQuery.isLoading;
+  const error = profileError || songsQuery.error;
 
   return (
     <HubLayout
@@ -110,7 +106,8 @@ const MusicOverview = () => {
           }}
         />
       ) : null}
-      {!isLoading && !error ? (
+      {!isLoading && !error && !profileId ? <p className="text-sm text-muted-foreground">Choose an active character to view your music.</p> : null}
+      {!isLoading && !error && profileId ? (
         <div className="space-y-4">
           <section aria-label="Music workflow" className="space-y-2">
             <h2 className="text-lg font-semibold">Your creative pipeline</h2>
