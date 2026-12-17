@@ -285,3 +285,64 @@ begin
   return n;
 end $$;
 revoke all on function animal_kingdom.complete_dog_birth(uuid) from public,anon,authenticated,service_role;
+
+-- Search only opted-in pets. The server resolves the recipient character.
+create function public.pet_partner_options(p_profile uuid,p_pet uuid,p_after uuid default null)
+returns jsonb language plpgsql stable security definer set search_path=pg_catalog as $$
+declare
+  available boolean;
+  listed boolean;
+  matches jsonb:='[]';
+begin
+  if not animal_kingdom.invitation_actor(p_profile) then raise exception 'active_profile_required' using errcode='42501'; end if;
+  select c.enabled and (a.breed_id='hamster:syrian' or
+    (b.species='dog' and a.breed_id<>'dog:mixed' and r.pilot_enabled)),
+    exists(select 1 from animal_kingdom.breeder_opt_ins o where o.pet_id=p_pet and o.profile_id=p_profile)
+    into strict available,listed
+    from public.player_pets a join public.pet_breeds b on b.id=a.breed_id
+    join public.pet_species_care_rules r on r.species=b.species
+    cross join animal_kingdom.breeding_invitation_control c
+    where a.id=p_pet and a.profile_id=p_profile and a.memorialized_at is null;
+  if available and listed then
+    select coalesce(jsonb_agg(to_jsonb(x) order by x.id),'[]'::jsonb) into matches from (
+      select b.id,b.name,breed.name as breed,exists(
+        select 1 from animal_kingdom.breeding_invitations i where i.state in ('pending','accepted')
+          and i.expires_at>now() and least(i.sender_pet_id,i.recipient_pet_id)=least(p_pet,b.id)
+          and greatest(i.sender_pet_id,i.recipient_pet_id)=greatest(p_pet,b.id)) as invited
+      from (
+        select d.pet_id from animal_kingdom.discover_breeders(p_profile,p_pet,p_after,21) d
+        union all
+        select v.father from animal_kingdom.dog_pair_reviews v
+          join public.player_pets m on m.id=v.mother join public.player_pets f on f.id=v.father
+          join animal_kingdom.breeder_opt_ins o on o.pet_id=f.id and o.profile_id=f.profile_id
+          join public.profiles u on u.id=f.profile_id
+          cross join lateral animal_kingdom.dog_cross_preview(m.breed_id,f.breed_id) pair
+          where v.mother=p_pet and v.unrelated and v.valid_until>now() and f.memorialized_at is null
+            and u.is_active and u.deleted_at is null and u.died_at is null and u.id<>p_profile
+            and (p_after is null or f.id>p_after)
+      ) candidates join public.player_pets b on b.id=candidates.pet_id
+      join public.pet_breeds breed on breed.id=b.breed_id order by b.id limit 21
+    ) x;
+  end if;
+  return jsonb_build_object('available',available,'listed',listed,'matches',matches);
+end $$;
+
+create function public.set_pet_listing(p_profile uuid,p_pet uuid,p_enabled boolean)
+returns boolean language sql security definer set search_path=pg_catalog as $$
+  select animal_kingdom.set_breeder_opt_in(p_profile,p_pet,p_enabled);
+$$;
+
+create function public.send_pet_invitation(p_profile uuid,p_pet uuid,p_partner uuid,p_request uuid)
+returns uuid language plpgsql security definer set search_path=pg_catalog as $$
+declare
+  recipient uuid;
+begin
+  if not animal_kingdom.invitation_actor(p_profile) then raise exception 'active_profile_required' using errcode='42501'; end if;
+  select profile_id into recipient from animal_kingdom.breeder_opt_ins where pet_id=p_partner;
+  if recipient is null then raise exception 'invitation_pair_unavailable'; end if;
+  return animal_kingdom.create_breeding_invitation(p_profile,recipient,p_pet,p_partner,p_request);
+end $$;
+revoke all on function public.pet_partner_options(uuid,uuid,uuid),public.set_pet_listing(uuid,uuid,boolean),
+  public.send_pet_invitation(uuid,uuid,uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.pet_partner_options(uuid,uuid,uuid),public.set_pet_listing(uuid,uuid,boolean),
+  public.send_pet_invitation(uuid,uuid,uuid,uuid) to authenticated;

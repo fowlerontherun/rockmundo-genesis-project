@@ -79,8 +79,12 @@ begin
     perform animal_kingdom.set_breeder_opt_in(q,sire,true);
     perform set_config('request.jwt.claim.sub',u::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
-    perform animal_kingdom.set_breeder_opt_in(p,puppy,true);
-    first_id:=animal_kingdom.create_breeding_invitation(p,q,puppy,sire,gen_random_uuid());
+    if public.pet_partner_options(p,puppy)->'matches'<>'[]'::jsonb then raise exception 'unlisted_search'; end if;
+    perform public.set_pet_listing(p,puppy,true);
+    if public.pet_partner_options(p,puppy)#>>'{matches,0,id}' is distinct from sire::text then raise exception 'missing_dog_match'; end if;
+    first_id:=public.send_pet_invitation(p,puppy,sire,sire);
+    if public.send_pet_invitation(p,puppy,sire,sire) is distinct from first_id then raise exception 'send_retry'; end if;
+    if public.pet_partner_options(p,puppy)#>>'{matches,0,invited}' is distinct from 'true' then raise exception 'missing_sent_state'; end if;
     begin
       perform animal_kingdom.reserve_dog_space(p,first_id);
       raise exception 'pending_hold_allowed';
@@ -121,7 +125,7 @@ begin
     exception when raise_exception then if sqlerrm<>'dog_personality_required' then raise; end if; end;
     insert into public.pet_personalities(pet_id,trait) values(puppy,'calm'),(sire,'shy');
     begin
-      perform animal_kingdom.set_breeder_opt_in(p,puppy,false);
+      perform public.set_pet_listing(p,puppy,false);
       perform animal_kingdom.start_dog_pregnancy(p,first_id);
       raise exception 'withdrawn_start_allowed';
     exception when raise_exception then if sqlerrm<>'dog_hold_required' then raise; end if; end;
@@ -143,7 +147,7 @@ begin
       perform animal_kingdom.complete_pet_birth(pregnancy);
       raise exception 'dog_used_hamster_birth';
     exception when raise_exception then if sqlerrm<>'species_birth_unavailable' then raise; end if; end;
-    perform animal_kingdom.set_breeder_opt_in(p,puppy,false);
+    perform public.set_pet_listing(p,puppy,false);
     if not exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy and reserved_slots=8)
       then raise exception 'dog_commitment_lost'; end if;
     if not exists(select 1 from public.get_pet_pregnancy_status(p) where mother_id=puppy and stage='gestating'
@@ -216,7 +220,8 @@ begin
   perform set_config('request.jwt.claim.sub',u::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
   perform animal_kingdom.set_breeder_opt_in(p,a,true);
-  first_id:=animal_kingdom.create_breeding_invitation(p,q,a,b,gen_random_uuid());
+  if jsonb_array_length(public.pet_partner_options(p,a)->'matches')<>2 then raise exception 'missing_hamster_matches'; end if;
+  first_id:=public.send_pet_invitation(p,a,b,gen_random_uuid());
   second_id:=animal_kingdom.create_breeding_invitation(p,q,a,c,gen_random_uuid());
   begin
     perform animal_kingdom.reserve_litter_space(p,first_id);

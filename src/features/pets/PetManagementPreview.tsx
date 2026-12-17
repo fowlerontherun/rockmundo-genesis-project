@@ -1,3 +1,4 @@
+import { PartnerSearch } from "./PartnerSearch";
 import { InvitationItem, type Invitation, type ResponseAction } from "./InvitationItem";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -13,7 +14,8 @@ export function PetManagementPreview({userId,profileId}:{userId:string|null;prof
   return <>
     <PetManagementPanel key={userId+":"+profileId} {...management}/>
     {management.enabled && userId && profileId && !management.failed && management.pets?.length ?
-      <> <InvitationInbox key={"invites:"+userId+":"+profileId} userId={userId} profileId={profileId}/>
+      <> <PartnerSearch key={"search:"+userId+":"+profileId} userId={userId} profileId={profileId} pets={management.pets}/>
+      <InvitationInbox key={"invites:"+userId+":"+profileId} userId={userId} profileId={profileId}/>
       <PregnancyDashboard key={userId+":"+profileId} userId={userId} profileId={profileId} pets={management.pets}/></> : null}
   </>;
 }
