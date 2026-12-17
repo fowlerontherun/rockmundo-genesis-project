@@ -1,6 +1,5 @@
 import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { HeartPulse, Battery, Trophy, MapPin } from "lucide-react";
-import { recordedVital } from "../components/MobileWellnessOverview";
 import { useState, type ReactNode } from "react";
 import { addDays, format, startOfDay } from "date-fns";
 import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock, Disc3, Share2, GraduationCap, Bell } from "lucide-react";
@@ -11,7 +10,7 @@ import { useGameData } from "@/hooks/useGameData";
 import { DailyStipendCard } from "@/components/attributes/DailyStipendCard";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { MobileBook } from "../components/MobileBook";
-import { MobileWellnessOverview } from "../components/MobileWellnessOverview";
+import { MobileWellnessOverview, recordedVital } from "../components/MobileWellnessOverview";
 import { EmptyState } from "../components/EmptyState";
 import { SkeletonCard } from "../components/SkeletonCard";
 import { MobileEntityCard, MobileErrorState, MobileSectionCard, MobileSectionHeader, MobileStatusBadge } from "../components/MobilePrimitives";
