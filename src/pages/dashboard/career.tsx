@@ -102,6 +102,7 @@ const CareerDashboardPage = () => {
   const { profileId } = useActiveProfile();
   const [overview, setOverview] = useState<CareerOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -194,8 +195,8 @@ const CareerDashboardPage = () => {
         <OverviewGrid>
           <OverviewPanel title="Gigs completed" value={overview?.gigSummary.totalGigs ?? "—"} description={lastGigRelative ? `Last show ${lastGigRelative}` : "Performance history"} icon={Trophy} to="/gigs?tab=history" />
           <OverviewPanel title="Average gig rating" value={formatRating(overview?.gigSummary.averageRating)} description={getBestGigLabel(overview?.gigSummary.bestGig ?? null)} icon={Star} to="/gigs?tab=history" />
-          <OverviewPanel title="Lifetime gig revenue" value={overview ? formatCurrency(overview.gigSummary.totalRevenue) : "—"} description="Ticketing and merchandise; not personal cash" icon={BarChart3} to="/band/finances" />
-          <OverviewPanel title="Band fame" value={overview?.reputationSummary.bandFame ?? "—"} description={typeof overview?.band.weeklyFans === "number" ? `${overview.band.weeklyFans} fans/week` : "Audience development"} icon={Award} to="/band/fame" />
+          <OverviewPanel title="Lifetime gig revenue" value={overview ? formatCurrency(overview.gigSummary.totalRevenue) : "—"} description={overview ? `Net profit ${formatCurrency(overview.gigSummary.totalNetProfit)} · not personal cash` : "Ticketing and merchandise; not personal cash"} icon={BarChart3} to="/band/finances" />
+          <OverviewPanel title="Band fame" value={overview?.reputationSummary.bandFame ?? "—"} description={[typeof overview?.band.weeklyFans === "number" ? `${overview.band.weeklyFans} fans/week` : null, typeof overview?.band.popularity === "number" ? `Popularity ${overview.band.popularity}` : null].filter(Boolean).join(" · ") || "Audience development"} icon={Award} to="/band/fame" />
           <OverviewPanel title="Top skill" value={topSkill.label} description={topSkill.label === "—" ? "No skill recorded" : `Level ${topSkill.value}`} icon={Music3} to="/skills" />
           <OverviewPanel title="Venue reputation" value={formatReputation(overview?.gigSummary.averageVenueReputation)} description="Quality of stages played" icon={Building2} to="/gigs?tab=history" />
           <OverviewPanel title="Promoter reputation" value={formatReputation(overview?.gigSummary.averagePromoterReputation)} description="Booking network" icon={Users} to="/gigs?tab=history" />
@@ -205,7 +206,7 @@ const CareerDashboardPage = () => {
 
       <Separator />
 
-      <details className="rounded-xl border bg-card p-4"><summary className="cursor-pointer font-medium">Detailed career highlights and network</summary><section className="mt-4 grid gap-4 xl:grid-cols-3">
+      <details onToggle={event => setDetailsOpen(event.currentTarget.open)} className="rounded-xl border bg-card p-4"><summary className="cursor-pointer font-medium">Detailed career highlights and network</summary>{detailsOpen && <><section className="mt-4 grid gap-4 xl:grid-cols-3">
         <HighlightsList
           title="Signature Skills"
           description="Where your artistry currently shines the brightest."
@@ -257,7 +258,7 @@ const CareerDashboardPage = () => {
           }))}
           emptyMessage="Collaborate with promoters to grow your network."
         />
-      </section></details>
+      </section></>}</details>
     </div>
   );
 };
