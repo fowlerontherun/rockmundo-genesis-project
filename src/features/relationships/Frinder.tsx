@@ -143,7 +143,7 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
   if(query.isError) return <p>Dating requires an active adult character and a connection to Frinder. <Button variant="outline" onClick={()=>query.refetch()}>Retry</Button></p>;
   if(!result) return <p>Checking compatibility…</p>;
   if(result.stage === "ended") return <p>This relationship has ended.</p>;
-  const available = ["flirting","dating","exclusive","engaged"].includes(result.stage ?? "");
+  const available = ["flirting","dating","exclusive","engaged","married"].includes(result.stage ?? "");
   return <fieldset disabled={change.isPending} className="space-y-3 border-t pt-4">
     <p className="font-medium">{result.score}% compatibility · {result.stage ?? "First impressions"}</p>
     <p className="text-sm text-muted-foreground">{result.trait} · Comfortable with {result.grace} days between calls or dates.</p>
@@ -166,7 +166,7 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
         </Button> : result.call_at && <p>Next call available {new Date(result.call_at).toLocaleString()}</p>}
         <p className="text-muted-foreground">Calls reset the contact window and reduce tension by up to {result.relief}. You can still go on a date today if one is available.</p>
       </div>
-      {["dating","exclusive"].includes(result.stage ?? "") && <PartnerSupport key={result.commitment + ":" + result.tension} profileId={profileId} name={name}/>}
+      {["dating","exclusive","engaged","married"].includes(result.stage ?? "") && <PartnerSupport married={result.stage==="married"} key={result.stage + ":" + result.commitment + ":" + result.tension} profileId={profileId} name={name}/>}
       {result.last && <p className="text-sm">Last date · {result.last} · +{result.gain} commitment</p>}
       {result.ready ? <>
         <p className="text-sm">Go on a date now. Free once every 24 hours with {name}.</p>
@@ -180,9 +180,9 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
         <Button size="sm" disabled={!result.eligible} onClick={()=>{if(window.confirm(result.next_stage==="engaged"?"Propose marriage to "+name+"?":"Ask "+name+" to become exclusive?")) change.mutate({action:"progress"});}}>{result.next_stage==="engaged"?"Propose marriage":"Ask to become exclusive"}</Button>
       </div>}
       {result.stage==="engaged" && <NpcWeddingPlanner profileId={profileId} name={name}/>}
-      <Button variant="ghost" onClick={()=>{
+      {result.stage==="married" ? <p role="status">Married to {name}. Divorce requires a separate process (not yet available).</p> : <Button variant="ghost" onClick={()=>{
         if(window.confirm("End this relationship permanently? You cannot rematch this character.")) change.mutate({action:"end"});
-      }}>End relationship</Button>
+      }}>End relationship</Button>}
     </> : result.stage==="married" ? <p role="status">Married to {name}. Married-life activities are not yet available here.</p> : <p>Manage this relationship in Romance.</p>}
     {change.isError && <p role="alert">Couldn’t save that action. Check the updated relationship and try again.</p>}
   </fieldset>;
@@ -236,7 +236,7 @@ function NpcDeck({ profileId }: { profileId: string }) {
   );
 }
 
-function PartnerSupport({profileId,name}:{profileId:string;name:string}) {
+function PartnerSupport({profileId,name,married=false}:{profileId:string;name:string;married?:boolean}) {
   const key=["partner-support",profileId,name];
   const client=useQueryClient();
   async function request(claim:boolean,song?:string) {
@@ -263,7 +263,7 @@ function PartnerSupport({profileId,name}:{profileId:string;name:string}) {
   const music=["Maya","June","Alex"].includes(name);
   return <fieldset disabled={claim.isPending} className="space-y-2 rounded-lg border p-3 text-sm">
     <h3 className="font-semibold">{music?"Write together":"Relax together"}</h3>
-    <p>{music?"Add up to 50 points each to music and lyrics. You finish the song yourself.":"Restore up to 10 energy and reduce stress by up to 8."}</p>
+    <p>{music?`Add up to ${married?75:50} points each to music and lyrics. You finish the song yourself.`:`Restore up to ${married?15:10} energy and reduce stress by up to ${married?12:8}.`}</p>
     <p>One benefit every 24 hours across all NPC partners.</p>
     {info.reason ? <p role="status">{info.reason} {info.next && "Available "+new Date(info.next).toLocaleString()}</p> :
       music ? info.songs?.map(song=><Button key={song.id} className="w-full" size="sm" onClick={()=>claim.mutate(song.id)}>
