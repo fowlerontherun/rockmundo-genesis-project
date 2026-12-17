@@ -206,7 +206,7 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
 
   const { data: unreadInbox = 0, isError: inboxError, isLoading: inboxLoading } = useQuery({
     queryKey: ["dashboard-unread-inbox", userId, profileId],
-    enabled: enabled && !!userId,
+    enabled: enabled && !!userId && !!profileId,
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("player_inbox")
@@ -215,7 +215,7 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
         .eq("is_read", false)
         .eq("is_archived", false);
       if (error) throw error;
-      if (!profileId) return data?.length ?? 0;
+      if (!profileId) throw new Error("No active character");
       // Match Inbox page filtering. Untagged legacy rows are not safe to assign
       // to whichever character happens to be active.
       return (data ?? []).filter((m: any) => {
@@ -226,9 +226,11 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
     refetchInterval: 30000,
   });
 
+  const localDay = new Date().toDateString();
   const memberships = useQuery({
     queryKey: ["dashboard-active-band-memberships", profileId],
     enabled: enabled && !!profileId,
+    staleTime: 60_000,
     queryFn: async (): Promise<string[]> => {
       const { data, error } = await supabase.from("band_members").select("band_id").eq("profile_id", profileId!).eq("member_status", "active");
       if (error) throw error;
@@ -236,8 +238,9 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
     },
   });
   const { data: pendingGigsToday = 0, isError: gigsError, isLoading: gigsLoading } = useQuery({
-    queryKey: ["dashboard-gigs-today", profileId, memberships.data],
+    queryKey: ["dashboard-gigs-today", profileId, localDay, memberships.data],
     enabled: enabled && !!profileId && memberships.isSuccess,
+    staleTime: 60_000,
     queryFn: async () => {
       const start = new Date();
       start.setHours(0, 0, 0, 0);
@@ -260,6 +263,7 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
   const { data: pendingOffers = 0, isError: offersError } = useQuery({
     queryKey: ["dashboard-pending-offers", profileId, memberships.data],
     enabled: enabled && !!profileId && memberships.isSuccess,
+    staleTime: 60_000,
     queryFn: async () => {
       const bandIds = memberships.data ?? [];
       if (bandIds.length === 0) return 0;
@@ -276,6 +280,7 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
   const { data: currentProject, isError: projectError, isLoading: projectLoading } = useQuery({
     queryKey: ["dashboard-current-project", profileId],
     enabled: enabled && !!profileId,
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("songwriting_projects")
@@ -307,6 +312,7 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
   const { data: recentAchievements = [] } = useQuery({
     queryKey: ["dashboard-recent-achievements", profileId],
     enabled: enabled && !!profileId,
+    staleTime: 60_000,
     queryFn: async () => {
       const { data } = await (supabase as any)
         .from("player_achievements")
