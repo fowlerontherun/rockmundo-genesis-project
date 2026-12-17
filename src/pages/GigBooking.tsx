@@ -1,3 +1,4 @@
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
 import { gigDisplayStatus } from '@/utils/gigDisplayStatus';
 import { TourProposalsPanel } from '@/features/support-bands/TourProposalsPanel';
 import { SupportMarketplacePanel } from '@/features/support-bands/SupportMarketplacePanel';
@@ -662,6 +663,17 @@ const GigBooking = () => {
     >
 
       <BandLiveWorkflowNav current="gigs" />
+      <section aria-label="Live performance overview" className="space-y-2">
+        <h2 className="text-lg font-semibold">Live performance overview</h2>
+        <OverviewGrid>
+          <OverviewPanel title="Book a gig" icon={MapPin} onClick={() => changeBookingTab("book")} description="Browse venues and available dates" />
+          <OverviewPanel title="My bookings" icon={Calendar} onClick={() => changeBookingTab("upcoming")} description="Upcoming shows, festival appearances and preparation" />
+          <OverviewPanel title="Gig history" icon={CheckCircle} onClick={() => changeBookingTab("history")} description="Completed shows and performance reports" />
+          <OverviewPanel title="Tours" icon={Flag} to="/tour-manager" description="Plan dates and touring routes" />
+          <OverviewPanel title="Festivals" icon={Sparkles} to="/festivals" description="Discover festival opportunities" />
+          <OverviewPanel title="Live now" icon={PlayCircle} to="/gigs/live" description="Watch performances" />
+        </OverviewGrid>
+      </section>
       <Tabs value={bookingTab} onValueChange={changeBookingTab} className="space-y-4">
         <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="book">
@@ -917,7 +929,16 @@ const GigBooking = () => {
 
         <TabsContent value="upcoming" className="space-y-3">
           <GigLocationWarning />
-          <Card><CardHeader className="pb-2"><CardTitle className="text-base">Prepare for your next show</CardTitle><CardDescription>Review these requirements in their owning screens before performing.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/setlists">Setlists</Link></Button><Button asChild size="sm" variant="outline"><Link to="/rehearsals">Rehearsals</Link></Button><Button asChild size="sm" variant="outline"><Link to="/band-crew">Equipment & crew</Link></Button><Button asChild size="sm" variant="outline"><Link to="/travel">Travel</Link></Button></CardContent></Card>
+          <section aria-label="Gig preparation" className="space-y-2">
+            <h2 className="text-base font-semibold">Prepare for your next show</h2>
+            <p className="text-xs text-muted-foreground">Review each requirement. These links do not confirm readiness.</p>
+            <OverviewGrid>
+              <OverviewPanel title="Setlist" icon={Music} to="/setlists" description="Review songs and running order" />
+              <OverviewPanel title="Rehearsals" icon={Users} to="/rehearsals" description="Review practice and attendance" />
+              <OverviewPanel title="Equipment & crew" icon={Ticket} to="/band-crew" description="Review production requirements" />
+              <OverviewPanel title="Travel" icon={MapPin} to="/travel" description="Review your travel plans" />
+            </OverviewGrid>
+          </section>
           <Card>
             <CardHeader className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-3">
