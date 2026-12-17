@@ -451,7 +451,7 @@ const Dashboard = () => {
               { id: "social", label: "Social & inbox", content: (<OverviewPanel title="Social & inbox" icon={MessageSquare} to="/inbox" value={!profile?.id || !user?.id || heroData.inboxError ? "Unavailable" : heroData.inboxLoading ? "Loading…" : `${heroData.unreadInbox} unread inbox items`} description="Inbox updates (not direct messages)" />) },
               { id: "world", label: "World", content: (<OverviewPanel title="World" icon={Globe} to="/world-map" value={currentCity?.name ?? "—"} description="Location, cities and travel" />) },
           ]} />
-          <DashboardHero profile={profile} userId={user?.id} data={heroData} />
+          <DashboardHero profile={profile} userId={user?.id} data={heroData} compactOverview />
           <DashboardQuickActions />
           <details open={sceneOpen} onToggle={(event) => setSceneOpen(event.currentTarget.open)} className="rounded-lg border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Current activity scene</summary>{sceneOpen && <div className="mt-3"><ActivityScene userId={user?.id} /></div>}</details>
           <details open={extrasOpen} onToggle={(event) => setExtrasOpen(event.currentTarget.open)} className="rounded-lg border bg-card p-4"><summary className="cursor-pointer text-sm font-medium">Community, rewards and extras</summary>{extrasOpen && <div className="mt-4 space-y-4">
