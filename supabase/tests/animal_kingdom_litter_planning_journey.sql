@@ -87,7 +87,13 @@ begin
     exception when raise_exception then if sqlerrm<>'dog_consent_required' then raise; end if; end;
     perform set_config('request.jwt.claim.sub',w::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',w,'role','authenticated')::text,true);
-    perform animal_kingdom.respond_breeding_invitation(q,first_id,'accept');
+    if not exists(select 1 from public.get_pet_invitations(q) where invitation_id=first_id
+      and incoming and own_pet='Max' and other_pet='Pip' and status='pending') then raise exception 'incoming_missing'; end if;
+    begin
+      perform public.get_pet_invitations(p);
+      raise exception 'wrong_inbox_visible';
+    exception when insufficient_privilege then null; end;
+    perform public.respond_pet_invitation(q,first_id,'accept');
     begin
       perform animal_kingdom.reserve_dog_space(q,first_id);
       raise exception 'wrong_host_allowed';
@@ -119,7 +125,14 @@ begin
       perform animal_kingdom.start_dog_pregnancy(p,first_id);
       raise exception 'withdrawn_start_allowed';
     exception when raise_exception then if sqlerrm<>'dog_hold_required' then raise; end if; end;
+    if not exists(select 1 from public.get_pet_invitations(p) where invitation_id=first_id
+      and not incoming and status='accepted') then raise exception 'sent_missing'; end if;
     pregnancy:=animal_kingdom.start_dog_pregnancy(p,first_id);
+    if exists(select 1 from public.get_pet_invitations(p) where invitation_id=first_id) then raise exception 'committed_visible'; end if;
+    begin
+      perform public.respond_pet_invitation(p,first_id,'withdraw');
+      raise exception 'committed_withdrawn';
+    exception when raise_exception then if sqlerrm<>'invitation_already_committed' then raise; end if; end;
     if animal_kingdom.start_dog_pregnancy(p,first_id) is distinct from pregnancy
       or exists(select 1 from animal_kingdom.offspring_space_reservations where invitation_id=first_id)
       or not exists(select 1 from animal_kingdom.pet_pregnancies h where h.id=pregnancy
@@ -241,7 +254,7 @@ begin
     raise exception 'double_reservation_allowed';
   exception when raise_exception then if sqlerrm<>'offspring_space_unavailable' then raise; end if;
   end;
-  perform animal_kingdom.respond_breeding_invitation(p,first_id,'withdraw');
+  perform public.respond_pet_invitation(p,first_id,'withdraw');
   if exists(select 1 from animal_kingdom.offspring_space_reservations where invitation_id=first_id) then raise exception 'withdrawn_hold_retained'; end if;
   if animal_kingdom.reserve_litter_space(p,second_id)<>6 then raise exception 'released_space_unavailable'; end if;
   select real_world_days_per_game_month::numeric into strict rate from public.game_calendar_config where is_active;
