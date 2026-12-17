@@ -1,3 +1,5 @@
+import { OverviewPanel } from "@/components/hub/OverviewPanel";
+import { HeartPulse, Battery, Trophy, MapPin } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { addDays, format, startOfDay } from "date-fns";
 import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock, Disc3, Share2, GraduationCap, Bell } from "lucide-react";
@@ -8,7 +10,7 @@ import { useGameData } from "@/hooks/useGameData";
 import { DailyStipendCard } from "@/components/attributes/DailyStipendCard";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { MobileBook } from "../components/MobileBook";
-import { MobileWellnessOverview } from "../components/MobileWellnessOverview";
+import { MobileWellnessOverview, recordedVital } from "../components/MobileWellnessOverview";
 import { EmptyState } from "../components/EmptyState";
 import { SkeletonCard } from "../components/SkeletonCard";
 import { MobileEntityCard, MobileErrorState, MobileSectionCard, MobileSectionHeader, MobileStatusBadge } from "../components/MobilePrimitives";
@@ -68,7 +70,7 @@ export default function MobileHome() {
     dayOffset === 0 ? null : userId, dayOffset === 0 ? null : profileId);
   const schedule = dayOffset === 0 ? todaySchedule : otherDaySchedule;
   const days = Array.from({ length: 7 }, (_, offset) => addDays(todayStart, offset));
-  const { profile, xpWallet, dailyXpGrant, skillProgress, activities, loading, refetch } = useGameData();
+  const { profile, xpWallet, dailyXpGrant, skillProgress, activities, currentCity, loading, refetch } = useGameData();
   // GameData refreshes asynchronously after character switches. Never render
   // the previous character's outcomes or skill progress in a new briefing.
   const hasActiveGameData = !!profileId && profile?.id === profileId;
@@ -87,6 +89,17 @@ export default function MobileHome() {
       activities={hasActiveGameData ? activities : []}
       gameDataLoading={loading || !hasActiveGameData}
       onShowToday={() => { setDayOffset(0); setFilter("all"); setParams({}, { replace: true }); document.getElementById("mobile-week-schedule")?.scrollIntoView({ block: "start", behavior: "auto" }); }} />
+    <section aria-label="Character snapshot" className="space-y-2">
+      <h2 className="text-sm font-semibold">Your snapshot</h2>
+      <p className="text-xs text-muted-foreground">Last loaded character data. Tap a panel for details.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <OverviewPanel title="Health" icon={HeartPulse} value={loading || !hasActiveGameData ? "Loading…" : recordedVital(profile?.health) === null ? "Unavailable" : `${profile?.health}/100`} onClick={() => document.getElementById("mobile-wellness")?.scrollIntoView({ block: "start" })} />
+        <OverviewPanel title="Energy" icon={Battery} value={loading || !hasActiveGameData ? "Loading…" : recordedVital(profile?.energy) === null ? "Unavailable" : `${profile?.energy}/100`} onClick={() => document.getElementById("mobile-wellness")?.scrollIntoView({ block: "start" })} />
+        <OverviewPanel title="Skill XP" icon={GraduationCap} value={loading || !hasActiveGameData ? "Loading…" : xpWallet?.skill_xp_balance == null ? "Unavailable" : xpWallet.skill_xp_balance.toLocaleString()} to="/mobile/progression" />
+        <OverviewPanel title="Career level" icon={Trophy} value={loading || !hasActiveGameData ? "Loading…" : profile?.level == null ? "Unavailable" : `${profile.level}/100`} to="/mobile/progression" />
+      </div>
+      {hasActiveGameData && !loading && currentCity && <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-4 w-4" aria-hidden />{currentCity.name}</p>}
+    </section>
     {hasActiveGameData && xpWallet ? <DailyStipendCard lastClaimDate={xpWallet.last_stipend_claim_date ?? dailyXpGrant?.created_at} streak={xpWallet.stipend_claim_streak ?? 0} lifetimeSxp={xpWallet.skill_xp_lifetime ?? xpWallet.lifetime_xp ?? 0} onClaimed={async () => { await refetch(); }} /> : null}
     <div id="mobile-week-schedule" className="scroll-mt-2"><MobileSectionCard title="Upcoming week" subtitle="Your character's gigs, travel, learning and other activities." action={<Button size="sm" onClick={() => setParams({ view: "book" })}>Book</Button>}>
       <div className="space-y-3">
@@ -107,7 +120,7 @@ export default function MobileHome() {
         <ScheduleList schedule={schedule} isToday={dayOffset === 0} now={now.getTime()} filter={filter} />
       </div>
     </MobileSectionCard></div>
-    <MobileWellnessOverview profile={profile} profileId={profileId} loading={loading} onRecovery={() => setParams({ view: "book", activity: "recovery" })} />
+    <div id="mobile-wellness" className="scroll-mt-2"><MobileWellnessOverview profile={profile} profileId={profileId} loading={loading} onRecovery={() => setParams({ view: "book", activity: "recovery" })} /></div>
     <MobileSectionCard title="Learning & alerts" subtitle="Keep learning and choose your reminders."><div className="grid grid-cols-2 gap-2"><CompanionShortcut title="Education" description="Courses and skills" icon={<GraduationCap className="h-5 w-5" />} onClick={() => navigate("/mobile/education")} /><CompanionShortcut title="Notifications" description="Manage activity reminders" icon={<Bell className="h-5 w-5" />} onClick={() => navigate("/mobile/alerts")} /></div></MobileSectionCard>
     <details className="rounded-xl border border-border/60 bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Explore more companion features</summary><div className="space-y-3">
     <MobileSectionCard title="Music & career" subtitle="Quick check-ins for shows, songs and milestones. Manage your career on desktop.">
