@@ -133,6 +133,12 @@ begin
     perform animal_kingdom.set_breeder_opt_in(p,puppy,false);
     if not exists(select 1 from animal_kingdom.pregnancy_space_commitments where pregnancy_id=pregnancy and reserved_slots=8)
       then raise exception 'dog_commitment_lost'; end if;
+    if not exists(select 1 from public.get_pet_pregnancy_status(p) where mother_id=puppy and stage='gestating'
+      and days_left=63 and duration=63) then raise exception 'pregnancy_summary_invalid'; end if;
+    begin
+      perform public.get_pet_pregnancy_status(q);
+      raise exception 'other_profile_summary_exposed';
+    exception when insufficient_privilege then null; end;
     if has_function_privilege('authenticated','animal_kingdom.complete_dog_birth(uuid)','EXECUTE') then
       raise exception 'dog_birth_exposed'; end if;
     begin
@@ -182,6 +188,8 @@ begin
           and pp.birth_game_day_index=today_index-2 and not exists(
             select 1 from animal_kingdom.emergency_boarding where pet_id=pp.id))<>plan_count
       then raise exception 'dog_birth_invalid'; end if;
+    if not exists(select 1 from public.get_pet_pregnancy_status(p) where mother_id=puppy and stage='recovering'
+      and days_left=178 and duration=180) then raise exception 'recovery_summary_invalid'; end if;
     raise exception 'rewind_dogs';
   exception when raise_exception then if sqlerrm<>'rewind_dogs' then raise; end if;
   end;

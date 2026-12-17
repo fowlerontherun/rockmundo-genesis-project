@@ -82,3 +82,38 @@ begin
   return blockers;
 end $recovery$;
 revoke all on function animal_kingdom.pet_recovery_blockers(uuid) from public,anon,authenticated,service_role;
+
+-- Read-only active character summary. Never expose plans, parental genomes or other owners.
+create function public.get_pet_pregnancy_status(p_profile_id uuid)
+returns table(mother_id uuid,stage text,days_left integer,duration integer)
+language plpgsql stable security definer set search_path=pg_catalog as $$
+declare
+  rate numeric;
+  today integer;
+begin
+  if auth.uid() is null or p_profile_id is null
+    or p_profile_id is distinct from public.current_active_player_profile_id()
+    or not exists(select 1 from public.profiles p where p.id=p_profile_id and p.user_id=auth.uid()
+      and p.is_active and p.deleted_at is null and p.died_at is null)
+    then raise exception 'active_profile_required' using errcode='42501'; end if;
+  select min(real_world_days_per_game_month) into rate from public.game_calendar_config where is_active having count(*)=1;
+  if rate>=1 then
+    select (game_year-1)*360+(game_month-1)*30+game_day-1 into strict today from public.rockmundo_game_date_at(now());
+  end if;
+  return query
+    with latest as (
+      select distinct on (h.mother_pet_id) h.*
+      from animal_kingdom.pet_pregnancies h join public.player_pets m on m.id=h.mother_pet_id
+      where h.owner_profile_id=p_profile_id and m.profile_id=p_profile_id and m.memorialized_at is null
+      order by h.mother_pet_id,h.started_game_day desc,h.id
+    ), status as (
+      select l.*,animal_kingdom.gestation_stage_v1(today,rate,l.calendar_days_per_month,
+        l.started_game_day,l.due_game_day,l.completed_game_day,l.recovery_until_game_day) as phase from latest l
+    )
+    select s.mother_pet_id,s.phase,
+      case s.phase when 'gestating' then s.due_game_day-today when 'recovering' then s.recovery_until_game_day-today end,
+      case s.phase when 'gestating' then s.gestation_game_days when 'recovering' then s.recovery_game_days end
+    from status s where s.phase<>'recovery_complete';
+end $$;
+revoke all on function public.get_pet_pregnancy_status(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.get_pet_pregnancy_status(uuid) to authenticated;
