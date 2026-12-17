@@ -1,3 +1,4 @@
+import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { gigDisplayStatus } from '@/utils/gigDisplayStatus';
 import { useState } from "react";
 import { useMobileVisibleClock } from "../hooks/useMobileForeground";
@@ -15,6 +16,7 @@ import { useGigDayDetails } from "../gigDay/useGigDayDetails";
 export default function MobileGigDay() {
   const navigate = useNavigate();
   const now = useMobileVisibleClock(60_000);
+  const [expanded, setExpanded] = useState<"setlist" | "travel" | "prompts" | null>(null);
   const [preferredGigId, setPreferredGigId] = useState<string | null>(null);
   const { profileId, isProfileLoading, profileError, bands, selectedBand, setPreferredBandId, membership, gigs, refresh } = useMobileBandSnapshot();
   const upcoming = upcomingCompanionGigs(gigs.data ?? [], now).slice(0, 12);
@@ -82,7 +84,20 @@ export default function MobileGigDay() {
       </MobileSectionCard>
 
       {gig && <>
-        <MobileSectionCard title="Setlist preview" subtitle="The setlist currently assigned to this specific gig. Changes are desktop-only.">
+        <section aria-label="Show preparation summary" className="space-y-2">
+          <h2 className="text-sm font-semibold">Show preparation</h2>
+          <p className="text-xs text-muted-foreground">Recorded checks only. These do not confirm overall readiness.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <OverviewPanel title="Setlist" icon={ListMusic} value={!gig.setlist_id ? "Not assigned" : details.setlist.isError ? "Unavailable" : details.setlist.isLoading ? "Loading…" : !details.setlist.data ? "Unavailable" : `${details.setlist.data.songs.length} songs`} description="Assigned setlist preview" tone={!gig.setlist_id ? "attention" : "default"} onClick={() => setExpanded(value => value === "setlist" ? null : "setlist")} />
+            <OverviewPanel title="Travel" icon={Navigation} value={!gig.tour_id ? "Check personal travel" : !gig.venues?.cities?.id ? "City unknown" : details.travel.isError ? "Unavailable" : details.travel.isLoading ? "Loading…" : details.travel.data ? "Tour leg recorded" : "No matching leg"} description="Not proof of personal arrival" onClick={() => setExpanded(value => value === "travel" ? null : "travel")} />
+            <OverviewPanel title="Show-day checks" icon={Clock3} description="Preparation reminders" onClick={() => setExpanded(value => value === "prompts" ? null : "prompts")} />
+            <OverviewPanel title="Calendar reminder" icon={CalendarClock} description="Download event alerts" onClick={downloadReminder} />
+          </div>
+        </section>
+        <div role="group" aria-label="Preparation details" className="flex flex-wrap gap-2">
+          {([{ id: "setlist", label: "Setlist" }, { id: "travel", label: "Travel" }, { id: "prompts", label: "Reminders" }] as const).map(item => <Button key={item.id} type="button" size="sm" className="min-h-11" variant={expanded === item.id ? "default" : "outline"} aria-pressed={expanded === item.id} onClick={() => setExpanded(value => value === item.id ? null : item.id)}>{item.label}</Button>)}
+        </div>
+        {expanded === "setlist" && <MobileSectionCard title="Setlist preview" subtitle="The setlist currently assigned to this specific gig. Changes are desktop-only.">
           {!gig.setlist_id ? <EmptyState title="No setlist assigned" message="Assign a setlist in the desktop gig manager before showtime." /> : details.setlist.isLoading ? <SkeletonCard /> : details.setlist.isError ?
             <MobileErrorState message="Assigned setlist could not be loaded." onRetry={() => void details.setlist.refetch()} /> : !details.setlist.data ?
             <EmptyState title="Setlist unavailable" message="The assigned setlist was not found for this band. Check it on desktop." /> : <>
@@ -96,9 +111,9 @@ export default function MobileGigDay() {
                   </li>)}
                 </ol>}
             </>}
-        </MobileSectionCard>
+        </MobileSectionCard>}
 
-        <MobileSectionCard title="Travel check" subtitle="Only recorded tour travel arriving in this gig's city within the preceding 72 hours.">
+        {expanded === "travel" && <MobileSectionCard title="Travel check" subtitle="Only recorded tour travel arriving in this gig's city within the preceding 72 hours.">
           {!gig.tour_id ? <p className="text-sm text-muted-foreground">This is not linked to a tour. Check your personal travel arrangements on desktop.</p> : !gig.venues?.cities?.id ?
             <p className="text-sm text-muted-foreground">No venue city recorded, so tour travel cannot be matched to this show.</p> : details.travel.isLoading ? <SkeletonCard /> : details.travel.isError ?
             <MobileErrorState message="Tour travel could not be loaded." onRetry={() => void details.travel.refetch()} /> : !details.travel.data ?
@@ -111,14 +126,14 @@ export default function MobileGigDay() {
               <MobileStatusBadge tone={details.travel.data.status === "completed" ? "success" : "neutral"}>{details.travel.data.status?.replaceAll("_", " ") ?? "Status not recorded"}</MobileStatusBadge>
               <p className="text-xs text-muted-foreground">Times shown in the venue's timezone when available. This is a recorded tour leg, not a personal travel ticket.</p>
             </div>}
-        </MobileSectionCard>
-        <MobileSectionCard title="Show-day prompts" subtitle="On-screen checks, not push notifications.">
+        </MobileSectionCard>}
+        {expanded === "prompts" && <MobileSectionCard title="Show-day prompts" subtitle="On-screen checks, not push notifications.">
           <ul className="list-disc space-y-2 pl-5 text-sm">
             <li>24 hours before: check your setlist and band readiness on desktop.</li>
             <li>Before travelling: check your confirmed travel and venue city.</li>
             <li>1 hour before: check the scheduled start time in venue local time.</li>
           </ul>
-        </MobileSectionCard>
+        </MobileSectionCard>}
       </>}
     </>}
     <Button variant="outline" className="min-h-11 w-full" onClick={() => navigate("/mobile/band")}><Guitar className="mr-2 h-4 w-4" />Band & gigs overview</Button>
