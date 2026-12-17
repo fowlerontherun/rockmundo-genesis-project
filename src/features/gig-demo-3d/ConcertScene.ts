@@ -773,6 +773,7 @@ export class ConcertScene {
         actor.root.visible = state.visible;
         actor.root.position.copy(nextPosition);
         actor.walking = state.walking;
+        actor.walkProgress = state.walkProgress;
         actor.action = state.action;
         actor.actionProgress = state.actionProgress;
         actor.root.rotation.set(0, 0, 0);
