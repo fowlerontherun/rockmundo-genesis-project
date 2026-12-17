@@ -109,6 +109,7 @@ const people = [
 ] as const;
 
 type NpcResult = {
+  next_stage?: 'exclusive' | 'engaged' | null; required_commitment?: number; eligible?: boolean; passion?: number;
   trait: string; grace: number; relief: number; missed: number;
   tension: number; can_call: boolean; call_at: string;
   score: number; stage: string | null; declined?: boolean; commitment: number;
@@ -142,7 +143,7 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
   if(query.isError) return <p>Dating requires an active adult character and a connection to Frinder. <Button variant="outline" onClick={()=>query.refetch()}>Retry</Button></p>;
   if(!result) return <p>Checking compatibility…</p>;
   if(result.stage === "ended") return <p>This relationship has ended.</p>;
-  const available = ["flirting","dating","exclusive"].includes(result.stage ?? "");
+  const available = ["flirting","dating","exclusive","engaged"].includes(result.stage ?? "");
   return <fieldset disabled={change.isPending} className="space-y-3 border-t pt-4">
     <p className="font-medium">{result.score}% compatibility · {result.stage ?? "First impressions"}</p>
     <p className="text-sm text-muted-foreground">{result.trait} · Comfortable with {result.grace} days between calls or dates.</p>
@@ -165,13 +166,20 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
         </Button> : result.call_at && <p>Next call available {new Date(result.call_at).toLocaleString()}</p>}
         <p className="text-muted-foreground">Calls reset the contact window and reduce tension by up to {result.relief}. You can still go on a date today if one is available.</p>
       </div>
-      {result.stage !== "flirting" && <PartnerSupport key={result.commitment + ":" + result.tension} profileId={profileId} name={name}/>}
+      {["dating","exclusive"].includes(result.stage ?? "") && <PartnerSupport key={result.commitment + ":" + result.tension} profileId={profileId} name={name}/>}
       {result.last && <p className="text-sm">Last date · {result.last} · +{result.gain} commitment</p>}
       {result.ready ? <>
         <p className="text-sm">Go on a date now. Free once every 24 hours with {name}.</p>
         <div className="flex flex-wrap gap-2">{options.map(outing=>
           <Button key={outing} size="sm" onClick={()=>change.mutate({action:"date",outing})}>{outing}</Button>)}</div>
       </> : result.next && <p className="text-sm">Next date available {new Date(result.next).toLocaleString()}</p>}
+      {result.next_stage && <div className="space-y-2 rounded-lg border p-3 text-sm">
+        <h4 className="font-semibold">{result.next_stage==="engaged"?"Engagement":"Exclusive relationship"}</h4>
+        <p>Commitment {result.commitment}/{result.required_commitment} · Passion {result.passion ?? 0}/55</p>
+        <p>Requires 65 compatibility, tension at most 25 and a date within 48 hours. Existing commitments must be resolved.</p>
+        <Button size="sm" disabled={!result.eligible} onClick={()=>{if(window.confirm(result.next_stage==="engaged"?"Propose marriage to "+name+"?":"Ask "+name+" to become exclusive?")) change.mutate({action:"progress"});}}>{result.next_stage==="engaged"?"Propose marriage":"Ask to become exclusive"}</Button>
+      </div>}
+      {result.stage==="engaged" && <p role="status">Engaged! Wedding planning is not yet available.</p>}
       <Button variant="ghost" onClick={()=>{
         if(window.confirm("End this relationship permanently? You cannot rematch this character.")) change.mutate({action:"end"});
       }}>End relationship</Button>
