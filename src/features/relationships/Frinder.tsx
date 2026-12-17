@@ -179,7 +179,7 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
         <p>Requires 65 compatibility, tension at most 25 and a date within 48 hours. Existing commitments must be resolved.</p>
         <Button size="sm" disabled={!result.eligible} onClick={()=>{if(window.confirm(result.next_stage==="engaged"?"Propose marriage to "+name+"?":"Ask "+name+" to become exclusive?")) change.mutate({action:"progress"});}}>{result.next_stage==="engaged"?"Propose marriage":"Ask to become exclusive"}</Button>
       </div>}
-      {result.stage==="engaged" && <p role="status">Engaged! Wedding planning is not yet available.</p>}
+      {result.stage==="engaged" && <NpcWeddingPlanner profileId={profileId} name={name}/>}
       <Button variant="ghost" onClick={()=>{
         if(window.confirm("End this relationship permanently? You cannot rematch this character.")) change.mutate({action:"end"});
       }}>End relationship</Button>
@@ -372,5 +372,51 @@ function RelationshipProgress({profileId,romanceId,busy}:{profileId:string;roman
       <Button size="sm" variant="outline" onClick={()=>change.mutate({action:"cancel",id:state.request_id!})}>{state.mine?"Withdraw proposal":"Decline proposal"}</Button>
     </> : state.next_stage ? <Button size="sm" disabled={!state.eligible} onClick={()=>change.mutate({action:"propose"})}>{state.next_stage==="dating"?"Ask to start dating":"Ask to become exclusive"}</Button> : <p>No further progression currently available here.</p>}
     {change.isError && <p role="alert">Unable to progress. Check eligibility and existing commitments.</p>}
+  </fieldset>;
+}
+
+type NpcWeddingPlan = {tier:string;guest_count:number;estimated_cost_cents:number;ceremony_at:string};
+function NpcWeddingPlanner({profileId,name}:{profileId:string;name:string}) {
+  const client=useQueryClient();
+  const key=["frinder-npc-wedding",profileId,name];
+  const [tier,setTier]=useState("small");
+  const [guests,setGuests]=useState("20");
+  const [date,setDate]=useState("");
+  async function request(action:string) {
+    const {data,error}=await supabase.rpc(asAny("frinder_npc_wedding_plan"),asAny({
+      p_actor:profileId,p_name:name,p_action:action,p_tier:action==="save"?tier:null,
+      p_guests:action==="save"?Number(guests):null,p_at:action==="save"?new Date(date).toISOString():null
+    }));
+    if(error) throw error;
+    return data as unknown as {plan:NpcWeddingPlan|null;planning_only:boolean};
+  }
+  const query=useQuery({queryKey:key,queryFn:()=>request("read"),retry:false});
+  const change=useMutation({mutationFn:request,onMutate:async()=>{await client.cancelQueries({queryKey:key});},
+    onSuccess:data=>{client.setQueryData(key,data);},onSettled:()=>client.invalidateQueries({queryKey:key})});
+  const tiers=[{id:"courthouse",label:"Courthouse",base:50000},{id:"small",label:"Small ceremony",base:500000},
+    {id:"medium",label:"Medium ceremony",base:2500000},{id:"grand",label:"Grand wedding",base:10000000},
+    {id:"legendary",label:"Legendary celebrity wedding",base:50000000}];
+  const count=Number(guests),base=tiers.find(t=>t.id===tier)?.base??0;
+  const valid=guests.trim()!==""&&Number.isInteger(count)&&count>=0&&count<=500&&Number.isFinite(Date.parse(date))
+    &&Date.parse(date)>=Date.now()+3600000&&Date.parse(date)<=Date.now()+90*86400000;
+  if(query.isError) return <p role="alert">Wedding planner unavailable. <Button size="sm" onClick={()=>query.refetch()}>Retry</Button></p>;
+  if(!query.data) return <p>Loading wedding plans…</p>;
+  const plan=query.data.plan;
+  return <fieldset disabled={change.isPending} className="space-y-2 rounded-lg border p-3 text-sm">
+    <h4 className="font-semibold">Plan your wedding with {name}</h4>
+    <p>Draft only. No money is charged, ceremony booked or marriage completed.</p>
+    {plan && <div className="rounded border p-2">
+      <p>Saved plan: {tiers.find(t=>t.id===plan.tier)?.label??plan.tier} · {plan.guest_count} guests</p>
+      <p>{new Date(plan.ceremony_at).toLocaleString()} · Estimated cost ${(plan.estimated_cost_cents/100).toLocaleString()}</p>
+      <Button size="sm" variant="outline" onClick={()=>{if(window.confirm("Cancel this wedding plan?")) change.mutate("cancel");}}>Cancel plan</Button>
+    </div>}
+    <label className="block">Ceremony type <select className="block w-full rounded border bg-background p-2" value={tier} onChange={e=>setTier(e.target.value)}>
+      {tiers.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+    <label className="block">Guest count (0–500)<input className="block w-full rounded border bg-background p-2" type="number" min={0} max={500} step={1} value={guests} onChange={e=>setGuests(e.target.value)}/></label>
+    <label className="block">Ceremony date (local time)<input className="block w-full rounded border bg-background p-2" type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/></label>
+    <p>Estimated cost: ${((base+base/1000*(Number.isFinite(count)?Math.max(0,count):0))/100).toLocaleString()}</p>
+    <p>Choose a date between one hour and 90 days from now.</p>
+    <Button size="sm" disabled={!valid} onClick={()=>change.mutate("save")}>{plan?"Replace plan":"Save wedding plan"}</Button>
+    {change.isError && <p role="alert">Could not save the wedding plan. Check eligibility and date.</p>}
   </fieldset>;
 }
