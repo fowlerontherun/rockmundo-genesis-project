@@ -109,6 +109,11 @@ export class ConcertScene {
   setPreviewCrowdReaction(reaction: string) { this.previewCrowdReaction = reaction; }
   private crowdTuning: Partial<CrowdTuningOptions> = {};
   private renderedAt = 0;
+  private readonly leftLightAccent = new T.Color();
+  private readonly rightLightAccent = new T.Color();
+  private readonly accentScratch = new T.Color();
+  private readonly beamDown = new T.Vector3(0, -1, 0);
+  private readonly beamDirection = new T.Vector3();
   private viewportSize: { width: number; height: number; ratio: number } | null = null;
   private playback: ConcertFrame | null = null;
   private effectsEnabled = true;
@@ -908,10 +913,10 @@ export class ConcertScene {
     const lightingShape = lightingSection ? sectionLight(lightingSection, this.playback?.sectionProgress) : { intensity: 1 };
     const accent = genreLightAccent(this.options?.television ? null : this.playback?.genre, lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion);
     const look = LOOKS[this.settings.look];
-    const leftAccent = new T.Color(look.left), rightAccent = new T.Color(look.right);
+    const leftAccent = this.leftLightAccent.set(look.left), rightAccent = this.rightLightAccent.set(look.right);
     if (accent) {
-      leftAccent.lerp(new T.Color(accent.left), accent.mix);
-      rightAccent.lerp(new T.Color(accent.right), accent.mix);
+      leftAccent.lerp(this.accentScratch.set(accent.left), accent.mix);
+      rightAccent.lerp(this.accentScratch.set(accent.right), accent.mix);
     }
     // Preserve neutral front lights, and keep each physical beam matched to its lamp.
     this.lights.forEach((light, i) => {
@@ -941,16 +946,16 @@ export class ConcertScene {
       if (beam) {
         const reach = light.position.distanceTo(light.target.position) / 5.6;
         beam.scale.set(Math.max(1, reach * .62), reach, Math.max(1, reach * .62));
-        beam.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), light.target.position.clone().sub(light.position).normalize());
+        beam.quaternion.setFromUnitVectors(this.beamDown, this.beamDirection.subVectors(light.target.position, light.position).normalize());
       }
     });
     if (this.venueProfile) this.beams.slice(baseBeamCount).forEach((beam, i) => {
       const p = this.venueProfile!;
       const cue = venueBeamCue(p, beam.position.toArray() as [number, number, number], baseBeamCount + i, t, playbackLight, this.settings.reducedMotion, lightingSection, this.playback?.sectionProgress, focus);
-      const target = new T.Vector3(...cue.target);
+      const target = this.beamDirection.set(...cue.target);
       const reach = beam.position.distanceTo(target) / 5.6;
       beam.scale.set(Math.max(1, reach * .52), reach, Math.max(1, reach * .52));
-      beam.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), target.sub(beam.position).normalize());
+      beam.quaternion.setFromUnitVectors(this.beamDown, target.sub(beam.position).normalize());
       (beam.material as T.ShaderMaterial).uniforms.opacity.value = cue.opacity;
     });
     this.cymbals.forEach((object, i) => { object.rotation.z = this.settings.reducedMotion ? 0 : Math.sin(rhythm * 12.56 + i) * 0.012 * this.settings.energy; });
@@ -1127,7 +1132,7 @@ export class ConcertScene {
     }
     this.bloom.strength = (this.settings.quality === 'high' ? .26 : .16) + (visible && effect ? Math.sin(effect.progress * Math.PI) * effect.intensity * this.effectsIntensity * .25 : 0);
   }
-  private start() { if (!this.raf && !this.disposed && !this.assetsFailed && this.hasContext && !document.hidden) { this.last = 0; this.raf = requestAnimationFrame(this.frame); } }
+  private start() { if (!this.raf && !this.disposed && !this.assetsFailed && this.hasContext && !document.hidden) { this.last = 0; this.sampleAt = 0; this.frames = 0; this.renderedAt = 0; this.raf = requestAnimationFrame(this.frame); } }
   private visibilityChanged = () => { if (document.hidden) { cancelAnimationFrame(this.raf); this.raf = 0; } else this.start(); };
   private contextLost = (event: Event) => { event.preventDefault(); this.hasContext = false; cancelAnimationFrame(this.raf); this.raf = 0; this.onState('error', 'The graphics connection was interrupted. Retry to restore the scene.'); };
   private contextRestored = () => { this.onState('error', 'The graphics connection is restored. Retry to rebuild the stage lighting and materials.'); };
