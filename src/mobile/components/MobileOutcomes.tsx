@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { Award, ChevronLeft, Clock3, DollarSign, RefreshCw } from "lucide-react";
 import { useMobileDaySchedule } from "@/mobile/hooks/useMobileDaySchedule";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ export function MobileOutcomes({ userId, profileId, activities, loading, onRefre
   onBack: () => void;
   weeklySummary?: ReactNode;
 }) {
+  const [section, setSection] = useState<"today" | "results">("today");
   const today = useMobileDaySchedule(new Date(), userId, profileId);
   const completedToday = today.data
     .filter((activity) => activity.status === "completed")
@@ -38,10 +40,19 @@ export function MobileOutcomes({ userId, profileId, activities, loading, onRefre
         </button>
       </div>
 
+      <div className="grid grid-cols-2 gap-2" aria-label="Outcomes summary">
+        <OverviewPanel title="Completed today" icon={Clock3} value={today.isLoading ? "Loading…" : !profileId || today.isError || today.offline || today.warnings.length > 0 || !today.coreScheduleAvailable ? "Unavailable" : completedToday.length} description="Verified schedule completions" onClick={() => setSection("today")} />
+        <OverviewPanel title="Recent results" icon={Award} value={loading ? "Loading…" : !profileId ? "Unavailable" : recentResults.length} description="Latest activity feed records" onClick={() => setSection("results")} />
+      </div>
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Outcome details">
+        <Button type="button" className="min-h-11" variant={section === "today" ? "default" : "outline"} aria-pressed={section === "today"} onClick={() => setSection("today")}>Today</Button>
+        <Button type="button" className="min-h-11" variant={section === "results" ? "default" : "outline"} aria-pressed={section === "results"} onClick={() => setSection("results")}>Results & rewards</Button>
+      </div>
       {weeklySummary}
 
-      <MobileSectionCard title="Completed today" subtitle="Authoritative completed items from your active character's schedule.">
-        {today.isLoading ? <MobileLoadingSkeleton cards={2} /> : today.isError ? <MobileErrorState message="Completed activities could not be loaded." onRetry={() => today.refetch()} /> : completedToday.length === 0 ? <EmptyState title="No completed activities today" message="Practice, travel, recovery and other completed bookings will appear here." /> : (
+      {section === "today" && <MobileSectionCard title="Completed today" subtitle="Authoritative completed items from your active character's schedule.">
+        {(today.offline || today.warnings.length > 0 || !today.coreScheduleAvailable) && !today.isLoading && <p role="status" className="text-xs text-muted-foreground">Schedule may be incomplete or outdated. Refresh before relying on these results.</p>}
+        {today.isLoading ? <MobileLoadingSkeleton cards={2} /> : today.isError ? <MobileErrorState message="Completed activities could not be loaded." onRetry={() => today.refetch()} /> : completedToday.length === 0 && (today.offline || today.warnings.length > 0 || !today.coreScheduleAvailable) ? <p className="text-sm text-muted-foreground">No verified completion total available.</p> : completedToday.length === 0 ? <EmptyState title="No completed activities today" message="Practice, travel, recovery and other completed bookings will appear here." /> : (
           <div className="space-y-2">
             {completedToday.map((outcome) => (
               <MobileEntityCard
@@ -54,9 +65,9 @@ export function MobileOutcomes({ userId, profileId, activities, loading, onRefre
             ))}
           </div>
         )}
-      </MobileSectionCard>
+      </MobileSectionCard>}
 
-      <MobileSectionCard title="Results & rewards" subtitle="Recent authoritative activity-feed outcomes, including earnings where recorded.">
+      {section === "results" && <MobileSectionCard title="Results & rewards" subtitle="Recent authoritative activity-feed outcomes, including earnings where recorded.">
         {loading ? <MobileLoadingSkeleton cards={3} /> : recentResults.length === 0 ? <EmptyState title="No recent outcomes" message="Rewards, milestones and completed activity results will appear here." /> : (
           <MobileTimeline>
             {recentResults.map((activity: any) => {
@@ -73,7 +84,7 @@ export function MobileOutcomes({ userId, profileId, activities, loading, onRefre
             })}
           </MobileTimeline>
         )}
-      </MobileSectionCard>
+      </MobileSectionCard>}
 
       <Button variant="outline" className="min-h-11 w-full" onClick={() => void onRefresh()}>Refresh outcomes</Button>
     </MobilePageShell>
