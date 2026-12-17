@@ -446,7 +446,7 @@ export function gigApproach(home: [number, number, number], partner: [number, nu
   };
   const step = [length, length * .75, length * .5, length * .25].find(candidate => candidate >= .15 && clear(candidate));
   if (step === undefined) return { position: home, walking: false };
-  return { position: [home[0] + dx / distance * step * progress, home[1], home[2] + dz / distance * step * progress] as [number, number, number], walking: moving, ...(moving ? { walkProgress: clock < 2 ? clock / 2 : (clock - 5) / 2 } : {}) };
+  return { position: [home[0] + dx / distance * step * progress, home[1], home[2] + dz / distance * step * progress] as [number, number, number], walking: moving, ...(moving ? { walkProgress: clock < 2 ? clock / 2 : (clock - 5) / 2, travelDirection: [dx * (clock < 2 ? 1 : -1), dz * (clock < 2 ? 1 : -1)] as [number, number] } : {}) };
 }
 
 /** Pure reconstruction: the same replay timestamp gives the same stage after
@@ -575,7 +575,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
               ? totpChoreographyState(entity.role, entity.instrument, home, positionMs, entity.idlePhase ?? 0, true).walking
               : false;
           })()),
-        ...(approach?.walking && p.id === mover?.id && 'walkProgress' in approach ? { walkProgress: approach.walkProgress } : {}),
+        ...(approach?.walking && p.id === mover?.id && 'walkProgress' in approach ? { walkProgress: approach.walkProgress, travelDirection: approach.travelDirection } : {}),
         action: finale?.acknowledging && !reducedMotion && p.visible && p.lifecycleState === "performing" && !itemPayload ? (["vocalist", "backing_vocals"].includes(p.role) && finale.progress < .25 ? "wave" : "finale_bow") : itemPayload && (!itemPayload.performerId ? p.id === (focusId ?? plan.entities.find(e => e.role === 'vocalist')?.id ?? plan.entities[0]?.id) : itemPayload.performerId === p.id) ? itemPayload.action : null,
         actionProgress: item ? progress(item) : finale?.progress ?? 0,
       };
