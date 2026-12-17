@@ -9,3 +9,10 @@ export function stageTravelYaw(dx: number, dz: number, television: boolean, prev
   const yaw = Math.atan2(dx, dz);
   return television ? Math.max(-.72, Math.min(.72, yaw)) : yaw;
 }
+
+/** Turn into travel and back toward the audience from absolute walk progress. */
+export function approachTravelYaw(dx: number, dz: number, progress: number): number {
+  if (![dx,dz,progress].every(Number.isFinite)) return 0;
+  const ease = (v: number) => { const t = Math.max(0, Math.min(1,v)); return t*t*(3-2*t); };
+  return stageTravelYaw(dx,dz,false,0) * ease(progress/.22) * ease((1-progress)/.22);
+}
