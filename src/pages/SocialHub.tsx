@@ -1,5 +1,7 @@
 import { Suspense, lazy, useMemo } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
+import { Heart } from "lucide-react";
 import HubLayout from "@/components/hub/HubLayout";
 import { socialHubNavigation } from "@/config/hubNavigation";
 import { Button } from "@/components/ui/button";
@@ -38,33 +40,23 @@ function SocialOverview({ profileId }: { profileId: string | null | undefined })
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Social summary">
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Friends</CardTitle><CardDescription>Accepted contacts</CardDescription></CardHeader><CardContent><div className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{friendshipsLoading ? "…" : friendshipError ? "Unavailable" : acceptedFriends.length}</div></CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Friend requests</CardTitle><CardDescription>Waiting for you</CardDescription></CardHeader><CardContent><div className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{friendshipsLoading ? "…" : friendshipError ? "Unavailable" : pendingFriendRequests.length}</div></CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Invitations</CardTitle><CardDescription>Open social invites</CardDescription></CardHeader><CardContent><div className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{incoming.isLoading ? "…" : incoming.isError ? "Unavailable" : pendingInvites.length}</div></CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Twaater trends</CardTitle><CardDescription>Current topics</CardDescription></CardHeader><CardContent><div className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{trendingLoading ? "…" : trendingError ? "Unavailable" : trendingTopics.length}</div></CardContent></Card>
-      </div>
-
-      {(pendingFriendRequests.length > 0 || pendingInvites.length > 0) && <Card className="border-primary/30"><CardContent className="flex flex-wrap items-center gap-2 p-4"><p className="mr-auto text-sm font-medium">Requests waiting for your response</p>{pendingFriendRequests.length > 0 && <Button asChild size="sm"><Link to="/social/friends">Friend requests ({pendingFriendRequests.length})</Link></Button>}{pendingInvites.length > 0 && <Button asChild size="sm" variant="outline"><Link to="/social/invitations">Invitations ({pendingInvites.length})</Link></Button>}</CardContent></Card>}
-      <Card>
-        <CardHeader>
-          <CardTitle>Start connecting</CardTitle>
-          <CardDescription>Find musicians, start conversations and share your music.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button asChild><Link to="/social/players"><Compass className="mr-2 h-4 w-4" />Find players</Link></Button>
-          <Button asChild><Link to="/social/share-studio"><Share2 className="mr-2 h-4 w-4" />Share Studio</Link></Button>
-          <Button asChild variant="outline"><Link to="/social/referrals"><Gift className="mr-2 h-4 w-4" />Invite friends</Link></Button>
-          <Button asChild><Link to="/social/roleplay"><MessageSquare className="mr-2 h-4 w-4" />Roleplay &amp; scenes</Link></Button>
-          <Button asChild variant="outline"><Link to="/social/messages"><MessageSquare className="mr-2 h-4 w-4" />Open messages</Link></Button>
-          <Button asChild variant="outline"><Link to="/social/friends"><Users className="mr-2 h-4 w-4" />View friends</Link></Button>
-          <Button asChild variant="outline"><Link to="/social/contracts"><FileSignature className="mr-2 h-4 w-4" />Contracts</Link></Button>
-          <Button asChild variant="outline"><Link to="/social/twaater"><Newspaper className="mr-2 h-4 w-4" />Open Twaater</Link></Button>
-          <Button asChild variant="outline"><Link to="/social/recruitment"><Music2 className="mr-2 h-4 w-4" />Browse recruitment</Link></Button>
-          <Button asChild variant="outline"><Link to="/social/activities"><CalendarPlus className="mr-2 h-4 w-4" />Plan activity</Link></Button>
-          {pendingInvites.length > 0 && <Button asChild variant="secondary"><Link to="/social/invitations"><Inbox className="mr-2 h-4 w-4" />Review invitations</Link></Button>}
-        </CardContent>
-      </Card>
+      <section aria-label="Social overview" className="space-y-3">
+        <h2 className="text-lg font-semibold">Your connections</h2>
+        <OverviewGrid>
+          <OverviewPanel title="Friends" icon={Users} to="/social/friends" value={friendshipsLoading ? "…" : friendshipError ? "Unavailable" : acceptedFriends.length} description="Accepted contacts" />
+          <OverviewPanel title="Friend requests" icon={Heart} to="/social/friends" value={friendshipsLoading ? "…" : friendshipError ? "Unavailable" : pendingFriendRequests.length} tone={!friendshipsLoading && !friendshipError && pendingFriendRequests.length > 0 ? "attention" : "default"} description="Waiting for your response" />
+          <OverviewPanel title="Invitations" icon={Inbox} to="/social/invitations" value={incoming.isLoading ? "…" : incoming.isError ? "Unavailable" : pendingInvites.length} tone={!incoming.isLoading && !incoming.isError && pendingInvites.length > 0 ? "attention" : "default"} description="Open social invitations" />
+          <OverviewPanel title="Twaater" icon={Newspaper} to="/social/twaater" value={trendingLoading ? "…" : trendingError ? "Unavailable" : trendingTopics.length} description="Trending topics" />
+          <OverviewPanel title="Messages" icon={MessageSquare} to="/social/messages" description="Conversations" />
+          <OverviewPanel title="Find players" icon={Compass} to="/social/players" description="Discover musicians" />
+          <OverviewPanel title="Recruitment" icon={Music2} to="/social/recruitment" description="Find bands and members" />
+          <OverviewPanel title="Activities" icon={CalendarPlus} to="/social/activities" description="Plan social activities" />
+          <OverviewPanel title="Share Studio" icon={Share2} to="/social/share-studio" description="Share your music career" />
+          <OverviewPanel title="Invite friends" icon={Gift} to="/social/referrals" description="Referrals and rewards" />
+          <OverviewPanel title="Roleplay" icon={MessageSquare} to="/social/roleplay" description="Scenes and roleplay" />
+          <OverviewPanel title="Contracts" icon={FileSignature} to="/social/contracts" description="Social agreements" />
+        </OverviewGrid>
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
