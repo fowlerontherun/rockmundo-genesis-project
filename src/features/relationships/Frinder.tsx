@@ -183,7 +183,7 @@ function NpcDates({profileId, name}: {profileId: string; name: string}) {
       <Button variant="ghost" onClick={()=>{
         if(window.confirm("End this relationship permanently? You cannot rematch this character.")) change.mutate({action:"end"});
       }}>End relationship</Button>
-    </> : <p>Manage this relationship in Romance.</p>}
+    </> : result.stage==="married" ? <p role="status">Married to {name}. Married-life activities are not yet available here.</p> : <p>Manage this relationship in Romance.</p>}
     {change.isError && <p role="alert">Couldn’t save that action. Check the updated relationship and try again.</p>}
   </fieldset>;
 }
@@ -375,7 +375,7 @@ function RelationshipProgress({profileId,romanceId,busy}:{profileId:string;roman
   </fieldset>;
 }
 
-type NpcWeddingPlan = {tier:string;guest_count:number;estimated_cost_cents:number;ceremony_at:string};
+type NpcWeddingPlan = {updated_at:string;tier:string;guest_count:number;estimated_cost_cents:number;ceremony_at:string};
 function NpcWeddingPlanner({profileId,name}:{profileId:string;name:string}) {
   const client=useQueryClient();
   const key=["frinder-npc-wedding",profileId,name];
@@ -393,6 +393,14 @@ function NpcWeddingPlanner({profileId,name}:{profileId:string;name:string}) {
   const query=useQuery({queryKey:key,queryFn:()=>request("read"),retry:false});
   const change=useMutation({mutationFn:request,onMutate:async()=>{await client.cancelQueries({queryKey:key});},
     onSuccess:data=>{client.setQueryData(key,data);},onSettled:()=>client.invalidateQueries({queryKey:key})});
+  const complete=useMutation({
+    mutationFn:async(updatedAt:string)=>{
+      const {data,error}=await supabase.rpc(asAny("frinder_complete_npc_wedding"),asAny({p_actor:profileId,p_name:name,p_expected_updated_at:updatedAt}));
+      if(error) throw error;
+      return data;
+    },
+    onSuccess:()=>{void client.invalidateQueries({queryKey:["frinder-npc",profileId,name]});void client.invalidateQueries({queryKey:["romantic-relationships"]});void client.invalidateQueries({queryKey:["profile"]});}
+  });
   const tiers=[{id:"courthouse",label:"Courthouse",base:50000},{id:"small",label:"Small ceremony",base:500000},
     {id:"medium",label:"Medium ceremony",base:2500000},{id:"grand",label:"Grand wedding",base:10000000},
     {id:"legendary",label:"Legendary celebrity wedding",base:50000000}];
@@ -404,11 +412,13 @@ function NpcWeddingPlanner({profileId,name}:{profileId:string;name:string}) {
   const plan=query.data.plan;
   return <fieldset disabled={change.isPending} className="space-y-2 rounded-lg border p-3 text-sm">
     <h4 className="font-semibold">Plan your wedding with {name}</h4>
-    <p>Draft only. No money is charged, ceremony booked or marriage completed.</p>
+    <p>Saving a plan is free. Completing the ceremony charges the full estimated cost. No venue reservation is made.</p>
     {plan && <div className="rounded border p-2">
       <p>Saved plan: {tiers.find(t=>t.id===plan.tier)?.label??plan.tier} · {plan.guest_count} guests</p>
       <p>{new Date(plan.ceremony_at).toLocaleString()} · Estimated cost ${(plan.estimated_cost_cents/100).toLocaleString()}</p>
-      <Button size="sm" variant="outline" onClick={()=>{if(window.confirm("Cancel this wedding plan?")) change.mutate("cancel");}}>Cancel plan</Button>
+      <Button size="sm" disabled={complete.isPending||change.isPending||Date.parse(plan.ceremony_at)>Date.now()} onClick={()=>{if(window.confirm("Complete the ceremony and pay the full saved wedding cost?")) complete.mutate(plan.updated_at);}}>Complete ceremony</Button>
+      {complete.isError && <p role="alert">Ceremony could not be completed. Check funds, relationship readiness and the saved plan.</p>}
+      <Button size="sm" variant="outline" disabled={complete.isPending} onClick={()=>{if(window.confirm("Cancel this wedding plan?")) change.mutate("cancel");}}>Cancel plan</Button>
     </div>}
     <label className="block">Ceremony type <select className="block w-full rounded border bg-background p-2" value={tier} onChange={e=>setTier(e.target.value)}>
       {tiers.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
