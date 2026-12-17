@@ -1,4 +1,7 @@
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { asAny } from "@/lib/type-helpers";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +38,13 @@ export function FamilyDashboard() {
   const profileName = gameData?.profile?.display_name ?? gameData?.profile?.username ?? "You";
 
   const { data: marriage, isLoading: marriageLoading } = useMarriageStatus(profileId);
+  const npcFamily=useQuery({queryKey:["frinder-family",profileId],enabled:!!profileId,retry:false,refetchInterval:60000,
+    queryFn:async()=>{
+      const {data,error}=await supabase.rpc(asAny("frinder_family_overview"),asAny({p_actor:profileId}));
+      if(error) throw error;
+      return data as unknown as NpcFamilyEntry[];
+    }});
+  const npcPartners=(npcFamily.data??[]).filter(r=>r.active && ["engaged","married"].includes(r.stage));
   const { data: childRequests = [] } = useChildRequests(profileId);
   const { data: children = [] } = usePlayerChildren(profileId);
   const { slots } = useCharacterSlots();
@@ -159,7 +169,7 @@ export function FamilyDashboard() {
           onAcceptProposal={() => respondProposal.mutate({ marriageId: marriage.id, accept: true })}
           onDeclineProposal={() => respondProposal.mutate({ marriageId: marriage.id, accept: false })}
         />
-      ) : (
+      ) : npcFamily.isLoading || marriageLoading ? <p className="text-sm text-muted-foreground">Checking marriage status…</p> : npcFamily.isError ? <p role="alert" className="text-sm">NPC marriage status unavailable. <Button size="sm" variant="outline" onClick={()=>npcFamily.refetch()}>Retry</Button></p> : npcPartners.length ? null : (
         <Card className="border-border/50">
           <CardContent className="py-8 text-center text-muted-foreground">
             <Heart className="h-10 w-10 mx-auto mb-3 opacity-30" />
@@ -169,6 +179,18 @@ export function FamilyDashboard() {
         </Card>
       )}
 
+      {npcPartners.map(partner=><Card key={partner.id}>
+        <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Heart className="h-4 w-4"/> {partner.npc_name} <Badge variant="secondary">{partner.stage}</Badge></CardTitle>
+        <CardDescription>NPC partner · {partner.occupation_group}</CardDescription></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {partner.married_at && <p>Married since {new Date(partner.married_at).toLocaleDateString()}</p>}
+          {partner.ceremony_at && <p>Planned ceremony: {new Date(partner.ceremony_at).toLocaleString()}</p>}
+          <p>Commitment {partner.commitment}/100 · Tension {partner.tension}/100</p>
+          <p className="text-muted-foreground">{partner.occupation_group==="Music"?"Creative and songwriting support":"Energy recovery and stress relief"}. Manage dates, ceremonies and milestones in Frinder.</p>
+          <p className="text-xs text-muted-foreground">Family planning with NPC spouses is not yet available.</p>
+        </CardContent>
+      </Card>)}
+      {(npcFamily.data??[]).some(r=>r.divorced_at) && <Card><CardHeader className="pb-2"><CardTitle className="text-base">Previous NPC marriages</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">{(npcFamily.data??[]).filter(r=>r.divorced_at).map(r=><p key={r.id}>{r.npc_name} · Divorced {new Date(r.divorced_at!).toLocaleDateString()}</p>)}</CardContent></Card>}
       {/* Wedding & Honeymoon planning */}
       {marriage && (marriage.status === "active" || marriage.status === "accepted") && (
         <WeddingHoneymoonSection marriageId={marriage.id} />
@@ -462,3 +484,5 @@ function RequestHistoryButton({ requestId }: { requestId: string }) {
     </Popover>
   );
 }
+
+interface NpcFamilyEntry {id:string;npc_name:string;stage:string;active:boolean;commitment:number;tension:number;occupation_group:string;married_at:string|null;divorced_at:string|null;ceremony_at:string|null}
