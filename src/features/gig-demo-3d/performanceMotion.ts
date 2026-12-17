@@ -277,3 +277,10 @@ export function pairedFootLock(progress: number, dx: number, dz: number, side: -
   const travel = leaving ? 1-smoothMotion(phase) : smoothMotion(phase);
   return { x: dx*travel, z: dz*travel, lift: Math.min(.065,distance*.4)*Math.sin(Math.PI*phase) };
 }
+
+/** Match the smoothstep travel velocity, with zero stride at both ends. */
+export function stageWalkEnvelope(progress: number) {
+  if (!Number.isFinite(progress)) return 0;
+  const u = Math.max(0, Math.min(1, progress));
+  return 4*u*(1-u);
+}

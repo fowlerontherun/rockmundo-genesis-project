@@ -11,7 +11,7 @@ import { buildInstrument, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
-import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock } from './performanceMotion';
+import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
 import { seededRandom } from './config';
@@ -466,6 +466,7 @@ export class Musician {
     id = '';
     performing = true;
     walking = false;
+    walkProgress: number | undefined;
     action: string | null = null;
     /** Immutable source-frame progress for DJ deck gestures and deterministic replay. */
     actionProgress = 0;
@@ -1158,10 +1159,11 @@ export class Musician {
             }
         }
         if (this.walking && !reduced) {
+            const walkAmount = this.walkProgress === undefined ? 1 : stageWalkEnvelope(this.walkProgress);
             const hips = this.bones.get('Hips');
             if (hips) {
                 const p = hips.getWorldPosition(new T.Vector3());
-                p.y += Math.abs(Math.sin(seconds * 6.2)) * .025;
+                p.y += Math.abs(Math.sin(seconds * 6.2)) * .025 * walkAmount;
                 hips.position.copy(hips.parent!.worldToLocal(p));
                 hips.updateWorldMatrix(false, true);
             }
@@ -1171,12 +1173,12 @@ export class Musician {
                 // Opposite legs are half a cycle apart; use elapsed time, not BPM.
                 const cycle = seconds * 6.2 + (sign > 0 ? 0 : Math.PI);
                 const stride = -Math.cos(cycle);
-                const lift = Math.max(0, Math.sin(cycle)) * .095;
+                const lift = Math.max(0, Math.sin(cycle)) * .095 * walkAmount;
                 reach(
                     this.bones.get(`UpperLeg.${side}`),
                     this.bones.get(`LowerLeg.${side}`),
                     this.bones.get(`Foot.${side}`),
-                    this.point(sign * .12, .045 + lift, stride * .22),
+                    this.point(sign * .12, .045 + lift, stride * .22 * walkAmount),
                     this.point(sign * .17, .52, .48),
                 );
             }
@@ -1197,7 +1199,7 @@ export class Musician {
             if (indicators) indicators.material.color.set(amount > .95 ? '#f6c64c' : '#79e78b');
         }
         if (this.walking && !reduced && (!this.instrumentRig || this.instrumentRig.family === 'voice')) {
-            const armSwing = Math.sin(seconds * 6.2) * .14;
+            const armSwing = Math.sin(seconds * 6.2) * .14 * (this.walkProgress === undefined ? 1 : stageWalkEnvelope(this.walkProgress));
             this.hand('L', this.point(.28, .94, .12 + armSwing), this.point(.58, 1.12, .18));
             this.hand('R', this.point(-.28, .94, .12 - armSwing), this.point(-.58, 1.12, .18));
         }
