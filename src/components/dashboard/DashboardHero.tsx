@@ -226,21 +226,24 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
     refetchInterval: 30000,
   });
 
-  const { data: pendingGigsToday = 0, isError: gigsError, isLoading: gigsLoading } = useQuery({
-    queryKey: ["dashboard-gigs-today", profileId],
+  const memberships = useQuery({
+    queryKey: ["dashboard-active-band-memberships", profileId],
     enabled: enabled && !!profileId,
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await supabase.from("band_members").select("band_id").eq("profile_id", profileId!).eq("member_status", "active");
+      if (error) throw error;
+      return [...new Set((data ?? []).map(row => row.band_id).filter(Boolean))].sort();
+    },
+  });
+  const { data: pendingGigsToday = 0, isError: gigsError, isLoading: gigsLoading } = useQuery({
+    queryKey: ["dashboard-gigs-today", profileId, memberships.data],
+    enabled: enabled && !!profileId && memberships.isSuccess,
     queryFn: async () => {
       const start = new Date();
       start.setHours(0, 0, 0, 0);
       const end = new Date();
       end.setHours(23, 59, 59, 999);
-      const { data: bm, error: membershipError } = await (supabase as any)
-        .from("band_members")
-        .select("band_id")
-        .eq("profile_id", profileId)
-        .eq("member_status", "active");
-      if (membershipError) throw membershipError;
-      const bandIds = (bm ?? []).map((r: any) => r.band_id);
+      const bandIds = memberships.data ?? [];
       if (bandIds.length === 0) return 0;
       const { count, error } = await (supabase as any)
         .from("gigs")
@@ -255,16 +258,10 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
   });
 
   const { data: pendingOffers = 0, isError: offersError } = useQuery({
-    queryKey: ["dashboard-pending-offers", profileId],
-    enabled: enabled && !!profileId,
+    queryKey: ["dashboard-pending-offers", profileId, memberships.data],
+    enabled: enabled && !!profileId && memberships.isSuccess,
     queryFn: async () => {
-      const { data: bm, error: membershipError } = await (supabase as any)
-        .from("band_members")
-        .select("band_id")
-        .eq("profile_id", profileId)
-        .eq("member_status", "active");
-      if (membershipError) throw membershipError;
-      const bandIds = (bm ?? []).map((r: any) => r.band_id);
+      const bandIds = memberships.data ?? [];
       if (bandIds.length === 0) return 0;
       const { count, error } = await (supabase as any)
         .from("gig_offers")
@@ -322,7 +319,7 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
   });
 
 
-  return { unreadCount, unreadError, unreadLoading, unreadInbox, inboxError, inboxLoading, pendingGigsToday, gigsError, gigsLoading, pendingOffers, offersError, currentProject, projectError, projectLoading, songCount, songCountError, songCountLoading, recentAchievements };
+  return { memberships, unreadCount, unreadError, unreadLoading, unreadInbox, inboxError, inboxLoading, pendingGigsToday, gigsError: gigsError || memberships.isError, gigsLoading: gigsLoading || memberships.isPending, pendingOffers, offersError: offersError || memberships.isError, currentProject, projectError, projectLoading, songCount, songCountError, songCountLoading, recentAchievements };
 }
 
 export const DashboardHero = ({ profile, userId, data: suppliedData }: DashboardHeroProps) => {
