@@ -18,7 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { StatCard } from "@/components/dashboard/StatCard";
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
 import { HighlightsList } from "@/components/dashboard/HighlightsList";
 import {
   fetchCareerOverview,
@@ -189,108 +189,23 @@ const CareerDashboardPage = () => {
         </p>
       </header>
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title="Gigs Completed"
-          value={overview?.gigSummary.totalGigs ?? 0}
-          description={
-            lastGigRelative
-              ? `Last show ${lastGigRelative}`
-              : "Play a gig to start your streak."
-          }
-          icon={<Trophy className="h-5 w-5" />}
-        />
-        <StatCard
-          title="Average Gig Rating"
-          value={formatRating(overview?.gigSummary.averageRating)}
-          description={
-            overview?.gigSummary.bestGig
-              ? `Peak ${formatRating(overview.gigSummary.bestGig.rating)} at ${
-                  overview.gigSummary.bestGig.venueName ?? "Unknown venue"
-                }`
-              : "Deliver unforgettable shows to unlock highlights."
-          }
-          icon={<Star className="h-5 w-5" />}
-          trend={
-            overview?.gigSummary.bestGig
-              ? {
-                  value: `Best ${formatRating(overview.gigSummary.bestGig.rating)}`,
-                  direction: "up",
-                  label: "career high",
-                }
-              : undefined
-          }
-        />
-        <StatCard
-          title="Lifetime Revenue"
-          value={formatCurrency(overview?.gigSummary.totalRevenue ?? 0)}
-          description="Ticketing and merch combined"
-          icon={<BarChart3 className="h-5 w-5" />}
-          trend={
-            typeof overview?.gigSummary.totalNetProfit === "number"
-              ? {
-                  value: formatCurrency(overview.gigSummary.totalNetProfit),
-                  direction: overview.gigSummary.totalNetProfit >= 0 ? "up" : "down",
-                  label: "net profit",
-                }
-              : undefined
-          }
-        />
-        <StatCard
-          title="Band Fame"
-          value={
-            typeof overview?.reputationSummary.bandFame === "number"
-              ? overview?.reputationSummary.bandFame
-              : "—"
-          }
-          description={
-            typeof overview?.band.popularity === "number"
-              ? `Popularity ${overview.band.popularity}`
-              : "Grow your following to boost fame."
-          }
-          icon={<Award className="h-5 w-5" />}
-          trend={
-            typeof overview?.band.weeklyFans === "number"
-              ? {
-                  value: `${overview.band.weeklyFans} fans/wk`,
-                  direction: overview.band.weeklyFans >= 0 ? "up" : "down",
-                  label: "weekly gain",
-                }
-              : undefined
-          }
-        />
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title="Top Skill"
-          value={topSkill.label}
-          description={`Level ${topSkill.value}`}
-          icon={<Music3 className="h-5 w-5" />}
-        />
-        <StatCard
-          title="Average Venue Reputation"
-          value={formatReputation(overview?.gigSummary.averageVenueReputation)}
-          description="Quality of stages you've played"
-          icon={<Building2 className="h-5 w-5" />}
-        />
-        <StatCard
-          title="Average Promoter Reputation"
-          value={formatReputation(overview?.gigSummary.averagePromoterReputation)}
-          description="Strength of your booking network"
-          icon={<Users className="h-5 w-5" />}
-        />
-        <StatCard
-          title="Career Highlight"
-          value={overview?.gigSummary.bestGig ? formatRating(overview.gigSummary.bestGig.rating) : "—"}
-          description={getBestGigLabel(overview?.gigSummary.bestGig ?? null)}
-          icon={<TrendingUp className="h-5 w-5" />}
-        />
+      <section aria-label="Career performance summary" className="space-y-3">
+        <h2 className="text-lg font-semibold">Performance at a glance</h2>
+        <OverviewGrid>
+          <OverviewPanel title="Gigs completed" value={overview?.gigSummary.totalGigs ?? "—"} description={lastGigRelative ? `Last show ${lastGigRelative}` : "Performance history"} icon={Trophy} to="/gigs?tab=history" />
+          <OverviewPanel title="Average gig rating" value={formatRating(overview?.gigSummary.averageRating)} description={getBestGigLabel(overview?.gigSummary.bestGig ?? null)} icon={Star} to="/gigs?tab=history" />
+          <OverviewPanel title="Lifetime gig revenue" value={overview ? formatCurrency(overview.gigSummary.totalRevenue) : "—"} description="Ticketing and merchandise; not personal cash" icon={BarChart3} to="/band/finances" />
+          <OverviewPanel title="Band fame" value={overview?.reputationSummary.bandFame ?? "—"} description={typeof overview?.band.weeklyFans === "number" ? `${overview.band.weeklyFans} fans/week` : "Audience development"} icon={Award} to="/band/fame" />
+          <OverviewPanel title="Top skill" value={topSkill.label} description={topSkill.label === "—" ? "No skill recorded" : `Level ${topSkill.value}`} icon={Music3} to="/skills" />
+          <OverviewPanel title="Venue reputation" value={formatReputation(overview?.gigSummary.averageVenueReputation)} description="Quality of stages played" icon={Building2} to="/gigs?tab=history" />
+          <OverviewPanel title="Promoter reputation" value={formatReputation(overview?.gigSummary.averagePromoterReputation)} description="Booking network" icon={Users} to="/gigs?tab=history" />
+          <OverviewPanel title="Career highlight" value={formatRating(overview?.gigSummary.bestGig?.rating)} description={getBestGigLabel(overview?.gigSummary.bestGig ?? null)} icon={TrendingUp} to="/gigs?tab=history" />
+        </OverviewGrid>
       </section>
 
       <Separator />
 
-      <section className="grid gap-4 xl:grid-cols-3">
+      <details className="rounded-xl border bg-card p-4"><summary className="cursor-pointer font-medium">Detailed career highlights and network</summary><section className="mt-4 grid gap-4 xl:grid-cols-3">
         <HighlightsList
           title="Signature Skills"
           description="Where your artistry currently shines the brightest."
@@ -342,7 +257,7 @@ const CareerDashboardPage = () => {
           }))}
           emptyMessage="Collaborate with promoters to grow your network."
         />
-      </section>
+      </section></details>
     </div>
   );
 };
