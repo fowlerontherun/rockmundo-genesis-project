@@ -1,3 +1,5 @@
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
+import { Plane, Building2, Music, Calendar, Radio, Trophy } from "lucide-react";
 import { WorldDiscoveryNav } from "@/components/world/WorldDiscoveryNav";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -140,6 +142,19 @@ const WorldMap = () => {
       backTo="/home"
     >
       <WorldDiscoveryNav current="map" />
+      <section aria-label="World overview" className="space-y-2">
+        <h2 className="text-lg font-semibold">Explore the world</h2>
+        <OverviewGrid>
+          <OverviewPanel title="Current location" icon={MapPin} to="/world/current-city" description={currentCityId ? "View your current city and local services" : "Browse cities to find your next destination"} />
+          <OverviewPanel title="Cities" icon={Globe2} to="/world/cities" value={isLoading ? "…" : isError || !data ? "Unavailable" : cities.length} description="Cities in the world snapshot" />
+          <OverviewPanel title="Travel" icon={Plane} to="/world/travel" description="Plan journeys and review travel arrangements" />
+          <OverviewPanel title="Venues" icon={Music} to="/world/venues" description="Discover performance locations" />
+          <OverviewPanel title="Companies" icon={Building2} to="/world/companies" description="Explore businesses and services" />
+          <OverviewPanel title="Events" icon={Calendar} to="/world/events" description="Discover major music events" />
+          <OverviewPanel title="World pulse" icon={Radio} to="/world/pulse" description="See activity across the music world" />
+          <OverviewPanel title="Leaderboards" icon={Trophy} to="/world/leaderboards" description="Explore band rankings" />
+        </OverviewGrid>
+      </section>
       {renderMap()}
     </FMPageScaffold>
   );

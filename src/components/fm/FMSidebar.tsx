@@ -46,6 +46,7 @@ export const FMSidebar = () => {
   const { data: mayor } = useCurrentMayorOffice();
   const { primary, overflow } = partitionFMModules(isAdmin());
   const modules = [...primary, ...overflow];
+  const [moreModulesOpen, setMoreModulesOpen] = useState(false);
   const mayorOffice = isMayorOfficePath(pathname);
   const mayorCityId = getMayorOfficeCityId(pathname);
   const mayorSection = getMayorOfficeSection(search);
@@ -138,7 +139,7 @@ export const FMSidebar = () => {
   const groupScope = mayorOffice ? `mayor:${mayorCityId}` : mod.id;
   const groupKey = (label: string) => `${groupScope}:${label}`;
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(groups.map((g) => [`${groupScope}:${g.label}`, true]))
+    Object.fromEntries(groups.map((g) => [`${groupScope}:${g.label}`, g.items.some(item => item.active) || g.label === "Overview"]))
   );
 
   useEffect(() => {
@@ -148,7 +149,7 @@ export const FMSidebar = () => {
       for (const group of groups) {
         const key = `${groupScope}:${group.label}`;
         if (!(key in next) || (group.items.some((item) => item.active) && !next[key])) {
-          next[key] = true;
+          next[key] = group.items.some(item => item.active) || group.label === "Overview";
           changed = true;
         }
       }
@@ -207,7 +208,8 @@ export const FMSidebar = () => {
 
       <div className="flex flex-1 min-h-0 flex-col py-2">
         <nav aria-label={translateFMText(language, "primaryModules")} className="max-h-[45%] shrink-0 overflow-y-auto space-y-1 px-2 pb-3 mb-3 border-b border-fm-border/60">
-          {modules.map(module => { const Icon = module.icon; const active = !mayorOffice && module.id === mod.id; return <button key={module.id} type="button" onClick={() => navigate(module.rootPath)} aria-label={translateFMLabel(language, module.label)} title={translateFMLabel(language, module.label)} aria-current={active ? "true" : undefined} className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm font-medium", active ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg")}><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && <span className="truncate">{translateFMLabel(language, module.label)}</span>}</button>; })}
+          {modules.filter(module => primary.includes(module) || moreModulesOpen || module.id === mod.id).map(module => { const Icon = module.icon; const active = !mayorOffice && module.id === mod.id; return <button key={module.id} type="button" onClick={() => navigate(module.rootPath)} aria-label={translateFMLabel(language, module.label)} title={translateFMLabel(language, module.label)} aria-current={active ? "true" : undefined} className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm font-medium", active ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg")}><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && <span className="truncate">{translateFMLabel(language, module.label)}</span>}</button>; })}
+          {overflow.some(module => module.id !== mod.id) && <button type="button" onClick={() => setMoreModulesOpen(open => !open)} aria-expanded={moreModulesOpen} aria-label={moreModulesOpen ? "Hide additional modules" : "Show additional modules"} title={moreModulesOpen ? "Hide additional modules" : "More modules"} className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg">{moreModulesOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}{!collapsed && <span>More</span>}</button>}
           {mayor && <button type="button" onClick={() => navigate(buildMayorOfficePath(mayor.cityId))} aria-label={translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)} title={translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)} aria-current={mayorOffice ? "true" : undefined} className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm", mayorOffice ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2")}><MAYOR_OFFICE_MODULE_ICON className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)}</button>}
         </nav>
         <nav className="flex-1 min-h-0 overflow-y-auto" aria-label={translateFMText(language, "sections", { module: translateFMLabel(language, shellLabel) })}>
