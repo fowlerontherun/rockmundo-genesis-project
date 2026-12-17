@@ -799,34 +799,44 @@ export class Musician {
         const swayRate = this.role === 'vocals' ? 1.05 : this.role === 'drums' ? .92 : 1.35;
         const sway = (Math.sin(t * swayRate + this.phase) * .019 + Math.sin(t * .41 + this.phase * 1.7) * .009) * playingEnergy * performanceScale;
         this.rest.forEach(({ bone, quaternion, position }) => { bone.quaternion.copy(quaternion); bone.position.copy(position); });
-        const blink = stageBlink(seconds, this.phase, reduced);
-        for (const { mesh, index } of this.blinkTargets) {
-            if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = blink;
+        if (this.blinkTargets.length) {
+            const blink = stageBlink(seconds, this.phase, reduced);
+            for (const { mesh, index } of this.blinkTargets) {
+                if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = blink;
+            }
         }
-        const hair = stageHairMotion(seconds, this.phase, energy, this.walking, performing, reduced);
-        for (const { mesh, sway, swing } of this.hairTargets) {
-            if (mesh.morphTargetInfluences) {
-                mesh.morphTargetInfluences[sway] = hair[0];
-                mesh.morphTargetInfluences[swing] = hair[1];
+        if (this.hairTargets.length) {
+            const hair = stageHairMotion(seconds, this.phase, energy, this.walking, performing, reduced);
+            for (const { mesh, sway, swing } of this.hairTargets) {
+                if (mesh.morphTargetInfluences) {
+                    mesh.morphTargetInfluences[sway] = hair[0];
+                    mesh.morphTargetInfluences[swing] = hair[1];
+                }
             }
         }
         for (const { mesh, side, rest } of this.hoodieCords) {
             mesh.rotation.z = rest + hoodieCordSway(seconds, this.phase, side, energy, this.walking, performing, reduced);
         }
-        const hem = skirtHemMotion(seconds, this.phase, energy, this.walking, performing, reduced);
-        for (const { mesh, a, b } of this.hemTargets) {
-            if (mesh.morphTargetInfluences) {
-                mesh.morphTargetInfluences[a] = hem[0];
-                mesh.morphTargetInfluences[b] = hem[1];
+        if (this.hemTargets.length) {
+            const hem = skirtHemMotion(seconds, this.phase, energy, this.walking, performing, reduced);
+            for (const { mesh, a, b } of this.hemTargets) {
+                if (mesh.morphTargetInfluences) {
+                    mesh.morphTargetInfluences[a] = hem[0];
+                    mesh.morphTargetInfluences[b] = hem[1];
+                }
             }
         }
-        const hemMotion = outerwearHemMotion(seconds, this.phase, energy, this.walking, performing, reduced);
-        for (const { mesh, index } of this.outerwearTargets) {
-            if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = hemMotion;
+        if (this.outerwearTargets.length) {
+            const hemMotion = outerwearHemMotion(seconds, this.phase, energy, this.walking, performing, reduced);
+            for (const { mesh, index } of this.outerwearTargets) {
+                if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = hemMotion;
+            }
         }
-        const chainSway = reduced || (!this.walking && !performing) ? 0 : Math.sin(seconds * (this.walking ? 6.2 : 3.1) + this.phase - .7) * (this.walking ? .8 : .5 * T.MathUtils.clamp(energy, 0, 1));
-        for (const { mesh, index } of this.necklaceTargets) {
-            if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = chainSway;
+        if (this.necklaceTargets.length) {
+            const chainSway = reduced || (!this.walking && !performing) ? 0 : Math.sin(seconds * (this.walking ? 6.2 : 3.1) + this.phase - .7) * (this.walking ? .8 : .5 * T.MathUtils.clamp(energy, 0, 1));
+            for (const { mesh, index } of this.necklaceTargets) {
+                if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = chainSway;
+            }
         }
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
