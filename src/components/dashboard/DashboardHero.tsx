@@ -25,6 +25,7 @@ interface DashboardHeroProps {
   profile: any;
   userId?: string | null;
   data?: ReturnType<typeof useDashboardHeroData>;
+  compactOverview?: boolean;
 }
 
 const currency = new Intl.NumberFormat("en-US", {
@@ -223,7 +224,9 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
         return pid === profileId || m?.metadata?.scope === "account";
       }).length;
     },
+    staleTime: 30_000,
     refetchInterval: 30000,
+    refetchIntervalInBackground: false,
   });
 
   const localDay = new Date().toDateString();
@@ -328,7 +331,7 @@ export function useDashboardHeroData(profileId: string | undefined, userId?: str
   return { memberships, unreadCount, unreadError, unreadLoading, unreadInbox, inboxError, inboxLoading, pendingGigsToday, gigsError: gigsError || memberships.isError, gigsLoading: gigsLoading || memberships.isPending, pendingOffers, offersError: offersError || memberships.isError, currentProject, projectError, projectLoading, songCount, songCountError, songCountLoading, recentAchievements };
 }
 
-export const DashboardHero = ({ profile, userId, data: suppliedData }: DashboardHeroProps) => {
+export const DashboardHero = ({ profile, userId, data: suppliedData, compactOverview = false }: DashboardHeroProps) => {
   const fallbackData = useDashboardHeroData(profile?.id, userId, !suppliedData);
   const data = suppliedData ?? fallbackData;
 
@@ -452,7 +455,7 @@ export const DashboardHero = ({ profile, userId, data: suppliedData }: Dashboard
       </Card>
 
       {/* Key stats — money, fans, current project, notifications */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {!compactOverview && <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatTile
           icon={Coins}
           label="Cash"
@@ -484,7 +487,8 @@ export const DashboardHero = ({ profile, userId, data: suppliedData }: Dashboard
           tone={unreadInbox + unreadCount > 0 ? "warning" : "muted"}
           to="/inbox"
         />
-      </div>
+      </div>}
+      {compactOverview && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Link className="underline underline-offset-2" to="/inbox">{unreadError || unreadLoading ? "Check alerts" : `${unreadCount} unread alerts`}</Link><span aria-hidden="true">·</span><Link className="underline underline-offset-2" to="/songwriting">{projectError || projectLoading || !currentProject ? "Songwriting" : `${getSongwritingProgressPercent(currentProject)}% writing progress`}</Link></div>}
 
       {/* Active goals with progress */}
       <Card>
