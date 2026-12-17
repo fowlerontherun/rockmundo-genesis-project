@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { Calendar, Heart, Users } from "lucide-react";
 
-import { HubLayout, isHubNavigationItemActive, type HubNavigationItem } from "./HubLayout";
+import { HubLayout, isHubNavigationItemActive, selectHubNavigationItem, type HubNavigationItem } from "./HubLayout";
 
 const characterItems: HubNavigationItem[] = [
   { id: "overview", label: "Overview", path: "/character", icon: Users, matchPaths: ["/character/overview", "/hub/character"] },
@@ -48,5 +48,32 @@ describe("HubLayout", () => {
 
     expect(screen.getByRole("navigation", { name: "Character pages" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Education" })).toBeVisible();
+  });
+});
+
+describe("hub overflow and route specificity", () => {
+  const items: HubNavigationItem[] = [
+    { id: "overview", label: "Overview", path: "/music" },
+    { id: "songs", label: "Songs", path: "/music/songs" },
+    { id: "writing", label: "Writing", path: "/music/songwriting" },
+    { id: "practice", label: "Practice", path: "/music/practice" },
+    { id: "recording", label: "Recording", path: "/music/recording", mobileVisible: false },
+    { id: "releases", label: "Releases", path: "/music/releases", mobileVisible: false },
+  ];
+  it("promotes a current overflow destination and preserves its link on narrow screens", () => {
+    renderHub("/music/recording", items);
+    const link = screen.getByRole("link", { name: "Recording" });
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(link.className).not.toContain("hidden md:inline-flex");
+    const overflow = screen.getByText("More sections", { exact: false }).closest("details");
+    expect(overflow?.className).toContain("hidden md:block");
+  });
+  it("prefers a specific query-qualified route over a generic route", () => {
+    const routes: HubNavigationItem[] = [
+      { id: "generic", label: "Finance", path: "/finances" },
+      { id: "loans", label: "Loans", path: "/finances?tab=loans" },
+    ];
+    expect(selectHubNavigationItem("/finances?source=home&tab=loans", routes)?.id).toBe("loans");
+    expect(selectHubNavigationItem("/finances?tab=personal", routes)?.id).toBe("generic");
   });
 });
