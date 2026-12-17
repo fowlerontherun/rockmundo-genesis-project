@@ -51,15 +51,20 @@ const MusicOverview = () => {
   });
 
   const releasesQuery = useQuery({
-    queryKey: ["releases", profileId, "music-overview"],
+    queryKey: ["music-overview-band-releases", profileId],
     enabled: detailsOpen && !!profileId,
     staleTime: 60_000,
     queryFn: async () => {
       if (!profileId) return [];
-      const { data, error } = await (supabase as any)
-        .from("releases")
+      const { data: memberships, error: membershipError } = await supabase.from("band_members")
+        .select("band_id,bands:bands!band_members_band_id_fkey(status)")
+        .eq("profile_id", profileId).eq("member_status", "active");
+      if (membershipError) throw membershipError;
+      const bandIds = [...new Set((memberships ?? []).filter(row => row.bands && row.bands.status !== "disbanded").map(row => row.band_id))];
+      if (!bandIds.length) return [];
+      const { data, error } = await supabase.from("releases")
         .select("id,title,release_type,release_status,scheduled_release_date,created_at")
-        .eq("user_id", profileId)
+        .in("band_id", bandIds)
         .order("created_at", { ascending: false })
         .limit(5);
       if (error) throw error;
@@ -141,7 +146,7 @@ const MusicOverview = () => {
                 </li>
               ))}
             </WorkflowCard>}
-            {releasesQuery.isLoading ? <PageLoadingState title="Loading releases" /> : releasesQuery.isError ? <PageErrorState title="Releases unavailable" description="Retry to load recent releases." onRetry={() => void releasesQuery.refetch()} /> : <WorkflowCard title="Releases" description="Check recent drafts, planned releases and live releases." to="/music/releases">
+            {releasesQuery.isLoading ? <PageLoadingState title="Loading releases" /> : releasesQuery.isError ? <PageErrorState title="Releases unavailable" description="Retry to load recent releases." onRetry={() => void releasesQuery.refetch()} /> : <WorkflowCard title="Band releases" description="Recent releases from your active band memberships. Solo releases are not included in this summary." to="/music/releases">
               {(releasesQuery.data ?? []).slice(0, 4).map((release) => (
                 <li key={release.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
                   <span className="truncate font-medium">{release.title}</span>
