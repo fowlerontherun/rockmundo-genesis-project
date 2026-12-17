@@ -1,5 +1,5 @@
 import { buildFrontCurtain } from "./venueCurtain";
-import { stageTravelYaw } from "./finalePose";
+import { stageTravelYaw, approachTravelYaw } from "./finalePose";
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
 import { productionLayout, stageLightPositions } from './venueProduction';
 import { crowdMerchChance } from '@/features/player-model/merchWearables';
@@ -789,7 +789,9 @@ export class ConcertScene {
         if (state.walking && !this.settings.reducedMotion) {
           const travel = nextPosition.clone().sub(previousPosition);
           travel.y = 0;
-          actor.root.rotation.y = stageTravelYaw(travel.x, travel.z, !!this.options?.television, previousYaw);
+          actor.root.rotation.y = state.travelDirection && state.walkProgress !== undefined && !this.options?.television
+            ? approachTravelYaw(...state.travelDirection, state.walkProgress)
+            : stageTravelYaw(travel.x, travel.z, !!this.options?.television, previousYaw);
         }
         if (!this.settings.reducedMotion && state.action === 'dance' && !this.options?.television) {
           actor.root.rotation.y = Math.sin(t * 2) * .24;
