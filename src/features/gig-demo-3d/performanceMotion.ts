@@ -263,3 +263,10 @@ export function pairedStepFootwork(progress: number, distance: number, side: -1 
   const envelope = Math.sin(Math.PI*phase);
   return { lateral: travel * Math.min(.14,distance) * envelope, lift: Math.min(.065,distance*.4)*envelope, blend: Math.sin(Math.PI*u) };
 }
+
+/** Match the smoothstep travel velocity, with zero stride at both ends. */
+export function stageWalkEnvelope(progress: number) {
+  if (!Number.isFinite(progress)) return 0;
+  const u = Math.max(0, Math.min(1, progress));
+  return 4*u*(1-u);
+}
