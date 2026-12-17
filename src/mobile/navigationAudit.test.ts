@@ -1,13 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { getCompanionNavSection } from "./routeRegistry";
 const bottom = readFileSync("src/mobile/shell/BottomNav.tsx", "utf8");
 const top = readFileSync("src/mobile/shell/TopAppBar.tsx", "utf8");
 const fab = readFileSync("src/mobile/shell/FabMenu.tsx", "utf8");
 const app = readFileSync("src/App.tsx", "utf8");
 describe("stripped mobile navigation", () => {
-  it("shows only schedule inbox chat and progression in primary nav", () => {
-    for (const label of ["Schedule", "Inbox", "Chat", "XP / AP"]) expect(bottom).toContain(`label: "${label}"`);
-    for (const removed of ["Career", "Social", "World", "Me"]) expect(bottom).not.toContain(`label: "${removed}"`);
+  it("keeps the four primary companion destinations and More", () => {
+    const items = [...bottom.matchAll(/\{ to: "([^"]+)", label: "([^"]+)"/g)].map(([, to, label]) => ({ to, label }));
+    expect(items).toEqual([
+      { to: "/mobile", label: "Today" },
+      { to: "/mobile/music-progress", label: "Music" },
+      { to: "/mobile/progression", label: "Career" },
+      { to: "/mobile/chat", label: "Social" },
+    ]);
+    expect(bottom).toContain("<FabMenu");
+  });
+  it.each([
+    ["/mobile", "schedule"],
+    ["/mobile/music-progress", "music"],
+    ["/mobile/band", "music"],
+    ["/mobile/gig-day", "music"],
+    ["/mobile/results", "music"],
+    ["/mobile/progression", "career"],
+    ["/mobile/education", "career"],
+    ["/mobile/inbox", "social"],
+    ["/mobile/chat", "social"],
+    ["/mobile/social-checkin", "social"],
+    ["/mobile/conversation/123", "social"],
+    ["/mobile/festivals", "more"],
+  ])("maps %s to the correct navigation section", (path, section) => {
+    expect(getCompanionNavSection(path)).toBe(section);
   });
   it("removes unsupported top-bar and quick-action links", () => {
     expect(top).not.toContain("/mobile/world");
