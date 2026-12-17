@@ -1,3 +1,5 @@
+import { fetchFinanceCommandCenter } from "@/lib/api/financeCommandCenter";
+import { formatMoney, fromMinorUnits } from "@/lib/financeFormatting";
 import { PersonalisedOverview } from "@/components/dashboard/PersonalisedOverview";
 import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { Heart, Wallet, Users, Mic2, Globe, MessageSquare } from "lucide-react";
@@ -311,6 +313,13 @@ const Dashboard = () => {
   const [viewMode, setViewMode] = useState<'day' | 'week'>('day');
   const [activeTab, setActiveTab] = useState("profile");
   const heroData = useDashboardHeroData(profile?.id, user?.id, activeTab === "profile");
+  const homeFinance = useQuery({
+    queryKey: ["home-finance-summary", profile?.id],
+    enabled: !!profile?.id && activeTab === "profile",
+    queryFn: () => fetchFinanceCommandCenter(1, profile!.id),
+    staleTime: 60_000,
+    select: data => ({ cash: fromMinorUnits(data.summary.cashMinor), net: fromMinorUnits(data.summary.monthlyIncomeMinor - data.summary.monthlyExpensesMinor), currency: data.currencyCode }),
+  });
   const [wellnessOpen, setWellnessOpen] = useState(false);
   const wellnessTrigger = useRef<HTMLElement | null>(null);
   const [sceneOpen, setSceneOpen] = useState(false);
@@ -434,12 +443,12 @@ const Dashboard = () => {
           <PersonalisedOverview key={user?.id ?? "guest"} accountId={user?.id} panels={[
               { id: "wellness", label: "Wellness", content: (<OverviewPanel title="Wellness" icon={Heart} onClick={() => { wellnessTrigger.current = document.activeElement as HTMLElement; setWellnessOpen(true); }} value={profile?.health == null ? "—" : `Health ${profile.health}%`} description={profile?.energy == null ? "View your condition" : `Energy ${profile.energy}%`} />) },
               { id: "music", label: "Music", content: (<OverviewPanel title="Music" icon={Music2} to="/music" value={heroData.projectError ? "Unavailable" : heroData.projectLoading ? "Loading…" : heroData.currentProject?.title ?? "No active project"} description={heroData.songCountError || heroData.songCountLoading || heroData.songCount == null ? "Songs, practice, recording and releases" : `${heroData.songCount} songs in catalogue`} />) },
-              { id: "band", label: "My band", content: (<OverviewPanel title="My band" icon={Users} to="/band" description="Members, chemistry and equipment" />) },
+              { id: "band", label: "My band", content: (<OverviewPanel title="My band" icon={Users} to="/band" value={!profile?.id || heroData.memberships.isError ? "Unavailable" : heroData.memberships.isPending ? "Loading…" : `${heroData.memberships.data?.length ?? 0} active memberships`} description="Members, chemistry and equipment" />) },
               { id: "live", label: "Live performances", content: (<OverviewPanel title="Live performances" icon={Mic2} to="/band/gigs" value={!profile?.id || heroData.gigsError ? "Unavailable" : heroData.gigsLoading ? "Loading…" : `${heroData.pendingGigsToday} gigs today`} description="Scheduled or live shows today" />) },
-              { id: "finances", label: "Finances", content: (<OverviewPanel title="Finances" icon={Wallet} to="/career/finances" description="Balances, income and expenses" />) },
+              { id: "finances", label: "Finances", content: (<OverviewPanel title="Finances" icon={Wallet} to="/career/finances" value={!profile?.id || homeFinance.isError ? "Unavailable" : homeFinance.isPending || !homeFinance.data ? "Loading…" : formatMoney(homeFinance.data.cash, homeFinance.data.currency)} description={homeFinance.isSuccess ? `${formatMoney(homeFinance.data.net, homeFinance.data.currency)} average monthly net flow · wallet cash` : "Personal wallet cash and cash flow"} />) },
               { id: "fame", label: "Fame & fans", content: (<OverviewPanel title="Fame & fans" icon={Star} onClick={() => setActiveTab("fame")} value={profile?.fans == null ? "Unavailable" : `${profile.fans.toLocaleString()} fans`} description={profile?.fame == null ? "Audience and reputation breakdown" : `Fame ${profile.fame.toLocaleString()}`} />) },
               { id: "skills", label: "Skills & progression", content: (<OverviewPanel title="Skills & progression" icon={Trophy} to="/skills" value={xpWallet?.skill_xp_balance == null ? "Unavailable" : `${xpWallet.skill_xp_balance.toLocaleString()} XP`} description={profile?.level == null ? "Experience, skills and development" : `Career level ${profile.level}/100`} />) },
-              { id: "social", label: "Social", content: (<OverviewPanel title="Social" icon={MessageSquare} to="/social" description="Friends, messages and relationships" />) },
+              { id: "social", label: "Social & inbox", content: (<OverviewPanel title="Social & inbox" icon={MessageSquare} to="/inbox" value={!profile?.id || !user?.id || heroData.inboxError ? "Unavailable" : heroData.inboxLoading ? "Loading…" : `${heroData.unreadInbox} unread inbox items`} description="Inbox updates (not direct messages)" />) },
               { id: "world", label: "World", content: (<OverviewPanel title="World" icon={Globe} to="/world-map" value={currentCity?.name ?? "—"} description="Location, cities and travel" />) },
           ]} />
           <DashboardHero profile={profile} userId={user?.id} data={heroData} />
