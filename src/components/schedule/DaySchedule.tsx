@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { filterScheduleActivities, scheduleStatusLabel, type ScheduleViewFilter } from "@/lib/schedulePresentation";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import {
-  Clock, ExternalLink, Music, Guitar, Headphones, Briefcase, GraduationCap,
+  CalendarDays, History, Zap, Clock, ExternalLink, Music, Guitar, Headphones, Briefcase, GraduationCap,
   BookOpen, Users, Video, Heart, MapPin, Target, Mic, Star, Clapperboard, Trophy
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -124,7 +124,22 @@ export function DaySchedule({ date, userId, historyOnly = false }: DaySchedulePr
   const { data: activities = [], isLoading, error, refetch } = useScheduledActivities(date, userId);
 
   const [filter, setFilter] = useState<ScheduleViewFilter>("all");
-  const now = Date.now();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  const views = [
+    { id: "all", label: "All", description: "All activities", icon: CalendarDays },
+    { id: "upcoming", label: "Upcoming", description: "Still to start", icon: Clock },
+    { id: "current", label: "Current", description: "Active now", icon: Zap },
+    { id: "history", label: "History", description: "Completed or ended", icon: History },
+  ] as const;
   const visible = filterScheduleActivities(activities, historyOnly ? "history" : filter, now);
 
   return (
@@ -133,7 +148,31 @@ export function DaySchedule({ date, userId, historyOnly = false }: DaySchedulePr
         <CardTitle className="text-sm md:text-lg">{format(date, 'EEEE, MMMM d, yyyy')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2 p-3 md:p-6">
-        {!historyOnly && <div role="group" aria-label="Filter activities" className="flex flex-wrap gap-1">{(["all", "upcoming", "current", "history"] as const).map(value => <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => setFilter(value)} className="capitalize">{value}</Button>)}</div>}
+        {!historyOnly && !isLoading && !error && (
+          <div role="group" aria-label="Filter activities" className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {views.map(view => {
+              const Icon = view.icon;
+              const selected = filter === view.id;
+              const count = filterScheduleActivities(activities, view.id, now).length;
+              return (
+                <Button key={view.id} type="button" variant={selected ? "secondary" : "outline"}
+                  aria-pressed={selected} onClick={() => setFilter(view.id)}
+                  aria-label={view.label + ": " + count + " activities"}
+                  className={cn("h-auto min-h-24 min-w-0 flex-col items-start justify-start gap-1 whitespace-normal p-3 text-left", selected && "border-primary ring-1 ring-primary")}>
+                  <span className="flex items-center gap-2 text-xs font-medium sm:text-sm"><Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{view.label}</span>
+                  <span className="text-xl font-semibold tabular-nums">{count}</span>
+                  <span className="text-xs font-normal text-muted-foreground">{view.description}</span>
+                </Button>
+              );
+            })}
+          </div>
+        )}
+        {!isLoading && !error && (
+          <p role="status" className="text-xs text-muted-foreground">
+            Showing {visible.length} {visible.length === 1 ? "activity" : "activities"}
+            {historyOnly ? " in history" : " · " + views.find(view => view.id === filter)?.label}
+          </p>
+        )}
         {isLoading ? (
           <PageLoadingState title="Loading schedule" description="Checking your booked activities..." />
         ) : error ? (
