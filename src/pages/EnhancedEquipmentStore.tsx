@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEquipmentStore } from "@/hooks/useEquipmentStore";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -13,6 +15,9 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 const EnhancedEquipmentStore = () => {
   const { profileId } = useActiveProfile();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "inventory" ? "inventory" : "store";
+  const switchTab = (value: string) => { const next = new URLSearchParams(params); if (value === "store") next.delete("tab"); else next.set("tab", value); setParams(next, { replace: true }); };
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
   const { catalog, inventory, catalogLoading, inventoryLoading, catalogError, inventoryError, retryCatalog, retryInventory, purchaseEquipment, maintainEquipment, isPurchasing, isMaintaining } =
@@ -30,11 +35,12 @@ const EnhancedEquipmentStore = () => {
       backTo="/hub/career-business"
     >
 
-      <Tabs defaultValue="store">
-        <TabsList>
-          <TabsTrigger value="store">Store</TabsTrigger>
-          <TabsTrigger value="inventory">Inventory ({inventoryLoading || inventoryError ? "—" : inventory.length})</TabsTrigger>
-        </TabsList>
+      <Tabs value={tab} onValueChange={switchTab} className="space-y-3">
+        <SummaryTabsList label="Equipment store sections">
+          <SummaryTab tab="store" title="Shop equipment" icon={ShoppingCart} description="Instruments, amplifiers and effects" />
+          <SummaryTab tab="inventory" title="Owned equipment" icon={Package} value={!profileId || inventoryError ? "Unavailable" : inventoryLoading ? "Loading…" : inventory.length} description="Condition and maintenance" />
+        </SummaryTabsList>
+        <Button asChild size="sm" variant="outline"><Link to="/inventory">Personal inventory</Link></Button>
 
         <TabsContent value="store" className="space-y-4">
           <Card>
