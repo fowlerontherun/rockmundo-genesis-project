@@ -44,9 +44,13 @@ function SocialOverview({ profileId }: { profileId: string | null | undefined })
         <h2 className="text-lg font-semibold">Your connections</h2>
         <OverviewGrid>
           <OverviewPanel title="Friends" icon={Users} to="/social/friends" value={friendshipsLoading ? "…" : friendshipError ? "Unavailable" : acceptedFriends.length} description="Accepted contacts" />
-          <OverviewPanel title="Friend requests" icon={Heart} to="/social/friends" value={friendshipsLoading ? "…" : friendshipError ? "Unavailable" : pendingFriendRequests.length} tone={!friendshipsLoading && !friendshipError && pendingFriendRequests.length > 0 ? "attention" : "default"} description="Waiting for your response" />
+          <OverviewPanel title="Friend requests" icon={Heart} to="/social/friends?tab=incoming" value={friendshipsLoading ? "…" : friendshipError ? "Unavailable" : pendingFriendRequests.length} tone={!friendshipsLoading && !friendshipError && pendingFriendRequests.length > 0 ? "attention" : "default"} description="Waiting for your response" />
           <OverviewPanel title="Invitations" icon={Inbox} to="/social/invitations" value={incoming.isLoading ? "…" : incoming.isError ? "Unavailable" : pendingInvites.length} tone={!incoming.isLoading && !incoming.isError && pendingInvites.length > 0 ? "attention" : "default"} description="Open social invitations" />
           <OverviewPanel title="Twaater" icon={Newspaper} to="/social/twaater" value={trendingLoading ? "…" : trendingError ? "Unavailable" : trendingTopics.length} description="Trending topics" />
+          <OverviewPanel title="My circles" icon={Users} to="/social/relationships?tab=network" description="Music scene and personal contacts" />
+          <OverviewPanel title="Romance" icon={Heart} to="/social/relationships?tab=romance" description="Partners and relationship milestones" />
+          <OverviewPanel title="Frinder" icon={Heart} to="/social/relationships?tab=frinder" description="Discover player and NPC dates" />
+          <OverviewPanel title="Family" icon={Users} to="/social/relationships?tab=legacy" description="Family management and milestones" />
           <OverviewPanel title="Messages" icon={MessageSquare} to="/social/messages" description="Conversations" />
           <OverviewPanel title="Find players" icon={Compass} to="/social/players" description="Discover musicians" />
           <OverviewPanel title="Recruitment" icon={Music2} to="/social/recruitment" description="Find bands and members" />
