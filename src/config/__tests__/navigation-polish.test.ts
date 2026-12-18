@@ -31,7 +31,7 @@ describe("navigation polish regression coverage", () => {
     expect(FM_MODULES.find((module) => module.id === "music")?.rootPath).toBe("/music");
     expect(FM_MODULES.find((module) => module.id === "band-live")?.rootPath).toBe("/band");
     expect(FM_MODULES.find((module) => module.id === "business")?.rootPath).toBe("/business");
-    expect(FM_MODULES.find((module) => module.id === "world")?.rootPath).toBe("/world");
+    expect(FM_MODULES.find((module) => module.id === "world")?.rootPath).toBe("/world-map");
     expect(FM_MODULES.find((module) => module.id === "social")?.rootPath).toBe("/social");
     expect(FM_MODULES.find((module) => module.id === "schedule")?.rootPath).toBe("/schedule");
     expect(FM_MODULES.find((module) => module.id === "career")?.rootPath).toBe("/career");
