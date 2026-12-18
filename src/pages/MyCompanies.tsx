@@ -1,5 +1,5 @@
 import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FinanceScopeNav } from "@/components/finance/FinanceScopeNav";
 import {
   AlertTriangle,
@@ -12,6 +12,9 @@ import {
   TrendingDown,
   TrendingUp,
   Users,
+  Network,
+  Tent,
+  BarChart3,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,7 +26,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { CompanyCard } from "@/components/company/CompanyCard";
 import { CompanySynergies } from "@/components/company/CompanySynergies";
 import { CreateCompanyDialog } from "@/components/company/CreateCompanyDialog";
@@ -62,7 +66,7 @@ export const CompanyDashboardContent = () => {
   const { data: financialSummary, isLoading: summaryLoading, isError: summaryError, refetch: retrySummary } =
     useCompanyFinancialSummary();
   const companyIds = companies?.map((company) => company.id) || [];
-  const { data: pendingTaxes = [], isLoading: taxesLoading, isError: taxesError, refetch: retryTaxes } = useAllCompanyTaxRecords(companyIds);
+
 
   const holdingCompanies =
     companies?.filter((company) => company.company_type === "holding") || [];
@@ -86,6 +90,7 @@ export const CompanyDashboardContent = () => {
   };
   const summaryUnavailable = summaryLoading || summaryError || !financialSummary;
   const showSummary = activeTab === "finances" || activeTab === "reports";
+  const { data: pendingTaxes = [], isLoading: taxesLoading, isError: taxesError, refetch: retryTaxes } = useAllCompanyTaxRecords(showSummary ? companyIds : []);
   const totalPendingTax = pendingTaxes.reduce(
     (sum, tax) =>
       sum + Number(tax.tax_amount) + (Number(tax.penalty_amount) || 0),
@@ -160,6 +165,31 @@ export const CompanyDashboardContent = () => {
         </Card>
       ) : null}
 
+      <Tabs value={activeTab} onValueChange={changeTab} className="space-y-4">
+        <div className="flex flex-col gap-3">
+          <SummaryTabsList label="Company management sections" className="grid-cols-2 lg:grid-cols-4">
+            <SummaryTab tab="all" title="All companies" icon={Building2} value={companiesError || festivalCompaniesError ? "Unavailable" : totalCompanyCount} description="Your business portfolio" />
+            {hasCompanies && <>
+              <SummaryTab tab="finances" title="Finances" icon={Banknote} value={summaryLoading ? "Loading…" : summaryUnavailable || financialSummary?.total_balance == null ? "Unavailable" : formatCurrency(financialSummary.total_balance)} description="Recorded company balances" />
+              <SummaryTab tab="reports" title="Reports" icon={BarChart3} value={summaryLoading ? "Loading…" : summaryUnavailable || financialSummary?.monthly_net == null ? "Unavailable" : formatCurrency(financialSummary.monthly_net)} description="30-day operating profit/loss" />
+              <SummaryTab tab="holding" title="Holding" icon={Network} value={holdingCompanies.length} description="Parent companies" />
+              <SummaryTab tab="subsidiaries" title="Subsidiaries" icon={Building2} value={subsidiaries.length} description="Owned operating businesses" />
+              <SummaryTab tab="synergies" title="Synergies" icon={Users} description="Cross-company benefits" />
+            </>}
+            <SummaryTab tab="festivals" title="Festivals" icon={Tent} value={festivalCompaniesError ? "Unavailable" : festivalCompanies.length} description="Festival companies and editions" />
+          </SummaryTabsList>
+          {hasCompanies ? (
+            <CreateCompanyDialog
+              holdingCompanies={holdingCompanies}
+              allowedTypes={
+                holdingCompanies.length === 0 ? ["holding"] : undefined
+              }
+            />
+          ) : null}
+        </div>
+
+        {hasCompanies && (["finances", "reports"] as const).map(section => (
+          <TabsContent key={section} value={section} className="space-y-3">
       {hasCompanies && showSummary ? (
         <>
           {summaryError && <p role="alert" className="text-sm">Company financial summary unavailable. <Button variant="outline" size="sm" onClick={() => void retrySummary()}>Retry</Button></p>}
@@ -357,40 +387,19 @@ export const CompanyDashboardContent = () => {
         </>
       ) : null}
 
-      <Tabs value={activeTab} onValueChange={changeTab} className="space-y-4">
-        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-          <TabsList className="h-auto flex-wrap justify-start">
-            {!hasCompanies && <TabsTrigger value="all">All companies</TabsTrigger>}
-            {hasCompanies ? (
-              <>
-                <TabsTrigger value="all">All ({totalCompanyCount})</TabsTrigger>
-                <TabsTrigger value="finances">Finances</TabsTrigger>
-                <TabsTrigger value="reports">Reports</TabsTrigger>
-                <TabsTrigger value="holding">
-                  Holding ({holdingCompanies.length})
-                </TabsTrigger>
-                <TabsTrigger value="subsidiaries">
-                  Subsidiaries ({subsidiaries.length})
-                </TabsTrigger>
-                <TabsTrigger value="synergies">Synergies</TabsTrigger>
-              </>
-            ) : null}
-            <TabsTrigger value="festivals">
-              Festivals ({festivalCompanies.length})
-            </TabsTrigger>
-          </TabsList>
-          {hasCompanies ? (
-            <CreateCompanyDialog
-              holdingCompanies={holdingCompanies}
-              allowedTypes={
-                holdingCompanies.length === 0 ? ["holding"] : undefined
-              }
-            />
-          ) : null}
-        </div>
 
-        {hasCompanies && <TabsContent value="finances"><p className="text-sm text-muted-foreground">Select a company from All to review its individual ledger and staffing costs.</p></TabsContent>}
-        {hasCompanies && <TabsContent value="reports"><p className="text-sm text-muted-foreground">The summary above reports posted operating results over the last 30 UTC dates. Open individual companies for detailed reports.</p></TabsContent>}
+            <h2 className="text-lg font-semibold">Individual company {section === "finances" ? "finances" : "reports"}</h2>
+            <div className="grid gap-2 lg:grid-cols-2">
+              {companies?.map(company => <Card key={company.id}><CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
+                <div className="min-w-0"><p className="font-medium break-words">{company.name}</p><p className="text-xs text-muted-foreground">Recorded balance · {formatCurrency(company.balance)}</p></div>
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild size="sm" variant="outline"><Link to={`/company/${company.id}?tab=${section === "finances" ? "finances" : "analytics"}`}>{section === "finances" ? "Finance details" : "Analytics"}</Link></Button>
+                  <Button asChild size="sm" variant="outline"><Link to={`/company/${company.id}?tab=employees`}>Staff</Link></Button>
+                </div>
+              </CardContent></Card>)}
+            </div>
+          </TabsContent>
+        ))}
         {hasCompanies || hasFestivalCompanies ? (
           <TabsContent value="all" className="space-y-4">
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
