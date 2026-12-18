@@ -1,5 +1,6 @@
 import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
 import { useState } from "react";
 import { 
   Building2, ArrowLeft, DollarSign, Users, MapPin, 
@@ -51,11 +52,14 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { FMPageSkeleton } from "@/components/fm/FMPageSkeleton";
 import { COMPANY_TYPE_INFO } from "@/types/company";
 import type { Company } from "@/types/company";
-import { formatDistanceToNow, format } from "date-fns";
+import { format } from "date-fns";
 
 const CompanyDetailContent = () => {
   const { companyId } = useParams<{ companyId: string }>();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab");
+  const allowedTabs = ["overview", "structure", "empire", "labels", "employees", "jobs", "operations", "storefront", "analytics", "finances", "shares", "contracts", "events", "news", "rivalries", "rankings", "growth"];
   const [financeDialogOpen, setFinanceDialogOpen] = useState(false);
   const { userId, profileId } = useActiveProfile();
   const queryClient = useQueryClient();
@@ -66,7 +70,7 @@ const CompanyDetailContent = () => {
   );
   const { data: labels = [] } = useCompanyLabels(companyId);
   const { data: unlinkedLabels = [] } = useUnlinkedOwnedLabels(profileId);
-  const { data: transactions = [] } = useCompanyTransactions(companyId);
+  const { data: transactions = [], isLoading: transactionsLoading, isError: transactionsError } = useCompanyTransactions(requestedTab === "finances" ? companyId : undefined);
 
   const linkLabelMutation = useMutation({
     mutationFn: async (labelId: string) => {
@@ -118,6 +122,9 @@ const CompanyDetailContent = () => {
 
   const typeInfo = COMPANY_TYPE_INFO[company.company_type];
   const isHolding = company.company_type === 'holding';
+  const hasLabelsTab = isHolding || company.company_type === 'label' || labels.length > 0;
+  const activeTab = requestedTab && allowedTabs.includes(requestedTab) && (requestedTab !== 'structure' || isHolding) && (requestedTab !== 'labels' || hasLabelsTab) ? requestedTab : 'overview';
+  const changeTab = (value: string) => { const next = new URLSearchParams(params); if (value === 'overview') next.delete('tab'); else next.set('tab', value); setParams(next, { replace: true }); };
 
   const handleCompanyClick = (c: Company) => {
     navigate(`/company/${c.id}`);
@@ -151,69 +158,13 @@ const CompanyDetailContent = () => {
     >
 
 
-      {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Balance</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className={`text-xl xl:text-2xl font-semibold tabular-nums break-words ${company.balance < 0 ? 'text-destructive' : ''}`}>
-              {formatCurrency(company.balance)}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Base weekly overhead: {formatCurrency(company.weekly_operating_costs)}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Reputation</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{company.reputation_score}</div>
-            <p className="text-xs text-muted-foreground">Industry standing</p>
-          </CardContent>
-        </Card>
-
-        {company.headquarters_city && (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Headquarters</CardTitle>
-              <MapPin className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-lg font-bold truncate">{company.headquarters_city.name}</div>
-              <p className="text-xs text-muted-foreground">{company.headquarters_city.country}</p>
-            </CardContent>
-          </Card>
-        )}
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Founded</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-lg font-bold">
-              {format(new Date(company.founded_at), "MMM yyyy")}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {formatDistanceToNow(new Date(company.founded_at), { addSuffix: true })}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Main Content */}
-      <Tabs defaultValue={isHolding ? "structure" : "empire"} className="space-y-4">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
+      <Tabs value={activeTab} onValueChange={changeTab} className="space-y-4">
+        <TabsList aria-label="Company detail sections" className="flex h-auto w-full flex-wrap justify-start gap-1">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="finances">Finances</TabsTrigger>
           {isHolding && <TabsTrigger value="structure">Structure</TabsTrigger>}
           <TabsTrigger value="empire">Empire</TabsTrigger>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
           {(isHolding || company.company_type === 'label' || labels.length > 0) && (
             <TabsTrigger value="labels">Labels ({labels.length})</TabsTrigger>
           )}
@@ -231,7 +182,6 @@ const CompanyDetailContent = () => {
             <BarChart3 className="h-3.5 w-3.5 mr-1" />
             Analytics
           </TabsTrigger>
-          <TabsTrigger value="finances">Finances</TabsTrigger>
           <TabsTrigger value="shares">Shares</TabsTrigger>
           <TabsTrigger value="contracts">
             <Briefcase className="h-3.5 w-3.5 mr-1" />
@@ -306,11 +256,23 @@ const CompanyDetailContent = () => {
         </TabsContent>
 
         <TabsContent value="overview" className="space-y-4">
+          <section aria-label="Company overview" className="space-y-2">
+            <h2 className="text-lg font-semibold">At a glance</h2>
+            <OverviewGrid>
+              <OverviewPanel title="Finances" icon={Wallet} value={formatCurrency(company.balance)} description={`Recorded balance · ${formatCurrency(company.weekly_operating_costs)} base weekly overhead`} onClick={() => changeTab("finances")} />
+              <OverviewPanel title="Employees" icon={Users} value={company.employee_count ?? "Unavailable"} description="Roster and shifts" onClick={() => changeTab("employees")} />
+              <OverviewPanel title="Reputation" icon={TrendingUp} value={company.reputation_score ?? "Unavailable"} description="Industry standing and analytics" onClick={() => changeTab("analytics")} />
+              <OverviewPanel title="Operations" icon={Package} description="Business operations and staffing requirements" onClick={() => changeTab("operations")} />
+              <OverviewPanel title="Recruitment" icon={Briefcase} description="Vacancies and applications" onClick={() => changeTab("jobs")} />
+              <OverviewPanel title={isHolding ? "Company structure" : "Empire"} icon={Building2} description="Ownership and business network" onClick={() => changeTab(isHolding ? "structure" : "empire")} />
+            </OverviewGrid>
+          </section>
           <Card>
             <CardHeader>
               <CardTitle>About</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-2">
+              <p className="text-sm text-muted-foreground">Founded {format(new Date(company.founded_at), "MMM yyyy")}{company.headquarters_city ? ` · ${company.headquarters_city.name}, ${company.headquarters_city.country}` : ""}</p>
               {company.description ? (
                 <p className="text-muted-foreground">{company.description}</p>
               ) : (
@@ -494,7 +456,7 @@ const CompanyDetailContent = () => {
                 </div>
                 <div className="p-4 rounded-lg bg-muted">
                   <p className="text-sm text-muted-foreground">Recent Transactions (up to 50)</p>
-                  <p className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{transactions.length}</p>
+                  <p className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{transactionsLoading ? "Loading…" : transactionsError ? "Unavailable" : transactions.length}</p>
                 </div>
               </div>
             </CardContent>
