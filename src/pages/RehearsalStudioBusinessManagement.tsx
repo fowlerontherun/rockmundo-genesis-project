@@ -1,6 +1,8 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, Music, Users, Package, Wrench, DollarSign } from "lucide-react";
 import { VipGate } from "@/components/company/VipGate";
@@ -11,12 +13,13 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 export default function RehearsalStudioBusinessManagement() {
   const { studioId } = useParams();
   const navigate = useNavigate();
+  const [tab, setTab] = useSectionTab("staff", ["staff","equipment","upgrades","finances"]);
   
   const { data: studio, isLoading } = useRehearsalStudio(studioId);
-  const { data: staff } = useRehearsalRoomStaff(studioId);
-  const { data: equipment } = useRehearsalRoomEquipment(studioId);
-  const { data: upgrades } = useRehearsalRoomUpgrades(studioId);
-  const { data: transactions } = useRehearsalRoomTransactions(studioId);
+  const { data: staff, isLoading: staffLoading, isError: staffError } = useRehearsalRoomStaff(studio?.id);
+  const { data: equipment, isLoading: equipmentLoading, isError: equipmentError } = useRehearsalRoomEquipment(studio?.id);
+  const { data: upgrades, isLoading: upgradesLoading, isError: upgradesError } = useRehearsalRoomUpgrades(studio?.id);
+  const { data: transactions, isLoading: transactionsLoading, isError: transactionsError, refetch: retryTransactions } = useRehearsalRoomTransactions(tab === "finances" ? studio?.id : undefined);
   
   // Calculate stats
   const totalRevenue = transactions?.filter(t => t.amount > 0).reduce((sum, t) => sum + t.amount, 0) || 0;
@@ -56,56 +59,13 @@ export default function RehearsalStudioBusinessManagement() {
       >
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Staff</p>
-              <p className="text-xl font-bold">{staff?.length || 0}</p>
-              <p className="text-xs text-muted-foreground mt-1">employees</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Equipment</p>
-              <p className="text-xl font-bold">{equipment?.length || 0}</p>
-              <p className="text-xs text-muted-foreground mt-1">rental items</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Upgrades</p>
-              <p className="text-xl font-bold">{upgrades?.length || 0}</p>
-              <p className="text-xs text-muted-foreground mt-1">installed</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Net Revenue</p>
-              <p className="text-xl font-bold">${(totalRevenue - totalExpenses).toLocaleString()}</p>
-              <p className="text-xs text-muted-foreground mt-1">this period</p>
-            </CardContent>
-          </Card>
-        </div>
-        
-        <Tabs defaultValue="staff" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="staff" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Staff</span>
-            </TabsTrigger>
-            <TabsTrigger value="equipment" className="flex items-center gap-2">
-              <Package className="h-4 w-4" />
-              <span className="hidden sm:inline">Equipment</span>
-            </TabsTrigger>
-            <TabsTrigger value="upgrades" className="flex items-center gap-2">
-              <Wrench className="h-4 w-4" />
-              <span className="hidden sm:inline">Upgrades</span>
-            </TabsTrigger>
-            <TabsTrigger value="finances" className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4" />
-              <span className="hidden sm:inline">Finances</span>
-            </TabsTrigger>
-          </TabsList>
+<Tabs value={tab} onValueChange={setTab} className="space-y-3">
+          <SummaryTabsList label="Management sections" className="grid-cols-2 lg:grid-cols-4">
+            <SummaryTab tab="staff" title="Staff" icon={Users} value={staffError ? "Unavailable" : staffLoading ? "Loading…" : staff?.length ?? "Unavailable"} description="Employees" />
+            <SummaryTab tab="equipment" title="Equipment" icon={Package} value={equipmentError ? "Unavailable" : equipmentLoading ? "Loading…" : equipment?.length ?? "Unavailable"} description="Rental equipment" />
+            <SummaryTab tab="upgrades" title="Upgrades" icon={Wrench} value={upgradesError ? "Unavailable" : upgradesLoading ? "Loading…" : upgrades?.length ?? "Unavailable"} description="Installed upgrades" />
+            <SummaryTab tab="finances" title="Finances" icon={DollarSign} value={transactionsError ? "Unavailable" : transactionsLoading ? "Loading…" : !transactions ? "View ledger" : "$" + (totalRevenue - totalExpenses).toLocaleString()} description="Net of loaded ledger entries" />
+          </SummaryTabsList>
           
           <TabsContent value="staff">
             {studio?.id && <RehearsalStudioStaffManager roomId={studio.id} />}
@@ -122,7 +82,7 @@ export default function RehearsalStudioBusinessManagement() {
           <TabsContent value="finances">
             <Card>
               <CardContent className="pt-6">
-                {transactions && transactions.length > 0 ? (
+                {transactionsLoading ? <p role="status">Loading ledger…</p> : transactionsError ? <div role="alert">Ledger unavailable. <Button variant="outline" onClick={() => void retryTransactions()}>Retry</Button></div> : transactions && transactions.length > 0 ? (
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="p-4 bg-primary/10 border border-primary/30 rounded-lg">

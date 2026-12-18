@@ -30,7 +30,7 @@ export const OperatingCostsCard = ({
           <Calculator className="h-4 w-4" />
           Operating Costs
         </CardTitle>
-        <CardDescription className="text-xs">Estimated monthly expenses</CardDescription>
+        <CardDescription className="text-xs">Scenario: 30 days of storage plus costs if all current stock sells. Not a posted expense ledger.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between text-sm">
@@ -51,7 +51,7 @@ export const OperatingCostsCard = ({
           </div>
           <div className="text-right">
             <p className="font-medium">{fmt(estimatedLogistics)}</p>
-            <p className="text-xs text-muted-foreground">{(logisticsRate * 100).toFixed(0)}% of revenue</p>
+            <p className="text-xs text-muted-foreground">{(logisticsRate * 100).toFixed(0)}% of potential stock revenue</p>
           </div>
         </div>
 
@@ -62,12 +62,12 @@ export const OperatingCostsCard = ({
           </div>
           <div className="text-right">
             <p className="font-medium">{fmt(estimatedTax)}</p>
-            <p className="text-xs text-muted-foreground">{(taxRate * 100).toFixed(0)}% of revenue</p>
+            <p className="text-xs text-muted-foreground">{(taxRate * 100).toFixed(0)}% of potential stock revenue</p>
           </div>
         </div>
 
         <div className="border-t pt-2 flex items-center justify-between text-sm font-semibold">
-          <span>Total Est. Monthly</span>
+          <span>Total scenario estimate</span>
           <span className="text-destructive">{fmt(monthlyStorage + estimatedLogistics + estimatedTax)}</span>
         </div>
       </CardContent>
