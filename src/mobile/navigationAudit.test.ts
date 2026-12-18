@@ -38,7 +38,7 @@ describe("stripped mobile navigation", () => {
     expect(primary).toHaveLength(4);
     expect(actions.length).toBeGreaterThan(10);
     for (const destination of [...primary, ...actions]) {
-      const pathname = destination.split("?")[0];
+      const pathname = destination.split(/[?#]/)[0];
       const meta = getMobileRouteMeta(pathname);
       expect(meta, destination).toBeDefined();
       expect(meta?.auth, destination).toBe("player");
@@ -62,6 +62,10 @@ describe("stripped mobile navigation", () => {
     expect(resolveNotificationActionPath("/mobile/chat?room=friends")).toBe("/mobile/chat?room=friends");
     expect(resolveNotificationActionPath("/mobile/nonexistent")).toBeNull();
     expect(resolveNotificationActionPath("//example.com")).toBeNull();
+  });
+  it("links My Schedule directly to its rendered section", () => {
+    expect(fab).toContain('to: "/mobile#mobile-week-schedule"');
+    expect(readFileSync("src/mobile/pages/MobileHome.tsx", "utf8")).toContain('id="mobile-week-schedule"');
   });
   it("removes unsupported top-bar and quick-action links", () => {
     expect(top).not.toContain("/mobile/world");
