@@ -101,14 +101,15 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
       <main
         ref={scrollRef}
         id="mobile-main-content" aria-label="Companion page" className="rm-mobile-scroll min-h-0 flex-1 overflow-x-hidden"
-        style={{ paddingBottom: "calc(var(--m-nav-h) + var(--m-safe-b) + 72px)" }}
       >
-        <div className="px-3 pt-3 pb-6 space-y-3">
+        <div className="px-3 py-3 space-y-3">
           {children ?? <Outlet />}
         </div>
       </main>
-      <MobileActivityBar />
-      <BottomNav />
+      <footer className="shrink-0" aria-label="Companion controls">
+        <MobileActivityBar />
+        <BottomNav />
+      </footer>
     </div>
   );
 };
