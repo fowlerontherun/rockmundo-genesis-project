@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { formatMoney } from "@/lib/financeFormatting";
 import { Wallet, TrendingUp, TrendingDown, Landmark, Users, Receipt, Handshake, Heart, History, Building2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertCircle, DollarSign, Loader2 } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useFinances } from "@/hooks/useFinances";
-import { FinanceSummaryCards } from "@/components/finance/FinanceSummaryCards";
 import { IncomeBreakdownChart } from "@/components/finance/IncomeBreakdownChart";
 import { IncomeExpenseChart } from "@/components/finance/IncomeExpenseChart";
 import { SpendingCategoriesChart } from "@/components/finance/SpendingCategoriesChart";
@@ -34,7 +33,6 @@ const Finances = () => {
   const [chartsOpen, setChartsOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const allowedTabs = ["overview", "personal", "bands", "investments", "loans", "obligations", "charity", "sponsorships", "city", "transactions", "ledger"];
-  const financeTabPath = (value: string) => { const next = new URLSearchParams(searchParams); next.set("tab", value); return `?${next.toString()}`; };
   const tab = allowedTabs.includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "overview";
   const {
     bands,
@@ -83,44 +81,27 @@ const Finances = () => {
     >
       <FinanceScopeNav current={tab === "bands" ? "band" : "personal"} />
       <p className="text-xs text-muted-foreground">Personal snapshot — band and company cash are not available for personal spending.</p>
-      <FinanceSummaryCards summary={summary} />
-      <OtherCurrencyBalancesPanel balances={otherCurrencyBalances} />
 
-      <Tabs value={tab} onValueChange={(value) => { const next = new URLSearchParams(searchParams); if (value === "overview") next.delete("tab"); else next.set("tab", value); setSearchParams(next, { replace: true }); }} className="space-y-6">
+      <Tabs value={tab} onValueChange={(value) => { const next = new URLSearchParams(searchParams); if (value === "overview") next.delete("tab"); else next.set("tab", value); setSearchParams(next, { replace: true }); }} className="space-y-3">
         <div className="flex flex-wrap gap-2" aria-label="Financial services">
-          <Button asChild size="sm" variant="outline"><Link to="/finance/banking">Banking</Link></Button>
           <Button asChild size="sm" variant="outline"><Link to="/finance/properties">Properties</Link></Button>
         </div>
-        <TabsList aria-label="Finance sections" className="h-auto flex-wrap justify-start gap-1">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="personal">Personal & tax</TabsTrigger>
-          <TabsTrigger value="bands">Band treasuries</TabsTrigger>
-          <TabsTrigger value="investments">Investments</TabsTrigger>
-          <TabsTrigger value="loans">Loans</TabsTrigger>
-          <TabsTrigger value="obligations">Obligations</TabsTrigger>
-          <TabsTrigger value="charity">Charity</TabsTrigger>
-          <TabsTrigger value="sponsorships">Sponsorships</TabsTrigger>
-          <TabsTrigger value="city">City Treasury</TabsTrigger>
-          <TabsTrigger value="transactions">Transactions</TabsTrigger>
-          <TabsTrigger value="ledger">Wallet Ledger</TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Finance sections" className="grid-cols-2 lg:grid-cols-4">
+          <SummaryTab tab="overview" title="Personal net worth" icon={DollarSign} value={formatMoney(summary.netWorth, summary.currencyCode)} description="Overview · band treasuries excluded" />
+          <SummaryTab tab="personal" title="Personal & tax" icon={Wallet} value={formatMoney(summary.cash, summary.currencyCode)} description={`Wallet cash · ${formatMoney(summary.personalAccounts, summary.currencyCode)} across personal accounts`} />
+          <SummaryTab tab="transactions" title="Income & spending" icon={TrendingUp} value={formatMoney(summary.monthlyIncome - summary.monthlyExpenses, summary.currencyCode)} description={`Average monthly net · ${formatMoney(summary.monthlyIncome, summary.currencyCode)} in / ${formatMoney(summary.monthlyExpenses, summary.currencyCode)} out`} />
+          <SummaryTab tab="investments" title="Investments" icon={Landmark} value={formatMoney(summary.investmentValue, summary.currencyCode)} description={summary.totalInvested > 0 ? `${(((summary.investmentValue - summary.totalInvested) / summary.totalInvested) * 100).toFixed(1)}% return` : "Current investment value"} />
+          <SummaryTab tab="bands" title="Band treasuries" icon={Users} value={bands.length} description="Separate from personal spending" />
+          <SummaryTab tab="loans" title="Loans" icon={TrendingDown} value={formatMoney(summary.totalLoans, summary.currencyCode)} description="Outstanding loans · primary currency" />
+          <SummaryTab tab="obligations" title="Obligations" icon={Receipt} description="Bills and upcoming commitments" />
+          <SummaryTab tab="ledger" title="Wallet ledger" icon={History} description="Full balance history" />
+          <SummaryTab tab="sponsorships" title="Sponsorships" icon={Handshake} description="Commercial opportunities" />
+          <SummaryTab tab="charity" title="Charity" icon={Heart} description="Donations" />
+          <SummaryTab tab="city" title="City treasury" icon={Building2} description="Public finances" />
+        </SummaryTabsList>
 
-        <TabsContent value="overview" className="space-y-6">
-          <section aria-label="Financial breakdowns" className="space-y-3">
-            <h2 className="text-lg font-semibold">Explore your finances</h2>
-            <OverviewGrid>
-              <OverviewPanel title="Personal & tax" icon={Wallet} to={financeTabPath("personal")} value={formatMoney(summary.personalAccounts, summary.currencyCode)} description="Across personal accounts" />
-              <OverviewPanel title="Income & spending" icon={TrendingUp} to={financeTabPath("transactions")} value={formatMoney(summary.monthlyIncome - summary.monthlyExpenses, summary.currencyCode)} description="Average monthly net cash flow" />
-              <OverviewPanel title="Band treasuries" icon={Users} to={financeTabPath("bands")} value={bands.length} description="Separate from personal spending" />
-              <OverviewPanel title="Investments" icon={Landmark} to={financeTabPath("investments")} value={formatMoney(summary.investmentValue, summary.currencyCode)} description="Current investment value" />
-              <OverviewPanel title="Loans" icon={TrendingDown} to={financeTabPath("loans")} description="Review borrowing and repayments" />
-              <OverviewPanel title="Obligations" icon={Receipt} to={financeTabPath("obligations")} description="Bills and upcoming commitments" />
-              <OverviewPanel title="Sponsorships" icon={Handshake} to={financeTabPath("sponsorships")} description="Commercial opportunities" />
-              <OverviewPanel title="Charity" icon={Heart} to={financeTabPath("charity")} description="Donations" />
-              <OverviewPanel title="City treasury" icon={Building2} to={financeTabPath("city")} description="Public finances" />
-              <OverviewPanel title="Wallet ledger" icon={History} to={financeTabPath("ledger")} description="Full balance history" />
-            </OverviewGrid>
-          </section>
+        <TabsContent value="overview" className="space-y-4">
+          <OtherCurrencyBalancesPanel balances={otherCurrencyBalances} />
           <details open={chartsOpen} onToggle={event => setChartsOpen(event.currentTarget.open)} className="rounded-xl border bg-card p-4">
             <summary className="cursor-pointer font-medium">Detailed financial charts and recent transactions</summary>
             {chartsOpen && <div className="mt-4 space-y-6">
@@ -138,7 +119,8 @@ const Finances = () => {
           </details>
         </TabsContent>
 
-        <TabsContent value="personal" className="space-y-6">
+        <TabsContent value="personal" className="space-y-4">
+          <OtherCurrencyBalancesPanel balances={otherCurrencyBalances} />
           <PlayerFinanceHub summary={summary} transactions={transactions} />
           <IncomeTaxStatements />
         </TabsContent>
