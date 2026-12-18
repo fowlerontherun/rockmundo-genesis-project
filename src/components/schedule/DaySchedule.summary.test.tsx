@@ -31,9 +31,9 @@ describe("Schedule summary panels", () => {
   it("shows counts from the loaded activities and drills down with one click", () => {
     renderSchedule();
     expect(screen.getByRole("button", { name: "All: 3 activities" })).toHaveAttribute("aria-pressed", "true");
-    const current = screen.getByRole("button", { name: "Current: 1 activities" });
-    expect(screen.getByRole("button", { name: "Upcoming: 1 activities" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "History: 1 activities" })).toBeVisible();
+    const current = screen.getByRole("button", { name: "Current: 1 activity" });
+    expect(screen.getByRole("button", { name: "Upcoming: 1 activity" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "History: 1 activity" })).toBeVisible();
     fireEvent.click(current);
     expect(current).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Current lesson")).toBeVisible();
