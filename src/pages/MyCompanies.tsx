@@ -188,6 +188,8 @@ export const CompanyDashboardContent = () => {
           ) : null}
         </div>
 
+        {hasCompanies && (["finances", "reports"] as const).map(section => (
+          <TabsContent key={section} value={section} className="space-y-3">
       {hasCompanies && showSummary ? (
         <>
           {summaryError && <p role="alert" className="text-sm">Company financial summary unavailable. <Button variant="outline" size="sm" onClick={() => void retrySummary()}>Retry</Button></p>}
@@ -385,8 +387,7 @@ export const CompanyDashboardContent = () => {
         </>
       ) : null}
 
-        {hasCompanies && (["finances", "reports"] as const).map(section => (
-          <TabsContent key={section} value={section} className="space-y-3">
+
             <h2 className="text-lg font-semibold">Individual company {section === "finances" ? "finances" : "reports"}</h2>
             <div className="grid gap-2 lg:grid-cols-2">
               {companies?.map(company => <Card key={company.id}><CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
