@@ -1,6 +1,8 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { ArrowLeft, Factory, Package, ClipboardList, Users, FileText } from "lucide-react";
 import { useMerchFactory } from "@/hooks/useMerchFactory";
 import { ProductCatalogManager } from "@/components/merch-factory/ProductCatalogManager";
@@ -14,6 +16,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 export default function MerchFactoryManagement() {
   const { companyId } = useParams();
   const navigate = useNavigate();
+  const [tab, setTab] = useSectionTab("catalog", ["catalog","production","workers","contracts"]);
   
   const { data: factory, isLoading } = useMerchFactory(companyId);
   
@@ -51,31 +54,19 @@ export default function MerchFactoryManagement() {
         backLabel="Back to Companies"
       >
         
-        <div className="grid gap-6 md:grid-cols-3">
-          <div className="md:col-span-1">
+        <div className="grid gap-4 xl:grid-cols-3">
+          <div className="xl:col-span-1">
             <FactoryCard factory={factory} />
           </div>
           
-          <div className="md:col-span-2">
-            <Tabs defaultValue="catalog" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="catalog" className="flex items-center gap-2">
-                  <Package className="h-4 w-4" />
-                  <span className="hidden sm:inline">Catalog</span>
-                </TabsTrigger>
-                <TabsTrigger value="production" className="flex items-center gap-2">
-                  <ClipboardList className="h-4 w-4" />
-                  <span className="hidden sm:inline">Production</span>
-                </TabsTrigger>
-                <TabsTrigger value="workers" className="flex items-center gap-2">
-                  <Users className="h-4 w-4" />
-                  <span className="hidden sm:inline">Workers</span>
-                </TabsTrigger>
-                <TabsTrigger value="contracts" className="flex items-center gap-2">
-                  <FileText className="h-4 w-4" />
-                  <span className="hidden sm:inline">Contracts</span>
-                </TabsTrigger>
-              </TabsList>
+          <div className="xl:col-span-2">
+            <Tabs value={tab} onValueChange={setTab} className="space-y-3">
+              <SummaryTabsList label="Management sections" className="grid-cols-2 lg:grid-cols-4">
+            <SummaryTab tab="catalog" title="Catalog" icon={Package} description="Products and pricing" />
+            <SummaryTab tab="production" title="Production" icon={ClipboardList} description="Manufacturing queue" />
+            <SummaryTab tab="workers" title="Workers" icon={Users} description="Staff and capacity" />
+            <SummaryTab tab="contracts" title="Contracts" icon={FileText} description="Supplier orders" />
+          </SummaryTabsList>
               
               <TabsContent value="catalog">
                 <ProductCatalogManager factoryId={factory.id} />
