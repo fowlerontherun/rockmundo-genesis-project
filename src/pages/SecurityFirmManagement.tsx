@@ -1,8 +1,11 @@
 import { useParams, useNavigate } from "react-router-dom";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Shield, TrendingUp, Star, Settings } from "lucide-react";
+import { ArrowLeft, Shield, TrendingUp, Star, Settings, Users, FileText } from "lucide-react";
 import { useSecurityFirm } from "@/hooks/useSecurityFirm";
 import { useCompany } from "@/hooks/useCompanies";
 import { GuardRoster } from "@/components/security/GuardRoster";
@@ -15,6 +18,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 const SecurityFirmManagement = () => {
   const { companyId } = useParams<{ companyId: string }>();
   const navigate = useNavigate();
+  const [tab, setTab] = useSectionTab("guards", ["guards", "contracts", "upgrades"]);
   const { data: company, isLoading: companyLoading } = useCompany(companyId);
   const { data: firm, isLoading: firmLoading } = useSecurityFirm(companyId);
 
@@ -46,7 +50,7 @@ const SecurityFirmManagement = () => {
         backTo="/my-companies"
         backLabel="Back to Companies"
         headerActions={
-          <Button variant="outline" size="sm" onClick={() => document.getElementById("security-firm-upgrades")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+          <Button variant="outline" size="sm" onClick={() => setTab("upgrades")}>
             <Settings className="h-4 w-4 mr-1" />
             Settings
           </Button>
@@ -54,7 +58,7 @@ const SecurityFirmManagement = () => {
       >
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           <Card>
             <CardContent className="pt-4">
               <div className="flex items-center justify-between">
@@ -116,14 +120,16 @@ const SecurityFirmManagement = () => {
           </Card>
         </div>
 
-        {/* Guard Roster */}
-        <GuardRoster firmId={firm.id} maxGuards={firm.max_guards} />
-
-        {/* Contracts */}
-        <ContractsList firmId={firm.id} />
-
-        {/* Upgrades */}
-        <section id="security-firm-upgrades" aria-label="Security firm settings and upgrades"><SecurityUpgradesManager firmId={firm.id} companyBalance={company.balance || 0} /></section>
+        <Tabs value={tab} onValueChange={setTab} className="space-y-3">
+          <SummaryTabsList label="Security firm sections" className="lg:grid-cols-3">
+            <SummaryTab tab="guards" title="Guard roster" icon={Users} value={firm.max_guards} description="Maximum guards · manage staffing" />
+            <SummaryTab tab="contracts" title="Contracts" icon={FileText} value={firm.total_contracts_completed ?? "Unavailable"} description="Completed contracts · manage current work" />
+            <SummaryTab tab="upgrades" title="Settings & upgrades" icon={Settings} description="Licences and equipment" />
+          </SummaryTabsList>
+          <TabsContent value="guards"><GuardRoster firmId={firm.id} maxGuards={firm.max_guards} /></TabsContent>
+          <TabsContent value="contracts"><ContractsList firmId={firm.id} /></TabsContent>
+          <TabsContent value="upgrades"><section id="security-firm-upgrades" aria-label="Security firm settings and upgrades"><SecurityUpgradesManager firmId={firm.id} companyBalance={company.balance || 0} /></section></TabsContent>
+        </Tabs>
       </FMPageScaffold>
     </VipGate>
   );
