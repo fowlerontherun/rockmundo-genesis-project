@@ -50,8 +50,8 @@ export const PageHeader = ({
       </div>}
 
       {/* Title row — icon chip + h1 left, single primary action right */}
-      <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2.5 min-w-0 max-w-full sm:gap-3">
+      <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="flex min-w-0 max-w-full flex-1 items-start gap-2.5 sm:basis-64 sm:gap-3">
           {Icon && (
             <div
               className="h-9 w-9 sm:h-11 sm:w-11 grid place-items-center rounded-xl bg-fm-accent/10 text-fm-accent shrink-0"
@@ -59,13 +59,16 @@ export const PageHeader = ({
               <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
             </div>
           )}
+          <div className="min-w-0 flex-1 space-y-1">
           <h1 id={titleId} className="text-2xl sm:text-3xl font-semibold tracking-tight text-fm-fg min-w-0 [overflow-wrap:anywhere] leading-tight font-display">
             {title}
           </h1>
+          {subtitle && <p className="min-w-0 max-w-3xl text-sm leading-relaxed text-fm-fg-muted [overflow-wrap:anywhere]">{subtitle}</p>}
+          </div>
         </div>
-        {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 [&>*]:max-w-full">{actions}</div>}
+        {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 [&>*]:max-w-full [&_a]:whitespace-normal [&_button]:whitespace-normal">{actions}</div>}
       </div>
-      {subtitle && <p className="min-w-0 max-w-3xl text-sm leading-relaxed text-fm-fg-muted [overflow-wrap:anywhere]">{subtitle}</p>}
+
     </header>
   );
 };
