@@ -107,8 +107,9 @@ export const useSkinCollections = () => useQuery({
   staleTime: 5 * 60 * 1000,
 });
 
-export const useClothingItems = (collectionId?: string) => useQuery({
+export const useClothingItems = (collectionId?: string, enabled = true) => useQuery({
   queryKey: ["clothing-items", collectionId],
+    enabled,
   queryFn: async () => {
     let query = supabase.from("avatar_clothing_items").select("*");
     if (collectionId) query = query.eq("collection_id", collectionId);
@@ -119,8 +120,9 @@ export const useClothingItems = (collectionId?: string) => useQuery({
   staleTime: 5 * 60 * 1000,
 });
 
-export const useStoreClothingItems = (collectionId?: string) => useQuery({
+export const useStoreClothingItems = (collectionId?: string, enabled = true) => useQuery({
   queryKey: ["store-clothing-items", collectionId],
+    enabled,
   queryFn: async () => {
     // Keep the PostgREST builder deliberately shallow here. The generated
     // Database type is large enough that chaining this filtered "*" query can
@@ -136,8 +138,9 @@ export const useStoreClothingItems = (collectionId?: string) => useQuery({
   staleTime: 2 * 60 * 1000,
 });
 
-export const useFeaturedItems = () => useQuery({
+export const useFeaturedItems = (enabled = true) => useQuery({
   queryKey: ["featured-items"],
+    enabled,
   queryFn: async () => {
     const query: any = (supabase.from("avatar_clothing_items") as any).select("*");
     const { data, error } = await query.eq("featured", true).eq("curated_asset_status", "published").not("curated_asset_key", "is", null).order("created_at", { ascending: false }).limit(10);
@@ -147,11 +150,12 @@ export const useFeaturedItems = () => useQuery({
   staleTime: 5 * 60 * 1000,
 });
 
-export const useNewArrivals = () => {
+export const useNewArrivals = (enabled = true) => {
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
   return useQuery({
     queryKey: ["new-arrivals"],
+    enabled,
     queryFn: async () => {
       const query: any = (supabase.from("avatar_clothing_items") as any).select("*");
       const { data, error } = await query.eq("curated_asset_status", "published").not("curated_asset_key", "is", null).gte("release_date", thirtyDaysAgo.toISOString().split("T")[0]).order("release_date", { ascending: false }).limit(12);
@@ -298,8 +302,9 @@ export const useSaveClothingCustomization = () => {
 };
 
 
-export const useInstrumentSkinItems = () => useQuery({
+export const useInstrumentSkinItems = (enabled = true) => useQuery({
   queryKey: ['instrument-skin-items'],
+    enabled,
   queryFn: async () => {
     const { data, error } = await (supabase.from as any)('instrument_skin_items')
       .select('*')

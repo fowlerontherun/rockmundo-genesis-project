@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Link, useSearchParams } from "react-router-dom";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Sparkles,
   ShoppingBag,
@@ -34,7 +36,6 @@ import {
   ClothingItem,
 } from "@/hooks/useSkinStore";
 import { useVipStatus } from "@/hooks/useVipStatus";
-import { useTranslation } from "@/hooks/useTranslation";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { useBuySkinCollectionSet, useConfirmSkinSetReturn, SKIN_SET_PRICE_LABEL } from "@/hooks/useSkinCollectionSet";
 import { SkinMarketTab } from "@/components/skin-store/SkinMarketTab";
@@ -42,22 +43,42 @@ import { Store } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 const SkinStore = () => {
-  const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState(() =>
-    typeof window !== "undefined" && ['market', 'collections', 'owned', 'browse', 'instruments', 'new'].includes(new URLSearchParams(window.location.search).get("tab") ?? '') ? new URLSearchParams(window.location.search).get("tab") ?? 'featured' : "featured",
-  );
+  const { profileId } = useActiveProfile();
+  return <SkinStoreContent key={profileId ?? "no-profile"} profileId={profileId} />;
+};
+
+const SkinStoreContent = ({ profileId }: { profileId: string | null | undefined }) => {
+  const [params, setParams] = useSearchParams();
+  const selectedCollection = params.get("collection");
+  const requestedTab = params.get("tab");
+  const activeTab = requestedTab === "collection" && selectedCollection ? "collection" : requestedTab && ["market","featured","new","collections","browse","instruments","owned"].includes(requestedTab) ? requestedTab : "featured";
+  const setActiveTab = (value: string) => { const next = new URLSearchParams(params); next.set("tab", value); if (value !== "collection") next.delete("collection"); setParams(next, { replace: true }); };
   const [packSearch, setPackSearch] = useState('');
-  const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
+  const [itemSearch, setItemSearch] = useState("");
   const [previewItem, setPreviewItem] = useState<ClothingItem | null>(null);
   const [previewInstrument, setPreviewInstrument] = useState<InstrumentSkinItem | null>(null);
-  const { data: collections = [], isLoading: collectionsLoading } = useSkinCollections();
-  const { data: featuredItems = [] } = useFeaturedItems();
-  const { data: newArrivals = [] } = useNewArrivals();
-  const { data: collectionItems = [] } = useStoreClothingItems(selectedCollection || undefined);
-  const { data: allItems = [] } = useStoreClothingItems();
-  const { data: ownedCatalogItems = [] } = useClothingItems();
-  const { data: ownedSkins = [] } = useOwnedSkins();
-  const { data: instrumentItems = [] } = useInstrumentSkinItems();
+  const collectionsQuery = useSkinCollections();
+  const featuredQuery = useFeaturedItems(activeTab === "featured");
+  const newQuery = useNewArrivals(activeTab === "new");
+  const collectionQuery = useStoreClothingItems(selectedCollection || undefined, activeTab === "collection" && !!selectedCollection);
+  const allQuery = useStoreClothingItems(undefined, ["featured","collections","browse"].includes(activeTab));
+  const ownedCatalogQuery = useClothingItems(undefined, activeTab === "owned");
+  const ownedQuery = useOwnedSkins(profileId ?? null);
+  const instrumentQuery = useInstrumentSkinItems(activeTab === "instruments" || activeTab === "owned");
+  const { data: collections = [], isLoading: collectionsLoading } = collectionsQuery;
+  const { data: featuredItems = [] } = featuredQuery;
+  const { data: newArrivals = [] } = newQuery;
+  const { data: collectionItems = [] } = collectionQuery;
+  const { data: allItems = [] } = allQuery;
+  const { data: ownedCatalogItems = [] } = ownedCatalogQuery;
+  const { data: ownedSkins = [] } = ownedQuery;
+  const { data: instrumentItems = [] } = instrumentQuery;
+  const ownershipReady = !!profileId && ownedQuery.isSuccess && !ownedQuery.isError;
+  const detailQueries = activeTab === "featured" ? [featuredQuery, collectionsQuery, allQuery] : activeTab === "new" ? [newQuery] : activeTab === "collections" ? [collectionsQuery, allQuery] : activeTab === "collection" ? [collectionsQuery, collectionQuery] : activeTab === "browse" ? [allQuery] : activeTab === "instruments" ? [instrumentQuery] : activeTab === "owned" ? [ownedCatalogQuery, instrumentQuery] : [];
+  const blockingQueries = activeTab === "market" ? [] : [...detailQueries, ownedQuery];
+  const hasError = blockingQueries.some(query => query.isError);
+  const isLoading = blockingQueries.some(query => query.isLoading);
+  const contentReady = activeTab === "market" || (ownershipReady && !hasError && !isLoading);
   const { data: vipStatus } = useVipStatus();
   const purchaseMutation = usePurchaseSkin();
   const instrumentPurchaseMutation = usePurchaseInstrumentSkin();
@@ -68,6 +89,7 @@ const SkinStore = () => {
   const ownedInstrumentIds = ownedSkins.filter((skin) => skin.item_type === 'instrument').map((skin) => skin.item_id);
   const ownedClothingItems = ownedCatalogItems.filter((item) => ownedItemIds.includes(item.id));
   const ownedInstrumentItems = instrumentItems.filter((item) => ownedInstrumentIds.includes(item.id));
+  const unresolvedOwned = ownedSkins.filter(skin => skin.item_type === "clothing" ? !ownedClothingItems.some(item => item.id === skin.item_id) : skin.item_type === "instrument" ? !ownedInstrumentItems.some(item => item.id === skin.item_id) : true);
   const previewOwnedSkin = previewItem
     ? ownedSkins.find((skin) => skin.item_type === 'clothing' && skin.item_id === previewItem.id) || null
     : null;
@@ -76,6 +98,7 @@ const SkinStore = () => {
     : null;
 
   const handlePurchase = (item: ClothingItem, customization?: ClothingPurchaseCustomization) => {
+    if (!ownershipReady) return;
     if (item.collection_id) {
       buySet.mutate(item.collection_id);
       return;
@@ -96,6 +119,7 @@ const SkinStore = () => {
   };
 
   const handleInstrumentPurchase = (item: InstrumentSkinItem, customization: InstrumentSkinPurchaseCustomization) => {
+    if (!ownershipReady) return;
     if (item.collection_id) {
       buySet.mutate(item.collection_id);
       return;
@@ -110,12 +134,10 @@ const SkinStore = () => {
   };
 
   const handleViewCollection = (collectionId: string) => {
-    setSelectedCollection(collectionId);
-    setActiveTab("collection");
+    const next = new URLSearchParams(params); next.set("collection", collectionId); next.set("tab", "collection"); setParams(next);
   };
 
   const handleBackToCollections = () => {
-    setSelectedCollection(null);
     setActiveTab("collections");
   };
 
@@ -131,7 +153,7 @@ const SkinStore = () => {
     { key: "accessories", label: "Accessories", slots: ["accessory", "headwear", "eyewear"] },
   ] as const;
   const getItemsBySlots = (slots: readonly string[]) =>
-    allItems.filter((item) => slots.includes(String(item.wearable_slot || "")));
+    allItems.filter((item) => slots.includes(String(item.wearable_slot || "")) && `${item.name} ${item.category} ${item.description ?? ""}`.toLowerCase().includes(itemSearch.trim().toLowerCase()));
 
   const selectedCollectionData = collections.find((c) => c.id === selectedCollection);
 
@@ -140,7 +162,7 @@ const SkinStore = () => {
       title="Skin Store"
       subtitle="Customize your avatar and stage instruments with exclusive skins, colours and designs"
       icon={ShoppingBag}
-      backTo="/hub/premium-store"
+      backTo="/shop"
       headerActions={
         vipStatus?.isVip ? (
           <Badge className="bg-warning/20 text-warning border-warning/30">
@@ -151,36 +173,21 @@ const SkinStore = () => {
       }
     >
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="flex w-full justify-start overflow-x-auto whitespace-nowrap">
-          <TabsTrigger value="market" className="gap-1.5">
-            <Store className="h-4 w-4 hidden sm:inline" />
-            <span>Market</span>
-          </TabsTrigger>
-          <TabsTrigger value="featured" className="gap-1.5">
-            <Star className="h-4 w-4 hidden sm:inline" />
-            <span>Featured</span>
-          </TabsTrigger>
-          <TabsTrigger value="new" className="gap-1.5">
-            <Sparkles className="h-4 w-4 hidden sm:inline" />
-            <span>New</span>
-          </TabsTrigger>
-          <TabsTrigger value="collections" className="gap-1.5">
-            <ShoppingBag className="h-4 w-4 hidden sm:inline" />
-            <span>Skin Packs</span>
-          </TabsTrigger>
-          <TabsTrigger value="browse" className="gap-1.5">
-            <Shirt className="h-4 w-4 hidden sm:inline" />
-            <span>Browse</span>
-          </TabsTrigger>
-          <TabsTrigger value="instruments" className="gap-1.5">
-            <Guitar className="h-4 w-4 hidden sm:inline" />
-            <span>Instruments</span>
-          </TabsTrigger>
-          <TabsTrigger value="owned" className="gap-1.5">
-            <Clock className="h-4 w-4 hidden sm:inline" />
-            <span>Owned</span>
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Skin store sections" className="grid-cols-2 lg:grid-cols-4">
+          <SummaryTab tab="market" title="Market" icon={Store} description="Player listings" />
+          <SummaryTab tab="featured" title="Featured" icon={Star} description="Selected designs" />
+          <SummaryTab tab="new" title="New arrivals" icon={Sparkles} description="Last 30 days" />
+          <SummaryTab tab="collections" title="Skin packs" icon={ShoppingBag} description="Browse genre collections" />
+          <SummaryTab tab="browse" title="Clothing" icon={Shirt} description="Find individual cosmetics" />
+          <SummaryTab tab="instruments" title="Instrument skins" icon={Guitar} description="Guitar and bass designs" />
+          <SummaryTab tab="owned" title="My skins" icon={Clock} value={ownershipReady ? ownedSkins.length : ownedQuery.isLoading ? "Loading…" : "Unavailable"} description="Owned cosmetic records" />
+        </SummaryTabsList>
+        {!contentReady && <Card role={hasError ? "alert" : "status"}><CardContent className="space-y-2 p-4">
+          <p>{!profileId ? "Select a character to view skin ownership." : hasError ? "Skin catalogue or ownership unavailable." : "Loading skins…"}</p>
+          {hasError && <Button variant="outline" size="sm" onClick={() => { for (const query of blockingQueries) if (query.isError) void query.refetch(); }}>Retry</Button>}
+        </CardContent></Card>}
+        {contentReady && <>
+
 
         <TabsContent value="featured" className="space-y-6">
           {featuredItems.length > 0 ? (
@@ -275,6 +282,7 @@ const SkinStore = () => {
         </TabsContent>
 
         <TabsContent value="collection" className="space-y-6">
+          {!selectedCollectionData && <div className="space-y-2"><p>Collection unavailable.</p><Button variant="outline" onClick={handleBackToCollections}>Back to Collections</Button></div>}
           {selectedCollectionData && (
             <>
               <Button variant="ghost" onClick={handleBackToCollections} className="mb-4">
@@ -320,7 +328,8 @@ const SkinStore = () => {
         </TabsContent>
 
         <TabsContent value="browse" className="space-y-6">
-          <ScrollArea className="h-[calc(100vh-280px)]">
+          <Input aria-label="Search clothing designs" placeholder="Search clothing designs" value={itemSearch} onChange={event => setItemSearch(event.target.value)} />
+          <div className="space-y-4">
             {browseGroups.map((group) => {
               const categoryItems = getItemsBySlots(group.slots);
               if (categoryItems.length === 0) return null;
@@ -342,7 +351,8 @@ const SkinStore = () => {
                 </div>
               );
             })}
-          </ScrollArea>
+          </div>
+          {!browseGroups.some(group => getItemsBySlots(group.slots).length > 0) && <p className="text-sm text-muted-foreground">No matching clothing designs.</p>}
         </TabsContent>
 
         <TabsContent value="instruments" className="space-y-6">
@@ -362,6 +372,8 @@ const SkinStore = () => {
         </TabsContent>
 
         <TabsContent value="owned" className="space-y-6">
+          <Button asChild variant="outline" size="sm"><Link to="/avatar-designer">Manage appearance</Link></Button>
+          {unresolvedOwned.length > 0 && <p role="status" className="text-sm text-muted-foreground">{unresolvedOwned.length} owned records could not be matched to current catalogue details.</p>}
           {ownedClothingItems.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
               {ownedClothingItems.map((item) => (
@@ -378,7 +390,7 @@ const SkinStore = () => {
             <Card>
               <CardContent className="p-8 text-center">
                 <ShoppingBag className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                <p className="text-muted-foreground">You don't own any clothing yet.</p>
+                <p className="text-muted-foreground">{ownedItemIds.length > 0 ? "Owned clothing details unavailable." : "You don’t own any clothing yet."}</p>
               </CardContent>
             </Card>
           )}
@@ -390,28 +402,29 @@ const SkinStore = () => {
               </div>
             </div>
           )}
-          {ownedClothingItems.length === 0 && ownedInstrumentItems.length === 0 && <Button variant="default" onClick={() => setActiveTab("featured")}>Browse Store</Button>}
+          {ownedSkins.length === 0 && <Button variant="default" onClick={() => setActiveTab("featured")}>Browse Store</Button>}
         </TabsContent>
 
         <TabsContent value="market" className="space-y-6">
           <SkinMarketTab />
         </TabsContent>
+        </>}
       </Tabs>
 
-      <InstrumentSkinPreviewDialog
+      {contentReady && <InstrumentSkinPreviewDialog
         item={previewInstrument}
         ownedSkin={previewOwnedInstrument}
         onClose={() => setPreviewInstrument(null)}
         onPurchase={handleInstrumentPurchase}
-      />
+      />}
 
-      <ItemPreviewDialog
+      {contentReady && <ItemPreviewDialog
         item={previewItem}
         isOwned={!!previewOwnedSkin}
         ownedSkin={previewOwnedSkin}
         onClose={() => setPreviewItem(null)}
         onPurchase={handlePurchase}
-      />
+      />}
     </FMPageScaffold>
   );
 };
