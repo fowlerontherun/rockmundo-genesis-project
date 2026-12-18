@@ -35,7 +35,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { Badge } from "@/components/ui/badge";
 import { MUSIC_GENRES, getGenreSkillSlug } from "@/data/genres";
 import {
@@ -2728,68 +2729,32 @@ const Songwriting = () => {
           </form>
         </DialogContent>
       </Dialog>
-      <Card className="overflow-hidden">
-        <CardContent className="p-4 md:py-6">
-          <div className="grid gap-3 md:gap-4 grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border bg-card p-4">
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                Songs in progress
-                <NotebookPen className="h-4 w-4" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold">{activeProjects}</p>
-              <p className="text-xs text-muted-foreground">
-                Songs that still need music or lyrics.
-              </p>
-            </div>
-            <div className="rounded-lg border bg-card p-4">
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                Focus Minutes Logged
-                <ClockIcon className="h-4 w-4" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold">
-                {formatNumber.format(focusMinutes)}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Cumulative deep work invested across all projects.
-              </p>
-            </div>
-            <div className="rounded-lg border bg-card p-4">
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                Average Quality
-                <Trophy className="h-4 w-4" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold">
-                {averageQualityDescriptor.label}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {averageQualityDescriptor.hint}
-              </p>
-            </div>
-            <div className="rounded-lg border bg-card p-4">
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                Ready to finish
-                <Sparkles className="h-4 w-4" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold">{completedProjects}</p>
-              <p className="text-xs text-muted-foreground">
-                Writing is done, but the song still needs finishing.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       <Tabs value={songView} onValueChange={(value) => {
         setSongView(value as typeof songView);
         setThemeFilter("all");
         setShowActiveOnly(false);
         setShowLockedOnly(false);
       }}>
-        <TabsList aria-label="Songwriting sections" className="mb-3 h-auto flex-wrap justify-start">
-          <TabsTrigger value="desk">Writing desk ({projectsError ? "—" : deskProjects.length})</TabsTrigger>
-          <TabsTrigger value="ready">Ready to finish ({projectsError ? "—" : completedProjects})</TabsTrigger>
-          <TabsTrigger value="catalog">Finished songs ({songsLoadedForProfile === profileId && profileId ? songs.length : "—"})</TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Songwriting sections" className="mb-3 lg:grid-cols-3">
+          <SummaryTab tab="desk" title="Writing desk" icon={NotebookPen}
+            value={isLoadingProjects ? "Loading…" : projectsError ? "Unavailable" : deskProjects.length}
+            description={projectsError || isLoadingProjects ? "Manage writing projects" : `${activeProjects} still writing`} />
+          <SummaryTab tab="ready" title="Ready to finish" icon={Sparkles}
+            value={isLoadingProjects ? "Loading…" : projectsError ? "Unavailable" : completedProjects}
+            description="Writing complete · finish to add to catalogue" />
+          <SummaryTab tab="catalog" title="Finished songs" icon={Music}
+            value={songsLoadedForProfile === profileId && profileId ? songs.length : "Unavailable"}
+            description="Saved songs · rehearse or record" />
+        </SummaryTabsList>
+        <details className="mb-3 rounded-xl border bg-card p-3">
+          <summary className="min-h-8 cursor-pointer text-sm font-medium">Writing statistics</summary>
+          {projectsError || isLoadingProjects ? <p className="mt-2 text-sm text-muted-foreground">Writing statistics unavailable until projects are loaded.</p> : (
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <div><p className="text-sm text-muted-foreground">Focus minutes logged</p><p className="text-lg font-semibold tabular-nums">{formatNumber.format(focusMinutes)}</p></div>
+              <div><p className="text-sm text-muted-foreground">Average quality</p><p className="text-lg font-semibold">{averageQualityDescriptor.label}</p><p className="text-xs text-muted-foreground">{averageQualityDescriptor.hint}</p></div>
+            </div>
+          )}
+        </details>
 
         <div className="mb-3 flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1 space-y-1">

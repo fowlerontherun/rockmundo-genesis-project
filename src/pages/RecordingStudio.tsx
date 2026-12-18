@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { RecordingWizard } from "@/components/recording/RecordingWizard";
 import { FirstSongRecordingShortcut } from "@/components/recording/FirstSongRecordingShortcut";
 import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
@@ -237,23 +238,17 @@ export default function RecordingStudio() {
         );
 
         return (
-      <Tabs defaultValue="upcoming" className="space-y-6">
-        <TabsList aria-label="Recording studio sections" className="h-auto flex-wrap justify-start">
-          <TabsTrigger value="upcoming" className="gap-2">
-            <CalendarClock className="h-4 w-4" />
-            <span>Active & upcoming</span>
-            {!isLoading && !sessionsError && upcomingSessions.length > 0 && (
-              <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
-                {upcomingSessions.length}
-              </Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="sessions" className="gap-2"><ListMusic className="h-4 w-4" /><span>All sessions</span></TabsTrigger>
-          <TabsTrigger value="recorded" className="gap-2">
-            <Disc3 className="h-4 w-4" />
-            <span>{t('recording.recordedSongs')}</span>
-          </TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="upcoming" className="space-y-3">
+        <SummaryTabsList label="Recording studio sections" className="lg:grid-cols-3">
+          <SummaryTab tab="upcoming" title="Active & upcoming" icon={CalendarClock}
+            value={isLoading ? "Loading…" : sessionsError || !sessions ? "Unavailable" : upcomingSessions.length}
+            description="Scheduled or in progress · manage bookings" />
+          <SummaryTab tab="sessions" title="All sessions" icon={ListMusic}
+            value={isLoading ? "Loading…" : sessionsError || !sessions ? "Unavailable" : sessions.length}
+            description="Loaded session records · search and filter" />
+          <SummaryTab tab="recorded" title={t('recording.recordedSongs')} icon={Disc3}
+            description="Recorded versions and release preparation" />
+        </SummaryTabsList>
 
         <TabsContent value="sessions">
           <Card>
