@@ -19,12 +19,12 @@ export const BottomNav = () => {
   const location = useLocation();
   const activeDestination = getCompanionNavSection(location.pathname);
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-30 bg-background/95 backdrop-blur border-t border-border" style={{ paddingBottom: "var(--m-safe-b)" }} aria-label={t("playerControls.primary")}>
+    <nav className="shrink-0 bg-background/95 backdrop-blur border-t border-border" style={{ paddingBottom: "var(--m-safe-b)" }} aria-label={t("playerControls.primary")}>
       <ul className="flex items-stretch" style={{ height: "var(--m-nav-h)" }}>
         {mobilePrimaryNavItems.map(({ to, label, icon: Icon, destination }) => (
           <li key={to} className="min-w-0 flex-1">
             <Link to={to} aria-current={activeDestination === destination ? (location.pathname === to ? "page" : "location") : undefined} className={cn("h-full w-full flex flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary", activeDestination === destination ? "text-primary" : "text-muted-foreground")}>
-              <span className={cn("flex h-8 w-12 items-center justify-center rounded-xl", activeDestination === destination && "bg-primary/15")}><Icon aria-hidden="true" className="h-5 w-5 shrink-0" /></span>
+              <span className={cn("flex h-8 w-full max-w-12 items-center justify-center rounded-xl", activeDestination === destination && "bg-primary/15")}><Icon aria-hidden="true" className="h-5 w-5 shrink-0" /></span>
               <span className="max-w-full break-words text-center leading-tight">{label}</span>
             </Link>
           </li>
