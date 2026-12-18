@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownLeft,
@@ -11,6 +12,8 @@ import {
   Plus,
   TrendingUp,
   WalletCards,
+  Receipt,
+  Users,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -38,7 +41,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import {
@@ -99,6 +103,10 @@ const operationKey = () => crypto.randomUUID();
 
 export default function Banking() {
   const queryClient = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab");
+  const tab = requestedTab === "goals" || requestedTab === "statements" || requestedTab === "band" ? requestedTab : "accounts";
+  const switchTab = (value: string) => { const next = new URLSearchParams(params); if (value === "accounts") next.delete("tab"); else next.set("tab", value); setParams(next, { replace: true }); };
   const {
     profileId,
     isLoading: isProfileLoading,
@@ -119,7 +127,7 @@ export default function Banking() {
   const [statementPage, setStatementPage] = useState(0);
   const { data: statementRows = [], isLoading: statementLoading, isError: statementError, refetch: retryStatement } = useQuery({
     queryKey: ["banking-statement-history", profileId, statementPage],
-    enabled: !!profileId,
+    enabled: !!profileId && tab === "statements",
     queryFn: async (): Promise<BankingActivity[]> => {
       const { data: rows, error } = await supabase.from("bank_transactions")
         .select("id, description, tx_type, amount_minor, currency_code, created_at")
@@ -193,6 +201,7 @@ export default function Banking() {
   const recent = statementRows;
   const summary = data?.savingsSummary;
   const currency = summary?.currencyCode ?? "GBP";
+  const money = (amountMinor?: number) => typeof amountMinor === "number" && Number.isFinite(amountMinor) ? formatCurrencyMinor({ amountMinor, currencyCode: currency }) : "Unavailable";
 
   return (
     <FMPageScaffold
@@ -202,42 +211,21 @@ export default function Banking() {
       backTo="/finances"
     >
       <div className="space-y-6">
-        <div className="grid gap-4 md:grid-cols-4">
-          <StatCard
-            icon={<WalletCards className="h-5 w-5" />}
-            label="Net worth"
-            value={formatCurrencyMinor({ amountMinor: summary?.netWorthMinor ?? 0, currencyCode: currency })}
-            hint="Wallet + bank + goals"
-          />
-          <StatCard
-            icon={<PiggyBank className="h-5 w-5" />}
-            label="Savings"
-            value={formatCurrencyMinor({ amountMinor: summary?.savingsMinor ?? 0, currencyCode: currency })}
-            hint="Accounts and goals"
-          />
-          <StatCard
-            icon={<CalendarClock className="h-5 w-5" />}
-            label="Locked deposits"
-            value={formatCurrencyMinor({ amountMinor: summary?.lockedDepositsMinor ?? 0, currencyCode: currency })}
-            hint="Fixed term"
-          />
-          <StatCard
-            icon={<TrendingUp className="h-5 w-5" />}
-            label="Wallet cash"
-            value={formatCurrencyMinor({ amountMinor: summary?.cashMinor ?? 0, currencyCode: currency })}
-            hint="Available now"
-          />
-        </div>
-
-        <Tabs defaultValue="accounts">
-          <TabsList className="h-auto flex-wrap justify-start">
-            <TabsTrigger value="accounts">Accounts</TabsTrigger>
-            <TabsTrigger value="goals">Goals</TabsTrigger>
-            <TabsTrigger value="statements">Statements</TabsTrigger>
-            <TabsTrigger value="band">Fund band</TabsTrigger>
-          </TabsList>
+        <Tabs value={tab} onValueChange={switchTab}>
+          <SummaryTabsList label="Banking sections" className="grid-cols-2 lg:grid-cols-4">
+            <SummaryTab tab="accounts" title="Accounts" icon={WalletCards} value={data ? accounts.length : "Unavailable"} description="Current, savings and fixed deposits" />
+            <SummaryTab tab="goals" title="Savings goals" icon={PiggyBank} value={data ? goals.length : "Unavailable"} description="Create and fund savings goals" />
+            <SummaryTab tab="statements" title="Statements" icon={Receipt} description="Review transaction history" />
+            <SummaryTab tab="band" title="Fund band" icon={Users} description="Transfer money to band treasury" />
+          </SummaryTabsList>
 
           <TabsContent value="accounts" className="space-y-4">
+            <div className="grid grid-cols-2 gap-2 xl:grid-cols-4" aria-label="Banking balances">
+              <StatCard icon={<WalletCards className="h-4 w-4" />} label="Net worth" value={money(summary?.netWorthMinor)} hint="Wallet + bank + goals" />
+              <StatCard icon={<TrendingUp className="h-4 w-4" />} label="Wallet cash" value={money(summary?.cashMinor)} hint="Available now" />
+              <StatCard icon={<PiggyBank className="h-4 w-4" />} label="Savings" value={money(summary?.savingsMinor)} hint="Accounts and goals" />
+              <StatCard icon={<CalendarClock className="h-4 w-4" />} label="Locked deposits" value={money(summary?.lockedDepositsMinor)} hint="Fixed term" />
+            </div>
             <div className="flex justify-end">
               <OpenAccountDialog currencyCode={currency} onDone={invalidate} />
             </div>
@@ -325,13 +313,13 @@ function StatCard({
 }) {
   return (
     <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+      <CardHeader className="p-3 pb-1">
+        <CardTitle className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           {icon} {label}
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <div className="text-xl xl:text-2xl font-semibold tabular-nums break-words">{value}</div>
+      <CardContent className="p-3 pt-1">
+        <div className="text-lg xl:text-2xl font-semibold tabular-nums [overflow-wrap:anywhere]">{value}</div>
         <p className="text-xs text-muted-foreground">{hint}</p>
       </CardContent>
     </Card>
