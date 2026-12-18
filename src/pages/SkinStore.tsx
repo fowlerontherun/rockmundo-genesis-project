@@ -89,6 +89,7 @@ const SkinStoreContent = ({ profileId }: { profileId: string | null | undefined 
   const ownedInstrumentIds = ownedSkins.filter((skin) => skin.item_type === 'instrument').map((skin) => skin.item_id);
   const ownedClothingItems = ownedCatalogItems.filter((item) => ownedItemIds.includes(item.id));
   const ownedInstrumentItems = instrumentItems.filter((item) => ownedInstrumentIds.includes(item.id));
+  const unresolvedOwned = ownedSkins.filter(skin => skin.item_type === "clothing" ? !ownedClothingItems.some(item => item.id === skin.item_id) : skin.item_type === "instrument" ? !ownedInstrumentItems.some(item => item.id === skin.item_id) : true);
   const previewOwnedSkin = previewItem
     ? ownedSkins.find((skin) => skin.item_type === 'clothing' && skin.item_id === previewItem.id) || null
     : null;
@@ -372,6 +373,7 @@ const SkinStoreContent = ({ profileId }: { profileId: string | null | undefined 
 
         <TabsContent value="owned" className="space-y-6">
           <Button asChild variant="outline" size="sm"><Link to="/avatar-designer">Manage appearance</Link></Button>
+          {unresolvedOwned.length > 0 && <p role="status" className="text-sm text-muted-foreground">{unresolvedOwned.length} owned records could not be matched to current catalogue details.</p>}
           {ownedClothingItems.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
               {ownedClothingItems.map((item) => (
@@ -388,7 +390,7 @@ const SkinStoreContent = ({ profileId }: { profileId: string | null | undefined 
             <Card>
               <CardContent className="p-8 text-center">
                 <ShoppingBag className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                <p className="text-muted-foreground">You don't own any clothing yet.</p>
+                <p className="text-muted-foreground">{ownedItemIds.length > 0 ? "Owned clothing details unavailable." : "You don’t own any clothing yet."}</p>
               </CardContent>
             </Card>
           )}
@@ -400,7 +402,7 @@ const SkinStoreContent = ({ profileId }: { profileId: string | null | undefined 
               </div>
             </div>
           )}
-          {ownedClothingItems.length === 0 && ownedInstrumentItems.length === 0 && <Button variant="default" onClick={() => setActiveTab("featured")}>Browse Store</Button>}
+          {ownedSkins.length === 0 && <Button variant="default" onClick={() => setActiveTab("featured")}>Browse Store</Button>}
         </TabsContent>
 
         <TabsContent value="market" className="space-y-6">
