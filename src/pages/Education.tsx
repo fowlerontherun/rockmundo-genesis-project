@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { CharacterDevelopmentNav } from "@/components/character/CharacterDevelopmentNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { GraduationCap, LayoutDashboard, ListChecks, Search } from "lucide-react";
@@ -49,17 +50,11 @@ const Education = () => {
       )}
 
       <Tabs value={activeTab} onValueChange={switchTab} className="space-y-4">
-        <TabsList aria-label="Education sections" className="grid grid-cols-3 w-full h-auto gap-1 p-1">
-          <TabsTrigger value="overview" className="flex min-w-0 flex-col items-center justify-center gap-1 whitespace-normal px-1 py-2 text-center text-xs sm:flex-row sm:gap-1.5 sm:py-3 sm:text-sm">
-            <LayoutDashboard className="h-4 w-4" /> My learning
-          </TabsTrigger>
-          <TabsTrigger value="skills" className="flex min-w-0 flex-col items-center justify-center gap-1 whitespace-normal px-1 py-2 text-center text-xs sm:flex-row sm:gap-1.5 sm:py-3 sm:text-sm">
-            <ListChecks className="h-4 w-4" /> My skills
-          </TabsTrigger>
-          <TabsTrigger value="find" className="flex min-w-0 flex-col items-center justify-center gap-1 whitespace-normal px-1 py-2 text-center text-xs sm:flex-row sm:gap-1.5 sm:py-3 sm:text-sm">
-            <Search className="h-4 w-4" /> Find learning
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Education sections" className="lg:grid-cols-3">
+          <SummaryTab tab="overview" title="My learning" icon={LayoutDashboard} description="Current study, attendance and progress" />
+          <SummaryTab tab="skills" title="My skills" icon={ListChecks} description="Known skills and new learning options" />
+          <SummaryTab tab="find" title="Find learning" icon={Search} description="Books, courses, videos and mentors" />
+        </SummaryTabsList>
 
         <TabsContent value="overview" className="min-w-0 space-y-4 sm:space-y-6">
           <EducationOverviewTab />
