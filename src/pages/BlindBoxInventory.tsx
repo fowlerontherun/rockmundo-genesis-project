@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Package, Music, Guitar, Sparkles, Search, ArrowLeft, Play, Pause, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -58,7 +59,7 @@ export default function BlindBoxInventory() {
     },
   });
 
-  const { data: openings = [], isLoading } = useQuery({
+  const { data: openings = [], isLoading, isError: openingsError, refetch: retryOpenings } = useQuery({
     queryKey: ["blind-box-inventory", profileId],
     enabled: !!profileId,
     queryFn: async () => {
@@ -76,7 +77,7 @@ export default function BlindBoxInventory() {
   const instrumentIds = openings.map((o) => o.instrument_id).filter(Boolean) as string[];
   const songIds = openings.map((o) => o.song_id).filter(Boolean) as string[];
 
-  const { data: gear = [] } = useQuery({
+  const { data: gear = [], isLoading: gearLoading, isError: gearError, refetch: retryGear } = useQuery({
     queryKey: ["blind-box-gear", instrumentIds],
     enabled: instrumentIds.length > 0,
     queryFn: async () => {
@@ -89,7 +90,7 @@ export default function BlindBoxInventory() {
     },
   });
 
-  const { data: songs = [] } = useQuery({
+  const { data: songs = [], isLoading: songsLoading, isError: songsError, refetch: retrySongs } = useQuery({
     queryKey: ["blind-box-songs", songIds],
     enabled: songIds.length > 0,
     queryFn: async () => {
@@ -158,8 +159,8 @@ export default function BlindBoxInventory() {
 
   return (
     <FMPageScaffold
-      title="Loot Inventory"
-      subtitle="Every instrument and song you've unboxed — filter by tier and quality."
+      title="Blind-box reward history"
+      subtitle="Review up to 1,000 recent openings and linked rewards."
       icon={Package}
       backTo="/blind-boxes"
       backLabel="Back to Store"
@@ -176,6 +177,8 @@ export default function BlindBoxInventory() {
     >
 
 
+      {(!profileId || openingsError) ? <Card role="alert"><CardContent className="space-y-2 p-4"><p>{!profileId ? "Select a character to view reward history." : "Reward history unavailable."}</p>{openingsError && <Button variant="outline" onClick={() => void retryOpenings()}>Retry history</Button>}</CardContent></Card> : <>
+      {(gearError || songsError) && <Card role="alert"><CardContent className="space-y-2 p-3"><p>Some linked reward details are unavailable. Opening records remain visible.</p><Button variant="outline" onClick={() => { if (gearError) void retryGear(); if (songsError) void retrySongs(); }}>Retry reward details</Button></CardContent></Card>}
       <Card>
         <CardContent className="p-3 space-y-3">
           <div className="flex flex-wrap gap-2 items-center">
@@ -236,26 +239,23 @@ export default function BlindBoxInventory() {
       </Card>
 
       <Tabs defaultValue="all">
-        <TabsList>
-          <TabsTrigger value="all">All ({filtered.length})</TabsTrigger>
-          <TabsTrigger value="instruments">
-            <Guitar className="h-3.5 w-3.5 mr-1" /> Instruments
-          </TabsTrigger>
-          <TabsTrigger value="songs">
-            <Music className="h-3.5 w-3.5 mr-1" /> Songs
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Reward history categories" className="lg:grid-cols-3">
+          <SummaryTab tab="all" title="All openings" icon={Package} value={isLoading ? "Loading…" : filtered.length} description="Matching opening records" />
+          <SummaryTab tab="instruments" title="Instruments" icon={Guitar} value={gearError ? "Unavailable" : isLoading || gearLoading ? "Loading…" : filtered.filter(e => e.g).length} description="Matching linked gear" />
+          <SummaryTab tab="songs" title="Songs" icon={Music} value={songsError ? "Unavailable" : isLoading || songsLoading ? "Loading…" : filtered.filter(e => e.s).length} description="Matching linked songs" />
+        </SummaryTabsList>
 
         <TabsContent value="all">
           <Grid items={filtered} playing={playing} onPlay={togglePlay} loading={isLoading} mode="all" />
         </TabsContent>
         <TabsContent value="instruments">
-          <Grid items={filtered.filter((e) => e.g)} playing={playing} onPlay={togglePlay} loading={isLoading} mode="instruments" />
+          {gearError ? <p>Instrument details unavailable.</p> : <Grid items={filtered.filter((e) => e.g)} playing={playing} onPlay={togglePlay} loading={isLoading || gearLoading} mode="instruments" />}
         </TabsContent>
         <TabsContent value="songs">
-          <Grid items={filtered.filter((e) => e.s)} playing={playing} onPlay={togglePlay} loading={isLoading} mode="songs" />
+          {songsError ? <p>Song details unavailable.</p> : <Grid items={filtered.filter((e) => e.s)} playing={playing} onPlay={togglePlay} loading={isLoading || songsLoading} mode="songs" />}
         </TabsContent>
       </Tabs>
+      </>}
     </FMPageScaffold>
   );
 }
