@@ -19,3 +19,17 @@ describe("hub query specificity", () => {
     expect(selectHubNavigationItem("/social/players?tab=messages", navigation)?.id).toBe("players");
   });
 });
+
+describe("hub fragment specificity", () => {
+  const routes = [
+    { id: "companies", label: "Companies", path: "/business/companies", matchPaths: ["/my-companies"] },
+    { id: "festivals", label: "My Festivals", path: "/my-companies#festivals", matchPaths: ["/festival-company/:id"] },
+  ];
+  it("selects festivals only when its fragment matches", () => {
+    expect(selectHubNavigationItem("/my-companies#festivals", routes)?.id).toBe("festivals");
+    expect(selectHubNavigationItem("/my-companies?source=home#festivals", routes)?.id).toBe("festivals");
+    expect(selectHubNavigationItem("/my-companies", routes)?.id).toBe("companies");
+    expect(selectHubNavigationItem("/my-companies#other", routes)?.id).toBe("companies");
+    expect(selectHubNavigationItem("/festival-company/abc", routes)?.id).toBe("festivals");
+  });
+});
