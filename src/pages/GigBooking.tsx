@@ -13,7 +13,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { SummaryTab, SummaryTabsList } from '@/components/hub/SummaryTabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useActiveProfile } from '@/hooks/useActiveProfile';
 import { useGameData } from '@/hooks/useGameData';
@@ -663,38 +664,22 @@ const GigBooking = () => {
     >
 
       <BandLiveWorkflowNav current="gigs" />
-      <section aria-label="Live performance overview" className="space-y-2">
-        <h2 className="text-lg font-semibold">Live performance overview</h2>
-        <OverviewGrid>
-          <OverviewPanel title="Book a gig" icon={MapPin} onClick={() => changeBookingTab("book")} description="Browse venues and available dates" />
-          <OverviewPanel title="My bookings" icon={Calendar} onClick={() => changeBookingTab("upcoming")} description="Upcoming shows, festival appearances and preparation" />
-          <OverviewPanel title="Gig history" icon={CheckCircle} onClick={() => changeBookingTab("history")} description="Completed shows and performance reports" />
-          <OverviewPanel title="Tours" icon={Flag} to="/tour-manager" description="Plan dates and touring routes" />
-          <OverviewPanel title="Festivals" icon={Sparkles} to="/festivals" description="Discover festival opportunities" />
-          <OverviewPanel title="Live now" icon={PlayCircle} to="/gigs/live" description="Watch performances" />
-        </OverviewGrid>
-      </section>
-      <Tabs value={bookingTab} onValueChange={changeBookingTab} className="space-y-4">
-        <TabsList className="h-auto flex-wrap justify-start">
-          <TabsTrigger value="book">
-            <MapPin className="h-4 w-4 mr-1" />
-            Book
-          </TabsTrigger>
-          <TabsTrigger value="upcoming">
-            <Calendar className="h-4 w-4 mr-1" />
-            My bookings
-            {!upcomingGigsError && !festivalAppearancesUnavailable && !festivalAppearancesLoading && (upcomingGigs.length + upcomingFestivals.length) > 0 && (
-              <Badge variant="secondary" className="ml-2 h-5 min-w-5 rounded-full px-1">
-                {upcomingGigs.length + upcomingFestivals.length}
-              </Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="history">
-            <CheckCircle className="h-4 w-4 mr-1" />
-            Gig History
-          </TabsTrigger>
-          {(band || requestedBandId) && <TabsTrigger value="play-together">Play Together</TabsTrigger>}
-        </TabsList>
+      <Tabs value={bookingTab} onValueChange={changeBookingTab} className="space-y-3">
+        <SummaryTabsList label="Gig management sections" className="xl:grid-cols-4">
+          <SummaryTab tab="book" title="Book a gig" icon={MapPin}
+            description="Browse venues and available dates" />
+          <SummaryTab tab="upcoming" title="My bookings" icon={Calendar}
+            value={!band ? "No band" : upcomingGigsError || festivalAppearancesUnavailable ? "Unavailable" : festivalAppearancesLoading ? "Loading…" : upcomingGigs.length + upcomingFestivals.length}
+            description="Open gigs and upcoming festival appearances" />
+          <SummaryTab tab="history" title="Gig history" icon={CheckCircle}
+            description="Completed shows and performance reports" />
+          {(band || requestedBandId) && <SummaryTab tab="play-together" title="Play Together" icon={Users}
+            description="Support opportunities and invitations" />}
+        </SummaryTabsList>
+        <div className="flex flex-wrap gap-2" aria-label="Other performance destinations">
+          <Button asChild variant="outline" size="sm"><Link to="/festivals"><Sparkles className="mr-1 h-4 w-4" aria-hidden="true" />Festivals</Link></Button>
+          {!band && <Button asChild variant="outline" size="sm"><Link to="/gigs/live"><PlayCircle className="mr-1 h-4 w-4" aria-hidden="true" />Live gigs</Link></Button>}
+        </div>
 
         {(band || requestedBandId) && (
           <TabsContent value="play-together">

@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import {
   Dialog,
   DialogContent,
@@ -154,6 +155,8 @@ const OTHER_TOURS_PER_PAGE = 10;
 
 const TourManager = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const tourTab = requestedTab === "explore" || requestedTab === "play-together" ? requestedTab : "my-tours";
   const requestedCityId = searchParams.get("cityId");
   const inviteBandId = searchParams.get("inviteBand");
   const inviteTourId = searchParams.get("tour") ?? undefined;
@@ -175,6 +178,7 @@ const TourManager = () => {
 
   const { data: atlasCities = [] } = useQuery({
     queryKey: ["tour-atlas-cities"],
+    enabled: tourTab === "explore",
     queryFn: async () => {
       const cities: Array<{ id: string; name: string; country: string; latitude: number | null; longitude: number | null }> = [];
       for (let offset = 0; ; offset += 500) {
@@ -294,6 +298,7 @@ const TourManager = () => {
   const { catchUp } = useTourCatchUp();
 
   const { data: otherToursData, isLoading: loadingOtherTours, isError: otherToursError, refetch: retryOtherTours } = useQuery({
+    enabled: tourTab === "explore",
     queryKey: [
       "other-tours",
       currentBandId,
@@ -583,7 +588,7 @@ const TourManager = () => {
     enabled: !!selectedTour?.id,
   });
 
-  const activeTourCount = currentTours.filter(t => t.status === "active").length;
+  const activeTourCount = currentTours.length;
   const totalRevenue = bandTotals?.totalRevenue;
   const totalFame = bandTotals?.totalFame;
   const upcomingTourCount = upcomingTours.length;
@@ -835,80 +840,23 @@ const TourManager = () => {
           </CardContent>
         </Card>
       )}
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <MapPin className="h-4 w-4" />
-              Active Tours
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{loadingMyTours || loadingPrimaryBand ? "…" : myToursError ? "Unavailable" : activeTourCount}</div>
-            <p className="text-xs text-muted-foreground">
-              {loadingMyTours || loadingPrimaryBand || myToursError ? "Status unavailable" : activeTourCount === 0
-                ? "No tours scheduled"
-                : "Currently active"}
-            </p>
-          </CardContent>
-        </Card>
+      <Tabs value={tourTab} onValueChange={(tab) => { const next = new URLSearchParams(searchParams); if (tab === "my-tours") next.delete("tab"); else next.set("tab", tab); setSearchParams(next); }} className="space-y-3">
+        <SummaryTabsList label="Tour management sections" className="lg:grid-cols-3">
+          <SummaryTab tab="my-tours" title="My tours" icon={Calendar}
+            value={loadingMyTours || loadingPrimaryBand ? "Loading…" : myToursError ? "Unavailable" : !currentBandId ? "No band" : activeTourCount + upcomingTourCount}
+            description={loadingMyTours || loadingPrimaryBand || myToursError || !currentBandId ? "Manage your band's tours" : `${activeTourCount} current · ${upcomingTourCount} upcoming`} />
+          <SummaryTab tab="explore" title="Explore" icon={MapIcon} description="Tour destinations and other bands on the road" />
+          <SummaryTab tab="play-together" title="Play Together" icon={Users} description="Tour support and collaboration" />
+        </SummaryTabsList>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              Upcoming
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{loadingMyTours || loadingPrimaryBand ? "…" : myToursError ? "Unavailable" : upcomingTourCount}</div>
-            <p className="text-xs text-muted-foreground">
-              {loadingMyTours || loadingPrimaryBand || myToursError ? "Status unavailable" : upcomingTourCount === 0
-                ? "Plan your first tour"
-                : "Tours starting soon"}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <DollarSign className="h-4 w-4" />
-              Tour Revenue
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl sm:text-2xl font-semibold break-words tabular-nums tracking-tight text-green-500">
-              {totalsLoading ? "…" : totalsError || totalRevenue == null ? "Unavailable" : "$" + totalRevenue.toLocaleString()}
+        <TabsContent value="my-tours" className="space-y-4">
+          {currentBandId && <details className="rounded-xl border bg-card p-3">
+            <summary className="min-h-8 cursor-pointer font-medium">Tour revenue & fame</summary>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <div><p className="flex items-center gap-2 text-sm text-muted-foreground"><DollarSign className="h-4 w-4" aria-hidden="true" />Reported tour revenue</p><p className="text-xl font-semibold tabular-nums [overflow-wrap:anywhere]">{totalsLoading ? "Loading…" : totalsError || totalRevenue == null ? "Unavailable" : "$" + totalRevenue.toLocaleString()}</p></div>
+              <div><p className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="h-4 w-4" aria-hidden="true" />Fame earned from tours</p><p className="text-xl font-semibold tabular-nums [overflow-wrap:anywhere]">{totalsLoading ? "Loading…" : totalsError || totalFame == null ? "Unavailable" : totalFame.toLocaleString()}</p></div>
             </div>
-            <p className="text-xs text-muted-foreground">Reported tour revenue</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" />
-              Fame Earned
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-black tabular-nums tracking-tight text-primary">
-              {totalsLoading ? "…" : totalsError || totalFame == null ? "Unavailable" : "+" + totalFame.toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground">From all tours</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Tabs value={["explore", "play-together"].includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "my-tours"} onValueChange={(tab) => { const next = new URLSearchParams(searchParams); if (tab === "my-tours") next.delete("tab"); else next.set("tab", tab); setSearchParams(next); }} className="space-y-4">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="my-tours">My Tours</TabsTrigger>
-          <TabsTrigger value="explore">Explore</TabsTrigger>
-          <TabsTrigger value="play-together">Play Together</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="my-tours" className="space-y-6">
+          </details>}
           {loadingPrimaryBand || loadingMyTours ? (
             <div className="flex justify-center py-12" role="status"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
           ) : myToursError ? (
@@ -918,8 +866,8 @@ const TourManager = () => {
               action={<Button disabled={!currentBandId} onClick={() => { setDraftRouteCityIds([]); setWizardOpen(true); }}><Plus className="mr-2 h-4 w-4" />Create Tour</Button>} />
           ) : (
             <>
-              {currentTours.length > 0 && <section className="space-y-3" aria-label="Active tours">
-                <h2 className="text-lg font-semibold">Active tours ({currentTours.length})</h2>
+              {currentTours.length > 0 && <section className="space-y-3" aria-label="Current tours">
+                <h2 className="text-lg font-semibold">Current tours ({currentTours.length})</h2>
                 <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">{currentTours.map(tour => <TourCard key={tour.id} tour={tour} />)}</div>
               </section>}
               {upcomingTours.length > 0 && <section className="space-y-3" aria-label="Upcoming tours">
