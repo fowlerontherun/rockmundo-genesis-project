@@ -157,7 +157,7 @@ export function DaySchedule({ date, userId, historyOnly = false }: DaySchedulePr
               return (
                 <Button key={view.id} type="button" variant={selected ? "secondary" : "outline"}
                   aria-pressed={selected} onClick={() => setFilter(view.id)}
-                  aria-label={view.label + ": " + count + " activities"}
+                  aria-label={view.label + ": " + count + (count === 1 ? " activity" : " activities")}
                   className={cn("h-auto min-h-24 min-w-0 flex-col items-start justify-start gap-1 whitespace-normal p-3 text-left", selected && "border-primary ring-1 ring-primary")}>
                   <span className="flex items-center gap-2 text-xs font-medium sm:text-sm"><Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{view.label}</span>
                   <span className="text-xl font-semibold tabular-nums">{count}</span>
