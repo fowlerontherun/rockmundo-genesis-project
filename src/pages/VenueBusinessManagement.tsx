@@ -1,11 +1,13 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Building2, Users, Calendar, Wrench, DollarSign, Star } from "lucide-react";
-import { useVenueStaff, useVenueBookings, useVenueUpgrades, useVenueFinancials } from "@/hooks/useVenueBusiness";
+import { Building2, Users, Calendar, Wrench, DollarSign } from "lucide-react";
+import { useVenueStaff, useVenueBookings, useVenueFinancials } from "@/hooks/useVenueBusiness";
 import { VipGate } from "@/components/company/VipGate";
 import { VenueStaffManager, VenueBookingsManager, VenueShowsHistory, VenueUpgradesManager } from "@/components/venue-business";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +16,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 export default function VenueBusinessManagement() {
   const { venueId } = useParams();
   const navigate = useNavigate();
+  const [tab, setTab] = useSectionTab("bookings", ["bookings","staff","upgrades","finances"]);
 
   const { data: venue, isLoading: venueLoading } = useQuery({
     queryKey: ['venue-business', venueId],
@@ -50,9 +53,9 @@ export default function VenueBusinessManagement() {
 
   const actualVenueId = venue?.id;
 
-  const { data: staff } = useVenueStaff(actualVenueId);
-  const { data: bookings } = useVenueBookings(actualVenueId);
-  const { data: financials } = useVenueFinancials(actualVenueId);
+  const { data: staff, isLoading: staffLoading, isError: staffError } = useVenueStaff(actualVenueId);
+  const { data: bookings, isLoading: bookingsLoading, isError: bookingsError } = useVenueBookings(actualVenueId);
+  const { data: financials, isLoading: financialsLoading, isError: financialsError, refetch: retryFinancials } = useVenueFinancials(tab === "finances" ? actualVenueId : undefined);
 
   const totalRevenue = financials?.filter(t => t.amount > 0).reduce((sum, t) => sum + Number(t.amount), 0) || 0;
   const totalExpenses = financials?.filter(t => t.amount < 0).reduce((sum, t) => sum + Math.abs(Number(t.amount)), 0) || 0;
@@ -92,68 +95,14 @@ export default function VenueBusinessManagement() {
         backLabel="Back to Companies"
         headerActions={<Badge variant="outline" className="capitalize">{venue.venue_type}</Badge>}
       >
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Capacity</p>
-              <p className="text-xl font-bold">{venue.capacity?.toLocaleString()}</p>
-              <p className="text-xs text-muted-foreground mt-1">max attendance</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Staff</p>
-              <p className="text-xl font-bold">{staff?.length || 0}</p>
-              <p className="text-xs text-muted-foreground mt-1">employees</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Bookings</p>
-              <p className="text-xl font-bold">{confirmedBookings}</p>
-              <p className="text-xs text-muted-foreground mt-1">confirmed</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Prestige</p>
-              <div className="flex items-center gap-1">
-                <p className="text-xl font-bold">{venue.prestige_level || 1}</p>
-                <Star className="h-4 w-4 text-yellow-500" />
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">reputation tier</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Net Revenue</p>
-              <p className={`text-xl font-bold ${totalRevenue - totalExpenses >= 0 ? 'text-primary' : 'text-destructive'}`}>
-                ${(totalRevenue - totalExpenses).toLocaleString()}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">recent ledger</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Tabs defaultValue="bookings" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="bookings" className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              <span className="hidden sm:inline">Shows & Bookings</span>
-            </TabsTrigger>
-            <TabsTrigger value="staff" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Staff</span>
-            </TabsTrigger>
-            <TabsTrigger value="upgrades" className="flex items-center gap-2">
-              <Wrench className="h-4 w-4" />
-              <span className="hidden sm:inline">Upgrades</span>
-            </TabsTrigger>
-            <TabsTrigger value="finances" className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4" />
-              <span className="hidden sm:inline">Finances</span>
-            </TabsTrigger>
-          </TabsList>
+        <p className="text-sm text-muted-foreground">Capacity: {venue.capacity?.toLocaleString() ?? "Unavailable"} · Prestige: {venue.prestige_level ?? "Unavailable"}</p>
+        <Tabs value={tab} onValueChange={setTab} className="space-y-3">
+          <SummaryTabsList label="Management sections" className="grid-cols-2 lg:grid-cols-4">
+            <SummaryTab tab="bookings" title="Shows & bookings" icon={Calendar} value={bookingsError ? "Unavailable" : bookingsLoading ? "Loading…" : bookings ? confirmedBookings : "Unavailable"} description="Confirmed bookings" />
+            <SummaryTab tab="staff" title="Staff" icon={Users} value={staffError ? "Unavailable" : staffLoading ? "Loading…" : staff?.length ?? "Unavailable"} description="Staff roster" />
+            <SummaryTab tab="upgrades" title="Upgrades" icon={Wrench} description="Venue facilities" />
+            <SummaryTab tab="finances" title="Finances" icon={DollarSign} value={financialsError ? "Unavailable" : financialsLoading ? "Loading…" : !financials ? "View ledger" : "$" + (totalRevenue - totalExpenses).toLocaleString()} description="Net of loaded ledger entries" />
+          </SummaryTabsList>
 
           <TabsContent value="bookings" className="space-y-4">
             {actualVenueId ? (
@@ -185,7 +134,7 @@ export default function VenueBusinessManagement() {
           <TabsContent value="finances">
             <Card>
               <CardContent className="pt-6">
-                {financials && financials.length > 0 ? (
+                {financialsLoading ? <p role="status">Loading ledger…</p> : financialsError ? <div role="alert">Ledger unavailable. <Button variant="outline" onClick={() => void retryFinancials()}>Retry</Button></div> : financials && financials.length > 0 ? (
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="p-4 bg-primary/10 border border-primary/30 rounded-lg">
