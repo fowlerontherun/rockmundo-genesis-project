@@ -62,6 +62,7 @@ import { getBandStatusLabel, getBandStatusColor } from "@/utils/bandStatus";
 import { useAutoGigExecution } from "@/hooks/useAutoGigExecution";
 import { BandLiveWorkflowNav } from "@/components/band/BandLiveWorkflowNav";
 import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
+import { bandOverviewMetrics } from "@/lib/bandOverviewMetrics";
 import HubLayout from "@/components/hub/HubLayout";
 import { bandHubNavigation } from "@/config/hubNavigation";
 import { PageLoadingState } from "@/components/ui/page-state";
@@ -79,6 +80,8 @@ export default function BandManager() {
   const [selectedBand, setSelectedBand] = useState<any>(null);
   const [bandDetailsError, setBandDetailsError] = useState<string | null>(null);
   const [members, setMembers] = useState<any[]>([]);
+  const [rosterSnapshot, setRosterSnapshot] = useState<{ bandId: string; profileId: typeof profileId; members: any[] } | null>(null);
+  const rosterRequest = useRef(0);
   const [rosterVersion, setRosterVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const activeProfileRef = useRef(profileId);
@@ -93,6 +96,8 @@ export default function BandManager() {
   useEffect(() => {
     // Invalidate both pending band and roster requests on character switch.
     latestBandRequest.current += 1;
+    rosterRequest.current += 1;
+    setRosterSnapshot(null);
     setUserBands([]);
     setSelectedBandId(null);
     setSelectedBand(null);
@@ -103,6 +108,8 @@ export default function BandManager() {
   }, [profileId]);
 
   useEffect(() => {
+    rosterRequest.current += 1;
+    setRosterSnapshot(null);
     setSelectedBand(null);
     setMembers([]);
     setBandDetailsError(null);
@@ -172,7 +179,10 @@ export default function BandManager() {
     }
   };
 
-  const loadBandMembers = async (bandId: string, isCurrent = () => selectedBandRef.current === bandId) => {
+  const loadBandMembers = async (bandId: string, parentIsCurrent = () => selectedBandRef.current === bandId) => {
+    const sourceProfile = activeProfileRef.current;
+    const request = ++rosterRequest.current;
+    const isCurrent = () => parentIsCurrent() && activeProfileRef.current === sourceProfile && selectedBandRef.current === bandId && rosterRequest.current === request;
     // First get all band members (including touring members with null user_id)
     const { data: bandMembersData, error: membersError } = await supabase
       .from("band_members")
@@ -180,9 +190,9 @@ export default function BandManager() {
       .eq("band_id", bandId)
       .order("joined_at", { ascending: true });
 
-    if (membersError) { toast({ title: "Could not load band members", description: membersError.message, variant: "destructive" }); return; }
+    if (membersError) { if (isCurrent()) { setRosterSnapshot(null); toast({ title: "Could not load band members", description: membersError.message, variant: "destructive" }); } return; }
     if (!bandMembersData) {
-      if (isCurrent()) setMembers([]);
+      if (isCurrent()) { setMembers([]); setRosterSnapshot({ bandId, profileId: sourceProfile, members: [] }); }
       return;
     }
 
@@ -198,7 +208,7 @@ export default function BandManager() {
         .from("profiles")
         .select("id, user_id, display_name, username")
         .in("id", profileIds);
-      if (profilesError) { toast({ title: "Could not load member profiles", description: profilesError.message, variant: "destructive" }); throw profilesError; }
+      if (profilesError) { if (isCurrent()) { setRosterSnapshot(null); toast({ title: "Could not load member profiles", description: profilesError.message, variant: "destructive" }); } throw profilesError; }
       profilesData = data || [];
     }
 
@@ -211,7 +221,7 @@ export default function BandManager() {
       return { ...member, profiles: null };
     });
 
-    if (isCurrent()) setMembers(membersWithProfiles);
+    if (isCurrent()) { setMembers(membersWithProfiles); setRosterSnapshot({ bandId, profileId: sourceProfile, members: membersWithProfiles }); }
   };
 
   const handleRemoveMember = async (memberId: string) => {
@@ -300,7 +310,7 @@ export default function BandManager() {
     if (location.pathname !== target) navigate(target);
   };
 
-  if (loading) {
+  if (loading || (selectedBandId && !bandDetailsError && selectedBand?.id !== selectedBandId)) {
     return (
       <HubLayout
         title="Band"
@@ -391,6 +401,7 @@ export default function BandManager() {
   const bandTitle = selectedBand.is_solo_artist
     ? selectedBand.artist_name || selectedBand.name
     : selectedBand.name;
+  const metrics = bandOverviewMetrics(selectedBand, rosterSnapshot && rosterSnapshot.bandId === selectedBand.id && rosterSnapshot.profileId === profileId ? rosterSnapshot.members : null);
   const hubActions = [
     ...(canInviteMembers ? [{
       label: "Invite member",
@@ -432,7 +443,7 @@ export default function BandManager() {
           <div className="min-w-0 flex-1">
             <p className="break-words text-lg font-semibold">{bandTitle}</p>
             <p className="text-sm text-muted-foreground">
-              {members.length} of {selectedBand.max_members} members •{" "}
+              {metrics.members === "Unavailable" ? "Roster unavailable" : `${metrics.members} active members`} •{" "}
               {selectedBand.status}
             </p>
           </div>
@@ -502,12 +513,12 @@ export default function BandManager() {
           <section aria-label="Band management overview" className="space-y-2">
             <h2 className="text-lg font-semibold">Manage your band</h2>
             <OverviewGrid>
-              <OverviewPanel title="Members & roles" icon={Users} onClick={() => selectSection("members")} description="Roster, roles and invitations" />
-              <OverviewPanel title="Fame & fans" icon={Star} onClick={() => selectSection("fame")} description="Audience and reputation" />
+              <OverviewPanel title="Members & roles" icon={Users} onClick={() => selectSection("members")} value={metrics.members} description={metrics.memberDescription} />
+              <OverviewPanel title="Fame & fans" icon={Star} onClick={() => selectSection("fame")} value={metrics.fame} description={metrics.weeklyFans} />
               <OverviewPanel title="Repertoire" icon={Library} onClick={() => selectSection("repertoire")} description="Songs and performance readiness" />
-              <OverviewPanel title="Finances" icon={DollarSign} onClick={() => selectSection("finances")} description="Band accounts and transactions" />
-              <OverviewPanel title="Chemistry" icon={Zap} onClick={() => selectSection("chemistry")} description="Member relationships" />
-              <OverviewPanel title="Live performances" icon={Mic2} to="/band/gigs" description="Upcoming and completed gigs" />
+              <OverviewPanel title="Finances" icon={DollarSign} onClick={() => selectSection("finances")} value={metrics.balance} description="Recorded band balance" />
+              <OverviewPanel title="Chemistry" icon={Zap} onClick={() => selectSection("chemistry")} value={metrics.chemistry} description="Recorded chemistry level" />
+              <OverviewPanel title="Live performances" icon={Mic2} to="/band/gigs" value={metrics.performances} description="Recorded performance count · view gigs" />
               <OverviewPanel title="Tours" icon={Calendar} to="/band/tours" description="Plan and manage touring" />
               <OverviewPanel title="Equipment & crew" icon={Package} to="/stage-equipment" description="Production equipment and stage setup" />
               <OverviewPanel title="Settings & management" icon={Settings} onClick={() => selectSection("settings")} description="Band configuration" />

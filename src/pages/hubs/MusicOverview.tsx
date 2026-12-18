@@ -78,7 +78,7 @@ const MusicOverview = () => {
       writing: songs.filter((song) => song.status === "draft" && !song.archived).length,
       completed: songs.filter((song) => ["completed", "recorded", "released"].includes(song.status ?? "") && !song.archived).length,
       needsPractice: songs.filter((song) => Number(song.practice_level ?? 0) < 60 && !song.archived).length,
-      recordingReady: songs.filter((song) => Number(song.quality_score ?? 0) >= 50 && !song.archived).length,
+      higherQuality: songs.filter((song) => Number(song.quality_score ?? 0) >= 50 && !song.archived).length,
     };
   }, [songsQuery.data]);
 
@@ -122,7 +122,7 @@ const MusicOverview = () => {
               <OverviewPanel title="Song catalogue" value={stats.completed} description="Recent completed, recorded or released songs" icon={ListMusic} to="/music/songs" />
               <OverviewPanel title="Practice" value={stats.needsPractice} description="Recent songs below 60 practice" icon={Guitar} to="/music/practice" />
               <OverviewPanel title="Rehearsals" description="Prepare your band" icon={Users} to="/music/rehearsals" />
-              <OverviewPanel title="Recording" value={stats.recordingReady} description="Recent songs with quality score 50 or above" icon={Disc3} to="/music/recording" />
+              <OverviewPanel title="Recording" value={stats.higherQuality} description="Recent songs with quality 50+ · not a readiness check" icon={Disc3} to="/music/recording" />
               <OverviewPanel title="Releases" description="Plan and publish your music" icon={Radio} to="/music/releases" />
               <OverviewPanel title="Jam sessions" description="Collaborate with musicians" icon={Mic2} to="/music/jam-sessions" />
               <OverviewPanel title="Setlists" description="Organise live repertoire" icon={ListMusic} to="/music/setlists" />
