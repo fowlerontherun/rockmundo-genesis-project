@@ -23,15 +23,16 @@ describe("mobile shell navigation", () => {
     useLanguageStore.getState().setLanguage('en');
     render(<MemoryRouter initialEntries={["/career/songs"]}><BottomNav /></MemoryRouter>);
     expect(screen.getByRole("navigation", { name: /primary/i })).toBeInTheDocument();
-    for (const label of ["Schedule", "Inbox", "Chat", "XP / AP", "Learn"]) expect(screen.getByText(label)).toBeInTheDocument();
+    for (const label of ["Today", "Music", "Career", "Social", "More"]) expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.queryByText("ModuleTabs")).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: /primary/i }).className).not.toContain("fixed");
   });
 
   it("marks the correct parent navigation tab for nested companion routes", () => {
     useLanguageStore.getState().setLanguage("en");
     render(<MemoryRouter initialEntries={["/mobile/conversation/character-id"]}><BottomNav /></MemoryRouter>);
-    expect(screen.getByRole("link", { name: "Chat" })).toHaveAttribute("aria-current", "location");
-    expect(screen.getByRole("link", { name: "Schedule" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Social" })).toHaveAttribute("aria-current", "location");
+    expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current");
   });
 
   it("groups all quick actions for daily, music, social and other companion tasks", async () => {
@@ -55,7 +56,7 @@ describe("mobile shell navigation", () => {
     useLanguageStore.getState().setLanguage("en");
     const user = userEvent.setup();
     render(<MemoryRouter><FabMenu /></MemoryRouter>);
-    await user.click(screen.getByRole("button", { name: "Open quick actions" }));
+    await user.click(screen.getByRole("button", { name: /open quick actions/i }));
     const search = screen.getByRole("searchbox", { name: "Find an action" });
     expect(search).not.toHaveFocus();
     await user.type(search, "gig day");
@@ -65,8 +66,8 @@ describe("mobile shell navigation", () => {
     await user.type(search, "xyz-no-match");
     expect(screen.getByRole("status")).toHaveTextContent("No quick actions match");
     await user.click(screen.getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Open quick actions" })).toHaveFocus());
-    await user.click(screen.getByRole("button", { name: "Open quick actions" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /open quick actions/i })).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: /open quick actions/i }));
     expect(screen.getByRole("searchbox", { name: "Find an action" })).toHaveValue("");
     expect(screen.getByRole("button", { name: "Gig Day" })).toBeInTheDocument();
   });
@@ -94,6 +95,9 @@ describe("mobile shell navigation", () => {
     expect(screen.queryByLabelText(/current activity/i)).not.toBeInTheDocument();
     mockGameData.activityStatus = { activity_type: "skill_practice", status: "active", ends_at: new Date(Date.now() + 900000).toISOString(), metadata: { title: "Practising Guitar" } };
     rerender(<MemoryRouter><MobileActivityBar /></MemoryRouter>);
-    expect(screen.getByLabelText(/current activity: Practising Guitar/i)).toBeInTheDocument();
+    const activity = screen.getByLabelText(/current activity: Practising Guitar/i);
+    expect(activity).toBeInTheDocument();
+    expect(activity.className).not.toContain("fixed");
+    mockGameData.activityStatus = null;
   });
 });
