@@ -7,12 +7,14 @@ import { isHubNavigationItemActive } from "@/components/hub/HubLayout";
 describe("world navigation consolidation", () => {
   const world = FM_MODULES.find((module) => module.id === "world");
 
-  it("uses World Overview as the stable module landing route", () => {
-    expect(world?.rootPath).toBe("/world");
-    expect(world?.subTabs[0]).toMatchObject({ label: "Overview", path: "/world" });
+  it("uses World Map as the stable module landing route", () => {
+    expect(world?.rootPath).toBe("/world-map");
+    expect(world?.subTabs[0]).toMatchObject({ label: "Map", path: "/world-map" });
   });
 
   it("recognizes canonical world child routes and legacy aliases", () => {
+    expect(findModuleForPath("/world-map").id).toBe("world");
+    expect(findModuleForPath("/world").id).toBe("world");
     expect(findModuleForPath("/world/travel").id).toBe("world");
     expect(findModuleForPath("/travel?destination=london").id).toBe("world");
     expect(findModuleForPath("/world/cities/london").id).toBe("world");
