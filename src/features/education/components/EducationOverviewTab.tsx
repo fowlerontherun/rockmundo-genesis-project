@@ -78,19 +78,12 @@ export const EducationOverviewTab = () => {
       {hiddenActiveCount > 0 && !tierAccess.isLoading && !tierAccess.isError && (
         <Alert role="status"><AlertDescription>Some legacy learning activities need additional skill prerequisites before they can continue. You can manage existing reading or courses from Find Learning.</AlertDescription></Alert>
       )}
-      {isMobile ? <div className="grid grid-cols-2 gap-2" aria-label="Learning summary">
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4" aria-label="Learning summary">
         <OverviewPanel title="Skills learned" icon={GraduationCap} value={incomplete ? "Unavailable" : skills.length} to={educationBase + "?tab=skills"} />
         <OverviewPanel title="In progress" icon={BookOpen} value={incomplete ? "Unavailable" : visibleBooks.length + visibleEnrollments.length} onClick={() => document.getElementById("education-current-learning")?.scrollIntoView({ block: "start" })} />
         <OverviewPanel title="Course certificates" icon={CheckCircle2} value={incomplete ? "Unavailable" : visibleCompleted.length} onClick={() => document.getElementById("education-certificates")?.scrollIntoView({ block: "start" })} description="Completed eligible courses" />
-        <OverviewPanel title="XP yesterday" icon={BookMarked} value={incomplete ? "Unavailable" : "+" + yesterdayProgress.totalXp.toLocaleString()} to="/mobile/progression" description="Education XP · city time" />
-      </div> : (
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : skills.length}</p><p className="text-xs text-muted-foreground">Skills learned</p></CardContent></Card>
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : visibleBooks.length + visibleEnrollments.length}</p><p className="text-xs text-muted-foreground">In progress</p></CardContent></Card>
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="text-xl sm:text-2xl font-bold">{incomplete ? "—" : visibleCompleted.length}</p><p className="text-xs text-muted-foreground">Course certificates</p></CardContent></Card>
-        <Card><CardContent className="p-3 sm:p-4 text-center"><p className="break-words text-xl sm:text-2xl font-bold">{incomplete ? "—" : "+" + yesterdayProgress.totalXp.toLocaleString()}</p><p className="text-xs text-muted-foreground">Education XP yesterday (city time)</p></CardContent></Card>
+        <OverviewPanel title="XP yesterday" icon={BookMarked} value={incomplete ? "Unavailable" : "+" + yesterdayProgress.totalXp.toLocaleString()} to={isMobile ? "/mobile/progression" : "/skills"} description="Education XP · city time" />
       </div>
-      )}
 
 
       <section id="education-current-learning" className="space-y-3 scroll-mt-2" aria-label="Current learning">
@@ -195,8 +188,7 @@ export const EducationOverviewTab = () => {
         certificatesEarned={incomplete ? null : visibleCompleted.length}
       />
 
-      {(visibleCompleted.length > 0 || isMobile) && (
-        <section id="education-certificates" className="space-y-2 scroll-mt-2" aria-label="Recent achievements">
+      <section id="education-certificates" className="space-y-2 scroll-mt-2" aria-label="Recent achievements">
           <h2 className="font-semibold text-lg">Course certificates</h2>
           {visibleCompleted.length === 0 && <p className="text-sm text-muted-foreground">{incomplete ? "Certificates could not be verified." : "No eligible course certificates yet."}</p>}
           {visibleCompleted.slice(0, 3).map((enrollment) => (
@@ -207,7 +199,6 @@ export const EducationOverviewTab = () => {
             </div>
           ))}
         </section>
-      )}
 
       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
         <BookMarked className="h-4 w-4" />
