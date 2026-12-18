@@ -92,8 +92,7 @@ export const MobileActivityBar = () => {
     <Button variant="ghost"
       type="button"
       onClick={() => navigate(resolveCompanionPath(routeFor(type)))}
-      className="fixed left-3 right-3 z-30 flex min-h-12 items-center gap-2 rounded-2xl border border-primary/30 bg-background/95 px-3 py-2 text-left shadow-lg backdrop-blur motion-safe:active:scale-[0.99]"
-      style={{ bottom: "calc(var(--m-nav-h) + var(--m-safe-b) + 10px)" }}
+      className="mx-3 my-1 flex h-auto min-h-12 w-[calc(100%_-_1.5rem)] shrink-0 items-center gap-2 rounded-xl border border-primary/30 bg-background px-3 py-1.5 text-left motion-safe:active:scale-[0.99]"
       aria-label={`${t("playerControls.currentActivity")}: ${title}, ${formatRemaining(active.ends_at, t)}`}
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Clock className="h-4 w-4" /></span>
