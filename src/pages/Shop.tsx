@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
 import {
   ShoppingBag, Crown, Heart, UserPlus, Shirt, Package, Sparkles, Check,
   Loader2, Building2, Radio, Music, Mic2, MapPin, Car, Users, Trophy,
@@ -100,6 +101,25 @@ export default function Shop() {
       subtitle="VIP membership, extra characters, cosmetics and project donations — all in one place."
       icon={ShoppingBag}
     >
+      <section aria-label="Game shops" className="space-y-2">
+        <h2 className="text-lg font-semibold">Game shops & owned items</h2>
+        <OverviewGrid>
+          <OverviewPanel title="Equipment" icon={Music} to="/gear-shop" description="Instruments, amplifiers and effects" />
+          <OverviewPanel title="Clothing marketplace" icon={Shirt} to="/clothing-shop" description="Player-designed clothing" />
+          <OverviewPanel title="Skin store" icon={Sparkles} to="/skin-store" description="Avatar and instrument cosmetics" />
+          <OverviewPanel title="My inventory" icon={Package} to="/inventory" description="Personal possessions and equipment links" />
+          <OverviewPanel title="My skins" icon={Shirt} to="/skin-store?tab=owned" description="Owned cosmetic items" />
+          <OverviewPanel title="Blind-box rewards" icon={Package} to="/blind-boxes/inventory" description="Review previous openings and rewards" />
+          <OverviewPanel title="Blind-box store" icon={Package} to="/blind-boxes" description="View available boxes" />
+        </OverviewGrid>
+      </section>
+      <section aria-label="Account purchases" className="space-y-2">
+        <h2 className="text-lg font-semibold">Membership & account purchases</h2>
+        <OverviewGrid>
+          <OverviewPanel title="VIP membership" icon={Crown} to="/vip-subscribe" description="Plans and billing" />
+          <OverviewPanel title="Character slots" icon={UserPlus} to="/buy-character-slot" description={slots ? `${maxSlots} of 5 slots` : "Manage character slots"} />
+        </OverviewGrid>
+      </section>
       {/* Hero */}
       <Card className="relative overflow-hidden border-primary/40">
         <div
@@ -128,27 +148,6 @@ export default function Shop() {
           </div>
         </CardContent>
       </Card>
-
-      {/* Quick tiles */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { icon: Crown, label: "VIP Membership", description: "Unlock every premium system", path: "/vip-subscribe" },
-          { icon: UserPlus, label: "Character Slots", description: `You have ${maxSlots} of 5 slots`, path: "/buy-character-slot" },
-          { icon: Shirt, label: "Skin Store", description: "Outfits, looks and accessories", path: "/skin-store" },
-          { icon: Package, label: "Blind Boxes", description: "Mystery XP, AP, gear and songs", path: "/blind-boxes" },
-        ].map((tile) => (
-          <button
-            key={tile.path}
-            onClick={() => navigate(tile.path)}
-            className="text-left rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/60 hover:bg-accent/40"
-          >
-            <tile.icon className="h-5 w-5 text-primary" />
-            <div className="mt-2 text-sm font-semibold">{tile.label}</div>
-            <div className="text-xs text-muted-foreground">{tile.description}</div>
-            <div className="mt-2 flex items-center gap-1 text-xs text-primary">Open <ArrowRight className="h-3 w-3" /></div>
-          </button>
-        ))}
-      </div>
 
       {/* VIP plans */}
       <Card>
