@@ -1,7 +1,9 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Mic, Users, Package, Wrench, DollarSign, MapPin, Star } from "lucide-react";
@@ -9,8 +11,7 @@ import { VipGate } from "@/components/company/VipGate";
 import { 
   useRecordingStudioStaff, 
   useRecordingStudioTransactions,
-  useRecordingStudioEquipment,
-  useRecordingStudioUpgrades 
+  useRecordingStudioEquipment 
 } from "@/hooks/useRecordingStudioBusiness";
 import { 
   RecordingStudioEquipmentManager, 
@@ -22,6 +23,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 export default function RecordingStudioBusinessManagement() {
   const { studioId } = useParams();
   const navigate = useNavigate();
+  const [tab, setTab] = useSectionTab("staff", ["staff","gear","upgrades","finances"]);
   
   // Try to fetch studio by ID first, then by company_id if it's a company's studio
   const { data: studio, isLoading: studioLoading } = useQuery({
@@ -65,15 +67,13 @@ export default function RecordingStudioBusinessManagement() {
 
   const actualStudioId = studio?.id;
 
-  const { data: staff } = useRecordingStudioStaff(actualStudioId);
-  const { data: transactions } = useRecordingStudioTransactions(actualStudioId);
-  const { data: equipment } = useRecordingStudioEquipment(actualStudioId);
-  const { data: upgrades } = useRecordingStudioUpgrades(actualStudioId);
+  const { data: staff, isLoading: staffLoading, isError: staffError, refetch: retryStaff } = useRecordingStudioStaff(actualStudioId);
+  const { data: transactions, isLoading: transactionsLoading, isError: transactionsError, refetch: retryTransactions } = useRecordingStudioTransactions(tab === "finances" ? actualStudioId : undefined);
+  const { data: equipment, isLoading: equipmentLoading, isError: equipmentError } = useRecordingStudioEquipment(actualStudioId);
 
   // Calculate stats
   const totalRevenue = transactions?.filter(t => t.amount > 0).reduce((sum, t) => sum + t.amount, 0) || 0;
   const totalExpenses = transactions?.filter(t => t.amount < 0).reduce((sum, t) => sum + Math.abs(t.amount), 0) || 0;
-  const totalEquipmentValue = equipment?.reduce((sum, e) => sum + e.value, 0) || 0;
   
   if (studioLoading) {
     return (
@@ -111,68 +111,19 @@ export default function RecordingStudioBusinessManagement() {
       >
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Hourly Rate</p>
-              <p className="text-xl font-bold">${studio.hourly_rate}</p>
-              <p className="text-xs text-muted-foreground mt-1">per session hour</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Staff</p>
-              <p className="text-xl font-bold">{staff?.length || 0}</p>
-              <p className="text-xs text-muted-foreground mt-1">engineers & crew</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Gear Value</p>
-              <p className="text-xl font-bold">${totalEquipmentValue.toLocaleString()}</p>
-              <p className="text-xs text-muted-foreground mt-1">{equipment?.length || 0} items</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Sessions</p>
-              <p className="text-xl font-bold">{studio.total_sessions || 0}</p>
-              <p className="text-xs text-muted-foreground mt-1">completed</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">Revenue</p>
-              <p className="text-xl font-bold text-primary">${(studio.total_revenue || 0).toLocaleString()}</p>
-              <p className="text-xs text-muted-foreground mt-1">lifetime</p>
-            </CardContent>
-          </Card>
-        </div>
-        
-        <Tabs defaultValue="staff" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="staff" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Engineers</span>
-            </TabsTrigger>
-            <TabsTrigger value="gear" className="flex items-center gap-2">
-              <Package className="h-4 w-4" />
-              <span className="hidden sm:inline">Gear</span>
-            </TabsTrigger>
-            <TabsTrigger value="upgrades" className="flex items-center gap-2">
-              <Wrench className="h-4 w-4" />
-              <span className="hidden sm:inline">Upgrades</span>
-            </TabsTrigger>
-            <TabsTrigger value="finances" className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4" />
-              <span className="hidden sm:inline">Finances</span>
-            </TabsTrigger>
-          </TabsList>
+        <p className="text-sm text-muted-foreground">Hourly rate: {studio.hourly_rate == null ? "Unavailable" : "$" + studio.hourly_rate} · Completed sessions: {studio.total_sessions ?? "Unavailable"}</p>
+        <Tabs value={tab} onValueChange={setTab} className="space-y-3">
+          <SummaryTabsList label="Management sections" className="grid-cols-2 lg:grid-cols-4">
+            <SummaryTab tab="staff" title="Engineers" icon={Users} value={staffError ? "Unavailable" : staffLoading ? "Loading…" : staff?.length ?? "Unavailable"} description="Engineers and crew" />
+            <SummaryTab tab="gear" title="Gear" icon={Package} value={equipmentError ? "Unavailable" : equipmentLoading ? "Loading…" : equipment?.length ?? "Unavailable"} description="Studio equipment" />
+            <SummaryTab tab="upgrades" title="Upgrades" icon={Wrench} description="Studio improvements" />
+            <SummaryTab tab="finances" title="Finances" icon={DollarSign} value={studio.total_revenue == null ? "Unavailable" : "$" + studio.total_revenue.toLocaleString()} description="Recorded lifetime revenue" />
+          </SummaryTabsList>
           
           <TabsContent value="staff">
             <Card>
               <CardContent className="pt-6">
-                {staff && staff.length > 0 ? (
+                {staffLoading ? <p role="status">Loading engineers…</p> : staffError ? <div role="alert">Staff unavailable. <Button variant="outline" onClick={() => void retryStaff()}>Retry</Button></div> : staff && staff.length > 0 ? (
                   <div className="space-y-3">
                     {staff.map((member) => (
                       <div key={member.id} className="flex items-center justify-between p-3 border rounded-lg">
@@ -234,7 +185,7 @@ export default function RecordingStudioBusinessManagement() {
           <TabsContent value="finances">
             <Card>
               <CardContent className="pt-6">
-                {transactions && transactions.length > 0 ? (
+                {transactionsLoading ? <p role="status">Loading ledger…</p> : transactionsError ? <div role="alert">Ledger unavailable. <Button variant="outline" onClick={() => void retryTransactions()}>Retry</Button></div> : transactions && transactions.length > 0 ? (
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="p-4 bg-primary/10 border border-primary/30 rounded-lg">
