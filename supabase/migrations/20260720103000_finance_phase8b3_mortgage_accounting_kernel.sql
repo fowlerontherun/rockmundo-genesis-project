@@ -23,7 +23,7 @@ BEGIN
   SELECT COALESCE(sum(CASE WHEN value->>'direction'='debit' THEN (value->>'amount_minor')::bigint ELSE 0 END),0), COALESCE(sum(CASE WHEN value->>'direction'='credit' THEN (value->>'amount_minor')::bigint ELSE 0 END),0) INTO debit_total, credit_total FROM jsonb_array_elements(p_entries);
   IF debit_total <= 0 OR debit_total <> credit_total THEN RAISE EXCEPTION 'journal debits and credits must balance'; END IF;
   gross := debit_total;
-  PERFORM 1 FROM public.financial_accounts fa JOIN (SELECT DISTINCT (value->>'account_id')::uuid id FROM jsonb_array_elements(p_entries)) e ON e.id=fa.id ORDER BY fa.id FOR UPDATE;
+  PERFORM 1 FROM public.financial_accounts fa JOIN (SELECT DISTINCT (value->>'account_id')::uuid id FROM jsonb_array_elements(p_entries)) e ON e.id=fa.id ORDER BY fa.id FOR UPDATE OF fa;
   FOR r IN SELECT value->>'account_id' account_id, value->>'direction' direction, (value->>'amount_minor')::bigint amount_minor, value->>'component' component, value->>'description' description FROM jsonb_array_elements(p_entries) LOOP
     IF r.amount_minor <= 0 THEN RAISE EXCEPTION 'journal amounts must be positive'; END IF;
     IF r.direction NOT IN ('debit','credit') THEN RAISE EXCEPTION 'journal direction must be debit or credit'; END IF;
