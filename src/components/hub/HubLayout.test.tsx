@@ -77,3 +77,12 @@ describe("hub overflow and route specificity", () => {
     expect(selectHubNavigationItem("/finances?tab=personal", routes)?.id).toBe("generic");
   });
 });
+
+it("uses the fragment to highlight the current hub link", () => {
+  renderHub("/my-companies#festivals", [
+    { id: "companies", label: "Companies", path: "/business/companies", matchPaths: ["/my-companies"] },
+    { id: "festivals", label: "My Festivals", path: "/my-companies#festivals" },
+  ]);
+  expect(screen.getByRole("link", { name: "My Festivals" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "Companies" })).not.toHaveAttribute("aria-current");
+});

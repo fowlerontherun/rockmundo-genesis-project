@@ -54,9 +54,10 @@ export type HubLayoutProps = {
 };
 
 const splitPathAndSearch = (path: string) => {
-  const [pathname, search = ""] = path.split("#")[0].split("?");
+  const [withoutHash, hash = ""] = path.split("#", 2);
+  const [pathname, search = ""] = withoutHash.split("?", 2);
   const normalisedPathname = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  return { pathname: normalisedPathname, search };
+  return { pathname: normalisedPathname, search, hash };
 };
 
 const searchContains = (currentSearch: string, expectedSearch: string) => {
@@ -77,11 +78,12 @@ function hubMatchScore(locationPath: string, item: HubNavigationItem): number {
   const paths = [item.path, ...(item.matchPaths ?? [])].map(splitPathAndSearch);
   return paths.reduce((best, path) => {
     if (!searchContains(current.search, path.search)) return best;
+    if (path.hash && current.hash !== path.hash) return best;
     const exact = Boolean(matchPath({ path: path.pathname, end: true }, current.pathname));
     if (!exact && !matchPath({ path: `${path.pathname}/*`, end: true }, current.pathname)) return best;
     const depth = path.pathname.split("/").filter(Boolean).length;
     const literalDepth = path.pathname.split("/").filter(segment => segment && !segment.startsWith(":") && segment !== "*").length;
-    const score = depth * 1000 + literalDepth * 10 + (exact ? 100000 : 0) + (path.search ? 1 : 0);
+    const score = depth * 1000 + literalDepth * 10 + (exact ? 100000 : 0) + (path.search ? 1 : 0) + (path.hash ? 1 : 0);
     return Math.max(best, score);
   }, -1);
 }
@@ -143,8 +145,8 @@ export function HubLayout({
   contentClassName,
   navigationLabel,
 }: HubLayoutProps) {
-  const { pathname, search } = useLocation();
-  const currentPath = `${pathname}${search}`;
+  const { pathname, search, hash } = useLocation();
+  const currentPath = `${pathname}${search}${hash}`;
   const titleId = useId();
   const activeItem = selectHubNavigationItem(currentPath, navigation);
   // Keep overview, the most common destinations and the current page visible.
