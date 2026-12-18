@@ -1,11 +1,13 @@
 import { LearningArtwork, artworkPalette } from '@/components/game-art/GameArtwork';
 import { HousingArtwork } from '@/components/game-art/HousingArtwork';
 import { useState, useEffect, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { BookOpen, CheckCircle2, Clock, Package, Zap, Sparkles, Heart, Star, KeyRound, Home, Guitar, DollarSign, Store, Ticket } from "lucide-react";
 import { CharacterDevelopmentNav } from "@/components/character/CharacterDevelopmentNav";
@@ -36,6 +38,11 @@ const rarityStyles: Record<string, string> = {
 const InventoryManager = () => {
   // profileId already available from useActiveProfile below
   const { profileId, userId } = useActiveProfile();
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab");
+  const tab = requestedTab && ["instruments", "festival", "underworld", "books", "keys"].includes(requestedTab) ? requestedTab : "instruments";
+  const switchTab = (value: string) => { const next = new URLSearchParams(params); if (value === "instruments") next.delete("tab"); else next.set("tab", value); setParams(next, { replace: true }); };
+  const count = (loading: boolean, error: boolean, total: number) => !profileId || error ? "Unavailable" : loading ? "Loading…" : total;
   const queryClient = useQueryClient();
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -193,50 +200,26 @@ const InventoryManager = () => {
       title="Inventory Manager"
       subtitle="Manage your items, memorabilia, books, equipment, and property keys."
       icon={Store}
-      backTo="/hub/career-business"
-      backLabel="Back to Career & Business"
+      backTo="/character"
+      backLabel="Back to Character"
     >
       <CharacterDevelopmentNav current="inventory" />
 
 
-      <Tabs defaultValue="instruments" className="w-full">
-        <TabsList aria-label="Inventory categories" className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:w-auto lg:inline-flex">
-          <TabsTrigger value="instruments" className="min-w-0 gap-1 whitespace-normal px-2 py-2 text-xs sm:gap-2 sm:text-sm">
-            <Guitar className="h-4 w-4" />
-            Instruments
-            {personalGear.length > 0 && (
-              <Badge variant="secondary" className="ml-1">{personalGear.length}</Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="festival" className="min-w-0 gap-1 whitespace-normal px-2 py-2 text-xs sm:gap-2 sm:text-sm">
-            <Ticket className="h-4 w-4" />
-            Festival Keepsakes
-            {festivalMemorabilia.length > 0 && (
-              <Badge variant="secondary" className="ml-1">{festivalMemorabilia.length}</Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="underworld" className="min-w-0 gap-1 whitespace-normal px-2 py-2 text-xs sm:gap-2 sm:text-sm">
-            <Package className="h-4 w-4" />
-            Underworld Items
-            {inventoryItems.length > 0 && (
-              <Badge variant="secondary" className="ml-1">{inventoryItems.length}</Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="books" className="min-w-0 gap-1 whitespace-normal px-2 py-2 text-xs sm:gap-2 sm:text-sm">
-            <BookOpen className="h-4 w-4" />
-            Book Library
-            {uniqueBooks.length > 0 && (
-              <Badge variant="secondary" className="ml-1">{uniqueBooks.length}</Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="keys" className="min-w-0 gap-1 whitespace-normal px-2 py-2 text-xs sm:gap-2 sm:text-sm">
-            <KeyRound className="h-4 w-4" />
-            House Keys
-            {properties.length > 0 && (
-              <Badge variant="secondary" className="ml-1">{properties.length}</Badge>
-            )}
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={tab} onValueChange={switchTab} className="w-full space-y-3">
+        <SummaryTabsList label="Inventory categories" className="grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+          <SummaryTab tab="instruments" title="Personal instruments" icon={Guitar} value={count(gearLoading, gearError, personalGear.length)} description="Personal gear and blind-box rewards" />
+          <SummaryTab tab="books" title="Book library" icon={BookOpen} value={count(booksLoading, booksError, uniqueBooks.length)} description="Owned reading titles" />
+          <SummaryTab tab="underworld" title="Underworld items" icon={Package} value={count(inventoryLoading, inventoryError, inventoryItems.length)} description="Consumables, boosters and collectibles" />
+          <SummaryTab tab="festival" title="Festival keepsakes" icon={Ticket} value={count(festivalMemorabiliaLoading, festivalMemorabiliaError, festivalMemorabilia.length)} description="Event memorabilia" />
+          <SummaryTab tab="keys" title="House keys" icon={KeyRound} value={count(propertiesLoading, propertiesError, properties.length)} description="Owned housing records" />
+        </SummaryTabsList>
+        <div className="flex flex-wrap gap-2" aria-label="Related inventory management">
+          <Button asChild size="sm" variant="outline"><Link to="/gear-shop?tab=inventory">Equipment & maintenance</Link></Button>
+          <Button asChild size="sm" variant="outline"><Link to="/avatar-designer">Appearance & clothing</Link></Button>
+          <Button asChild size="sm" variant="outline"><Link to="/stage-equipment">Shared band equipment</Link></Button>
+          <Button asChild size="sm" variant="outline"><Link to="/housing?tab=owned">Manage housing</Link></Button>
+        </div>
 
         {/* Instruments Tab */}
         <TabsContent value="instruments" className="space-y-4 mt-4">

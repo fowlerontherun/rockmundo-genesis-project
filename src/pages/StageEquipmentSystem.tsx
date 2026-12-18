@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -17,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { EquipmentRepairButton } from "@/components/stage-equipment/EquipmentRepairButton";
 import { RecommendedSetup } from "@/components/stage-equipment/RecommendedSetup";
@@ -143,6 +145,10 @@ const parseMetadata = (item: StageEquipmentRecord): EquipmentMetadata => {
 
 const StageEquipmentSystem = () => {
   const queryClient = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab");
+  const tab = requestedTab === "inventory" || requestedTab === "recommended" || requestedTab === "market" ? requestedTab : "live";
+  const switchTab = (value: string) => { const next = new URLSearchParams(params); if (value === "live") next.delete("tab"); else next.set("tab", value); setParams(next, { replace: true }); };
   const { data: primaryBand, isLoading: loadingBand } = usePrimaryBand();
   const bandId = primaryBand?.band_id ?? null;
   const bandName = primaryBand?.bands?.name ?? "Band";
@@ -169,8 +175,9 @@ const StageEquipmentSystem = () => {
     enabled: Boolean(bandId),
   });
 
-  const { data: dbCatalog = [], isLoading: catalogLoading } = useQuery({
+  const { data: dbCatalog = [], isLoading: catalogLoading, isError: catalogError, refetch: retryCatalog } = useQuery({
     queryKey: ["stage-equipment-catalog"],
+    enabled: Boolean(bandId) && (tab === "recommended" || tab === "market"),
     queryFn: async () => {
       const { data, error } = await supabase
         .from("equipment_catalog")
@@ -183,7 +190,7 @@ const StageEquipmentSystem = () => {
     },
   });
 
-  const { data: equipment = [], isLoading: loadingEquipment } = useQuery<StageEquipmentRecord[]>({
+  const { data: equipment = [], isLoading: loadingEquipment, isError: equipmentError, refetch: retryEquipment } = useQuery<StageEquipmentRecord[]>({
     queryKey: ["band-stage-equipment", bandId],
     queryFn: async () => {
       if (!bandId) return [];
@@ -220,9 +227,9 @@ const StageEquipmentSystem = () => {
   const liveSetup = useMemo(() => inventory.filter((item) => usedIds.has(item.id)), [inventory, usedIds]);
   const explicitlySelectedCount = inventory.filter((item) => item.is_active).length;
   const totalValue = inventory.reduce((sum, item) => sum + (item.metadata.value ?? item.purchase_cost ?? 0), 0);
-  const averageCondition = inventory.length > 0
-    ? Math.round(inventory.reduce((sum, item) => sum + Number(item.condition_rating ?? 70), 0) / inventory.length)
-    : 0;
+  const averageCondition = inventory.length > 0 && inventory.every(item => typeof item.condition_rating === "number" && Number.isFinite(item.condition_rating))
+    ? Math.round(inventory.reduce((sum, item) => sum + Number(item.condition_rating), 0) / inventory.length)
+    : null;
 
   const updateLiveSetupMutation = useMutation({
     mutationFn: async ({ activateIds }: { activateIds: Set<string> }) => {
@@ -335,6 +342,8 @@ const StageEquipmentSystem = () => {
     );
   }
 
+  if (equipmentError) return <FMPageScaffold title="Band Equipment" icon={Guitar} backTo="/hub/band-live"><Alert variant="destructive"><AlertTitle>Equipment unavailable</AlertTitle><AlertDescription>Shared equipment could not be verified. <Button size="sm" variant="outline" onClick={() => void retryEquipment()}>Retry</Button></AlertDescription></Alert></FMPageScaffold>;
+
   const selectionLabel = equipmentResolution.selectionMode === "selected"
     ? "Custom Setup"
     : equipmentResolution.selectionMode === "automatic"
@@ -355,6 +364,14 @@ const StageEquipmentSystem = () => {
       }
     >
       <div className="flex flex-col gap-6">
+        <Tabs value={tab} onValueChange={switchTab} className="space-y-3">
+          <SummaryTabsList label="Band equipment sections" className="grid-cols-2 lg:grid-cols-4">
+            <SummaryTab tab="live" title="Live setup" icon={PackageCheck} value={`${equipmentResolution.score}/100`} description={`${equipmentResolution.selectedCount} items in score · ${selectionLabel}`} />
+            <SummaryTab tab="inventory" title="Inventory" icon={Guitar} value={inventory.length} description={averageCondition == null ? "Condition unavailable · repair gear" : `${averageCondition}/100 average condition`} />
+            <SummaryTab tab="recommended" title="Recommended" icon={Wand2} description="Suggested stage rig" />
+            <SummaryTab tab="market" title="Buy equipment" icon={ShoppingCart} description="Shared PA, lighting and production" />
+          </SummaryTabsList>
+          <TabsContent value="live" className="space-y-4">
         <div className="grid gap-4 md:grid-cols-3">
           <Card className="md:col-span-2">
             <CardHeader className="pb-3">
@@ -412,7 +429,7 @@ const StageEquipmentSystem = () => {
             <CardContent className="space-y-2">
               <div className="flex items-center gap-2">
                 <Wrench className="h-5 w-5 text-muted-foreground" />
-                <span className="text-2xl font-bold">{averageCondition || "—"}</span>
+                <span className="text-2xl font-bold">{averageCondition ?? "—"}</span>
                 {inventory.length > 0 && <span className="text-sm text-muted-foreground">/100 average</span>}
               </div>
               <p className="text-xs text-muted-foreground">
@@ -422,15 +439,7 @@ const StageEquipmentSystem = () => {
           </Card>
         </div>
 
-        <Tabs defaultValue="live" className="space-y-4">
-          <TabsList className="w-full justify-start overflow-x-auto">
-            <TabsTrigger value="live" className="gap-1"><PackageCheck className="h-4 w-4" /> Live Setup</TabsTrigger>
-            <TabsTrigger value="inventory">Inventory</TabsTrigger>
-            <TabsTrigger value="recommended" className="gap-1"><Wand2 className="h-4 w-4" /> Recommended</TabsTrigger>
-            <TabsTrigger value="market">Buy Equipment</TabsTrigger>
-          </TabsList>
 
-          <TabsContent value="live" className="space-y-4">
             <Card>
               <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
@@ -564,7 +573,7 @@ const StageEquipmentSystem = () => {
           </TabsContent>
 
           <TabsContent value="recommended" className="space-y-4">
-            <RecommendedSetup
+            {catalogLoading ? <p role="status">Loading recommendations…</p> : catalogError ? <Alert variant="destructive"><AlertTitle>Catalogue unavailable</AlertTitle><AlertDescription><Button variant="outline" onClick={() => void retryCatalog()}>Retry</Button></AlertDescription></Alert> : <RecommendedSetup
               bandProfile={{ genre: bandGenre, fame: bandFame, memberCount }}
               catalogItems={dbCatalog.map((item) => ({
                 ...item,
@@ -573,7 +582,7 @@ const StageEquipmentSystem = () => {
               ownedItemNames={inventory.map((item) => item.equipment_name || "")}
               onPurchase={(item) => { const catalogItem = dbCatalog.find(row => row.id === item.id); if (catalogItem) openDbPurchaseDialog(catalogItem); }}
               isPurchasing={purchaseMutation.isPending}
-            />
+            />}
           </TabsContent>
 
           <TabsContent value="market" className="space-y-4">
@@ -599,7 +608,7 @@ const StageEquipmentSystem = () => {
               <CardContent>
                 {catalogLoading ? (
                   <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin" /></div>
-                ) : filteredDbCatalog.length === 0 ? (
+                ) : catalogError ? <Alert variant="destructive"><AlertTitle>Catalogue unavailable</AlertTitle><AlertDescription><Button variant="outline" onClick={() => void retryCatalog()}>Retry</Button></AlertDescription></Alert> : filteredDbCatalog.length === 0 ? (
                   <div className="py-10 text-center text-sm text-muted-foreground">No equipment found.</div>
                 ) : (
                   <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
