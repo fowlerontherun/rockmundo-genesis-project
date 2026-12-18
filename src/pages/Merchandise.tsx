@@ -6,7 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { usePrimaryBand } from "@/hooks/usePrimaryBand";
@@ -48,24 +51,16 @@ const Merchandise = () => {
   const bandFame = primaryBand?.bands?.fame ?? 0;
   const bandFans = primaryBand?.bands?.weekly_fans ?? 0;
   const { logisticsRate } = useMerchManager(bandId);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useSectionTab("overview", ["overview", "sales", "add-product", "manage-product", "variants", "designer", "manager", "costs"]);
+  const { profile } = useActiveProfile();
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [editingDesignId, setEditingDesignId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
 
-  const { data: playerProfile } = useQuery({
-    queryKey: ["player-profile-level"],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return null;
-      const { data } = await supabase.from("profiles").select("level").eq("user_id", user.id).maybeSingle();
-      return data;
-    },
-  });
-  const playerLevel = playerProfile?.level ?? 1;
+  const playerLevel = profile?.level ?? 1;
 
-  const { data: merchandise = [], isLoading: merchLoading } = useQuery<MerchandiseRow[]>({
+  const { data: merchandise = [], isLoading: merchLoading, isError: merchError, refetch: retryMerch } = useQuery<MerchandiseRow[]>({
     queryKey: ["player-merchandise", bandId],
     queryFn: async () => {
       if (!bandId) return [];
@@ -77,7 +72,8 @@ const Merchandise = () => {
     refetchInterval: 60_000,
   });
 
-  useEffect(() => { if (!selectedProductId && merchandise.length) setSelectedProductId(merchandise[0].id); }, [merchandise, selectedProductId]);
+  useEffect(() => { if (!merchandise.some(item => item.id === selectedProductId)) setSelectedProductId(merchandise[0]?.id ?? null); }, [merchandise, selectedProductId]);
+  useEffect(() => { setEditingDesignId(null); }, [bandId]);
   const selectedProduct = useMemo(() => merchandise.find((item) => item.id === selectedProductId) ?? null, [merchandise, selectedProductId]);
   useEffect(() => { setEditName(selectedProduct?.design_name ?? ""); setEditPrice(String(selectedProduct?.selling_price ?? "")); }, [selectedProduct]);
 
@@ -131,14 +127,23 @@ const Merchandise = () => {
   if (bandLoading || merchLoading) return <div className="flex min-h-screen items-center justify-center gap-2 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Loading merchandise operations...</div>;
   if (!bandId) return <div className="container mx-auto px-4 py-12"><Card className="mx-auto max-w-2xl"><CardHeader><CardTitle>Join a band to manage merchandise</CardTitle><CardDescription>Merchandise creation, stock, production and sales are managed from your band workspace.</CardDescription></CardHeader></Card></div>;
 
-  const tabs = [["overview", "Overview", BarChart3], ["sales", "Sales", TrendingUp], ["add-product", "Add Product", PackagePlus], ["manage-product", "Manage Inventory", ClipboardList], ["variants", "Variants", Shirt], ["designer", "Merch Studio", Sparkles], ["manager", "Manager", Users], ["costs", "Costs", BarChart3]] as const;
+  if (merchError) return <FMPageScaffold title="Merchandise Operations" icon={Shirt} backTo="/band"><Card role="alert"><CardContent className="space-y-2 p-4"><p>Merchandise inventory unavailable.</p><Button variant="outline" onClick={() => void retryMerch()}>Retry</Button></CardContent></Card></FMPageScaffold>;
 
-  return <FMPageScaffold title="Merchandise Operations" subtitle={`Run ${bandName}'s merchandise business: design products, order manufacturing, manage sellable stock and track sales.`} backTo="/hub/career-business" backLabel="Back to Career & Business" icon={Shirt}>
+  return <FMPageScaffold title="Merchandise Operations" subtitle={`Run ${bandName}'s merchandise business: design products, order manufacturing, manage sellable stock and track sales.`} backTo="/band" backLabel="Back to Band" icon={Shirt}>
     <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-      <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl bg-muted/40 p-1">{tabs.map(([value, label, Icon]) => <TabsTrigger key={value} value={value} className="gap-2"><Icon className="h-4 w-4" />{label}</TabsTrigger>)}</TabsList>
+      <SummaryTabsList label="Merchandise sections" className="grid-cols-2 lg:grid-cols-4">
+        <SummaryTab tab="overview" title="Products" icon={Shirt} value={number.format(merchandise.length)} description={`${number.format(summary.sellable)} sellable units`} />
+        <SummaryTab tab="manage-product" title="Stock & production" icon={ClipboardList} value={number.format(summary.pending)} description={`Units in production · ${summary.low} low-stock products`} />
+        <SummaryTab tab="sales" title="Sales" icon={TrendingUp} description="Actual sales and performance reports" />
+        <SummaryTab tab="costs" title="Cost estimates" icon={BarChart3} value={currency.format(summary.revenue)} description="Potential stock revenue · not sales" />
+        <SummaryTab tab="add-product" title="Add product" icon={PackagePlus} description="Browse available merchandise" />
+        <SummaryTab tab="variants" title="Variants" icon={Shirt} description="Manage product options" />
+        <SummaryTab tab="designer" title="Merch studio" icon={Sparkles} description="Create and edit designs" />
+        <SummaryTab tab="manager" title="Manager" icon={Users} description="Merchandise management" />
+      </SummaryTabsList>
 
       <TabsContent value="overview" className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"><Card><CardHeader className="pb-2"><CardDescription>Products</CardDescription><CardTitle>{number.format(merchandise.length)}</CardTitle></CardHeader></Card><Card><CardHeader className="pb-2"><CardDescription>Sellable units</CardDescription><CardTitle>{number.format(summary.sellable)}</CardTitle></CardHeader></Card><Card><CardHeader className="pb-2"><CardDescription>In production</CardDescription><CardTitle>{number.format(summary.pending)}</CardTitle></CardHeader></Card><Card><CardHeader className="pb-2"><CardDescription>Low stock</CardDescription><CardTitle>{number.format(summary.low)}</CardTitle></CardHeader></Card><Card><CardHeader className="pb-2"><CardDescription>Potential revenue</CardDescription><CardTitle>{currency.format(summary.revenue)}</CardTitle></CardHeader></Card></div>
+
         <Card><CardHeader><CardTitle>Current merchandise</CardTitle><CardDescription>Sellable inventory is separate from stock still being manufactured.</CardDescription></CardHeader><CardContent className="space-y-3">{merchandise.length === 0 ? <p className="text-sm text-muted-foreground">No merchandise yet. Use Add Product or Merch Studio to create your first run.</p> : merchandise.map((item) => { const stock = Number(item.stock_quantity ?? 0); const pending = Number(item.pending_quantity ?? 0); return <button key={item.id} onClick={() => { setSelectedProductId(item.id); setActiveTab("manage-product"); }} className="flex w-full flex-col gap-2 rounded-lg border p-3 text-left transition hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{item.design_name}</p><p className="text-xs text-muted-foreground">{item.item_type} · {currency.format(Number(item.selling_price ?? 0))}</p></div><div className="flex flex-wrap gap-2"><Badge variant="outline">{stock} sellable</Badge>{pending > 0 ? <Badge>{pending} in production</Badge> : null}{stock < 10 ? <Badge variant="destructive">Low stock</Badge> : null}</div></button>; })}</CardContent></Card>
       </TabsContent>
 
@@ -147,7 +152,7 @@ const Merchandise = () => {
 
       <TabsContent value="manage-product" className="space-y-6"><Card><CardHeader><CardTitle>Manage Inventory</CardTitle><CardDescription>Product details can be edited here, but physical stock is controlled only through supplier production orders.</CardDescription></CardHeader><CardContent className="space-y-5"><div className="space-y-2"><Label>Select product</Label><Select value={selectedProductId ?? ""} onValueChange={setSelectedProductId}><SelectTrigger><SelectValue placeholder="Choose a product" /></SelectTrigger><SelectContent>{merchandise.map((item) => <SelectItem key={item.id} value={item.id}>{item.design_name}</SelectItem>)}</SelectContent></Select></div>{selectedProduct ? <div className="grid gap-4 md:grid-cols-2"><div className="space-y-2"><Label>Product name</Label><Input value={editName} onChange={(event) => setEditName(event.target.value)} /></div><div className="space-y-2"><Label>Selling price ($)</Label><Input type="number" min={0} value={editPrice} onChange={(event) => setEditPrice(event.target.value)} /></div><div className="space-y-2"><Label>Product type</Label><Input value={selectedProduct.item_type ?? ""} readOnly /></div><div className="space-y-2"><Label>Base production cost</Label><Input value={currency.format(Number(selectedProduct.cost_to_produce ?? 0))} readOnly /></div><MerchInventoryProductionPanel product={selectedProduct} bandId={bandId} /><div className="md:col-span-2 flex flex-col gap-3 sm:flex-row sm:justify-between"><Button onClick={() => saveProduct.mutate()} disabled={saveProduct.isPending || !editName.trim()}>{saveProduct.isPending ? "Saving..." : "Save product details"}</Button><Button variant="destructive" onClick={() => archiveProduct.mutate()} disabled={archiveProduct.isPending || Number(selectedProduct.pending_quantity ?? 0) > 0}><Trash2 className="mr-2 h-4 w-4" />Archive product</Button></div></div> : <p className="text-sm text-muted-foreground">Select a product to manage it.</p>}</CardContent></Card></TabsContent>
 
-      <TabsContent value="variants" className="space-y-6"><VariantManager merchandiseId={selectedProductId} productName={selectedProduct?.design_name ?? "Selected product"} basePrice={Number(selectedProduct?.selling_price ?? 0)} baseCost={Number(selectedProduct?.cost_to_produce ?? 0)} parentStock={Number(selectedProduct?.stock_quantity ?? 0)} /></TabsContent>
+      <TabsContent value="variants" className="space-y-6"><VariantManager merchandiseId={selectedProduct?.id ?? null} productName={selectedProduct?.design_name ?? "Selected product"} basePrice={Number(selectedProduct?.selling_price ?? 0)} baseCost={Number(selectedProduct?.cost_to_produce ?? 0)} parentStock={Number(selectedProduct?.stock_quantity ?? 0)} /></TabsContent>
 
       <TabsContent value="designer" className="space-y-6"><div className="space-y-6"><MerchStudio bandId={bandId} existingDesignId={editingDesignId} onClearEditing={() => setEditingDesignId(null)} onSave={() => queryClient.invalidateQueries({ queryKey: ["tshirt-designs", bandId] })} /><SavedDesigns bandId={bandId} onLoadDesign={(designId) => { setEditingDesignId(designId); setActiveTab("designer"); }} /></div></TabsContent>
       <TabsContent value="manager"><MerchManagerCard bandId={bandId} /></TabsContent>
