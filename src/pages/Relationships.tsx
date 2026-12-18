@@ -845,7 +845,7 @@ function RelationshipWorkspace() {
 
         {/* ── FRIENDS TAB ──────────────────────────────────────── */}
         <TabsContent value="friends" className="space-y-4">
-          <details onToggle={event => setActivityOpen(event.currentTarget.open)} className="rounded-xl border bg-card p-3">
+          <details open={activityOpen} onToggle={event => setActivityOpen(event.currentTarget.open)} className="rounded-xl border bg-card p-3">
             <summary className="min-h-10 cursor-pointer font-medium">Friend activity, recaps and co-op quests</summary>
             {activityOpen && <div className="mb-4 space-y-4">
         <StreakBanner />
