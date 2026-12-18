@@ -13,9 +13,9 @@ type Command = { action: string; target?: string; value?: string };
 export function Frinder({ profileId }: { profileId: string }) {
   const [players, setPlayers] = useState(false);
   return <>
-    <div className="mb-4 flex justify-center gap-2">
-      <Button aria-pressed={!players} variant={players ? "outline" : "default"} onClick={() => setPlayers(false)}>NPCs</Button>
-      <Button aria-pressed={players} variant={players ? "default" : "outline"} onClick={() => setPlayers(true)}>Players</Button>
+    <div className="mx-auto mb-4 grid max-w-md grid-cols-2 gap-2" role="group" aria-label="Frinder discovery type">
+      <Button type="button" className="h-auto min-h-16 flex-col items-start gap-1 whitespace-normal p-3 text-left" aria-pressed={!players} variant={players ? "outline" : "default"} onClick={() => setPlayers(false)}><span className="font-semibold">NPC dating</span><span className="text-xs font-normal">Music and life outside music</span></Button>
+      <Button type="button" className="h-auto min-h-16 flex-col items-start gap-1 whitespace-normal p-3 text-left" aria-pressed={players} variant={players ? "default" : "outline"} onClick={() => setPlayers(true)}><span className="font-semibold">Player dating</span><span className="text-xs font-normal">Opt-in mutual matching</span></Button>
     </div>
     {players ? <PlayerDeck key={profileId} profileId={profileId}/> : <NpcDeck key={profileId} profileId={profileId}/>}
   </>;
@@ -73,7 +73,7 @@ function PlayerDeck({ profileId }: { profileId: string }) {
         </select>
       </label>
       <div className="flex flex-wrap gap-2">{["Discover","Matches","Sent","Passed"].map(x=>
-        <Button key={x} size="sm" variant={section===x?"default":"outline"} onClick={()=>setSection(x)}>{x}</Button>)}</div>
+        <Button key={x} size="sm" variant={section===x?"default":"outline"} aria-pressed={section===x} onClick={()=>setSection(x)}>{x}</Button>)}</div>
       {!cards.length && <p className="text-muted-foreground">No profiles here yet.</p>}
       {cards.map(c=><article key={c.id} className="space-y-3 rounded-2xl border bg-gradient-to-br from-pink-500/10 to-purple-500/10 p-4">
         <h3 className="break-words text-lg font-semibold">{c.name}, {c.age}</h3>
