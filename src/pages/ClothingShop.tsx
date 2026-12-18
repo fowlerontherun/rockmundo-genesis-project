@@ -32,9 +32,10 @@ const ClothingShop = () => {
       title="Clothing Shop"
       subtitle="Browse and buy player-designed clothing"
       icon={ShoppingBag}
-      backTo="/hub/business"
+      backTo="/shop"
     >
 
+      <div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="sm"><Link to="/skin-store?tab=owned">My skins</Link></Button><Button asChild variant="outline" size="sm"><Link to="/avatar-designer">Manage appearance</Link></Button><Button asChild variant="outline" size="sm"><Link to="/clothing-designer">Clothing designer</Link></Button></div>
       {/* Filters */}
       <Card>
         <CardContent className="p-3 flex flex-wrap gap-3 items-center">
