@@ -51,7 +51,7 @@ export const PageHeader = ({
 
       {/* Title row — icon chip + h1 left, single primary action right */}
       <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <div className="flex min-w-0 max-w-full flex-1 items-start gap-2.5 sm:gap-3">
+        <div className="flex min-w-0 max-w-full flex-1 items-start gap-2.5 sm:basis-64 sm:gap-3">
           {Icon && (
             <div
               className="h-9 w-9 sm:h-11 sm:w-11 grid place-items-center rounded-xl bg-fm-accent/10 text-fm-accent shrink-0"
