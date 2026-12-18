@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Disc } from "lucide-react";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { Plus, Disc, BarChart3 } from "lucide-react";
 import { MusicWorkflowNav } from "@/components/music/MusicWorkflowNav";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -63,16 +64,16 @@ export default function ReleaseManager() {
     >
       <MusicWorkflowNav current="release" />
       <Tabs value={currentTab} onValueChange={handleTabChange} className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="releases">{t('releases.myReleases')}</TabsTrigger>
-          <TabsTrigger value="sales">{t('releases.salesRevenue')}</TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Release management sections">
+          <SummaryTab tab="releases" title={t('releases.myReleases')} icon={Disc} description="Manage releases, manufacturing and distribution" />
+          <SummaryTab tab="sales" title={t('releases.salesRevenue')} icon={BarChart3} description="Review sales and revenue breakdowns" />
+        </SummaryTabsList>
 
-        <TabsContent value="releases" className="mt-6">
+        <TabsContent value="releases" className="mt-3">
           <MyReleasesTab userId={userId} authUserId={authUserId} onCreateRelease={() => setShowCreateDialog(true)} />
         </TabsContent>
 
-        <TabsContent value="sales" className="mt-6">
+        <TabsContent value="sales" className="mt-3">
           <ReleaseSalesTab userId={userId} authUserId={authUserId} />
         </TabsContent>
       </Tabs>
