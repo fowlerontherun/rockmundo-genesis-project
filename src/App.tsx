@@ -859,6 +859,7 @@ function App() {
                     <Route path="twaater" element={<Twaater />} />
                     <Route path="social/overview" element={<PreserveQueryRedirect to="/social" />} />
                     <Route path="social/friends" element={<FriendsPage />} />
+                    <Route path="social/relationships" element={<Relationships />} />
                     <Route path="social/players" element={<PlayersBrowser />} />
                     <Route path="social/players/discover" element={<PlayerDiscovery />} />
                     <Route path="social/messages" element={<SocialHubUnified />} />

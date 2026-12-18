@@ -1,5 +1,6 @@
 import { Frinder } from "@/features/relationships/Frinder";
 import { useState, useMemo, useCallback } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -9,7 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import {
   Card,
   CardContent,
@@ -453,11 +455,21 @@ function buildInteractionOption(
 
 // ── Main Page ──────────────────────────────────────────────────
 export default function RelationshipsPage() {
+  const { profileId } = useActiveProfile();
+  return <RelationshipWorkspace key={profileId ?? "no-profile"} />;
+}
+
+function RelationshipWorkspace() {
   const queryClient = useQueryClient();
   const { profileId: activeProfileId } = useActiveProfile();
   const gameData = useOptionalGameData();
   const profileId = gameData?.profile?.id;
   const profileUserId = gameData?.profile?.user_id;
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab");
+  const tab = requestedTab && ["friends", "network", "drama", "romance", "legacy", "frinder", "systems"].includes(requestedTab) ? requestedTab : "friends";
+  const switchTab = (value: string) => { const next = new URLSearchParams(params); next.set("tab", value); setParams(next, { replace: true }); };
+  const [activityOpen, setActivityOpen] = useState(false);
 
   const [circle, setCircle] = useState("scene");
   const [filter, setFilter] = useState("all");
@@ -480,7 +492,7 @@ export default function RelationshipsPage() {
   const [interactionModalOpen, setInteractionModalOpen] = useState(false);
 
   // Real data hooks
-  const { data: relationships = [], isLoading: relsLoading } =
+  const { data: relationships = [], isLoading: relsLoading, isError: relsError } =
     useCharacterRelationships();
   const { data: dramaEvents = [], isLoading: dramaLoading } =
     useSocialDramaEvents(profileId);
@@ -494,6 +506,7 @@ export default function RelationshipsPage() {
   const {
     friendships,
     loading: friendsLoading,
+    error: friendsError,
     acceptRequest,
     declineRequest,
     removeFriend,
@@ -807,29 +820,34 @@ export default function RelationshipsPage() {
     );
   }
 
+  if (profileId !== activeProfileId) return <p role="status" className="p-6 text-center text-muted-foreground">Loading selected character…</p>;
+
   return (
     <FMPageScaffold
       title="Social & Relationships"
       subtitle="Manage your connections, track chemistry, and navigate the drama of the music world."
-      backTo="/hub/world-social"
-      backLabel="Back to World & Social"
+      backTo="/social"
+      backLabel="Back to Social"
       icon={Heart}
-      headerActions={
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-xs">
-            {
-              friendships.filter((f) => f.friendship.status === "accepted")
-                .length
-            }{" "}
-            friends
-          </Badge>
-          <Badge variant="outline" className="text-xs">
-            {relationships.length} connections
-          </Badge>
-        </div>
-      }
+      headerActions={<Button asChild size="sm" variant="outline"><Link to="/social/friends?tab=incoming">Friend requests</Link></Button>}
     >
-      <div className="mb-4 space-y-4">
+      {/* Main Tabs */}
+      <Tabs value={tab} onValueChange={switchTab} className="space-y-3">
+        <SummaryTabsList label="Relationship sections" className="grid-cols-2 lg:grid-cols-4">
+          <SummaryTab tab="friends" title="Friends" icon={UserPlus} value={friendsLoading ? "Loading…" : friendsError ? "Unavailable" : friendships.filter(f => f.friendship.status === "accepted").length} description={friendsLoading || friendsError ? "Manage friendships" : `${pendingCount} incoming requests`} />
+          <SummaryTab tab="network" title="My circles" icon={Users} value={relsLoading ? "Loading…" : relsError ? "Unavailable" : relationships.length} description="Music scene and personal contacts" />
+          <SummaryTab tab="romance" title="Romance" icon={Flame} description="Partners and commitments" />
+          <SummaryTab tab="legacy" title="Family" icon={Baby} description="Children and family milestones" />
+          <SummaryTab tab="frinder" title="Frinder" icon={Heart} description="Player and NPC discovery" />
+          <SummaryTab tab="drama" title="Drama feed" icon={Theater} description="Social events and rivalries" />
+          <SummaryTab tab="systems" title="Social systems" icon={Sparkles} description="Relationship effects and guidance" />
+        </SummaryTabsList>
+
+        {/* ── FRIENDS TAB ──────────────────────────────────────── */}
+        <TabsContent value="friends" className="space-y-4">
+          <details open={activityOpen} onToggle={event => setActivityOpen(event.currentTarget.open)} className="rounded-xl border bg-card p-3">
+            <summary className="min-h-10 cursor-pointer font-medium">Friend activity, recaps and co-op quests</summary>
+            {activityOpen && <div className="mb-4 space-y-4">
         <StreakBanner />
         <div className="grid gap-4 lg:grid-cols-2">
           <WeeklyRecapCard />
@@ -856,39 +874,8 @@ export default function RelationshipsPage() {
           description="Quest ticks, completions, and rewards."
           limit={30}
         />
-      </div>
-
-      {/* Main Tabs */}
-      <Tabs defaultValue="friends" className="space-y-6">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 border border-border bg-card sm:grid-cols-3 lg:grid-cols-7">
-          <TabsTrigger value="friends" className="gap-2 relative">
-            <UserPlus className="h-4 w-4" /> Friends
-            {pendingCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-social-love text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
-                {pendingCount}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="network" className="gap-2">
-            <Users className="h-4 w-4" /> My circles
-          </TabsTrigger>
-          <TabsTrigger value="drama" className="gap-2">
-            <Theater className="h-4 w-4" /> Drama Feed
-          </TabsTrigger>
-          <TabsTrigger value="romance" className="gap-2">
-            <Flame className="h-4 w-4" /> Romance
-          </TabsTrigger>
-          <TabsTrigger value="legacy" className="gap-2">
-            <Baby className="h-4 w-4" /> Family
-          </TabsTrigger>
-          <TabsTrigger value="frinder" className="gap-2"><Heart className="h-4 w-4" /> Frinder</TabsTrigger>
-          <TabsTrigger value="systems" className="gap-2">
-            <Sparkles className="h-4 w-4" /> Systems
-          </TabsTrigger>
-        </TabsList>
-
-        {/* ── FRIENDS TAB ──────────────────────────────────────── */}
-        <TabsContent value="friends" className="space-y-4">
+      </div>}
+          </details>
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-semibold">Your Friends</h2>

@@ -53,6 +53,7 @@ export const worldHubNavigation: HubNavigationItem[] = [
 export const socialHubNavigation: HubNavigationItem[] = [
   { id: "overview", label: "Overview", path: "/social", icon: Users, matchPaths: ["/social/overview", "/hub/social"] },
   { id: "friends", label: "Friends", path: "/social/friends", icon: Heart, matchPaths: ["/relationships", "/social?tab=friends"] },
+  { id: "relationships", label: "Relationships", path: "/social/relationships", icon: Heart },
   { id: "players", label: "Players", path: "/social/players", icon: Search, matchPaths: ["/players/search", "/player/:playerId", "/social?tab=discover"] },
   { id: "messages", label: "Messages", path: "/social/messages", icon: MessageSquare, matchPaths: ["/twaater/messages", "/social?tab=messages"] },
   { id: "twaater", label: "Twaater", path: "/social/twaater", icon: Newspaper, matchPaths: ["/twaater", "/twaater/:handle", "/twaater/tag/:hashtag", "/twaater/twaat/:twaatId", "/twaater/notifications", "/twaater/analytics"] },
