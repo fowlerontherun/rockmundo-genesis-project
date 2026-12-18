@@ -19,7 +19,7 @@ import Auth from "./pages/Auth";
 import { lazyWithRetry } from "./utils/lazyWithRetry";
 import { FM_MODULES, findModuleForPath } from "./config/fmNavigation";
 import { bandHubNavigation, businessHubNavigation, careerHubNavigation, characterHubNavigation, musicHubNavigation, scheduleHubNavigation, socialHubNavigation, worldHubNavigation } from "./config/hubNavigation";
-import { isHubNavigationItemActive } from "@/components/hub/HubLayout";
+import { selectHubNavigationItem } from "@/components/hub/HubLayout";
 import ErrorBoundary from "@/components/ui/error-boundary";
 import { PageLoadingState } from "@/components/ui/page-state";
 import { festivalRoutePatterns, festivalRoutes } from "./features/festivals/routes";
@@ -495,9 +495,9 @@ const HUB_TITLE_CONFIGS = [
 ];
 
 const getRouteTitle = (locationPath: string) => {
-  const [pathname] = locationPath.split("?");
+  const [pathname] = locationPath.split(/[?#]/);
   for (const hub of HUB_TITLE_CONFIGS) {
-    const activeItem = hub.items.find((item) => isHubNavigationItemActive(locationPath, item));
+    const activeItem = selectHubNavigationItem(locationPath, hub.items);
     if (activeItem) {
       return activeItem.path === hub.overviewPath ? hub.title : `${activeItem.label} | ${hub.title}`;
     }
@@ -517,12 +517,12 @@ const getRouteTitle = (locationPath: string) => {
 };
 
 const PageTitle = () => {
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
 
   useEffect(() => {
-    const title = getRouteTitle(`${pathname}${search}`);
+    const title = getRouteTitle(`${pathname}${search}${hash}`);
     document.title = title === "Rockmundo" ? title : `${title} | Rockmundo`;
-  }, [pathname, search]);
+  }, [pathname, search, hash]);
 
   return null;
 };
