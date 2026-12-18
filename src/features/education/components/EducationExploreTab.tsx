@@ -79,7 +79,7 @@ export const EducationExploreTab = () => {
       {skillVisible && !counts.isLoading && hasNoListedEducationResources(counts.data) && (
         <p className="text-sm text-muted-foreground" role="status">No listed books, courses, videos or mentors for this skill yet. You can explore player learning or choose another skill.</p>
       )}
-      <nav className="flex flex-wrap gap-2 pb-2" aria-label="Learning methods">
+      <nav className="grid grid-cols-2 gap-2 pb-2 lg:grid-cols-5" aria-label="Learning methods">
         {methods.map((item) => {
           const Icon = item.icon;
           return (
@@ -87,11 +87,11 @@ export const EducationExploreTab = () => {
               variant={method === item.value ? "default" : "outline"}
               onClick={() => selectMethod(item.value)}
               aria-current={method === item.value ? "page" : undefined}
-              className="min-h-10 shrink-0"
+              className="min-h-11 h-auto min-w-0 justify-start gap-2 whitespace-normal px-2 py-2 text-left"
             >
-              <Icon className="mr-2 h-4 w-4" />{item.label}
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.label}</span>
               {skillVisible && counts.data && item.value !== "players" && counts.data[item.value] !== null && (
-                <span className="ml-1 text-xs opacity-80">({counts.data[item.value]})</span>
+                <span className="shrink-0 text-xs tabular-nums opacity-80">({counts.data[item.value]})</span>
               )}
             </Button>
           );
