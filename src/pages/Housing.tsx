@@ -1,9 +1,11 @@
 import { HousingArtwork } from '@/components/game-art/HousingArtwork';
 import { useState, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useGameData } from "@/hooks/useGameData";
@@ -88,6 +90,10 @@ function useCitiesInCountry(country: string | null) {
 
 const Housing = () => {
   const { currentCity } = useGameData();
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab");
+  const tab = requestedTab === "buy" || requestedTab === "rent" ? requestedTab : "owned";
+  const switchTab = (value: string) => { const next = new URLSearchParams(params); next.set("tab", value); setParams(next, { replace: true }); };
   const { profileId, userId } = useActiveProfile();
   const { isAdmin, loading: roleLoading } = useUserRole();
 
@@ -108,7 +114,7 @@ const Housing = () => {
 
   const costOfLiving = effectiveCity?.cost_of_living ?? 50;
 
-  const { data: housingTypes, isLoading: loadingHousing } = useHousingTypes(activeCountry);
+  const { data: housingTypes, isLoading: loadingHousing } = useHousingTypes(tab === "buy" ? activeCountry : null);
   const { data: rentalTypes, isLoading: loadingRentals } = useRentalTypes();
   const { data: playerProperties, isLoading: loadingProperties, isError: propertiesError, refetch: retryProperties } = usePlayerProperties();
   const { data: activeRental, isLoading: loadingRental, isError: rentalError, refetch: retryRental } = usePlayerRental();
@@ -133,7 +139,7 @@ const Housing = () => {
   return (
     <FMPageScaffold
       title="Housing"
-      subtitle={activeCountry ? `Browse properties in ${activeCountry}` : "Select a country to view available properties"}
+      subtitle="Manage your accommodation, owned properties and housing costs."
       backTo="/hub/world-social"
       backLabel="Back to World & Social"
       icon={Home}
@@ -149,7 +155,18 @@ const Housing = () => {
       
       {!roleLoading && isAdmin() && <PetManagementPreview userId={userId} profileId={profileId}/>}
 
-      {/* Country & City Filters */}
+      <Tabs value={tab} onValueChange={switchTab} className="space-y-3">
+        <SummaryTabsList label="Housing sections" className="lg:grid-cols-3">
+          <SummaryTab tab="owned" title="My properties" icon={Home} value={!profileId || propertiesError ? "Unavailable" : loadingProperties ? "Loading…" : playerProperties?.length ?? "Unavailable"} description="Owned homes, upkeep and rental income" />
+          <SummaryTab tab="rent" title="Rent" icon={Key} value={!profileId || rentalError ? "Unavailable" : loadingRental ? "Loading…" : activeRental ? formatPrice(activeRental.weekly_cost) + "/week" : "No active rental"} description={activeRental?.rental_types?.name ?? "Manage accommodation and browse rentals"} />
+          <SummaryTab tab="buy" title="Buy property" icon={Building2} description="Browse homes by country and city" />
+        </SummaryTabsList>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm"><Link to="/finance/properties">Mortgage marketplace</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/finance/mortgages">My mortgages</Link></Button>
+        </div>
+        {(tab === "buy" || tab === "rent") && <>
+          {/* Country & City Filters */}
       <Card className="bg-muted/30">
         <CardContent className="py-4">
           <div className="flex flex-wrap items-end gap-4">
@@ -213,22 +230,8 @@ const Housing = () => {
           </div>
         </CardContent>
       </Card>
+        </>}
 
-
-
-
-      <Tabs defaultValue="buy">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="buy">
-            <Building2 className="h-4 w-4 mr-1" /> Buy Property
-          </TabsTrigger>
-          <TabsTrigger value="rent">
-            <Key className="h-4 w-4 mr-1" /> Rent
-          </TabsTrigger>
-          <TabsTrigger value="owned">
-            <Home className="h-4 w-4 mr-1" /> My Properties ({playerProperties?.length ?? 0})
-          </TabsTrigger>
-        </TabsList>
 
         {/* BUY TAB */}
         <TabsContent value="buy" className="space-y-4">
@@ -409,7 +412,7 @@ const Housing = () => {
           {loadingProperties ? (
             <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>
           ) : propertiesError ? null : !playerProperties?.length ? (
-            <EmptyState icon={Home} title="No Properties" description="You don't own any properties yet." />
+            <div className="space-y-3"><EmptyState icon={Home} title="No Properties" description="You don't own any properties yet." /><div className="flex flex-wrap justify-center gap-2"><Button onClick={() => switchTab("buy")}>Browse homes</Button><Button variant="outline" onClick={() => switchTab("rent")}>Find accommodation</Button></div></div>
           ) : (
             <>
               {/* Summary */}

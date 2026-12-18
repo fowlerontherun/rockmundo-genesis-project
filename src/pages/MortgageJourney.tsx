@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, Banknote, Building2, CalendarDays, CheckCircle2, Home, KeyRound } from "lucide-react";
+import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { formatCurrencyMinor } from "@/services/banking/currency";
 import { loadApplication, loadDashboard, loadOffer, loadPropertyDetail, loadSchedule, loadUnderwritingResult, listMortgages, reserveOffer, submitMortgageApplication, type MortgageDashboard, type MortgageProduct, type MortgageScheduleLine, type MortgageSummary, type PropertyDetail, type RpcState } from "@/services/banking/mortgageVerticalSlice";
 
-function money(amountMinor?: number, currencyCode = "GBP") { return formatCurrencyMinor({ amountMinor: amountMinor ?? 0, currencyCode }); }
+function money(amountMinor?: number, currencyCode = "GBP") { return typeof amountMinor === "number" && Number.isFinite(amountMinor) ? formatCurrencyMinor({ amountMinor, currencyCode }) : "Unavailable"; }
 function Status<T>({ state }: { state: RpcState<T> }) { if (state.status === "loading") return <p className="text-sm text-muted-foreground">Loading…</p>; if (state.status === "error") return <div className="rounded border border-destructive/40 p-3 text-sm text-destructive"><AlertTriangle className="mr-2 inline h-4 w-4" />{state.message}</div>; if (state.status === "empty") return <p className="text-sm text-muted-foreground">No records found.</p>; return null; }
 
 export function PropertyDetailPage() {
@@ -18,7 +19,7 @@ export function PropertyDetailPage() {
   useEffect(() => { setDetail({ status: "loading" }); void loadPropertyDetail(propertyId).then(setDetail); }, [propertyId]);
   const property = detail.data?.property;
   const products = detail.data?.products ?? [];
-  return <FMPageScaffold title="Property detail" subtitle="Persistent property data and eligible fixed-rate products." icon={Home} backTo="/finance/properties"><Status state={detail} />{property && <Card><CardHeader><CardTitle>{property.district_name ?? "Property"} {property.property_type}</CardTitle><CardDescription>{property.city_name} · {property.size_sqm} sqm · condition {property.condition}% · prestige {property.prestige}</CardDescription></CardHeader><CardContent className="space-y-3"><p className="text-2xl font-bold">{money(property.current_valuation_minor, property.currency_code)}</p><Badge>{property.listing_status ?? "loading"}</Badge><div className="grid gap-2 md:grid-cols-2">{products.map((p) => <div key={p.id} className="rounded-lg border p-3"><p className="font-semibold">{p.product_name}</p><p className="text-sm text-muted-foreground">{p.providerName ?? "Provider"} · {(p.annual_rate_bps / 100).toFixed(2)}% fixed · {(p.min_deposit_bps / 100).toFixed(1)}% minimum deposit</p></div>)}</div><Button asChild disabled={products.length === 0}><Link to={`/finance/properties/${propertyId}/mortgage`}><KeyRound className="mr-2 h-4 w-4" />Start mortgage</Link></Button></CardContent></Card>}</FMPageScaffold>;
+  return <FMPageScaffold title="Property detail" subtitle="Persistent property data and eligible fixed-rate products." icon={Home} backTo="/finance/properties"><Status state={detail} />{property && <Card><CardHeader><CardTitle>{property.district_name ?? "Property"} {property.property_type}</CardTitle><CardDescription>{property.city_name} · {property.size_sqm} sqm · condition {property.condition}% · prestige {property.prestige}</CardDescription></CardHeader><CardContent className="space-y-3"><p className="text-2xl font-bold">{money(property.current_valuation_minor, property.currency_code)}</p><Badge>{property.listing_status ?? "loading"}</Badge><div className="grid gap-2 md:grid-cols-2">{products.map((p) => <div key={p.id} className="rounded-lg border p-3"><p className="font-semibold">{p.product_name}</p><p className="text-sm text-muted-foreground">{p.providerName ?? "Provider"} · {(p.annual_rate_bps / 100).toFixed(2)}% fixed · {(p.min_deposit_bps / 100).toFixed(1)}% minimum deposit</p></div>)}</div>{products.length > 0 ? <Button asChild><Link to={`/finance/properties/${propertyId}/mortgage`}><KeyRound className="mr-2 h-4 w-4" />Start mortgage</Link></Button> : <p className="text-sm text-muted-foreground">No eligible mortgage products for this property.</p>}</CardContent></Card>}</FMPageScaffold>;
 }
 
 export function MortgageApplicationPage() {
@@ -41,4 +42,62 @@ export function MortgageOfferPage() { const { offerId = "" } = useParams(); cons
 
 export function MortgagesPage() { const [mortgages, setMortgages] = useState<RpcState<MortgageSummary[]>>({ status: "loading" }); useEffect(() => { void listMortgages().then(setMortgages); }, []); return <FMPageScaffold title="Mortgage dashboard" subtitle="Persistent contracts from completed property purchases." icon={Building2} backTo="/finances"><Status state={mortgages} /><div className="grid gap-3">{(mortgages.data ?? []).map((m) => <Card key={m.id}><CardHeader><CardTitle>{money(m.outstandingPrincipalMinor, m.currencyCode)} outstanding</CardTitle><CardDescription>Next payment {m.nextPaymentDueDate ?? "—"}</CardDescription></CardHeader><CardContent><Button asChild><Link to={`/finance/mortgages/${m.id}`}>Open mortgage</Link></Button></CardContent></Card>)}</div></FMPageScaffold>; }
 
-export function MortgageDashboardPage() { const { mortgageId = "" } = useParams(); const [dashboard, setDashboard] = useState<RpcState<MortgageDashboard>>({ status: "loading" }); const [schedule, setSchedule] = useState<RpcState<MortgageScheduleLine[]>>({ status: "loading" }); useEffect(() => { void loadDashboard(mortgageId).then(setDashboard); void loadSchedule(mortgageId).then(setSchedule); }, [mortgageId]); const contract = dashboard.data?.contract; const property = dashboard.data?.property; const next = dashboard.data?.nextScheduleLine; return <FMPageScaffold title="Mortgage account" subtitle="Authoritative balance, security, arrears and repayment schedule." icon={CheckCircle2} backTo="/finance/mortgages"><Status state={dashboard} />{contract && <div className="grid gap-4 md:grid-cols-3"><Card><CardHeader><CardTitle>Balance</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(contract.outstanding_principal_minor, contract.currency_code)}</p></CardContent></Card><Card><CardHeader><CardTitle>LTV and equity</CardTitle></CardHeader><CardContent><p>{dashboard.data?.equity?.ltv_bps ? `${(dashboard.data.equity.ltv_bps / 100).toFixed(1)}% LTV` : "—"}</p><p>{money(dashboard.data?.equity?.equity_minor, contract.currency_code)} equity</p></CardContent></Card><Card><CardHeader><CardTitle className="flex items-center gap-2"><CalendarDays className="h-5 w-5" />Next payment</CardTitle></CardHeader><CardContent><p>{next?.due_date ?? "—"}</p><p>{money(next?.total_due_minor, contract.currency_code)}</p></CardContent></Card></div>}<Card className="mt-4"><CardHeader><CardTitle>{property?.district_name ?? "Property"} repayment schedule</CardTitle><CardDescription>Shows the active schedule with principal, interest, fees, paid amounts and status.</CardDescription></CardHeader><CardContent className="space-y-2"><Status state={schedule} />{(schedule.data ?? []).map((line) => <div key={line.id} className="grid grid-cols-6 rounded border p-2 text-sm"><span>{line.instalment_number}</span><span>{line.due_date}</span><span>P {money(line.principal_due_minor, line.currency_code)}</span><span>I {money(line.interest_due_minor, line.currency_code)}</span><span>F {money(line.fees_due_minor, line.currency_code)}</span><Badge>{line.status}</Badge></div>)}</CardContent></Card></FMPageScaffold>; }
+export function MortgageDashboardPage() {
+  const { mortgageId = "" } = useParams();
+  const { profileId, isLoading, error } = useActiveProfile();
+  if (isLoading || error || !profileId) return <FMPageScaffold title="Mortgage account" icon={CheckCircle2} backTo="/finance/mortgages"><p role={error ? "alert" : "status"}>{isLoading ? "Loading character…" : "Select an active character to view this mortgage."}</p></FMPageScaffold>;
+  return <MortgageAccount key={profileId + ":" + mortgageId} mortgageId={mortgageId} />;
+}
+
+function MortgageAccount({ mortgageId }: { mortgageId: string }) {
+  const [dashboard, setDashboard] = useState<RpcState<MortgageDashboard>>({ status: "loading" });
+  const [schedule, setSchedule] = useState<RpcState<MortgageScheduleLine[]>>({ status: "idle" });
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [dashboardRetry, setDashboardRetry] = useState(0);
+  const [scheduleRetry, setScheduleRetry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setDashboard({ status: "loading" });
+    void loadDashboard(mortgageId).then(value => { if (active) setDashboard(value); }, () => { if (active) setDashboard({status:"error", message:"Mortgage information unavailable."}); });
+    return () => { active = false; };
+  }, [mortgageId, dashboardRetry]);
+  useEffect(() => {
+    if (!scheduleOpen) return;
+    let active = true;
+    setSchedule({ status: "loading" });
+    void loadSchedule(mortgageId).then(value => { if (active) setSchedule(value); }, () => { if (active) setSchedule({status:"error", message:"Repayment schedule unavailable."}); });
+    return () => { active = false; };
+  }, [mortgageId, scheduleOpen, scheduleRetry]);
+
+  const contract = dashboard.data?.contract;
+  const property = dashboard.data?.property;
+  const next = dashboard.data?.nextScheduleLine;
+  const equity = dashboard.data?.equity;
+  return <FMPageScaffold title="Mortgage account" subtitle="Balance, property equity, arrears and repayment information." icon={CheckCircle2} backTo="/finance/mortgages">
+    <Status state={dashboard} />
+    {dashboard.status === "error" && <Button variant="outline" size="sm" onClick={() => setDashboardRetry(n => n + 1)}>Retry mortgage</Button>}
+    {contract && <>
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4" aria-label="Mortgage summary">
+        <Card><CardContent className="space-y-1 p-3"><p className="text-xs text-muted-foreground">Outstanding balance</p><p className="text-xl font-semibold tabular-nums break-words">{money(contract.outstanding_principal_minor, contract.currency_code)}</p></CardContent></Card>
+        <Card><CardContent className="space-y-1 p-3"><p className="text-xs text-muted-foreground">Equity</p><p className="text-xl font-semibold tabular-nums break-words">{money(equity?.equity_minor, contract.currency_code)}</p><p className="text-xs text-muted-foreground">{typeof equity?.ltv_bps === "number" && Number.isFinite(equity.ltv_bps) ? (equity.ltv_bps / 100).toFixed(1) + "% LTV" : "LTV unavailable"}</p></CardContent></Card>
+        <Card><CardContent className="space-y-1 p-3"><p className="text-xs text-muted-foreground">Next payment</p><p className="text-xl font-semibold tabular-nums break-words">{money(next?.total_due_minor, contract.currency_code)}</p><p className="text-xs text-muted-foreground">{next?.due_date ?? "No due date reported"}</p></CardContent></Card>
+        <Card><CardContent className="space-y-1 p-3"><p className="text-xs text-muted-foreground">Account status</p><p className="font-semibold break-words">{dashboard.data?.arrears?.stage?.replace(/_/g," ") ?? "Arrears status unavailable"}</p><p className="text-xs text-muted-foreground">Security: {dashboard.data?.security?.status?.replace(/_/g," ") ?? "Unavailable"}</p></CardContent></Card>
+      </div>
+      <details open={scheduleOpen} onToggle={event => setScheduleOpen(event.currentTarget.open)} className="rounded-xl border bg-card p-3">
+        <summary className="min-h-10 cursor-pointer font-medium">{property?.district_name ?? "Property"} repayment schedule</summary>
+        {scheduleOpen && <div className="space-y-2 pt-2">
+          <p className="text-xs text-muted-foreground">Principal, interest, fees, paid amounts and instalment status.</p>
+          <Status state={schedule} />
+          {schedule.status === "error" && <Button variant="outline" size="sm" onClick={() => setScheduleRetry(n => n + 1)}>Retry schedule</Button>}
+          {(schedule.data ?? []).map(line => <div key={line.id} className="space-y-2 rounded-lg border p-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">Instalment {line.instalment_number} · {line.due_date}</span><Badge>{line.status}</Badge></div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <span>Principal {money(line.principal_due_minor, line.currency_code)}</span><span>Interest {money(line.interest_due_minor, line.currency_code)}</span><span>Fees {money(line.fees_due_minor, line.currency_code)}</span>
+              <span>Total {money(line.total_due_minor, line.currency_code)}</span><span>Paid principal {money(line.paid_principal_minor, line.currency_code)}</span><span>Paid interest {money(line.paid_interest_minor, line.currency_code)}</span><span>Paid fees {money(line.paid_fees_minor, line.currency_code)}</span>
+            </div>
+          </div>)}
+        </div>}
+      </details>
+    </>}
+  </FMPageScaffold>;
+}
