@@ -21,4 +21,14 @@ describe("OverviewPanel", () => {
     fireEvent.click(button);
     expect(open).toHaveBeenCalledTimes(1);
   });
+
+  it("uses a compact layout for navigation-only panels and retains metric space for zero", () => {
+    render(<MemoryRouter>
+      <OverviewPanel title="Library" description="Open your songs" icon={Music} to="/music/songs" />
+      <OverviewPanel title="Releases" value={0} icon={Music} to="/music/releases" />
+    </MemoryRouter>);
+    expect(screen.getByRole("link", { name: /Library/ }).className).toContain("min-h-16");
+    expect(screen.getByRole("link", { name: /Releases/ }).className).toContain("min-h-24");
+    expect(screen.getByText("0")).toBeTruthy();
+  });
 });
