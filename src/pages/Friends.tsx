@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Link } from "react-router-dom";
-import { Heart, Search, Users } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Heart, Search, Users, Inbox, Send, Sparkles, Clock } from "lucide-react";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { FriendCard } from "@/components/friends/FriendCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useFriends, useFriendRequests } from "@/hooks/usePlayerConnections";
 import { sendConnectionRequest } from "@/integrations/supabase/playerConnections";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -25,6 +26,10 @@ function FriendSection({ kind, search }: { kind: "friends" | "incoming" | "outgo
 
 export default function FriendsPage() {
   const [search, setSearch] = useState("");
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("tab");
+  const tab = requested && ["friends", "incoming", "outgoing", "suggested", "recent"].includes(requested) ? requested : "friends";
+  const switchTab = (value: string) => { const next = new URLSearchParams(params); next.set("tab", value); setParams(next, { replace: true }); };
   const client = useQueryClient();
   const { counts } = useFriendRequests();
   const addSuggestedFriend = async (id: string) => {
@@ -38,8 +43,14 @@ export default function FriendsPage() {
   };
   const friends = useFriends("friends", search);
   return <FMPageScaffold title="Friends" subtitle="Manage friend requests, connections, mutual friends and suggested social links." icon={Heart} backTo="/social" backLabel="Back to Social">
-    <div className="space-y-4"><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="min-h-11 pl-9" aria-label="Search friends" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, band, city, instrument or role" /></div>{search && <Button variant="outline" onClick={() => setSearch("")}>Clear search</Button>}</div>
-      <Tabs defaultValue="friends"><TabsList aria-label="Friend management sections" className="flex h-auto flex-wrap justify-start gap-1"><TabsTrigger value="friends">Friends ({counts.data?.friends ?? "—"})</TabsTrigger><TabsTrigger value="incoming">Incoming ({counts.data?.incoming ?? "—"})</TabsTrigger><TabsTrigger value="outgoing">Sent ({counts.data?.outgoing ?? "—"})</TabsTrigger><TabsTrigger value="suggested">Suggested ({friends.suggestions.data?.length ?? "—"})</TabsTrigger><TabsTrigger value="recent">Recently added</TabsTrigger></TabsList>
+    <div className="space-y-4"><Button asChild variant="outline" size="sm"><Link to="/social/relationships?tab=network">Open relationships, family & Frinder</Link></Button><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="min-h-11 pl-9" aria-label="Search friends" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, band, city, instrument or role" /></div>{search && <Button variant="outline" onClick={() => setSearch("")}>Clear search</Button>}</div>
+      <Tabs value={tab} onValueChange={switchTab}><SummaryTabsList label="Friend management sections" className="grid-cols-2 xl:grid-cols-5">
+        <SummaryTab tab="friends" title="Friends" icon={Users} value={counts.isLoading ? "Loading…" : counts.isError ? "Unavailable" : counts.data?.friends ?? "Unavailable"} />
+        <SummaryTab tab="incoming" title="Incoming" icon={Inbox} value={counts.isLoading ? "Loading…" : counts.isError ? "Unavailable" : counts.data?.incoming ?? "Unavailable"} />
+        <SummaryTab tab="outgoing" title="Sent" icon={Send} value={counts.isLoading ? "Loading…" : counts.isError ? "Unavailable" : counts.data?.outgoing ?? "Unavailable"} />
+        <SummaryTab tab="suggested" title="Suggested" icon={Sparkles} value={friends.suggestions.isLoading ? "Loading…" : friends.suggestions.isError ? "Unavailable" : friends.suggestions.data?.length ?? "Unavailable"} />
+        <SummaryTab tab="recent" title="Recently added" icon={Clock} description="Latest connections" />
+      </SummaryTabsList>
         <TabsContent value="friends"><FriendSection kind="friends" search={search} /></TabsContent><TabsContent value="incoming"><FriendSection kind="incoming" search={search} /></TabsContent><TabsContent value="outgoing"><FriendSection kind="outgoing" search={search} /></TabsContent><TabsContent value="recent"><FriendSection kind="recent" search={search} /></TabsContent><TabsContent value="suggested"><div className="space-y-3"><p className="text-sm text-muted-foreground">Suggestions are based on eligible connections, not the friend search above.</p>
           {friends.suggestions.isError ? (
             <Card role="alert"><CardContent className="flex flex-col gap-3 p-6">
