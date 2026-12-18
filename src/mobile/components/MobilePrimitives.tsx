@@ -31,8 +31,8 @@ export const MobileStatusBadge = ({ children, tone = "neutral" }: { children: Re
 );
 
 export const MobileSectionCard = ({ title, subtitle, children, action }: { title: string; subtitle?: string; children?: ReactNode; action?: ReactNode }) => (
-  <section className="rm-mcard p-4">
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+  <section className="rm-mcard p-3 sm:p-4">
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 className="text-[15px] font-bold leading-tight">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
@@ -82,7 +82,7 @@ export const MobileLoadingSkeleton = ({ cards = 3 }: { cards?: number }) => <>{A
 export const MobileNotificationCard = MCard;
 
 export const MobileStickyActionBar = ({ children }: { children: ReactNode }) => (
-  <div className="sticky bottom-[calc(var(--m-nav-h)+var(--m-safe-b)+8px)] z-20 -mx-1 rounded-2xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur">{children}</div>
+  <div className="sticky bottom-2 z-20 -mx-1 rounded-2xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur">{children}</div>
 );
 
 export const MobileSearchTrigger = ({ label = "Search", onPress }: { label?: string; onPress?: () => void }) => (

@@ -3,7 +3,7 @@ import { HeartPulse, Battery, Trophy, MapPin } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { addDays, format, startOfDay } from "date-fns";
 import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock, Disc3, Share2, GraduationCap, Bell } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { scheduleStatusLabel, filterScheduleActivities, type ScheduleViewFilter } from "@/lib/schedulePresentation";
 import { Button } from "@/components/ui/button";
 import { useGameData } from "@/hooks/useGameData";
@@ -26,9 +26,9 @@ function CompanionShortcut({ title, description, icon, onClick }: {
   title: string; description: string; icon: ReactNode; onClick: () => void;
 }) {
   return <button type="button" onClick={onClick} aria-label={title}
-    className="flex min-h-24 flex-col items-start gap-1.5 rounded-xl border bg-muted/20 p-3 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+    className="flex min-h-20 min-w-0 flex-col items-start gap-1 rounded-xl border bg-muted/20 p-2.5 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</span>
-    <span className="text-sm font-semibold leading-tight">{title}</span>
+    <span className="text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{title}</span>
     <span className="text-xs leading-snug text-muted-foreground">{description}</span>
   </button>;
 }
@@ -56,6 +56,7 @@ function ScheduleList({ schedule, isToday, now, filter }: { schedule: MobileDayQ
 
 export default function MobileHome() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { userId, profileId } = useActiveProfile();
   const [params, setParams] = useSearchParams();
   const [dayOffset, setDayOffset] = useState(0);
@@ -76,19 +77,28 @@ export default function MobileHome() {
   const hasActiveGameData = !!profileId && profile?.id === profileId;
   const mode = params.get("view") === "book" ? "book" : "schedule";
   const recoveryOnly = params.get("activity") === "recovery";
+  const showTodaySchedule = () => {
+    setDayOffset(0);
+    setFilter("all");
+    if (location.hash === "#mobile-week-schedule" && !location.search) {
+      document.getElementById("mobile-week-schedule")?.scrollIntoView({ block: "start", behavior: "auto" });
+    } else {
+      navigate("/mobile#mobile-week-schedule", { replace: true });
+    }
+  };
   if (mode === "book") return <MobileBook key={`${profileId ?? "no-character"}:${recoveryOnly}`} profileId={profileId} recoveryOnly={recoveryOnly} onBack={() => setParams({}, { replace: true })} />;
 
   return <div className="space-y-4">
     <MobileSectionHeader eyebrow="Mobile Companion" title="Today" description={format(todayStart, "EEEE, d MMMM")} />
     <div className="grid grid-cols-2 gap-2">
-      <Button variant="outline" className="min-h-14 h-auto whitespace-normal justify-start gap-2 px-2" onClick={() => { setDayOffset(0); setFilter("all"); setParams({}, { replace: true }); document.getElementById("mobile-week-schedule")?.scrollIntoView({ block: "start", behavior: "auto" }); }}><CalendarDays className="h-5 w-5" />My Schedule</Button>
+      <Button variant="outline" className="min-h-14 h-auto whitespace-normal justify-start gap-2 px-2" onClick={showTodaySchedule}><CalendarDays className="h-5 w-5" />My Schedule</Button>
       <Button className="min-h-14 justify-start gap-2" onClick={() => setParams({ view: "book" })}><CalendarPlus className="h-5 w-5" />Book Activity</Button>
     </div>
     <MobileDailyBriefing today={todaySchedule} now={now}
       skills={hasActiveGameData ? skillProgress : []}
       activities={hasActiveGameData ? activities : []}
       gameDataLoading={loading || !hasActiveGameData}
-      onShowToday={() => { setDayOffset(0); setFilter("all"); setParams({}, { replace: true }); document.getElementById("mobile-week-schedule")?.scrollIntoView({ block: "start", behavior: "auto" }); }} />
+      onShowToday={showTodaySchedule} />
     <section aria-label="Character snapshot" className="space-y-2">
       <h2 className="text-sm font-semibold">Your snapshot</h2>
       <p className="text-xs text-muted-foreground">Last loaded character data. Tap a panel for details.</p>

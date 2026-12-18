@@ -16,7 +16,7 @@ const groups: { key: ActionGroup; titleKey: string }[] = [
 ];
 
 const companionActions = [
-  { key: "schedule", group: "daily", icon: <CalendarDays className="h-5 w-5" />, to: "/mobile?view=day" },
+  { key: "schedule", group: "daily", icon: <CalendarDays className="h-5 w-5" />, to: "/mobile#mobile-week-schedule" },
   { key: "book", group: "daily", icon: <CalendarPlus className="h-5 w-5" />, to: "/mobile?view=book" },
   { key: "inbox", group: "daily", icon: <Inbox className="h-5 w-5" />, to: "/mobile/inbox" },
   { key: "alerts", group: "daily", icon: <Bell className="h-5 w-5" />, to: "/mobile/alerts" },
@@ -47,7 +47,7 @@ export const FabMenu = ({ active = false }: { active?: boolean }) => {
     return terms.every((term) => text.includes(term));
   });
   return <Sheet open={open} onOpenChange={(next) => { setOpen(next); if (!next) setSearch(""); }}>
-    <SheetTrigger asChild><button type="button" aria-label={`More: ${t("playerControls.openActions")}`} aria-current={active ? "location" : undefined} className={cn("h-full w-full flex flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary", active ? "text-primary" : "text-muted-foreground")}><span className={cn("flex h-8 w-12 items-center justify-center rounded-xl", active && "bg-primary/15")}><Menu className="h-5 w-5" aria-hidden /></span><span>More</span></button></SheetTrigger>
+    <SheetTrigger asChild><button type="button" aria-label={`More: ${t("playerControls.openActions")}`} aria-current={active ? "location" : undefined} className={cn("h-full w-full flex flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary", active ? "text-primary" : "text-muted-foreground")}><span className={cn("flex h-8 w-full max-w-12 items-center justify-center rounded-xl", active && "bg-primary/15")}><Menu className="h-5 w-5" aria-hidden /></span><span>More</span></button></SheetTrigger>
       <SheetContent side="bottom" onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto rounded-t-2xl p-4 pb-[max(2rem,env(safe-area-inset-bottom))] [&>button:last-child]:min-h-11 [&>button:last-child]:min-w-11">
         <SheetHeader className="text-left mb-3 pr-12"><SheetTitle ref={titleRef} tabIndex={-1}>{t("playerControls.quickActions")}</SheetTitle></SheetHeader>
         <SheetDescription className="mb-3 text-xs text-muted-foreground">{t("playerControls.companionHint")}</SheetDescription>
@@ -61,7 +61,7 @@ export const FabMenu = ({ active = false }: { active?: boolean }) => {
             return <section key={group.key} aria-labelledby={`companion-group-${group.key}`} className="space-y-2">
               <h3 id={`companion-group-${group.key}`} className="text-sm font-semibold">{t(group.titleKey)}</h3>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {actions.map((action) => <Button variant="ghost" key={action.key} onClick={() => { setOpen(false); setSearch(""); navigate(action.to); }} className="rm-mcard rm-tap h-auto min-h-20 whitespace-normal flex flex-col items-center justify-center gap-1.5 py-3 motion-safe:active:scale-95"><div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">{action.icon}</div><div className="text-sm font-medium text-center leading-tight break-words min-w-0 max-w-full">{labels[action.key]}</div></Button>)}
+                {actions.map((action) => <Button variant="ghost" key={action.key} onClick={() => { setOpen(false); setSearch(""); navigate(action.to); }} className="rm-mcard rm-tap h-auto min-h-14 whitespace-normal flex items-center justify-start gap-2 px-2 py-2 motion-safe:active:scale-95"><div className="h-8 w-8 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center">{action.icon}</div><div className="text-xs font-medium text-left leading-tight break-words min-w-0 max-w-full">{labels[action.key]}</div></Button>)}
               </div>
             </section>;
           })}
