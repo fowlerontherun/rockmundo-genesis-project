@@ -1,6 +1,8 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Truck, Users, FileText, Wrench } from "lucide-react";
@@ -13,6 +15,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 export default function LogisticsCompanyManagement() {
   const { companyId } = useParams();
   const navigate = useNavigate();
+  const [tab, setTab] = useSectionTab("fleet", ["fleet","drivers","contracts","upgrades"]);
   
   // Use dual lookup hook - finds by id OR company_id
   const { data: company, isLoading } = useLogisticsCompanyById(companyId);
@@ -52,7 +55,7 @@ export default function LogisticsCompanyManagement() {
       >
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           <Card>
             <CardContent className="pt-4">
               <p className="text-sm text-muted-foreground">Fleet Capacity</p>
@@ -83,25 +86,13 @@ export default function LogisticsCompanyManagement() {
           </Card>
         </div>
         
-        <Tabs defaultValue="fleet" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="fleet" className="flex items-center gap-2">
-              <Truck className="h-4 w-4" />
-              <span className="hidden sm:inline">Fleet</span>
-            </TabsTrigger>
-            <TabsTrigger value="drivers" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Drivers</span>
-            </TabsTrigger>
-            <TabsTrigger value="contracts" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              <span className="hidden sm:inline">Contracts</span>
-            </TabsTrigger>
-            <TabsTrigger value="upgrades" className="flex items-center gap-2">
-              <Wrench className="h-4 w-4" />
-              <span className="hidden sm:inline">Upgrades</span>
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={tab} onValueChange={setTab} className="space-y-3">
+          <SummaryTabsList label="Management sections" className="grid-cols-2 lg:grid-cols-4">
+            <SummaryTab tab="fleet" title="Fleet" icon={Truck} value={LICENSE_TIER_FLEET_LIMITS[company.license_tier]} description="Maximum vehicles · manage fleet" />
+            <SummaryTab tab="drivers" title="Drivers" icon={Users} description="Driver roster" />
+            <SummaryTab tab="contracts" title="Contracts" icon={FileText} description="Transport work" />
+            <SummaryTab tab="upgrades" title="Upgrades" icon={Wrench} value={company.license_tier} description="Licence tier and operating range" />
+          </SummaryTabsList>
           
           <TabsContent value="fleet">
             <LogisticsFleetManager logisticsCompanyId={company.id} fleetCapacity={LICENSE_TIER_FLEET_LIMITS[company.license_tier]} />
