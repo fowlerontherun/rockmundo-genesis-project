@@ -9,12 +9,13 @@ import {
   type BehaviorSettings,
 } from "@/hooks/useBehaviorSettings";
 import { StageBehaviorSelector } from "./StageBehaviorSelector";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { 
   Plane, Hotel, PartyPopper, Users, Mic, Moon, UsersRound,
   Heart, TrendingUp, AlertTriangle, Shield, Flame
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface SettingOption {
   value: string;
@@ -160,17 +161,11 @@ export function BehaviorSettingsTab() {
   }
 
   return (
-    <Tabs defaultValue="stage-behavior" className="space-y-4">
-      <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="stage-behavior" className="flex items-center gap-2">
-          <Flame className="h-4 w-4" />
-          Stage Behavior
-        </TabsTrigger>
-        <TabsTrigger value="lifestyle-risks" className="flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4" />
-          Lifestyle Risks
-        </TabsTrigger>
-      </TabsList>
+    <SectionTabs param="behavior" defaultTab="stage-behavior" tabs={["stage-behavior", "lifestyle-risks"]} className="space-y-4">
+      <SectionTabsList label="Behaviour sections">
+        <SectionTab tab="stage-behavior" title="Stage Behavior" icon={Flame} />
+        <SectionTab tab="lifestyle-risks" title="Lifestyle Risks" icon={AlertTriangle} />
+      </SectionTabsList>
 
       <TabsContent value="stage-behavior" className="space-y-6">
         <StageBehaviorSelector
@@ -337,6 +332,6 @@ export function BehaviorSettingsTab() {
           ))}
         </div>
       </TabsContent>
-    </Tabs>
+    </SectionTabs>
   );
 }

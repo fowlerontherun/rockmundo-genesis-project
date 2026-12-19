@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -56,6 +56,7 @@ import {
   type TourOperationsPlan,
   type TourSponsorObligation,
 } from "@/lib/api/tourOperations";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface LiveTourHQPanelProps {
   tourId: string;
@@ -358,14 +359,14 @@ export function LiveTourHQPanel({ tourId, tourStatus }: LiveTourHQPanelProps) {
       </CardHeader>
 
       <CardContent>
-        <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-5">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="plan">Plan</TabsTrigger>
-            <TabsTrigger value="templates">Templates</TabsTrigger>
-            <TabsTrigger value="events">Events</TabsTrigger>
-            <TabsTrigger value="report">Report</TabsTrigger>
-          </TabsList>
+        <SectionTabs param="hq" defaultTab="overview" tabs={["overview", "plan", "templates", "events", "report"]} className="space-y-4">
+          <SectionTabsList label="Tour headquarters sections">
+            <SectionTab tab="overview" title="Overview" />
+            <SectionTab tab="plan" title="Plan" />
+            <SectionTab tab="templates" title="Templates" />
+            <SectionTab tab="events" title="Events" />
+            <SectionTab tab="report" title="Report" />
+          </SectionTabsList>
 
           <TabsContent value="overview" className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -686,7 +687,7 @@ export function LiveTourHQPanel({ tourId, tourStatus }: LiveTourHQPanelProps) {
               </Card>
             )}
           </TabsContent>
-        </Tabs>
+        </SectionTabs>
       </CardContent>
     </Card>
   );

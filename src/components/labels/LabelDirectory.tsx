@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -23,6 +23,7 @@ import type {
   LabelWithRelations,
   TerritoryRow,
 } from "./types";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface LabelDirectoryProps {
   artistEntities: ArtistEntity[];
@@ -217,12 +218,12 @@ export function LabelDirectory({ artistEntities, dealTypes, territories }: Label
 
   return (
     <div className="space-y-6">
-      <Tabs defaultValue="directory">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="directory">Label directory</TabsTrigger>
-          <TabsTrigger value="territories">Territorial reach</TabsTrigger>
-          <TabsTrigger value="strategies">Strategies & notes</TabsTrigger>
-        </TabsList>
+      <SectionTabs param="directory" defaultTab="directory" tabs={["directory", "territories", "strategies"]}>
+        <SectionTabsList label="Label sections">
+          <SectionTab tab="directory" title="Label directory" />
+          <SectionTab tab="territories" title="Territorial reach" />
+          <SectionTab tab="strategies" title="Strategies & notes" />
+        </SectionTabsList>
 
         <TabsContent value="directory" className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -507,7 +508,7 @@ export function LabelDirectory({ artistEntities, dealTypes, territories }: Label
             </CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
+      </SectionTabs>
 
       <SubmitDemoDialog
         open={isDemoDialogOpen}

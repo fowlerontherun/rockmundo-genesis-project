@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { BandRepertoireHeader } from "@/components/band/BandRepertoireHeader";
 import { SongDetailDialog } from "@/components/songs/SongDetailDialog";
 import { useToast } from "@/hooks/use-toast";
 import { removeFromRepertoire, backfillSongOwnership } from "@/utils/bandRoyalties";
+import { SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface BandRepertoireTabProps {
   bandId: string;
@@ -363,28 +364,13 @@ export function BandRepertoireTab({ bandId, bandName }: BandRepertoireTabProps) 
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="songs" className="flex items-center gap-2">
-            <Music className="h-4 w-4" />
-            Songs
-          </TabsTrigger>
-          <TabsTrigger value="recordings" className="flex items-center gap-2">
-            <Disc className="h-4 w-4" />
-            Recordings
-          </TabsTrigger>
-          <TabsTrigger value="streaming" className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" />
-            Streaming
-          </TabsTrigger>
-          <TabsTrigger value="radio" className="flex items-center gap-2">
-            <Radio className="h-4 w-4" />
-            Radio
-          </TabsTrigger>
-          <TabsTrigger value="gigs" className="flex items-center gap-2">
-            <PlayCircle className="h-4 w-4" />
-            Gigs
-          </TabsTrigger>
-        </TabsList>
+        <SectionTabsList label="Repertoire sections">
+          <SectionTab tab="songs" title="Songs" icon={Music} />
+          <SectionTab tab="recordings" title="Recordings" icon={Disc} />
+          <SectionTab tab="streaming" title="Streaming" icon={TrendingUp} />
+          <SectionTab tab="radio" title="Radio" icon={Radio} />
+          <SectionTab tab="gigs" title="Gigs" icon={PlayCircle} />
+        </SectionTabsList>
 
         {/* Songs Tab */}
         <TabsContent value="songs" className="space-y-4">

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import type { DecoratedFriendship, RelationshipSummary, RelationshipEvent } from "../types";
 import { AffinityMeter } from "./AffinityMeter";
 import { QuickActionButtons } from "./ActionButtons";
@@ -13,6 +13,7 @@ import { CoopQuestActivityLog } from "./CoopQuestActivityLog";
 import { TierPerksPanel } from "./TierPerksPanel";
 import { TeachDialog } from "./TeachDialog";
 import { resolveRelationshipPairKey } from "../api";
+import { SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface FriendDetailPanelProps {
   friendship: DecoratedFriendship | null;
@@ -115,12 +116,10 @@ export function FriendDetailPanel({
       />
 
       <Tabs defaultValue="timeline" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="timeline">Timeline</TabsTrigger>
-          <TabsTrigger value="dm" disabled={!channelId || !currentUserId}>
-            Direct messages
-          </TabsTrigger>
-        </TabsList>
+        <SectionTabsList label="Friend sections">
+          <SectionTab tab="timeline" title="Timeline" />
+          <SectionTab tab="dm" title="Direct messages" disabled={!channelId || !currentUserId} />
+        </SectionTabsList>
         <TabsContent value="timeline" className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr),minmax(0,1fr)]">
           <RelationshipTimeline
             profileId={currentProfileId}

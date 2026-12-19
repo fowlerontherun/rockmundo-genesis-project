@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LuthieryShopPanel } from "@/components/crafting/LuthieryShopPanel";
@@ -109,7 +110,7 @@ describe("LuthieryShopPanel", () => {
       ],
     } as any);
 
-    render(<LuthieryShopPanel />);
+    render(<MemoryRouter><LuthieryShopPanel /></MemoryRouter>);
 
     expect(screen.getByText("Midnight Double Cut")).toBeInTheDocument();
     expect(screen.getByText(/Built by Ava Strings/)).toBeInTheDocument();
@@ -134,7 +135,7 @@ describe("LuthieryShopPanel", () => {
       openShop,
     } as any);
 
-    render(<LuthieryShopPanel />);
+    render(<MemoryRouter><LuthieryShopPanel /></MemoryRouter>);
 
     await user.click(screen.getByRole("tab", { name: "My instrument shop" }));
     await user.type(screen.getByLabelText("Shop name"), "Voltage Luthiery");
@@ -159,7 +160,7 @@ describe("LuthieryShopPanel", () => {
       isQualified: false,
     } as any);
 
-    render(<LuthieryShopPanel />);
+    render(<MemoryRouter><LuthieryShopPanel /></MemoryRouter>);
     await user.click(screen.getByRole("tab", { name: "My instrument shop" }));
 
     expect(screen.getByText(/Basic Luthiery level 20/)).toBeInTheDocument();

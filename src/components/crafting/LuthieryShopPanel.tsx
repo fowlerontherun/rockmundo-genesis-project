@@ -19,9 +19,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { LuthieryShop, LuthieryShopListing, useLuthieryShops } from "@/hooks/useLuthieryShops";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(amount || 0);
@@ -249,17 +250,11 @@ export const LuthieryShopPanel = () => {
   if (isError) return <Card role="alert"><CardContent className="p-6">Luthiery marketplace data could not be loaded. <Button variant="outline" onClick={() => void retry()}>Retry marketplace</Button></CardContent></Card>;
 
   return (
-    <Tabs defaultValue="browse" className="space-y-4">
-      <TabsList>
-        <TabsTrigger value="browse">
-          <Store className="mr-1.5 h-4 w-4" />
-          Browse instruments
-        </TabsTrigger>
-        <TabsTrigger value="manage">
-          <Building2 className="mr-1.5 h-4 w-4" />
-          My instrument shop
-        </TabsTrigger>
-      </TabsList>
+    <SectionTabs param="shop" defaultTab="browse" tabs={["browse", "manage"]} className="space-y-4">
+      <SectionTabsList label="Instrument shop sections">
+        <SectionTab tab="browse" title="Browse instruments" icon={Store} />
+        <SectionTab tab="manage" title="My instrument shop" icon={Building2} />
+      </SectionTabsList>
 
       <TabsContent value="browse" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
@@ -684,6 +679,6 @@ export const LuthieryShopPanel = () => {
           </>
         )}
       </TabsContent>
-    </Tabs>
+    </SectionTabs>
   );
 };

@@ -9,11 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface Props {
   companyId: string;
@@ -130,16 +131,13 @@ export function CompanyStorefrontManager({ companyId, isOwner }: Props) {
   const outOfStockCount = (inventory.data ?? []).filter((i: any) => i.stock === 0 && i.is_active).length;
 
   return (
-    <Tabs defaultValue="inventory" className="space-y-4">
-      <TabsList>
-        <TabsTrigger value="inventory">
-          <Package className="h-4 w-4 mr-2" />Inventory ({inventory.data?.length ?? 0})
-          {lowStockCount > 0 && <Badge variant="destructive" className="ml-2">{lowStockCount} low</Badge>}
-        </TabsTrigger>
-        <TabsTrigger value="services"><Wrench className="h-4 w-4 mr-2" />Services ({services.data?.length ?? 0})</TabsTrigger>
-        <TabsTrigger value="settings"><Settings className="h-4 w-4 mr-2" />Storefront settings</TabsTrigger>
-        <TabsTrigger value="dividends"><Coins className="h-4 w-4 mr-2" />Dividends</TabsTrigger>
-      </TabsList>
+    <SectionTabs param="storefront" defaultTab="inventory" tabs={["inventory", "services", "settings", "dividends"]} className="space-y-4">
+      <SectionTabsList label="Storefront sections">
+        <SectionTab tab="inventory" title={<>Inventory ({inventory.data?.length ?? 0}) {lowStockCount > 0 && <Badge variant="destructive" className="ml-2">{lowStockCount} low</Badge>}</>} icon={Package} />
+        <SectionTab tab="services" title="Services" icon={Wrench} count={services.data?.length ?? 0} />
+        <SectionTab tab="settings" title="Storefront settings" icon={Settings} />
+        <SectionTab tab="dividends" title="Dividends" icon={Coins} />
+      </SectionTabsList>
 
       <TabsContent value="inventory" className="space-y-3">
         {outOfStockCount > 0 && (
@@ -224,7 +222,7 @@ export function CompanyStorefrontManager({ companyId, isOwner }: Props) {
           </CardContent>
         </Card>
       </TabsContent>
-    </Tabs>
+    </SectionTabs>
   );
 }
 

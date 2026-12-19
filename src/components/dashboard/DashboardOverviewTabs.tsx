@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,7 @@ import {
   Search
 } from "lucide-react";
 import { CountryFlag } from "@/components/location/CountryFlag";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface OverviewTabsProps {
   profile: any;
@@ -185,29 +186,13 @@ export const DashboardOverviewTabs = ({ profile, currentCity }: OverviewTabsProp
   const bandData = primaryBand?.bands;
 
   return (
-    <Tabs defaultValue="quick" className="w-full">
-      <TabsList className="grid w-full grid-cols-4 h-auto">
-        <TabsTrigger value="quick" className="flex items-center gap-1 text-xs py-2">
-          <Star className="h-3 w-3" />
-          <span className="hidden sm:inline">Quick Stats</span>
-          <span className="sm:hidden">Stats</span>
-        </TabsTrigger>
-        <TabsTrigger value="career" className="flex items-center gap-1 text-xs py-2">
-          <Trophy className="h-3 w-3" />
-          <span className="hidden sm:inline">Career</span>
-          <span className="sm:hidden">Career</span>
-        </TabsTrigger>
-        <TabsTrigger value="finances" className="flex items-center gap-1 text-xs py-2">
-          <DollarSign className="h-3 w-3" />
-          <span className="hidden sm:inline">Finances</span>
-          <span className="sm:hidden">$</span>
-        </TabsTrigger>
-        <TabsTrigger value="location" className="flex items-center gap-1 text-xs py-2">
-          <MapPin className="h-3 w-3" />
-          <span className="hidden sm:inline">Location</span>
-          <span className="sm:hidden">City</span>
-        </TabsTrigger>
-      </TabsList>
+    <SectionTabs param="overview" defaultTab="quick" tabs={["quick", "career", "finances", "location"]} className="w-full">
+      <SectionTabsList label="Overview sections">
+        <SectionTab tab="quick" title="Quick Stats" icon={Star} />
+        <SectionTab tab="career" title="Career" icon={Trophy} />
+        <SectionTab tab="finances" title="Finances" icon={DollarSign} />
+        <SectionTab tab="location" title="Location" icon={MapPin} />
+      </SectionTabsList>
 
       {/* Quick Stats Tab */}
       <TabsContent value="quick" className="space-y-4 mt-4">
@@ -557,7 +542,7 @@ export const DashboardOverviewTabs = ({ profile, currentCity }: OverviewTabsProp
           </Card>
         )}
       </TabsContent>
-    </Tabs>
+    </SectionTabs>
   );
 };
 

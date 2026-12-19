@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { getGigBookingPlayerError } from '@/utils/gigBookingErrors';
@@ -38,6 +38,7 @@ import {
   type SupportAvailability,
   type SupportPreferences,
 } from './api';
+import { SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 type City = { id: string; name: string; country: string | null };
 
@@ -347,12 +348,12 @@ export function SupportMarketplacePanel({ bandId }: { bandId: string }) {
       <CardContent>
         <PlayTogetherOverview enabled={savedPrefs.enabled} touring={savedPrefs.tour_enabled} singleGigs={savedPrefs.single_gigs_enabled} invitations={invitationCount} connections={connectionCount} onNavigate={navigateSection} />
         <Tabs value={activeTab} onValueChange={value => navigateSection(value as PlayTogetherSection)} className="space-y-4">
-          <TabsList className="grid h-auto w-full grid-cols-2 overflow-visible sm:grid-cols-4">
-            <TabsTrigger value="availability">Availability</TabsTrigger>
-            <TabsTrigger value="offers">Offers{invitationCount !== undefined && invitationCount > 0 && <Badge className="ml-2" variant="secondary">{invitationCount}</Badge>}</TabsTrigger>
-            <TabsTrigger value="headliner">Find Support</TabsTrigger>
-            <TabsTrigger value="friends">Friends &amp; labels{connectionCount !== undefined && connectionCount > 0 && <Badge className="ml-2" variant="secondary">{connectionCount}</Badge>}</TabsTrigger>
-          </TabsList>
+          <SectionTabsList label="Support slot sections">
+            <SectionTab tab="availability" title="Availability" />
+            <SectionTab tab="offers" title={<>Offers{invitationCount !== undefined && invitationCount > 0 && <Badge className="ml-2" variant="secondary">{invitationCount}</Badge>}</>} />
+            <SectionTab tab="headliner" title="Find Support" />
+            <SectionTab tab="friends" title={<>Friends &amp; labels{connectionCount !== undefined && connectionCount > 0 && <Badge className="ml-2" variant="secondary">{connectionCount}</Badge>}</>} />
+          </SectionTabsList>
 
           <TabsContent value="friends" className="space-y-4"><BandFriendsPanel key={bandId} bandId={bandId} /><LabelSuggestionsPanel key={`label-${bandId}`} bandId={bandId} onFindSupport={supportBandId => navigateSection('headliner', supportBandId)} /></TabsContent>
 

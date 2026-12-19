@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import {
@@ -28,6 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { LabelUpgradesTab } from "../LabelUpgradesTab";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface LabelFinanceTabProps {
   labelId: string;
@@ -288,13 +289,13 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
         </Alert>
       )}
 
-      <Tabs defaultValue="overview">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="artists">Artists</TabsTrigger>
-          <TabsTrigger value="transfer">Deposit / Withdraw</TabsTrigger>
-          <TabsTrigger value="upgrades">Upgrades</TabsTrigger>
-        </TabsList>
+      <SectionTabs param="finance" defaultTab="overview" tabs={["overview", "artists", "transfer", "upgrades"]}>
+        <SectionTabsList label="Label finance sections">
+          <SectionTab tab="overview" title="Overview" />
+          <SectionTab tab="artists" title="Artists" />
+          <SectionTab tab="transfer" title="Deposit / Withdraw" />
+          <SectionTab tab="upgrades" title="Upgrades" />
+        </SectionTabsList>
 
         <TabsContent value="overview" className="space-y-4">
           {summaryError && <p role="alert" className="text-destructive text-sm">Lifetime financial totals unavailable. Refresh to retry.</p>}
@@ -515,7 +516,7 @@ export function LabelFinanceTab({ labelId, labelBalance, isBankrupt, balanceWent
         <TabsContent value="upgrades">
           <LabelUpgradesTab labelId={labelId} labelBalance={balance} />
         </TabsContent>
-      </Tabs>
+      </SectionTabs>
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Trophy, Star, Music, Users } from "lucide-react";
 import { ListItemSkeleton } from "@/components/ui/loading-skeletons";
+import { SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface LeaderboardEntry {
   id: string;
@@ -80,16 +81,10 @@ export const Leaderboard = () => {
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="fame">
-          <TabsList className="w-full">
-            <TabsTrigger value="fame" className="flex-1">
-              <Star className="h-4 w-4 mr-1" />
-              Fame
-            </TabsTrigger>
-            <TabsTrigger value="level" className="flex-1">
-              <Music className="h-4 w-4 mr-1" />
-              Level
-            </TabsTrigger>
-          </TabsList>
+          <SectionTabsList label="Leaderboard type">
+            <SectionTab tab="fame" title="Fame" icon={Star} />
+            <SectionTab tab="level" title="Level" icon={Music} />
+          </SectionTabsList>
           <TabsContent value="fame" className="mt-4 space-y-1">
             {loadingFame ? (
               Array(5).fill(0).map((_, i) => <ListItemSkeleton key={i} />)

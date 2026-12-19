@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { 
   Music, PlayCircle, TrendingUp, Radio, MapPin, 
   ChevronRight, Users, Calendar, BarChart3, Globe
 } from "lucide-react";
 import { SongPlayer } from "@/components/audio/SongPlayer";
+import { SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface SongRotationData {
   song_id: string;
@@ -374,20 +375,11 @@ function SongAirplayDetails({ songId, songTitle, audioUrl, audioStatus }: SongAi
 
       {/* Breakdown Tabs */}
       <Tabs defaultValue="stations" className="flex-1 overflow-hidden flex flex-col">
-        <TabsList className="w-full grid grid-cols-3">
-          <TabsTrigger value="stations" className="text-xs sm:text-sm">
-            <Radio className="h-3.5 w-3.5 mr-1" />
-            Stations
-          </TabsTrigger>
-          <TabsTrigger value="countries" className="text-xs sm:text-sm">
-            <Globe className="h-3.5 w-3.5 mr-1" />
-            Countries
-          </TabsTrigger>
-          <TabsTrigger value="cities" className="text-xs sm:text-sm">
-            <MapPin className="h-3.5 w-3.5 mr-1" />
-            Cities
-          </TabsTrigger>
-        </TabsList>
+        <SectionTabsList label="Airplay breakdown">
+          <SectionTab tab="stations" title="Stations" icon={Radio} />
+          <SectionTab tab="countries" title="Countries" icon={Globe} />
+          <SectionTab tab="cities" title="Cities" icon={MapPin} />
+        </SectionTabsList>
 
         <TabsContent value="stations" className="flex-1 overflow-hidden mt-2">
           <ScrollArea className="h-[250px]">

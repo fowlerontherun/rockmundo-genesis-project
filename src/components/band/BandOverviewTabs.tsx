@@ -1,4 +1,4 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -27,6 +27,7 @@ import {
   Cell,
 } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface BandOverviewTabsProps {
   band: {
@@ -153,13 +154,13 @@ export function BandOverviewTabs({ band, memberCount, maxMembers, skillRating, h
   const activityPalette = ['hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))'];
 
   return (
-    <Tabs defaultValue="quick-stats" className="space-y-4">
-      <TabsList className="grid w-full grid-cols-4 h-auto">
-        <TabsTrigger value="quick-stats" className="text-[10px] sm:text-sm py-1.5">Quick Stats</TabsTrigger>
-        <TabsTrigger value="performance" className="text-[10px] sm:text-sm py-1.5">Performance</TabsTrigger>
-        <TabsTrigger value="engagement" className="text-[10px] sm:text-sm py-1.5">Engagement</TabsTrigger>
-        <TabsTrigger value="profile" className="text-[10px] sm:text-sm py-1.5">Profile</TabsTrigger>
-      </TabsList>
+    <SectionTabs param="overview" defaultTab="quick-stats" tabs={["quick-stats", "performance", "engagement", "profile"]} className="space-y-4">
+      <SectionTabsList label="Band overview sections">
+        <SectionTab tab="quick-stats" title="Quick Stats" />
+        <SectionTab tab="performance" title="Performance" />
+        <SectionTab tab="engagement" title="Engagement" />
+        <SectionTab tab="profile" title="Profile" />
+      </SectionTabsList>
 
       {/* Quick Stats Tab */}
       <TabsContent value="quick-stats" className="space-y-4">
@@ -412,6 +413,6 @@ export function BandOverviewTabs({ band, memberCount, maxMembers, skillRating, h
           </Card>
         )}
       </TabsContent>
-    </Tabs>
+    </SectionTabs>
   );
 }

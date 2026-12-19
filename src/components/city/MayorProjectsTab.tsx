@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { Hammer, Loader2, Lock, X, CheckCircle2, Clock } from "lucide-react";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import {
@@ -31,6 +31,7 @@ import {
 } from "@/types/city-projects";
 import type { MayorPoliticsState } from "@/hooks/useMayorPolitics";
 import { getSkillBySlug } from "@/utils/skillCatalogue";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface Props {
   cityId: string;
@@ -111,17 +112,13 @@ export function MayorProjectsTab({ cityId, politics }: Props) {
     <div className="space-y-4">
       {(typesError || projectsError) && <div role="alert" className="text-sm text-destructive">Project information could not be loaded. <Button variant="outline" size="sm" onClick={() => { if (typesError) void retryTypes(); if (projectsError) void retryProjects(); }}>Retry</Button></div>}
       {(typesPending || projectsPending) && <p role="status" className="text-sm text-muted-foreground">Loading city projects…</p>}
-      {!typesError && !projectsError && !typesPending && !projectsPending && <Tabs defaultValue="catalog">
-        <TabsList>
-          <TabsTrigger value="catalog">Catalog</TabsTrigger>
-          <TabsTrigger value="active">Active ({active.length})</TabsTrigger>
-          <TabsTrigger value="completed">
-            Completed ({completed.length})
-          </TabsTrigger>
-          <TabsTrigger value="archive">
-            Archive ({cancelled.length})
-          </TabsTrigger>
-        </TabsList>
+      {!typesError && !projectsError && !typesPending && !projectsPending && <SectionTabs param="projects" defaultTab="catalog" tabs={["catalog", "active", "completed", "archive"]}>
+        <SectionTabsList label="City project sections">
+          <SectionTab tab="catalog" title="Catalog" />
+          <SectionTab tab="active" title="Active" count={active.length} />
+          <SectionTab tab="completed" title="Completed" count={completed.length} />
+          <SectionTab tab="archive" title="Archive" count={cancelled.length} />
+        </SectionTabsList>
 
         <TabsContent value="catalog" className="space-y-3 mt-4">
           <div className="rounded-lg border bg-muted/15 p-3 text-xs text-muted-foreground">
@@ -285,7 +282,7 @@ export function MayorProjectsTab({ cityId, politics }: Props) {
             ))
           )}
         </TabsContent>
-      </Tabs>}
+      </SectionTabs>}
 
       <Dialog
         open={!!confirmType}

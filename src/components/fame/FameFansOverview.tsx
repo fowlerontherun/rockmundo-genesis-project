@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TopOfThePopsStatsCard } from "@/features/top-of-the-pops/TopOfThePopsStatsCard";
@@ -14,6 +14,7 @@ import {
   Heart, Flame, Crown, BarChart3 
 } from "lucide-react";
 import { getBandFameTitle, BAND_FAME_THRESHOLDS } from "@/utils/bandFame";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface FameFansOverviewProps {
   bandId: string;
@@ -236,21 +237,12 @@ export function FameFansOverview({ bandId }: FameFansOverviewProps) {
       <NationalTrophyCabinet key={bandId} bandId={bandId} />
 
       {/* Detailed Tabs */}
-      <Tabs defaultValue="countries" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="countries" className="flex items-center gap-1">
-            <Globe className="h-4 w-4" />
-            <span className="hidden sm:inline">Countries</span>
-          </TabsTrigger>
-          <TabsTrigger value="cities" className="flex items-center gap-1">
-            <MapPin className="h-4 w-4" />
-            <span className="hidden sm:inline">Cities</span>
-          </TabsTrigger>
-          <TabsTrigger value="demographics" className="flex items-center gap-1">
-            <BarChart3 className="h-4 w-4" />
-            <span className="hidden sm:inline">Demographics</span>
-          </TabsTrigger>
-        </TabsList>
+      <SectionTabs param="fans" defaultTab="countries" tabs={["countries", "cities", "demographics"]} className="w-full">
+        <SectionTabsList label="Fan breakdown">
+          <SectionTab tab="countries" title="Countries" icon={Globe} />
+          <SectionTab tab="cities" title="Cities" icon={MapPin} />
+          <SectionTab tab="demographics" title="Demographics" icon={BarChart3} />
+        </SectionTabsList>
 
         <TabsContent value="countries">
           <Card>
@@ -368,7 +360,7 @@ export function FameFansOverview({ bandId }: FameFansOverviewProps) {
             </CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
+      </SectionTabs>
 
       {/* Fan Tier Breakdown */}
       <Card>

@@ -1,4 +1,4 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { FestivalArtistScheduleFinaliser } from "../../scheduling/components/FestivalArtistScheduleFinaliser";
 import { useFestivalBookingRealtime } from "../b7CollaborationVoting";
 import { useFestivalOffers, useOrganiserFestivalApplications } from "../hooks";
@@ -7,6 +7,7 @@ import { OrganiserContractQueue } from "./OrganiserContractQueue";
 import { OrganiserFestivalFanVotingPanel } from "./FestivalB7Panels";
 import { OrganiserOfferQueue } from "./OrganiserOfferQueue";
 import { OrganiserSetlistQueue } from "./OrganiserSetlistQueue";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 export function CanonicalOrganiserBookingWorkspace({
   editionId,
@@ -18,19 +19,19 @@ export function CanonicalOrganiserBookingWorkspace({
   const offers = useFestivalOffers(undefined, editionId);
   const appData = applications.data ?? [];
   return (
-    <Tabs defaultValue="new">
-      <TabsList className="grid h-auto grid-cols-2 sm:grid-cols-4 lg:grid-cols-10">
-        <TabsTrigger value="new">New</TabsTrigger>
-        <TabsTrigger value="review">Under Review</TabsTrigger>
-        <TabsTrigger value="shortlisted">Shortlisted</TabsTrigger>
-        <TabsTrigger value="waitlisted">Waitlisted</TabsTrigger>
-        <TabsTrigger value="fan-voting">Fan Voting</TabsTrigger>
-        <TabsTrigger value="offers">Offers</TabsTrigger>
-        <TabsTrigger value="signatures">Awaiting Signatures</TabsTrigger>
-        <TabsTrigger value="active">Active Bookings</TabsTrigger>
-        <TabsTrigger value="lineup">Lineup</TabsTrigger>
-        <TabsTrigger value="setlists">Setlists</TabsTrigger>
-      </TabsList>
+    <SectionTabs param="bookings" defaultTab="new" tabs={["new", "review", "shortlisted", "waitlisted", "fan-voting", "offers", "signatures", "active", "lineup", "setlists"]}>
+      <SectionTabsList label="Booking stages">
+        <SectionTab tab="new" title="New" />
+        <SectionTab tab="review" title="Under Review" />
+        <SectionTab tab="shortlisted" title="Shortlisted" />
+        <SectionTab tab="waitlisted" title="Waitlisted" />
+        <SectionTab tab="fan-voting" title="Fan Voting" />
+        <SectionTab tab="offers" title="Offers" />
+        <SectionTab tab="signatures" title="Awaiting Signatures" />
+        <SectionTab tab="active" title="Active Bookings" />
+        <SectionTab tab="lineup" title="Lineup" />
+        <SectionTab tab="setlists" title="Setlists" />
+      </SectionTabsList>
       <TabsContent value="new">
         <OrganiserApplicationQueue
           title="New Applications"
@@ -92,6 +93,6 @@ export function CanonicalOrganiserBookingWorkspace({
       <TabsContent value="setlists">
         <OrganiserSetlistQueue editionId={editionId} />
       </TabsContent>
-    </Tabs>
+    </SectionTabs>
   );
 }

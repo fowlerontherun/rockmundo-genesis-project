@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useJamSessions } from "@/hooks/useJamSessions";
 import { useJamSessionBooking } from "@/hooks/useJamSessionBooking";
@@ -20,6 +20,7 @@ import { JamSessionChallengeCard } from "./JamSessionChallengeCard";
 import { useToast } from "@/components/ui/use-toast";
 import { Loader2, Music4, Zap, Users, Play, Plus, CalendarDays, Clock, DollarSign, Target } from "lucide-react";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 export const JamSessionsEnhanced = () => {
   const { profileId } = useActiveProfile();
@@ -218,14 +219,12 @@ export const JamSessionsEnhanced = () => {
         </Card>
       )}
 
-      <Tabs defaultValue="lobby" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="lobby">Session Lobby</TabsTrigger>
-          <TabsTrigger value="challenges" className="gap-1">
-            <Target className="h-3 w-3" /> Challenges
-          </TabsTrigger>
-          <TabsTrigger value="history">My History</TabsTrigger>
-        </TabsList>
+      <SectionTabs param="jam" defaultTab="lobby" tabs={["lobby", "challenges", "history"]} className="space-y-4">
+        <SectionTabsList label="Jam session sections">
+          <SectionTab tab="lobby" title="Session Lobby" />
+          <SectionTab tab="challenges" title="Challenges" icon={Target} />
+          <SectionTab tab="history" title="My History" />
+        </SectionTabsList>
 
         <TabsContent value="lobby" className="space-y-4">
           {isLoading ? (
@@ -326,7 +325,7 @@ export const JamSessionsEnhanced = () => {
         <TabsContent value="history">
           <JamSessionHistory outcomes={myOutcomes} />
         </TabsContent>
-      </Tabs>
+      </SectionTabs>
 
       {/* Booking Dialog */}
       <JamSessionBookingDialog

@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Lightbulb
 } from 'lucide-react';
+import { SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 interface GigAnalytics {
   gig_id: string;
@@ -146,12 +147,12 @@ export function PostGigAnalytics({ gigId }: { gigId: string }) {
 
       {/* Detailed Analytics */}
       <Tabs defaultValue="breakdown" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="breakdown">Breakdown</TabsTrigger>
-          <TabsTrigger value="social">Social Buzz</TabsTrigger>
-          <TabsTrigger value="events">Events</TabsTrigger>
-          <TabsTrigger value="comparison">Comparison</TabsTrigger>
-        </TabsList>
+        <SectionTabsList label="Gig analysis sections">
+          <SectionTab tab="breakdown" title="Breakdown" />
+          <SectionTab tab="social" title="Social Buzz" />
+          <SectionTab tab="events" title="Events" />
+          <SectionTab tab="comparison" title="Comparison" />
+        </SectionTabsList>
 
         <TabsContent value="breakdown" className="space-y-4">
           <Card>

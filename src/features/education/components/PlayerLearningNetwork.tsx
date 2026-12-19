@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { SafetyActions } from "@/components/social-safety/SafetyActions";
 import { BookOpen, GraduationCap, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 const skillLabel = (slug?: string | null) =>
   (slug ?? "skill")
@@ -234,12 +235,12 @@ export const PlayerLearningNetwork = () => {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="mentors" className="space-y-5">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="mentors">Mentors</TabsTrigger>
-          <TabsTrigger value="relationships">My Mentorships</TabsTrigger>
-          <TabsTrigger value="classes">Player Classes</TabsTrigger>
-        </TabsList>
+      <SectionTabs param="network" defaultTab="mentors" tabs={["mentors", "relationships", "classes"]} className="space-y-5">
+        <SectionTabsList label="Learning network sections">
+          <SectionTab tab="mentors" title="Mentors" />
+          <SectionTab tab="relationships" title="My Mentorships" />
+          <SectionTab tab="classes" title="Player Classes" />
+        </SectionTabsList>
 
         <TabsContent value="mentors" className="space-y-5">
           <Card>
@@ -458,7 +459,7 @@ export const PlayerLearningNetwork = () => {
             </Card>
           </div>
         </TabsContent>
-      </Tabs>
+      </SectionTabs>
     </div>
   );
 };

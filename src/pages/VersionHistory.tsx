@@ -17,6 +17,12 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.832", date: "2026-12-19", changes: [
+      { type: "improvement", description: "Inner menus on 19 screens (tour headquarters, band overview and repertoire, dashboard overview, behaviour settings, instrument shop, company storefront, label finance and directory, city projects, fans, jam sessions, learning network, support slots, gig analysis, airplay, friends, leaderboards and festival booking stages) now share one scrolling row with full-size touch targets, visible labels and counts instead of squashed columns." },
+      { type: "improvement", description: "Thirteen of those inner menus remember the section you opened in the address, so a reload or shared link returns to the same place without changing the page's main section." },
+    ],
+  },
+  {
     version: "1.1.831", date: "2026-12-19", changes: [
       { type: "feature", description: "Phone Songs: add lyrics when creating a draft, edit saved project lyrics, read recorded-song lyrics and invite co-writers using the existing fee and royalty rules." },
       { type: "improvement", description: "Phone Chart positions: see every song’s overall, streaming, record sales and radio rankings together, including songs not charting and the latest publication date for each chart." },
