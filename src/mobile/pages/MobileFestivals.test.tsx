@@ -73,3 +73,16 @@ describe("festival mobile companion read-only experience", () => {
     expect(screen.queryByText("Festival not found.")).not.toBeInTheDocument();
   });
 });
+
+describe("festival mobile companion search", () => {
+  it("narrows the list by act or city and can be cleared", () => {
+    mocks.directory.mockReturnValue({ data: [edition, { ...edition, id: "edition-2", slug: "leeds-rock", name: "Leeds Rock", city: "Leeds", lineup: [] }], isPending: false, isError: false, refetch: mocks.retry });
+    view();
+    fireEvent.change(screen.getByLabelText("Search festivals"), { target: { value: "verified" } });
+    expect(screen.getByRole("link", { name: /London Summer/ })).toBeVisible();
+    expect(screen.queryByRole("link", { name: /Leeds Rock/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Search festivals"), { target: { value: "nowhere" } });
+    fireEvent.click(screen.getByRole("button", { name: "Show all festivals" }));
+    expect(screen.getByRole("link", { name: /Leeds Rock/ })).toBeVisible();
+  });
+});

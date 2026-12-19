@@ -26,6 +26,7 @@ import {
 } from "./FestivalEditionSections";
 import { FestivalOwnerNavigation } from "./FestivalOwnerNavigation";
 import { currentFestivalEdition } from "../editions/editionViews";
+import { FestivalOwnerNextStep } from "../guidance/FestivalOwnerNextStep";
 
 export function FestivalFoundingPage() {
   return (
@@ -137,6 +138,14 @@ function FestivalCompanySummaryHome({
         festivalCompanyId={festivalCompanyId}
         currentEditionId={currentAnnualFestival?.festivalEditionId ?? null}
       />
+
+      {editionsQuery.data ? (
+        <FestivalOwnerNextStep
+          festivalCompanyId={festivalCompanyId}
+          edition={currentAnnualFestival}
+          canPlanNext={editionsQuery.data.canPlanNext}
+        />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Summary title="Company" value={festival.legalCompanyName} />

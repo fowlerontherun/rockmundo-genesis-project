@@ -1,7 +1,9 @@
-import { Link, useParams } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
 import PublicFestivalPage from "@/features/festival-company/ui/PublicFestivalPage";
-import { ArrowLeft, CalendarDays, MapPin, Music2, Ticket } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, Music2, Search, Ticket } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { filterDirectoryFestivals } from "@/features/festivals/guidance/festivalGuidance";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +24,17 @@ export default function MobileFestivals() {
   const { data: editions = [], isPending, isError, refetch } = usePublicFestivalDirectory();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 10_000); return () => window.clearInterval(timer); }, []);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get("q") ?? "";
+  const onSaleOnly = searchParams.get("show") === "on_sale";
+  const setParam = (key: string, next: string) => setSearchParams((previous) => {
+    const params = new URLSearchParams(previous);
+    if (next) params.set(key, next); else params.delete(key);
+    return params;
+  }, { replace: true });
+  const visible = useMemo(() => filterDirectoryFestivals(editions, {
+    query: search, filter: onSaleOnly ? "on_sale" : "all", myFestivalIds: new Set<string>(), now,
+  }), [editions, search, onSaleOnly, now]);
   return (
     <section className="min-w-0 space-y-4" aria-label="Festival guide">
       <MobileSectionHeader eyebrow="Mobile Companion" title="Festivals" description="Discover festivals and published stage times. Booking is available on desktop." />
@@ -31,7 +44,22 @@ export default function MobileFestivals() {
         <Button variant="outline" size="sm" className="mt-2 w-full" onClick={() => void refetch()}>Retry festivals</Button>
       </div>}
       {!isPending && !isError && editions.length === 0 && <p role="status" className="rounded-xl border p-4 text-sm">No public festival editions are currently announced.</p>}
-      {!isPending && !isError && editions.map((edition) => {
+      {!isPending && !isError && editions.length > 0 && <div className="space-y-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input type="search" aria-label="Search festivals" placeholder="Search by festival, city or act" className="h-11 pl-9" value={search} onChange={(event) => setParam("q", event.target.value)} />
+        </div>
+        <div role="group" aria-label="Show festivals" className="flex gap-2">
+          <Button size="sm" className="min-h-11 flex-1" variant={onSaleOnly ? "outline" : "default"} aria-pressed={!onSaleOnly} onClick={() => setParam("show", "")}>All</Button>
+          <Button size="sm" className="min-h-11 flex-1" variant={onSaleOnly ? "default" : "outline"} aria-pressed={onSaleOnly} onClick={() => setParam("show", "on_sale")}>Tickets on sale</Button>
+        </div>
+        <p role="status" className="text-xs text-muted-foreground">{visible.length} of {editions.length} festival{editions.length === 1 ? "" : "s"} · upcoming first</p>
+      </div>}
+      {!isPending && !isError && editions.length > 0 && visible.length === 0 && <div className="space-y-2 rounded-xl border p-4 text-center text-sm text-muted-foreground">
+        <p>No festivals match your search.</p>
+        <Button variant="outline" className="min-h-11 w-full" onClick={() => setSearchParams({}, { replace: true })}>Show all festivals</Button>
+      </div>}
+      {!isPending && !isError && visible.map((edition) => {
         const phase = getFestivalPublicEventPhase(edition.startsAt, edition.endsAt, now);
         const sales = edition.soldOut && edition.launchStatus === "tickets_on_sale" && phase !== "dates_ended"
           ? "Sold out" : festivalVisitorSalesLabel(phase, edition.launchStatus);

@@ -26,7 +26,7 @@ describe("festival hub failure states and mobile navigation", () => {
   it("offers retries for invitation and public directory errors", () => {
     expect(invitations).toContain("Retry invitations");
     expect(directory).toContain("Retry festival directory");
-    expect(directory).toContain("!isLoading && !isError && data.map");
+    expect(directory).toContain("!isLoading && !isError && visibleFestivals.map");
   });
 
   it("offers keyboard-scrollable mobile artist navigation and visitor entry", () => {

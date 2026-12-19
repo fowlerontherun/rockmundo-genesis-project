@@ -20,6 +20,8 @@ import { formatMinorMoney } from "../domain/festivalTicketPlan";
 import type { FestivalArtistOpportunity } from "../domain/festivalArtistWorkflows";
 import { parseFestivalFee } from "../domain/festivalOwnerInputs";
 import { FestivalBookingPreparation } from "./FestivalBookingPreparation";
+import { FestivalArtistGlance } from "@/features/festivals/guidance/FestivalArtistGlance";
+import { artistWaitingCounts } from "@/features/festivals/guidance/festivalGuidance";
 
 
 
@@ -311,6 +313,14 @@ export default function FestivalArtistOpportunitiesPage() {
         </p>
       </header>
 
+      <FestivalArtistGlance
+        waiting={artistWaitingCounts({
+          invitations: data.invitations.map((row) => text(row, "status", "status", "unknown")),
+          offers: data.offers.map((row) => text(row, "status", "status", "unknown")),
+          applications: data.applications.map((row) => text(row, "status", "status", "unknown")),
+        })}
+      />
+
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
           Search
@@ -409,7 +419,7 @@ export default function FestivalArtistOpportunitiesPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="festival-applications" className="scroll-mt-20">
         <CardHeader>
           <CardTitle>My applications</CardTitle>
           <CardDescription>{data.applications.length} application(s)</CardDescription>
@@ -459,7 +469,7 @@ export default function FestivalArtistOpportunitiesPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="festival-invitations" className="scroll-mt-20">
         <CardHeader>
           <CardTitle>Invitations</CardTitle>
           <CardDescription>{data.invitations.length} invitation(s)</CardDescription>
@@ -536,7 +546,7 @@ export default function FestivalArtistOpportunitiesPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="festival-offers" className="scroll-mt-20">
         <CardHeader>
           <CardTitle>Performance offers</CardTitle>
           <CardDescription>
@@ -625,7 +635,7 @@ export default function FestivalArtistOpportunitiesPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="festival-bookings" className="scroll-mt-20">
         <CardHeader>
           <CardTitle>Confirmed Festival bookings</CardTitle>
           <CardDescription>{data.bookings.length} booking(s)</CardDescription>

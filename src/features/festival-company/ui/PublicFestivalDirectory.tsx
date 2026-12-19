@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { BadgeCheck, CalendarDays, MapPin, Music2, Sparkles, Ticket } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { BadgeCheck, CalendarDays, MapPin, Music2, Search, Sparkles, Ticket } from "lucide-react";
 import { festivalRoutes } from "@/features/festivals/routes";
 import { useAuth } from "@/hooks/use-auth-context";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,19 @@ import { useMyFestivalAttendance } from "../attendance/useFestivalAttendance";
 import { usePublicFestivalDirectory } from "../application/useFestivalLaunch";
 import { formatFestivalLaunchMoney } from "../domain/festivalLaunch";
 import { FestivalBrandArtwork } from "./FestivalBrandArtwork";
+import { Input } from "@/components/ui/input";
+import {
+  DIRECTORY_FILTERS,
+  festivalSaleLabel,
+  filterDirectoryFestivals,
+  type DirectoryFilter,
+} from "@/features/festivals/guidance/festivalGuidance";
+
+const filterLabels: Record<DirectoryFilter, string> = {
+  all: "All",
+  on_sale: "Tickets on sale",
+  mine: "My festivals",
+};
 
 const attendanceLabel = (status: string) => {
   switch (status) {
@@ -53,6 +66,26 @@ export default function PublicFestivalDirectory() {
         }),
     [attendance, attendanceError],
   );
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get("q") ?? "";
+  const rawFilter = searchParams.get("show") as DirectoryFilter | null;
+  const filter: DirectoryFilter = rawFilter && DIRECTORY_FILTERS.includes(rawFilter) ? rawFilter : "all";
+  const setParam = (key: string, next: string) =>
+    setSearchParams((previous) => {
+      const params = new URLSearchParams(previous);
+      if (next) params.set(key, next); else params.delete(key);
+      return params;
+    }, { replace: true });
+  const visibleFestivals = useMemo(
+    () => filterDirectoryFestivals(data, {
+      query: search,
+      filter,
+      myFestivalIds: new Set(activeAttendance.map((item) => item.festivalLaunchId)),
+    }),
+    [data, search, filter, activeAttendance],
+  );
+  const filtering = search.trim() !== "" || filter !== "all";
 
   const storyAttendance = activeAttendance.find((item) => item.id === storyAttendanceId) ?? null;
 
@@ -154,8 +187,49 @@ export default function PublicFestivalDirectory() {
         </Card>
       ) : null}
 
+      {!isLoading && !isError && data.length > 0 ? (
+        <div className="space-y-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              type="search"
+              aria-label="Search festivals"
+              placeholder="Search by festival, city or act"
+              className="h-11 pl-9"
+              value={search}
+              onChange={(event) => setParam("q", event.target.value)}
+            />
+          </div>
+          <div role="group" aria-label="Show festivals" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {DIRECTORY_FILTERS.filter((option) => option !== "mine" || user).map((option) => (
+              <Button
+                key={option}
+                size="sm"
+                variant={filter === option ? "default" : "outline"}
+                aria-pressed={filter === option}
+                className="min-h-11 shrink-0"
+                onClick={() => setParam("show", option === "all" ? "" : option)}
+              >
+                {filterLabels[option]}
+              </Button>
+            ))}
+          </div>
+          <p role="status" className="text-xs text-muted-foreground">
+            {visibleFestivals.length} of {data.length} festival{data.length === 1 ? "" : "s"} · upcoming first
+          </p>
+        </div>
+      ) : null}
+      {!isLoading && !isError && data.length > 0 && visibleFestivals.length === 0 ? (
+        <Card>
+          <CardContent className="space-y-3 py-8 text-center text-sm text-muted-foreground">
+            <p>No festivals match {filtering ? "your search" : "right now"}.</p>
+            <Button variant="outline" className="min-h-11" onClick={() => setSearchParams({}, { replace: true })}>Show all festivals</Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
       <section aria-label="Festival directory" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {!isLoading && !isError && data.map((festival) => {
+        {!isLoading && !isError && visibleFestivals.map((festival) => {
           const availableAdmission = festival.ticketProducts.filter((product) => product.productClass === "admission" && product.availableQuantity > 0 && product.saleStatus === "tickets_on_sale" && festival.launchStatus === "tickets_on_sale");
           const admissionCurrencies = new Set(availableAdmission.map((product) => product.currency));
           // Minor amounts cannot be compared across different currencies.
@@ -196,7 +270,7 @@ export default function PublicFestivalDirectory() {
                       ) : null}
                     </div>
                     <Badge variant={soldOut ? "destructive" : "secondary"}>
-                      {soldOut ? "Sold out" : festival.launchStatus.replaceAll("_", " ")}
+                      {festivalSaleLabel(festival.launchStatus, soldOut)}
                     </Badge>
                   </div>
                 </CardHeader>

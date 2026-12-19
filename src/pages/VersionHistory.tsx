@@ -17,6 +17,13 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.834", date: "2026-12-19", changes: [
+      { type: "feature", description: "Festival owners see one clear next step on their company home, with a countdown to the event and a button straight to the right screen. It only points at the plan while the other sections are still locked." },
+      { type: "feature", description: "Bands and solo acts get an at-a-glance panel on Festival opportunities: offers, invitations and applications waiting for a reply (with jump links) and their next confirmed Festival dates with stage, set time and days to go." },
+      { type: "feature", description: "The world Festival listing can be searched by festival, city or announced act and narrowed to tickets on sale or your own festivals. Upcoming festivals are listed soonest first with finished ones after them, the choice stays in the address, and sale states use plain wording. The phone festival guide has the same search and a tickets-on-sale switch." },
+    ],
+  },
+  {
     version: "1.1.833", date: "2026-12-19", changes: [
       { type: "improvement", description: "Festival founding and annual setup now use sequential steps: future steps stay locked until Next, and the readiness checklist appears at review rather than crowding every step." },
       { type: "improvement", description: "Annual Festival views separate one current edition from previous years' read-only results. Next-edition creation honours server availability, and historical edition links open Results instead of planning screens." },

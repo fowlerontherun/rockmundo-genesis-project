@@ -114,3 +114,8 @@
   - [x] Export and publish gated on a clean screening report matching the current running sheet.
 - [ ] Phase 6: redundant RTMPS live transmission.
 - [ ] Phase 7: production operations, analytics and audience growth.
+## Festival usability (v1.1.834)
+- [x] Owner next-step card with countdown on the Festival company home.
+- [x] Band at-a-glance panel (waiting replies, next Festival dates) on Festival opportunities.
+- [x] Search and filters on the world Festival listing and the phone festival guide.
+- [ ] Owner and band Festival screens on phones (currently desktop only) — waits on the owner's go-ahead.

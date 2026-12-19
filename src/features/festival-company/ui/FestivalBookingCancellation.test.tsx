@@ -19,6 +19,7 @@ vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: [{ id: bandId, name: "Shockmaster" }] }),
 }));
 vi.mock("./FestivalBookingPreparation", () => ({ FestivalBookingPreparation: () => null }));
+vi.mock("@/features/festivals/guidance/FestivalArtistGlance", () => ({ FestivalArtistGlance: () => null }));
 vi.mock("../application/useFestivalArtistWorkflows", () => ({
   useFestivalArtistOpportunities: () => ({
     data: {

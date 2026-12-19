@@ -15,6 +15,7 @@ const invitationId = "22222222-2222-4222-8222-222222222222";
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: [{ id: bandId, name: "Shockmaster" }] }),
 }));
+vi.mock("@/features/festivals/guidance/FestivalArtistGlance", () => ({ FestivalArtistGlance: () => null }));
 vi.mock("../application/useFestivalArtistWorkflows", () => ({
   useFestivalArtistOpportunities: () => ({
     data: {
