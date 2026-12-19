@@ -23,3 +23,11 @@ export function getMobileBridgeTarget(pathname: string): string | null {
   const hit = mobileRouteBridge.find(([pattern]) => matchPath({ path: pattern, end: true }, pathname));
   return hit ? hit[1] : "/mobile";
 }
+
+/** Keep incoming filters and deep links while retaining bridge defaults, such as view=book. */
+export function getMobileBridgeHref({ pathname, search, hash }: { pathname: string; search: string; hash: string }): string | null {
+  const target = getMobileBridgeTarget(pathname);
+  if (!target || target === pathname) return null;
+  const incomingQuery = search && target.includes("?") ? `&${search.slice(1)}` : search;
+  return `${target}${incomingQuery}${hash}`;
+}

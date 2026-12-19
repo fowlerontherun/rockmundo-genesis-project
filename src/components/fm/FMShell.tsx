@@ -11,15 +11,13 @@ import { findModuleForPath } from "@/config/fmNavigation";
 import { useTranslation } from "@/hooks/useTranslation";
 import { translateFMText } from "@/i18n/fm";
 import { recordModulePath } from "@/lib/fmHistory";
+import { useNavigationScroll } from "@/hooks/useNavigationScroll";
 
 export const FMShell = ({ children }: { children: ReactNode }) => {
-  const { pathname, hash } = useLocation();
+  const { pathname } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
 
-  // The shell stays mounted across routes; do not carry a previous page’s scroll offset.
-  useEffect(() => {
-    if (!hash) mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
-  }, [pathname, hash]);
+  useNavigationScroll(mainRef);
   const { language } = useTranslation();
   const mod = findModuleForPath(pathname);
 

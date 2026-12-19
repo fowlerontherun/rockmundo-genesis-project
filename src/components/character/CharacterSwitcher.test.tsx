@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CharacterSwitcher } from './CharacterSwitcher';
 import { useLanguageStore } from '@/hooks/useTranslation';
 
-const mocks = vi.hoisted(() => ({ switch: vi.fn(), refetch: vi.fn(), toast: vi.fn() }));
+const mocks = vi.hoisted(() => ({ switch: vi.fn(), refetch: vi.fn(), toast: vi.fn(), resurrect: vi.fn() }));
 vi.mock('@/hooks/useCharacterSlots', () => ({ useCharacterSlots: () => ({
   slots: { usedSlots: 2, maxSlots: 2, canCreateNew: false },
   characters: [
@@ -13,6 +13,9 @@ vi.mock('@/hooks/useCharacterSlots', () => ({ useCharacterSlots: () => ({
     { id: 'two', display_name: 'Wardog', is_active: false, level: 2, fame: 5, generation_number: 1 },
   ],
   switchCharacter: { mutateAsync: mocks.switch },
+}) }));
+vi.mock('@/hooks/useCharacterDeath', () => ({ useCharacterDeath: () => ({
+  resurrectCharacter: { mutateAsync: mocks.resurrect },
 }) }));
 vi.mock('@/hooks/useGameData', () => ({ useGameData: () => ({ refetch: mocks.refetch }) }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
