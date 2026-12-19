@@ -4,12 +4,21 @@ import { differenceInCalendarDays } from "date-fns";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import MobileHome from "./MobileHome";
+import MobileMoney from "./MobileMoney";
 
 const schedule = vi.hoisted(() => vi.fn());
 const connection = vi.hoisted(() => ({ offline: false, hasSnapshot: true }));
 const gameSnapshot = vi.hoisted(() => ({ profileId: "p", activities: [] as Array<Record<string, unknown>> }));
+const wallet = vi.hoisted(() => ({
+  account: { default_currency_code: "GBP", availableBalance: 123.45, reservedBalance: 20, currentBalance: 143.45 },
+  failure: false,
+}));
+vi.mock("@/hooks/useFinancialHistory", () => ({
+  useCashAccount: () => ({ data: wallet.failure ? undefined : wallet.account, isError: wallet.failure }),
+  useFinancialHistory: () => ({ data: { account: wallet.account, transactions: [] } }),
+}));
 vi.mock("@/hooks/useActiveProfile", () => ({ useActiveProfile: () => ({ userId: "u", profileId: "p" }) }));
-vi.mock("@/hooks/useGameData", () => ({ useGameData: () => ({ profile: { id: gameSnapshot.profileId }, xpWallet: null, dailyXpGrant: null, skillProgress: [], activities: gameSnapshot.activities, loading: false, refetch: vi.fn() }) }));
+vi.mock("@/hooks/useGameData", () => ({ useGameData: () => ({ profile: { id: gameSnapshot.profileId, cash: 999 }, xpWallet: null, dailyXpGrant: null, skillProgress: [], activities: gameSnapshot.activities, loading: false, refetch: vi.fn() }) }));
 vi.mock("@/hooks/useUnifiedInbox", () => ({ useUnifiedInbox: () => ({ unreadCount: 0, isLoading: false, error: null, partialError: null }) }));
 vi.mock("@/mobile/hooks/useMobileDaySchedule", () => ({
   useMobileDaySchedule: (date: Date, userId: string | null, profileId: string | null) => {
@@ -138,6 +147,35 @@ describe("mobile seven-day companion schedule", () => {
     } finally {
       gameSnapshot.profileId = "p";
       gameSnapshot.activities = [];
+    }
+  });
+});
+
+describe("Today cash balance", () => {
+  it("shows the GBP spendable amount on Today and after opening Money", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={["/mobile"]}><Routes>
+      <Route path="/mobile" element={<MobileHome />} />
+      <Route path="/mobile/money" element={<MobileMoney />} />
+    </Routes></MemoryRouter>);
+
+    const cash = screen.getByRole("link", { name: /^Cash/ });
+    expect(cash).toHaveTextContent("£123.45");
+    expect(cash).not.toHaveTextContent(/\$|999|143/);
+    await user.click(cash);
+    expect(screen.getByTestId("mobile-money-available")).toHaveTextContent("£123.45");
+    expect(screen.getByText(/£20 more is held/)).toHaveTextContent("£143.45");
+  });
+
+  it("does not use the legacy cash snapshot when the account cannot be read", () => {
+    wallet.failure = true;
+    try {
+      render(<MemoryRouter><MobileHome /></MemoryRouter>);
+      const cash = screen.getByRole("link", { name: /^Cash/ });
+      expect(cash).toHaveTextContent("Unavailable");
+      expect(cash).not.toHaveTextContent(/\$|999/);
+    } finally {
+      wallet.failure = false;
     }
   });
 });
