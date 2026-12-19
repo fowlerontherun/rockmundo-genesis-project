@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ActingCareer from "./ActingCareer";
@@ -59,7 +60,7 @@ describe("ActingCareer data failures", () => {
   });
 
   it("shows genuine empty state only when BOTH offer queries succeeded", () => {
-    render(<ActingCareer />);
+    render(<MemoryRouter><ActingCareer /></MemoryRouter>);
     expect(screen.getByText(/No active acting offers/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -69,7 +70,7 @@ describe("ActingCareer data failures", () => {
       data: undefined, isSuccess: false, isError: true, error: new Error("Offers request failed"),
     });
     mocks.queryStates["acting-renewals"] = state([{ id: "renew-1", title: "Space Heroes" }]);
-    render(<ActingCareer />);
+    render(<MemoryRouter><ActingCareer /></MemoryRouter>);
 
     expect(screen.getByRole("alert")).toHaveTextContent("Offers request failed");
     expect(screen.getByText("Renewal: Space Heroes")).toBeInTheDocument();
@@ -80,7 +81,7 @@ describe("ActingCareer data failures", () => {
     mocks.queryStates["acting-renewals"] = state([], {
       data: undefined, isSuccess: false, isError: true, error: new Error("Renewal query timeout"),
     });
-    render(<ActingCareer />);
+    render(<MemoryRouter><ActingCareer /></MemoryRouter>);
     await userEvent.click(screen.getByRole("button", { name: "Retry renewal offers" }));
     expect(mocks.retry).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/No active acting offers/)).not.toBeInTheDocument();
@@ -90,7 +91,7 @@ describe("ActingCareer data failures", () => {
     mocks.queryStates["acting-offers"] = state([], {
       data: undefined, isSuccess: false, isLoading: true,
     });
-    render(<ActingCareer />);
+    render(<MemoryRouter><ActingCareer /></MemoryRouter>);
     expect(screen.getByText("Loading acting offers...")).toBeInTheDocument();
     expect(screen.queryByText(/No active acting offers/)).not.toBeInTheDocument();
   });
@@ -100,7 +101,7 @@ describe("ActingCareer data failures", () => {
       data: undefined, isSuccess: false, isError: true, error: new Error("Films unavailable"),
     });
     mocks.queryStates["acting-contracts-series"] = state([{ id: "series-1", title: "Stage School" }]);
-    render(<ActingCareer />);
+    render(<MemoryRouter><ActingCareer /></MemoryRouter>);
 
     await userEvent.click(screen.getByRole("tab", { name: /My Films/ }));
     expect(screen.getByRole("alert")).toHaveTextContent("Films unavailable");
@@ -113,20 +114,20 @@ describe("ActingCareer data failures", () => {
     mocks.queryStates["acting-contracts-series"] = state([], {
       data: undefined, isSuccess: false, isError: true, error: new Error("Series denied"),
     });
-    render(<ActingCareer />);
+    render(<MemoryRouter><ActingCareer /></MemoryRouter>);
     await userEvent.click(screen.getByRole("tab", { name: /My Series/ }));
     expect(screen.getByRole("alert")).toHaveTextContent("Series denied");
     expect(screen.queryByText("No series contracts yet.")).not.toBeInTheDocument();
   });
 
   it("keys all four requests to the active account AND character, and disables them without a character", () => {
-    const view = render(<ActingCareer />);
+    const view = render(<MemoryRouter><ActingCareer /></MemoryRouter>);
     for (const query of Object.values(mocks.queries)) {
       expect(query.queryKey.slice(1)).toEqual(["account-1", "character-1"]);
       expect(query.enabled).toBe(true);
     }
     mocks.profileId = null;
-    view.rerender(<ActingCareer />);
+    view.rerender(<MemoryRouter><ActingCareer /></MemoryRouter>);
     expect(screen.getByText(/Select an active character/)).toBeInTheDocument();
     for (const query of Object.values(mocks.queries)) expect(query.enabled).toBe(false);
   });
@@ -138,7 +139,7 @@ describe("ActingCareer data failures", () => {
     };
     for (const name of ["select", "eq", "in", "order"]) builder[name] = vi.fn(() => builder);
     mocks.from.mockReturnValue(builder);
-    render(<ActingCareer />);
+    render(<MemoryRouter><ActingCareer /></MemoryRouter>);
 
     for (const query of Object.values(mocks.queries)) {
       await expect(query.queryFn()).rejects.toThrow("RLS or database error");

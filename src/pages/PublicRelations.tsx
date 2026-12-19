@@ -1,9 +1,11 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MetricCardGrid } from "@/components/ui/standard-components";
@@ -42,7 +44,7 @@ type TabValue = "offers" | "appearances" | "self-promo" | "film" | "consultant";
 export default function PublicRelations() {
   const { profileId, userId } = useActiveProfile();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<TabValue>("offers");
+  const [activeTab, setActiveTab] = useSectionTab("offers", ["offers", "self-promo", "appearances", "film", "consultant"]);
 
   // Fetch user's band
   const { data: userBand, isLoading: bandLoading } = useQuery({
@@ -184,29 +186,14 @@ export default function PublicRelations() {
         </Card>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabValue)}>
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="offers" className="flex items-center gap-1">
-              <Megaphone className="h-4 w-4" />
-              <span className="hidden sm:inline">Offers</span>
-            </TabsTrigger>
-            <TabsTrigger value="self-promo" className="flex items-center gap-1">
-              <TrendingUp className="h-4 w-4" />
-              <span className="hidden sm:inline">DIY</span>
-            </TabsTrigger>
-            <TabsTrigger value="appearances" className="flex items-center gap-1">
-              <Calendar className="h-4 w-4" />
-              <span className="hidden sm:inline">History</span>
-            </TabsTrigger>
-            <TabsTrigger value="film" className="flex items-center gap-1">
-              <Film className="h-4 w-4" />
-              <span className="hidden sm:inline">Film</span>
-            </TabsTrigger>
-            <TabsTrigger value="consultant" className="flex items-center gap-1">
-              <Briefcase className="h-4 w-4" />
-              <span className="hidden sm:inline">Agent</span>
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-3">
+          <SummaryTabsList label="Public relations sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+            <SummaryTab tab="offers" title="Offers" icon={Megaphone} description="Media invitations" />
+            <SummaryTab tab="self-promo" title="DIY promo" icon={TrendingUp} description="Promote yourself" />
+            <SummaryTab tab="appearances" title="History" icon={Calendar} description="Past appearances" />
+            <SummaryTab tab="film" title="Film" icon={Film} description="Screen offers" />
+            <SummaryTab tab="consultant" title="Agent" icon={Briefcase} description="PR consultant" />
+          </SummaryTabsList>
 
           <TabsContent value="offers" className="mt-4">
             <PROffersList bandId={userBand.id} bandFame={userBand.fame || 0} />

@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -5,7 +7,7 @@ import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -40,6 +42,7 @@ type PurchaseResult = {
 };
 
 export default function TattooParlour() {
+  const [sectionTab, setSectionTab] = useSectionTab("shop", ["shop", "text-tattoo", "my-tattoos", "custom"]);
   const { profileId } = useActiveProfile();
   const queryClient = useQueryClient();
   const [selectedParlour, setSelectedParlour] = useState<string | null>(null);
@@ -256,13 +259,13 @@ export default function TattooParlour() {
     <FMPageScaffold title="Tattoo Parlour" subtitle="Choose your ink, then take control of the tattoo machine." icon={Palette} backTo="/hub/character" headerActions={profile?.cash != null ? <Badge variant="outline">${profile.cash.toLocaleString()}</Badge> : null}>
       {playerTattoos && <TattooInfectionAlert tattoos={playerTattoos} onTreat={(id) => treatMutation.mutate(id)} />}
 
-      <Tabs defaultValue="shop">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="shop">🏪 Shop</TabsTrigger>
-          <TabsTrigger value="text-tattoo">✍️ Text</TabsTrigger>
-          <TabsTrigger value="my-tattoos">🎨 My ({playerTattoos?.length || 0})</TabsTrigger>
-          <TabsTrigger value="custom">✨ Custom</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-3">
+        <SummaryTabsList label="Tattoo parlour sections" className="grid-cols-2 lg:grid-cols-4">
+          <SummaryTab tab="shop" title="Shop" icon={Palette} description="Browse designs" />
+          <SummaryTab tab="text-tattoo" title="Text" icon={Type} description="Lettering tattoos" />
+          <SummaryTab tab="my-tattoos" title="My tattoos" icon={Star} value={playerTattoos ? playerTattoos.length : undefined} description="Your ink" />
+          <SummaryTab tab="custom" title="Custom" icon={Sparkles} description="Commission an artist" />
+        </SummaryTabsList>
 
         <TabsContent value="shop" className="space-y-4">
           {!parlours?.length ? (

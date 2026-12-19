@@ -1,5 +1,7 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Disc, Music, BarChart3, Globe, TrendingUp, DollarSign, Users, Plus, ListMusic } from "lucide-react";
@@ -16,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 
 const StreamingPlatforms = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("my-music", ["my-music", "platforms", "playlists", "analytics"]);
   const { profile } = useGameData();
   const { profileId } = useActiveProfile();
   const userId = profile?.user_id;
@@ -162,25 +165,13 @@ const StreamingPlatforms = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="my-music" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="my-music" className="flex items-center gap-1">
-            <Music className="h-4 w-4" />
-            <span>My Music</span>
-          </TabsTrigger>
-          <TabsTrigger value="platforms" className="flex items-center gap-1">
-            <Globe className="h-4 w-4" />
-            <span>Platforms</span>
-          </TabsTrigger>
-          <TabsTrigger value="playlists" className="flex items-center gap-1">
-            <ListMusic className="h-4 w-4" />
-            <span>Playlists</span>
-          </TabsTrigger>
-          <TabsTrigger value="analytics" className="flex items-center gap-1">
-            <BarChart3 className="h-4 w-4" />
-            <span>Analytics</span>
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-6">
+        <SummaryTabsList label="Streaming sections" className="grid-cols-2 lg:grid-cols-4">
+          <SummaryTab tab="my-music" title="My music" icon={Music} description="Your releases" />
+          <SummaryTab tab="platforms" title="Platforms" icon={Globe} description="Where you are streamed" />
+          <SummaryTab tab="playlists" title="Playlists" icon={ListMusic} description="Placements and pitches" />
+          <SummaryTab tab="analytics" title="Analytics" icon={BarChart3} description="Streams and revenue" />
+        </SummaryTabsList>
 
         <TabsContent value="my-music" className="space-y-6">
           <StreamingMyReleasesTab userId={userId} profileId={profileId || ""} />

@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { CompanyIdentity } from '@/components/game-art/CompanyIdentity';
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,7 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { format, parseISO } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import type { Database } from "@/lib/supabase-types";
 import { computePlayerLevel } from "@/hooks/usePlayerLevel";
@@ -66,7 +68,7 @@ export default function Employment() {
   const [searchQuery, setSearchQuery] = useState("");
   const [cityFilter, setCityFilter] = useState<string>("current");
   const [wageRange, setWageRange] = useState<number[]>([0, 100]);
-  const [activeTab, setActiveTab] = useState("jobs");
+  const [activeTab, setActiveTab] = useSectionTab("jobs", ["jobs", "shifts", "current", "history"]);
   const [shiftPage, setShiftPage] = useState(0);
 
   const { data: profile } = useQuery({
@@ -533,25 +535,13 @@ export default function Employment() {
           </Alert>
         )}
 
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="flex h-auto w-full flex-wrap justify-start">
-            <TabsTrigger value="jobs" className="flex items-center gap-2">
-              <Briefcase className="h-4 w-4" />
-              <span className="hidden sm:inline">Find Jobs</span>
-            </TabsTrigger>
-            <TabsTrigger value="shifts" className="flex items-center gap-2">
-              <Clock className="h-4 w-4" />
-              <span className="hidden sm:inline">Shifts</span>
-            </TabsTrigger>
-            <TabsTrigger value="current" className="flex items-center gap-2">
-              <Building2 className="h-4 w-4" />
-              <span className="hidden sm:inline">My Job</span>
-            </TabsTrigger>
-            <TabsTrigger value="history" className="flex items-center gap-2">
-              <History className="h-4 w-4" />
-              <span className="hidden sm:inline">History</span>
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-3">
+          <SummaryTabsList label="Employment sections" className="grid-cols-2 lg:grid-cols-4">
+            <SummaryTab tab="jobs" title="Find jobs" icon={Briefcase} description="Open positions" />
+            <SummaryTab tab="shifts" title="Shifts" icon={Clock} description="Your work schedule" />
+            <SummaryTab tab="current" title="My job" icon={Building2} description="Current employment" />
+            <SummaryTab tab="history" title="History" icon={History} description="Past work" />
+          </SummaryTabsList>
 
           <TabsContent value="shifts" className="space-y-4 mt-4">
             <CompanyShiftMarketplace />

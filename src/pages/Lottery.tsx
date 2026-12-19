@@ -1,4 +1,6 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Ticket, Trophy, History, Timer, TicketCheck } from "lucide-react";
@@ -67,6 +69,7 @@ const PRIZE_TABLE = [
 ];
 
 const Lottery = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("play", ["play", "results", "history"]);
   const { profile } = useGameData();
   const { data: currentDraw, isLoading: drawLoading } = useCurrentDraw();
   const { data: myDrawTickets } = useMyTicketsForDraw(currentDraw?.id);
@@ -121,18 +124,12 @@ const Lottery = () => {
 
       <Countdown />
 
-      <Tabs defaultValue="play">
-        <TabsList className="w-full">
-          <TabsTrigger value="play" className="flex-1">
-            <Ticket className="h-4 w-4 mr-1" /> Play
-          </TabsTrigger>
-          <TabsTrigger value="results" className="flex-1">
-            <Trophy className="h-4 w-4 mr-1" /> Results
-          </TabsTrigger>
-          <TabsTrigger value="history" className="flex-1">
-            <History className="h-4 w-4 mr-1" /> History
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-3">
+        <SummaryTabsList label="Lottery sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="play" title="Play" icon={Ticket} description="Pick your numbers" />
+          <SummaryTab tab="results" title="Results" icon={Trophy} description="Latest draws" />
+          <SummaryTab tab="history" title="History" icon={History} description="Your past tickets" />
+        </SummaryTabsList>
 
         <TabsContent value="play" className="space-y-4">
           {drawLoading ? (

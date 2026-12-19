@@ -1,8 +1,10 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useFanManagement } from "@/hooks/useFanManagement";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -12,6 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import { PageEmptyState, PageErrorState, PageLoadingState } from "@/components/ui/page-state";
 
 const FanManagement = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("campaigns", ["campaigns", "segments", "interactions"]);
   const { profileId } = useActiveProfile();
   const { t } = useTranslation();
 
@@ -93,12 +96,12 @@ const FanManagement = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="campaigns" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
-          <TabsTrigger value="segments">Fan Segments</TabsTrigger>
-          <TabsTrigger value="interactions">Recent Interactions</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+        <SummaryTabsList label="Fan management sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="campaigns" title="Campaigns" icon={Target} description="Grow your fanbase" />
+          <SummaryTab tab="segments" title="Fan segments" icon={Users} description="Who your fans are" />
+          <SummaryTab tab="interactions" title="Interactions" icon={MessageCircle} description="Recent fan activity" />
+        </SummaryTabsList>
 
         <TabsContent value="campaigns" className="space-y-4">
           {isLoading ? (

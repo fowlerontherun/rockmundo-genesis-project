@@ -1,6 +1,8 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +47,7 @@ const statusVariant = (status: string) =>
   status === "approved" ? "default" : status === "rejected" ? "destructive" : "secondary";
 
 const CoverSongs = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("browse", ["browse", "requests", "approvals"]);
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("all");
   const [selectedBandId, setSelectedBandId] = useState<string | null>(null);
@@ -103,18 +106,12 @@ const CoverSongs = () => {
         ) : undefined
       }
     >
-      <Tabs defaultValue="browse">
-        <TabsList className="w-full justify-start overflow-x-auto">
-          <TabsTrigger value="browse" className="text-xs">
-            Find covers
-          </TabsTrigger>
-          <TabsTrigger value="requests" className="text-xs">
-            Your requests ({outgoing.length})
-          </TabsTrigger>
-          <TabsTrigger value="approvals" className="text-xs">
-            Approvals ({pendingIncoming.length})
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-3">
+        <SummaryTabsList label="Cover song sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="browse" title="Find covers" icon={Search} description="Songs you can cover" />
+          <SummaryTab tab="requests" title="Your requests" icon={Disc3} value={outgoing.length} description="Covers you asked for" />
+          <SummaryTab tab="approvals" title="Approvals" icon={Users} value={pendingIncoming.length} description="Requests for your songs" />
+        </SummaryTabsList>
 
         <TabsContent value="browse" className="space-y-3 pt-3">
           <div className="flex flex-col sm:flex-row gap-2">

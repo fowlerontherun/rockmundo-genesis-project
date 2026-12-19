@@ -1,10 +1,13 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { DollarSign, Search } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "@/hooks/useTranslation";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useVipStatus } from "@/hooks/useVipStatus";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, Scale, Crown, Lock, FileText, Disc } from "lucide-react";
@@ -36,7 +39,7 @@ const RecordLabel = () => {
   const userId = profileId;
   const { data: vipStatus } = useVipStatus();
   const isVip = vipStatus?.isVip ?? false;
-  const [activeTab, setActiveTab] = useState<RecordLabelTab>("my-labels");
+  const [activeTab, setActiveTab] = useSectionTab("my-labels", ["my-labels", "directory", "contracts", "releases", "royalties"]);
   const [isCreateLabelOpen, setIsCreateLabelOpen] = useState(false);
   const [isHireLawyerOpen, setIsHireLawyerOpen] = useState(false);
 
@@ -352,21 +355,14 @@ const RecordLabel = () => {
           </CardContent>
         </Card>
       ) : (
-        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as RecordLabelTab)}>
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="my-labels">My Labels</TabsTrigger>
-            <TabsTrigger value="directory">Browse</TabsTrigger>
-            <TabsTrigger value="contracts" className="relative">
-              Contracts
-              {pendingOfferCount > 0 && (
-                <BadgeUI variant="destructive" className="ml-1.5 h-5 min-w-5 px-1 text-[10px] animate-pulse">
-                  {pendingOfferCount}
-                </BadgeUI>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="releases">Releases</TabsTrigger>
-            <TabsTrigger value="royalties">Royalties</TabsTrigger>
-          </TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-3">
+          <SummaryTabsList label="Record label sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+            <SummaryTab tab="my-labels" title="My labels" icon={Crown} description="Labels you run" />
+            <SummaryTab tab="directory" title="Browse" icon={Search} description="Find a label" />
+            <SummaryTab tab="contracts" title="Contracts" icon={FileText} value={pendingOfferCount > 0 ? `${pendingOfferCount} pending` : undefined} description="Offers and deals" />
+            <SummaryTab tab="releases" title="Releases" icon={Disc} description="Label release schedule" />
+            <SummaryTab tab="royalties" title="Royalties" icon={DollarSign} description="Earnings statements" />
+          </SummaryTabsList>
 
           <TabsContent value="my-labels" className="mt-6">
             <MyLabelsTab />

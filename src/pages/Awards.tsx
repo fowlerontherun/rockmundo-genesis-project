@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useGameData } from "@/hooks/useGameData";
@@ -7,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -32,6 +34,7 @@ const statusConfig: Record<string, { label: string; variant: "default" | "second
 };
 
 export default function Awards() {
+  const [sectionTab, setSectionTab] = useSectionTab("active", ["active", "wins", "history"]);
   const { profileId } = useActiveProfile();
   const { profile } = useGameData();
 
@@ -248,21 +251,12 @@ export default function Awards() {
         )}
       {/* end header section */}
 
-      <Tabs defaultValue="active">
-        <TabsList className="h-auto flex-wrap justify-start">
-          <TabsTrigger value="active" className="gap-2">
-            <Star className="h-4 w-4" />
-            Active ({activeShows.length})
-          </TabsTrigger>
-          <TabsTrigger value="wins" className="gap-2">
-            <Trophy className="h-4 w-4" />
-            My Wins ({revealedWins.length})
-          </TabsTrigger>
-          <TabsTrigger value="history" className="gap-2">
-            <Calendar className="h-4 w-4" />
-            Past ({completedShows.length})
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-3">
+        <SummaryTabsList label="Awards sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="active" title="Active" icon={Star} value={activeShows.length} description="Shows open now" />
+          <SummaryTab tab="wins" title="My wins" icon={Trophy} value={revealedWins.length} description="Awards you have won" />
+          <SummaryTab tab="history" title="Past" icon={Calendar} value={completedShows.length} description="Finished ceremonies" />
+        </SummaryTabsList>
 
         {/* Active Shows */}
         <TabsContent value="active" className="space-y-6 mt-6">

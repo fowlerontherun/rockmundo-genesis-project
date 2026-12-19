@@ -17,6 +17,15 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.824",
+    date: "2026-12-19",
+    changes: [
+      { type: "improvement", description: "Sixteen more pages now use the new tappable section panels instead of cramped tab strips: Band Repertoire, Public Relations, Record Label, Streaming, Player Statistics, Tattoo Parlour, Band Chemistry, Fan Management, Sponsorships, Employment, Teaching, Lottery, Acting Career, Producer Career, Awards and Cover Songs." },
+      { type: "improvement", description: "Section panels on these pages show live counts where available (offers, contracts, invites, wins, requests) and stack two per row on phones so labels are no longer squeezed or hidden." },
+      { type: "improvement", description: "The section you open on these pages is kept in the page address, so going back, refreshing or sharing a link returns to the same section." },
+    ],
+  },
+  {
     version: "1.1.823",
     date: "2026-12-14",
     changes: [

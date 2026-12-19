@@ -1,7 +1,10 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { Mic2, Trophy, Zap } from "lucide-react";
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Progress } from '@/components/ui/progress';
 import { useActiveProfile } from '@/hooks/useActiveProfile';
 import { useGameData } from '@/hooks/useGameData';
@@ -12,6 +15,7 @@ import { PerformanceHistory } from '@/components/player-stats/PerformanceHistory
 import { FMPageScaffold } from '@/components/fm/FMPageScaffold';
 
 export default function PlayerStatistics() {
+  const [sectionTab, setSectionTab] = useSectionTab("overview", ["overview", "skills", "achievements", "performance"]);
   const { profileId } = useActiveProfile();
   const { profile, skills, attributes, xpWallet } = useGameData();
   
@@ -61,13 +65,13 @@ export default function PlayerStatistics() {
     >
 
 
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="skills">Skills</TabsTrigger>
-          <TabsTrigger value="achievements">Achievements</TabsTrigger>
-          <TabsTrigger value="performance">Performance</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="w-full">
+        <SummaryTabsList label="Statistics sections" className="grid-cols-2 lg:grid-cols-4">
+          <SummaryTab tab="overview" title="Overview" icon={BarChart3} description="Career at a glance" />
+          <SummaryTab tab="skills" title="Skills" icon={Zap} description="Skill levels" />
+          <SummaryTab tab="achievements" title="Achievements" icon={Trophy} description="Milestones earned" />
+          <SummaryTab tab="performance" title="Performance" icon={Mic2} description="Gig results" />
+        </SummaryTabsList>
 
         <TabsContent value="overview" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

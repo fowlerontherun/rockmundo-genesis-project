@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
 import { SkillSystemProvider } from "@/hooks/SkillSystemProvider";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -5,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Music2, DollarSign, Star, TrendingUp, Award, Headphones, BarChart3, Settings } from "lucide-react";
@@ -23,6 +25,7 @@ function getSkillLevel(progress: any[] | undefined, slug: string): number {
 }
 
 function ProducerCareerInner() {
+  const [sectionTab, setSectionTab] = useSectionTab("settings", ["settings", "skills", "history"]);
   const { t } = useTranslation();
   const { data: profile, isLoading: profileLoading } = useProducerProfile();
   const createProfile = useCreateProducerProfile();
@@ -223,12 +226,12 @@ function ProducerCareerInner() {
         </Card>
       </div>
 
-      <Tabs defaultValue="settings">
-        <TabsList>
-          <TabsTrigger value="settings"><Settings className="h-4 w-4 mr-1" /> Settings</TabsTrigger>
-          <TabsTrigger value="skills"><Award className="h-4 w-4 mr-1" /> Skills</TabsTrigger>
-          <TabsTrigger value="history"><Music2 className="h-4 w-4 mr-1" /> History</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-3">
+        <SummaryTabsList label="Producer career sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="settings" title="Settings" icon={Settings} description="Rates and profile" />
+          <SummaryTab tab="skills" title="Skills" icon={Award} description="Production abilities" />
+          <SummaryTab tab="history" title="History" icon={Music2} description="Sessions produced" />
+        </SummaryTabsList>
 
         <TabsContent value="settings" className="space-y-4 mt-4">
           <Card>

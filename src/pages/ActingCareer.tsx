@@ -1,9 +1,11 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth-context";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,6 +50,7 @@ function QueryNotice({ label, isLoading, isError, error, retry }: QueryNoticePro
 }
 
 export default function ActingCareer() {
+  const [sectionTab, setSectionTab] = useSectionTab("offers", ["offers", "films", "series"]);
   const { user } = useAuth();
   const userId = user?.id;
   const { profileId, isLoading: profileLoading } = useActiveProfile();
@@ -127,17 +130,12 @@ export default function ActingCareer() {
       backLabel="Back to Career & Business"
     >
 
-      <Tabs defaultValue="offers" className="space-y-4">
-        <TabsList className="flex flex-wrap">
-          <TabsTrigger value="offers">
-            Offers
-            {(offers.length + renewals.length) > 0 && (
-              <Badge variant="destructive" className="ml-2">{offers.length + renewals.length}</Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="films">My Films ({filmContracts.length})</TabsTrigger>
-          <TabsTrigger value="series">My Series ({seriesContracts.length})</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+        <SummaryTabsList label="Acting career sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="offers" title="Offers" icon={Handshake} value={offers.length + renewals.length} description="Roles and renewals" />
+          <SummaryTab tab="films" title="My Films" icon={Film} value={filmContracts.length} description="Film contracts" />
+          <SummaryTab tab="series" title="My Series" icon={Tv} value={seriesContracts.length} description="Series contracts" />
+        </SummaryTabsList>
 
         {/* ------- OFFERS TAB ------- */}
         <TabsContent value="offers" className="space-y-3">

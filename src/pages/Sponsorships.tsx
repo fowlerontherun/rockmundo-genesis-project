@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
@@ -40,6 +42,7 @@ const statusBadge = {
 } as const;
 
 const Sponsorships = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("offers", ["offers", "contracts"]);
   const { data: primaryBandRecord } = usePrimaryBand();
   const activeBand = primaryBandRecord?.bands;
   const queryClient = useQueryClient();
@@ -172,11 +175,11 @@ const Sponsorships = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="offers" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="offers">Offers ({offers.length})</TabsTrigger>
-          <TabsTrigger value="contracts">Contracts ({contracts.length})</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+        <SummaryTabsList label="Sponsorship sections" className="grid-cols-2">
+          <SummaryTab tab="offers" title="Offers" icon={HandCoins} value={offers.length} description="Deals on the table" />
+          <SummaryTab tab="contracts" title="Contracts" icon={CheckCircle2} value={contracts.length} description="Signed agreements" />
+        </SummaryTabsList>
 
         <TabsContent value="offers" className="space-y-4">
           <Card>

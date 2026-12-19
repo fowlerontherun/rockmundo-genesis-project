@@ -1,15 +1,18 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useBandChemistry } from "@/hooks/useBandChemistry";
 import { Heart, TrendingUp, TrendingDown, Users, Calendar } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 export default function BandChemistry() {
+  const [sectionTab, setSectionTab] = useSectionTab("events", ["events", "members", "breakdown", "actions"]);
   const { bandId } = useParams<{ bandId: string }>();
   const [userBandId, setUserBandId] = useState<string | null>(null);
 
@@ -137,13 +140,13 @@ export default function BandChemistry() {
         ))}
       </div>
 
-      <Tabs defaultValue="events" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="events">Recent Events</TabsTrigger>
-          <TabsTrigger value="members">Member Contributions</TabsTrigger>
-          <TabsTrigger value="breakdown">Chemistry Breakdown</TabsTrigger>
-          <TabsTrigger value="actions">Suggested Actions</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+        <SummaryTabsList label="Chemistry sections" className="grid-cols-2 lg:grid-cols-4">
+          <SummaryTab tab="events" title="Recent events" icon={Calendar} description="What changed chemistry" />
+          <SummaryTab tab="members" title="Members" icon={Users} description="Individual contributions" />
+          <SummaryTab tab="breakdown" title="Breakdown" icon={Heart} description="What makes up the score" />
+          <SummaryTab tab="actions" title="Suggested actions" icon={TrendingUp} description="Ways to improve" />
+        </SummaryTabsList>
 
         <TabsContent value="events" className="space-y-4">
           <Card>

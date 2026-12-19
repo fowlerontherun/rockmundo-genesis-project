@@ -1,9 +1,11 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { usePrimaryBand } from "@/hooks/usePrimaryBand";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -37,7 +39,7 @@ const BandRepertoire = () => {
   const { data: primaryBand } = usePrimaryBand();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState("songs");
+  const [activeTab, setActiveTab] = useSectionTab("songs", ["songs", "recordings", "streaming", "radio", "gigs"]);
 
   const bandId = primaryBand?.bands?.id;
   const bandName = primaryBand?.bands?.name;
@@ -220,29 +222,14 @@ const BandRepertoire = () => {
       />
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="songs" className="flex items-center gap-2">
-            <Music className="h-4 w-4" />
-            Songs
-          </TabsTrigger>
-          <TabsTrigger value="recordings" className="flex items-center gap-2">
-            <Disc className="h-4 w-4" />
-            Recordings
-          </TabsTrigger>
-          <TabsTrigger value="streaming" className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" />
-            Streaming
-          </TabsTrigger>
-          <TabsTrigger value="radio" className="flex items-center gap-2">
-            <Radio className="h-4 w-4" />
-            Radio
-          </TabsTrigger>
-          <TabsTrigger value="gigs" className="flex items-center gap-2">
-            <PlayCircle className="h-4 w-4" />
-            Gigs
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-3">
+        <SummaryTabsList label="Repertoire sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+          <SummaryTab tab="songs" title="Songs" icon={Music} description="Written and owned" />
+          <SummaryTab tab="recordings" title="Recordings" icon={Disc} description="Studio versions" />
+          <SummaryTab tab="streaming" title="Streaming" icon={TrendingUp} description="Plays and listeners" />
+          <SummaryTab tab="radio" title="Radio" icon={Radio} description="Airplay" />
+          <SummaryTab tab="gigs" title="Gigs" icon={PlayCircle} description="Live performances" />
+        </SummaryTabsList>
 
         {/* Songs Tab */}
         <TabsContent value="songs" className="space-y-4">

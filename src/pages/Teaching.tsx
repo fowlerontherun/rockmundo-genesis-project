@@ -1,3 +1,6 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { Mail } from "lucide-react";
 import { useState, useMemo } from "react";
 import {
   Card,
@@ -8,7 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -52,6 +55,7 @@ import { toast } from "@/hooks/use-toast";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 function TeachingInner() {
+  const [sectionTab, setSectionTab] = useSectionTab("teach", ["teach", "invites", "active", "history"]);
   const {
     teachingTier,
     getTeachableSkills,
@@ -367,22 +371,13 @@ function TeachingInner() {
         </Card>
       )}
 
-      <Tabs defaultValue="teach">
-        <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full h-auto">
-          <TabsTrigger value="teach" className="flex-1">
-            <BookOpen className="h-4 w-4 mr-1" /> Teach
-          </TabsTrigger>
-          <TabsTrigger value="invites" className="flex-1">
-            <Users className="h-4 w-4 mr-1" /> Invites ({pendingSessions.length})
-          </TabsTrigger>
-          <TabsTrigger value="active" className="flex-1">
-            <Users className="h-4 w-4 mr-1" /> Active ({activeSessions.length})
-          </TabsTrigger>
-          <TabsTrigger value="history" className="flex-1">
-            <Clock className="h-4 w-4 mr-1" /> History (
-            {completedSessions.length})
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-3">
+        <SummaryTabsList label="Teaching sections" className="grid-cols-2 lg:grid-cols-4">
+          <SummaryTab tab="teach" title="Teach" icon={BookOpen} description="Start a lesson" />
+          <SummaryTab tab="invites" title="Invites" icon={Mail} value={pendingSessions.length} description="Waiting for a reply" />
+          <SummaryTab tab="active" title="Active" icon={Users} value={activeSessions.length} description="Lessons in progress" />
+          <SummaryTab tab="history" title="History" icon={Clock} value={completedSessions.length} description="Finished lessons" />
+        </SummaryTabsList>
 
         <TabsContent value="invites">{invitationCards}</TabsContent>
 
