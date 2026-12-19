@@ -10,13 +10,15 @@ import { detectDesktopFallback, trackMobileEvent } from "../mobileDiagnostics";
 import { MobileAlertWatcher } from "../alerts/MobileAlertWatcher";
 import { useMobileOnline } from "../hooks/useMobileOnline";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useNavigationScroll } from "@/hooks/useNavigationScroll";
 
 export const MobileShell = ({ children }: { children?: ReactNode }) => {
   const location = useLocation();
   const online = useMobileOnline();
   const queryClient = useQueryClient();
   const { t } = useTranslation();
-  const scrollRef = useRef<HTMLElement | null>(null);
+  const scrollRef = useRef<HTMLElement>(null);
+  useNavigationScroll(scrollRef);
 
   useEffect(() => {
     document.documentElement.classList.add("rm-mobile-root");
@@ -38,34 +40,6 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
       trackMobileEvent("mobile_route_abandoned", { route: location.pathname });
     };
   }, [location.pathname]);
-
-  useEffect(() => {
-    const container = scrollRef.current;
-    if (!container) return;
-
-    if (!location.hash) {
-      container.scrollTo({ top: 0, behavior: "auto" });
-      return;
-    }
-
-    let targetId: string;
-    try { targetId = decodeURIComponent(location.hash.slice(1)); }
-    catch { container.scrollTo({ top: 0, behavior: "auto" }); return; }
-    let attempts = 0;
-    let timer = 0;
-    const findAndScroll = () => {
-      const target = document.getElementById(targetId);
-      if (target && container.contains(target)) {
-        target.scrollIntoView({ block: "start", behavior: "auto" });
-        return;
-      }
-      attempts += 1;
-      if (attempts < 6) timer = window.setTimeout(findAndScroll, 50);
-      else container.scrollTo({ top: 0, behavior: "auto" });
-    };
-    timer = window.setTimeout(findAndScroll, 0);
-    return () => window.clearTimeout(timer);
-  }, [location.pathname, location.search, location.hash]);
 
   useEffect(() => {
     // Global Query reconnect listeners are deliberately disabled by pageLifecycle.

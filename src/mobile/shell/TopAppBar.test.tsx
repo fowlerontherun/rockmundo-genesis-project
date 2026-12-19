@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +9,7 @@ import { useLanguageStore } from '@/hooks/useTranslation';
 const mobileAuth = vi.hoisted(() => ({ signOut: vi.fn(async () => {}) }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuth: () => ({ signOut: mobileAuth.signOut }) }));
 // The header only uses the resurrection mutation when switching a comatose character.
- // Keep the header test independent of the unrelated character-death query client.
+// Keep the header test independent of the unrelated character-death query client.
 vi.mock('@/hooks/useCharacterDeath', () => ({
   useCharacterDeath: () => ({ resurrectCharacter: { mutateAsync: vi.fn() } }),
 }));
@@ -20,6 +21,11 @@ vi.mock('@/hooks/useCharacterSlots', () => ({ useCharacterSlots: () => ({
   switchCharacter: { mutateAsync: vi.fn() },
 }) }));
 beforeEach(() => useLanguageStore.getState().setLanguage('en'));
+const renderHeader = (path: string, trackLocation = false) => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={[path]}><TopAppBar />{trackLocation && <LocationView />}</MemoryRouter>
+  </QueryClientProvider>,
+);
 const LocationView = () => <span data-testid="mobile-path">{useLocation().pathname}</span>;
 describe('mobile top bar', () => {
   it.each([
@@ -29,14 +35,14 @@ describe('mobile top bar', () => {
     ["/mobile/social-checkin", "Social Check-in"],
     ["/mobile?view=book&activity=recovery", "Plan recovery"],
   ])("labels the companion destination %s", (path, title) => {
-    render(<MemoryRouter initialEntries={[path]}><TopAppBar /></MemoryRouter>);
+    renderHeader(path);
     expect(screen.getByText(title)).toBeInTheDocument();
   });
 
   it('provides a visible mobile sign-out action and returns to auth', async () => {
     const user = userEvent.setup();
     mobileAuth.signOut.mockClear();
-    render(<MemoryRouter initialEntries={['/mobile/education']}><TopAppBar /><LocationView /></MemoryRouter>);
+    renderHeader('/mobile/education', true);
     expect(screen.getByText('Education')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Account menu' }));
     await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
@@ -45,16 +51,18 @@ describe('mobile top bar', () => {
   });
   it('provides a character menu even for a single character', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/mobile']}><TopAppBar /></MemoryRouter>);
+    renderHeader('/mobile');
     await user.click(screen.getByRole('button', { name: 'Switch character' }));
     expect(screen.getByRole('menuitem', { name: /Shockmaster/ })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'New Character' })).toBeInTheDocument();
   });
   it('updates mobile titles and controls immediately when selecting another language', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter initialEntries={['/mobile?view=book']}><TopAppBar /></MemoryRouter>);
+    renderHeader('/mobile?view=book');
+    await user.click(screen.getByRole('button', { name: 'Account menu' }));
     await user.click(screen.getByRole('button', { name: 'Select Language' }));
     await user.click(screen.getByRole('menuitem', { name: /Français/ }));
+    await user.keyboard('{Escape}');
     expect(screen.getByText('Réserver une activité')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Changer de personnage' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /2 non lus/ })).toBeInTheDocument();

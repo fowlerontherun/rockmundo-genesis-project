@@ -34,7 +34,8 @@
       "label": "Established player mobile routes and desktop companions",
       "states": ["loading", "empty", "success", "error"],
       "tests": [
-        "src/mobile/pages/MobileDailyLoop.test.ts",
+        "src/mobile/pages/MobileHome.test.tsx",
+        "src/mobile/shell/MobileShell.test.tsx",
         "src/mobile/navigationAudit.test.ts",
         "src/mobile/routeRegistry.test.ts"
       ]
@@ -53,6 +54,7 @@
       "states": ["back", "forward", "replace"],
       "tests": [
         "src/config/__tests__/navigationHistory.routeSmoke.test.tsx",
+        "src/hooks/__tests__/useNavigationScroll.test.tsx",
         "src/config/__tests__/routeOwnershipAudit.test.ts"
       ]
     }
