@@ -25,6 +25,7 @@ import {
   FestivalEditionOverview,
 } from "./FestivalEditionSections";
 import { FestivalOwnerNavigation } from "./FestivalOwnerNavigation";
+import { currentFestivalEdition } from "../editions/editionViews";
 
 export function FestivalFoundingPage() {
   return (
@@ -96,13 +97,18 @@ function FestivalCompanySummaryHome({
   }
 
   const festival = setupQuery.data;
+  if (!festival.setupCompleted) {
+    return <main className="mx-auto max-w-4xl space-y-5 p-4 md:p-6">
+      <Link className="text-sm underline" to={festivalRoutes.editions(festivalCompanyId)}>Annual Festivals</Link>
+      <h1 className="text-3xl font-bold">Set up your Festival</h1>
+      <p className="text-sm text-muted-foreground">Follow each step to create your first edition. Ticket sales stay closed until you are ready.</p>
+      <FestivalConfigurationWizard festivalCompanyId={festivalCompanyId} />
+    </main>;
+  }
   const upgradeState = upgradesQuery.data;
   const licence = upgradeState?.licence.current ?? null;
   const nextLicence = upgradeState?.licence.next ?? null;
-  const currentAnnualFestival =
-    editionsQuery.data?.editions
-      .filter((edition) => edition.editable)
-      .sort((left, right) => left.editionYear - right.editionYear)[0] ?? null;
+  const currentAnnualFestival = currentFestivalEdition(editionsQuery.data?.editions ?? []);
   const currencyCode = upgradeState?.currencyCode ?? "GBP";
   const reputation = upgradesQuery.isLoading
     ? "Loading…"
@@ -309,14 +315,6 @@ function FestivalCompanySummaryHome({
           : "Complete the initial company setup to create the first annual Festival."}
       </p>
 
-      {!festival.setupCompleted ? (
-        <section
-          className="rounded-lg border p-4 md:p-6"
-          aria-label="Initial Festival company setup"
-        >
-          <FestivalConfigurationWizard festivalCompanyId={festivalCompanyId} />
-        </section>
-      ) : null}
     </main>
   );
 }
@@ -374,13 +372,18 @@ function editionSectionRoute(
 export function FestivalEditionShell() {
   const { festivalCompanyId, editionId } = useParams();
   const { pathname } = useLocation();
+  const editionsQuery = useQuery({
+    queryKey: festivalCompanyEditionsQueryKey(festivalCompanyId!),
+    enabled: Boolean(festivalCompanyId),
+    queryFn: () => getFestivalCompanyEditions(festivalCompanyId!),
+  });
   const query = useQuery({
     queryKey: ["festival-owner-resolution", festivalCompanyId, editionId],
     enabled: Boolean(festivalCompanyId && editionId),
     queryFn: () => resolveOwnerFestivalIdentifier(festivalCompanyId!, editionId),
   });
 
-  if (query.isLoading) {
+  if (query.isLoading || editionsQuery.isLoading) {
     return (
       <main className="p-6" role="status">
         Resolving annual Festival…
@@ -388,7 +391,7 @@ export function FestivalEditionShell() {
     );
   }
 
-  if (query.error) {
+  if (query.error || editionsQuery.error) {
     return (
       <RouteState
         title="Festival access denied"
@@ -400,6 +403,18 @@ export function FestivalEditionShell() {
   if (!query.data || query.data.status !== "resolved") {
     return <ResolutionState status={query.data?.status ?? "not_found"} />;
   }
+
+  const edition = editionsQuery.data?.editions.find(item => item.festivalEditionId === editionId);
+  if (!edition) return <RouteState title="Festival unavailable" body="This annual Festival could not be loaded." />;
+  const historyPath = festivalRoutes.history(festivalCompanyId!, editionId!);
+  const planPath = festivalRoutes.edition(festivalCompanyId!, editionId!);
+  const planReady = edition.planningStatus === "ready" && edition.planBindings.site;
+  if (!edition.editable && pathname !== historyPath) return <Navigate replace to={historyPath} />;
+  if (edition.editable && pathname === historyPath) return <Navigate replace to={planPath} />;
+  if (edition.editable && !planReady && pathname !== planPath) return <Navigate replace to={planPath} />;
+  const visibleNavigation = edition.editable
+    ? editionNavigation.filter(item => item.section !== "history")
+    : editionNavigation.filter(item => item.section === "history");
 
   return (
     <main className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
@@ -432,16 +447,19 @@ export function FestivalEditionShell() {
         className="-mx-1 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="Annual Festival navigation"
       >
-        {editionNavigation.map(({ section, label }) => {
+        {visibleNavigation.map(({ section, label }, index) => {
           const to = editionSectionRoute(
             section,
             festivalCompanyId!,
             editionId!,
           );
           const active = pathname === to;
+          const unavailable = edition.editable && !planReady && section !== "overview";
+          if (unavailable) return <span key={section} aria-disabled="true" className="flex min-h-11 shrink-0 items-center rounded-md bg-muted px-3 text-xs text-muted-foreground opacity-60">{index + 1}. {label}</span>;
           return (
             <Link
-              className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              aria-current={active ? "step" : undefined}
+              className={`flex min-h-11 shrink-0 items-center rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 active
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted text-muted-foreground hover:text-foreground"
@@ -449,7 +467,7 @@ export function FestivalEditionShell() {
               key={section}
               to={to}
             >
-              {label}
+              {edition.editable ? `${index + 1}. ` : ""}{label}
             </Link>
           );
         })}

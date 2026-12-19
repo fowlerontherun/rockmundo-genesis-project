@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
   Gauge,
@@ -22,6 +22,7 @@ import { Progress } from "@/components/ui/progress";
 import { planNextFestivalEdition } from "@/features/festival-company/data/festivalCompanyRepository";
 import { festivalRoutes } from "@/features/festivals/routes";
 import { FestivalOwnerNavigation } from "@/features/festivals/ui/FestivalOwnerNavigation";
+import { currentFestivalEdition, previousFestivalResults } from "./editionViews";
 import {
   festivalCompanyEditionsQueryKey,
   getFestivalCompanyEditions,
@@ -152,6 +153,9 @@ export function FestivalCompanyEditionsPage({
   festivalCompanyId: string;
 }) {
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const showResults = searchParams.get("view") === "results" || hash === "#festival-history";
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: festivalCompanyEditionsQueryKey(festivalCompanyId),
@@ -213,14 +217,11 @@ export function FestivalCompanyEditionsPage({
   }
 
   const data = query.data;
-  const activeFestivals = data.editions.filter((edition) => edition.editable);
-  const historicalFestivals = data.editions.filter(
-    (edition) => !edition.editable,
-  );
-  const canPlanNext = data.companyStatus === "active" && data.setupCompleted && activeFestivals.length === 0;
-  const currentEditionId = activeFestivals
-    .sort((left, right) => left.editionYear - right.editionYear)[0]
-    ?.festivalEditionId;
+  const currentEdition = currentFestivalEdition(data.editions);
+  const activeFestivals = currentEdition ? [currentEdition] : [];
+  const historicalFestivals = previousFestivalResults(data.editions, data.currentGameYear);
+  const canPlanNext = data.canPlanNext && data.companyStatus === "active" && data.setupCompleted && !currentEdition;
+  const currentEditionId = currentEdition?.festivalEditionId;
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
@@ -244,13 +245,13 @@ export function FestivalCompanyEditionsPage({
           <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
             Company events
           </p>
-          <h1 className="text-3xl font-bold">Annual Festivals</h1>
+          <h1 className="text-3xl font-bold">{showResults ? "Previous Festival results" : "Current Festival"}</h1>
           <p className="mt-1 max-w-3xl text-muted-foreground">
             Run one Festival each game year. Your company upgrades carry forward;
             dates, line-up, tickets and results belong to that year's event.
           </p>
         </div>
-        <Button
+        {!showResults && !currentEdition && <Button
           type="button"
           disabled={!canPlanNext || createFestival.isPending}
           onClick={() => createFestival.mutate()}
@@ -259,10 +260,15 @@ export function FestivalCompanyEditionsPage({
           {createFestival.isPending
             ? "Planning…"
             : "Plan next annual Festival"}
-        </Button>
+        </Button>}
       </header>
 
-      {!canPlanNext ? (
+      <nav aria-label="Festival editions view" className="flex gap-2">
+        <Button asChild variant={!showResults ? "default" : "outline"} className="min-h-11"><Link to={festivalRoutes.editions(festivalCompanyId)}>Current Festival</Link></Button>
+        <Button variant={showResults ? "default" : "outline"} className="min-h-11" onClick={() => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set("view", "results"); return next; })}>Previous results</Button>
+      </nav>
+
+      {!showResults && !canPlanNext ? (
         <Card>
           <CardContent className="pt-6 text-sm text-muted-foreground">
             {activeFestivals.length
@@ -274,7 +280,7 @@ export function FestivalCompanyEditionsPage({
         </Card>
       ) : null}
 
-      {!activeFestivals.length && historicalFestivals.length ? (
+      {!showResults && !activeFestivals.length && historicalFestivals.length ? (
         <Card className="border-emerald-500/40">
           <CardHeader>
             <CardTitle>The last Festival is complete</CardTitle>
@@ -283,9 +289,9 @@ export function FestivalCompanyEditionsPage({
         </Card>
       ) : null}
 
-      <section className="space-y-3" aria-labelledby="active-festivals-heading">
+      {!showResults && <section className="space-y-3" aria-labelledby="active-festivals-heading">
         <h2 id="active-festivals-heading" className="text-xl font-semibold">
-          Current and upcoming Festivals
+          Current Festival
         </h2>
         {activeFestivals.length ? (
           <div className="grid gap-4 md:grid-cols-2">
@@ -305,9 +311,9 @@ export function FestivalCompanyEditionsPage({
             </CardContent>
           </Card>
         )}
-      </section>
+      </section>}
 
-      <section
+      {showResults && <section
         id="festival-history"
         className="scroll-mt-24 space-y-3"
         aria-labelledby="festival-history-heading"
@@ -316,7 +322,7 @@ export function FestivalCompanyEditionsPage({
           id="festival-history-heading"
           className="flex items-center gap-2 text-xl font-semibold"
         >
-          <History className="h-5 w-5" /> Company Festival history
+          <History className="h-5 w-5" /> Previous years' results
         </h2>
         {historicalFestivals.length ? (
           <div className="grid gap-4 md:grid-cols-2">
@@ -333,7 +339,7 @@ export function FestivalCompanyEditionsPage({
             Completed and cancelled annual Festivals will appear here.
           </p>
         )}
-      </section>
+      </section>}
     </main>
   );
 }

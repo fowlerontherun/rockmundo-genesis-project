@@ -45,7 +45,6 @@ import {
 } from "./repository";
 import { festivalRoutes } from "@/features/festivals/routes";
 import { getAnnualPlanReadinessLabel, getReadinessAction } from "./readinessActions";
-import { FestivalPlanningOverlay } from "./FestivalPlanningOverlay";
 
 import { FestivalSetupSteps } from "@/features/festival-company/ui/FestivalSetupSteps";
 import { FestivalThemePicker, FestivalThemePreview } from "@/features/festival-company/ui/FestivalThemePicker";
@@ -225,7 +224,7 @@ export function FestivalAnnualPlan({
         </CardContent>
       </Card>
 
-      <Card aria-label="Festival readiness checklist" className={data.blockers.length ? "border-amber-500/40" : ""}>
+      {step === 4 && <Card aria-label="Festival readiness checklist" className={data.blockers.length ? "border-amber-500/40" : ""}>
         <CardHeader>
           <CardTitle>Readiness checklist</CardTitle>
           <CardDescription>
@@ -265,12 +264,10 @@ export function FestivalAnnualPlan({
             {!data.editable ? <p className="mt-3 text-sm text-muted-foreground">This edition's planning choices are locked; review your Festival company options before making changes.</p> : null}
           </CardContent>
         ) : null}
-      </Card>
-
-      <FestivalPlanningOverlay plan={data} unsavedChanges={dirty} onOpenSection={openPlanningSection} />
+      </Card>}
 
       <FestivalSetupSteps step={step} onChange={setStep} busy={save.isPending}
-        canContinue={step !== 1 || Boolean(draft.startsOn && draft.cityId && draft.festivalScale)}>
+        canContinue={step === 1 ? Boolean(draft.startsOn && draft.cityId) : step === 2 ? Boolean(selectedScale && selectedSite && selectedVibe && selectedEnvironment && draft.durationDays <= selectedScale.maximumDurationDays) : step === 3 ? complete : true}>
       {step === 0 && <FestivalThemePicker value={branding} onChange={setBranding} disabled={!canEdit}
         name={data.name} place={selectedCity?.name ?? ""} dates={formatDate(draft.startsOn)} />}
       <fieldset disabled={!canEdit} className="grid min-w-0 gap-5 sm:grid-cols-2">

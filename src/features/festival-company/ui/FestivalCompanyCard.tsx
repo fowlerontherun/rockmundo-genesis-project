@@ -20,6 +20,7 @@ import {
   getFestivalCompanyEditions,
 } from "@/features/festivals/editions/repository";
 import { festivalRoutes } from "@/features/festivals/routes";
+import { currentFestivalEdition } from "@/features/festivals/editions/editionViews";
 import { useFestivalArtistProgramme } from "../application/useFestivalArtistProgramme";
 import { useFestivalTicketPlan } from "../application/useFestivalTicketPlan";
 import type { OwnedFestivalCompanySummary } from "../data/festivalCompanyRepository";
@@ -56,10 +57,7 @@ export const FestivalCompanyCard = ({
     enabled: festival.managementEnabled && festival.setupCompleted,
   });
 
-  const currentEdition =
-    editionsQuery.data?.editions
-      .filter((edition) => edition.editable)
-      .sort((left, right) => left.editionYear - right.editionYear)[0] ?? null;
+  const currentEdition = currentFestivalEdition(editionsQuery.data?.editions ?? []);
   const annualPlanReady = Boolean(
     currentEdition?.planningStatus === "ready" && currentEdition.planBindings.site,
   );

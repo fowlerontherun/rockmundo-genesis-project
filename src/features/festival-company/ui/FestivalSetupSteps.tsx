@@ -9,8 +9,8 @@ export function FestivalSetupSteps({ step, onChange, canContinue = true, busy = 
   return <div className="min-w-0 space-y-5">
     <nav aria-label="Festival setup steps" className="flex gap-2 overflow-x-auto border-b pb-3">
       {festivalSetupSteps.map((label, index) => <Button key={label} variant={step === index ? "default" : "ghost"}
-        size="sm" className="shrink-0 gap-2" aria-current={step === index ? "step" : undefined}
-        disabled={busy || index > step && !canContinue} onClick={() => onChange(index)}>
+        size="sm" className="min-h-11 shrink-0 gap-2" aria-current={step === index ? "step" : undefined}
+        disabled={busy || index > step} onClick={() => onChange(index)}>
         {index < step ? <Check className="h-3.5 w-3.5" /> : <span className="font-mono">{index + 1}</span>}{label}
       </Button>)}
     </nav>

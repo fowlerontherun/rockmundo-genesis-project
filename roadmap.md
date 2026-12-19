@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Simplify festival setup: compulsory sequential founding/annual steps, review-only readiness checklist, one current edition or prior results, server-availability creation guard and direct-link plan/results gates. Version 1.1.833; 20 focused checks and phone/desktop sample-data browser checks pass. Signed-in live founding and saves remain unverified.
+
 - [x] Inner section menus: shared scrolling row with 44px targets on 19 screens; 13 remember their section in the address under their own parameter. Version 1.1.832. Dialog/editor switches, filters and the public festival page menu left as they are.
 
 - [x] Phone Songs: saved draft lyrics, editable project lyrics, recorded lyric viewing and shared co-writer invitations (including multi-band discovery); per-song rankings with per-format dates and paginated catalogue. 23 focused tests and phone/desktop sample-network browser checks pass; version 1.1.831. Real signed-in saving/inviting remains unavailable with external account sessions.

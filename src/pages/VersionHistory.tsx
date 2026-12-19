@@ -17,6 +17,13 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.833", date: "2026-12-19", changes: [
+      { type: "improvement", description: "Festival founding and annual setup now use sequential steps: future steps stay locked until Next, and the readiness checklist appears at review rather than crowding every step." },
+      { type: "improvement", description: "Annual Festival views separate one current edition from previous years' read-only results. Next-edition creation honours server availability, and historical edition links open Results instead of planning screens." },
+      { type: "fix", description: "Direct owner links cannot bypass an unfinished annual plan; line-up, tickets and running controls unlock after the saved plan is ready." },
+    ],
+  },
+  {
     version: "1.1.832", date: "2026-12-19", changes: [
       { type: "improvement", description: "Inner menus on 19 screens (tour headquarters, band overview and repertoire, dashboard overview, behaviour settings, instrument shop, company storefront, label finance and directory, city projects, fans, jam sessions, learning network, support slots, gig analysis, airplay, friends, leaderboards and festival booking stages) now share one scrolling row with full-size touch targets, visible labels and counts instead of squashed columns." },
       { type: "improvement", description: "Thirteen of those inner menus remember the section you opened in the address, so a reload or shared link returns to the same place without changing the page's main section." },

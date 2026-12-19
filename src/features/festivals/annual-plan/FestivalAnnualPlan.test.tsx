@@ -73,12 +73,15 @@ afterEach(() => {
 });
 
 describe("annual Festival readiness checklist", () => {
-  it("opens the canonical Festival size choices from the SVG planning overview", async () => {
+  it("shows only the current step and prevents jumping straight to review", async () => {
     const { client } = renderPlan();
     try {
-      expect(await screen.findByText("Visual planning overview")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Stage production" }));
-      fireEvent.click(screen.getByRole("button", { name: "Review stage production" }));
+      expect(await screen.findByRole("button", { name: /Forest Folk/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /5 Review/ })).toBeDisabled();
+      expect(screen.queryByLabelText("Start date")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(screen.getByLabelText("Start date")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
       expect(screen.getByText("Size")).toBeInTheDocument();
     } finally { client.clear(); }
   });
@@ -89,7 +92,7 @@ describe("annual Festival readiness checklist", () => {
     try {
       fireEvent.click(await screen.findByRole("button", { name: /Forest Folk/ }));
       fireEvent.click(screen.getByRole("button", { name: "Sunburst" }));
-      fireEvent.click(screen.getByRole("button", { name: /5 Review/ }));
+      for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
       fireEvent.click(screen.getByRole("button", { name: "Save Festival choices" }));
       await waitFor(() => expect(saveFestivalAnnualPlan).toHaveBeenCalledWith(expect.objectContaining({
         festivalCompanyId: plan.festivalCompanyId,
@@ -104,20 +107,24 @@ describe("annual Festival readiness checklist", () => {
   it("shows canonical blockers even if a stale score says 100%, and opens the right form", async () => {
     const { client } = renderPlan();
     try {
+      await screen.findByRole("button", { name: /Forest Folk/ });
+      for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
       expect(await screen.findByText("Choose the Festival city.")).toBeInTheDocument();
       expect(screen.getByText(/100% · Action required/)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Choose city" }));
-      expect(screen.getByLabelText("Start date")).toBeInTheDocument();
-      await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
       expect(screen.getByRole("link", { name: "Review capacity licence" })).toHaveAttribute(
         "href", `/festival-company/${plan.festivalCompanyId}/upgrades`,
       );
+      fireEvent.click(screen.getByRole("button", { name: "Choose city" }));
+      expect(screen.getByLabelText("Start date")).toBeInTheDocument();
+      await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
     } finally { client.clear(); }
   });
 
   it("does not offer disabled editing controls on a locked edition", async () => {
     const { client } = renderPlan({ editable: false, canWrite: false });
     try {
+      await screen.findByRole("button", { name: /Forest Folk/ });
+      for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
       expect(await screen.findByText("Choose the Festival city.")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Choose city" })).toBeDisabled();
       expect(screen.getByText(/planning choices are locked/i)).toBeInTheDocument();

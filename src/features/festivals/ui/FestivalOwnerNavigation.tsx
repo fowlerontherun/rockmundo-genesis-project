@@ -7,6 +7,7 @@ import {
   getFestivalCompanyEditions,
 } from "@/features/festivals/editions/repository";
 import { festivalRoutes } from "@/features/festivals/routes";
+import { currentFestivalEdition } from "@/features/festivals/editions/editionViews";
 
 export function FestivalOwnerNavigation({
   festivalCompanyId,
@@ -15,7 +16,7 @@ export function FestivalOwnerNavigation({
   festivalCompanyId: string;
   currentEditionId?: string | null;
 }) {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search } = useLocation();
   const setupQuery = useQuery({
     queryKey: festivalCompanySetupQueryKey(festivalCompanyId),
     queryFn: () => getFestivalCompanySetup(festivalCompanyId),
@@ -36,10 +37,7 @@ export function FestivalOwnerNavigation({
   );
   const editableEditionId =
     (currentEditionIsEditable ? currentEditionId : null) ??
-    editionsQuery.data?.editions
-      .filter((edition) => edition.editable)
-      .sort((left, right) => left.editionYear - right.editionYear)[0]
-      ?.festivalEditionId ??
+    currentFestivalEdition(editionsQuery.data?.editions ?? [])?.festivalEditionId ??
     null;
   const overviewPath = festivalRoutes.company(festivalCompanyId);
   const editionsPath = festivalRoutes.editions(festivalCompanyId);
@@ -74,8 +72,8 @@ export function FestivalOwnerNavigation({
     {
       key: "history",
       label: "Festival history",
-      to: `${editionsPath}#festival-history`,
-      active: pathname === editionsPath && hash === "#festival-history",
+      to: `${editionsPath}?view=results`,
+      active: pathname === editionsPath && (hash === "#festival-history" || new URLSearchParams(search).get("view") === "results"),
     },
   ] as const;
 
