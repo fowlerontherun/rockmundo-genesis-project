@@ -17,6 +17,14 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.826",
+    date: "2026-12-19",
+    changes: [
+      { type: "improvement", description: "Dashboard and Company Detail now use the same tappable section panels as Radio and Gear, with clear labels and descriptions instead of cramped tab strips." },
+      { type: "improvement", description: "Dashboard sections now stay in the page address, and Company Detail keeps its existing deep links, so refresh, back and shared links reopen the same section on phones and desktops." },
+    ],
+  },
+  {
     version: "1.1.825",
     date: "2026-12-19",
     changes: [

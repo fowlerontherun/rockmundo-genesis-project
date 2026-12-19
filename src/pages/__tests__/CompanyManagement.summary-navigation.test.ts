@@ -3,8 +3,22 @@ import { describe, expect, it } from "vitest";
 
 const portfolio = readFileSync("src/pages/MyCompanies.tsx", "utf8");
 const detail = readFileSync("src/pages/CompanyDetail.tsx", "utf8");
+const dashboard = readFileSync("src/pages/Dashboard.tsx", "utf8");
 
 describe("Company management drilldowns", () => {
+  it("uses address-backed section panels throughout the dashboard", () => {
+    expect(dashboard).toContain('useSectionTab("profile", DASHBOARD_TABS)');
+    expect(dashboard).toContain('label="Dashboard sections"');
+    for (const tab of ["profile", "goals", "character", "stats", "fame", "behavior", "schedule", "alerts", "activity"]) {
+      expect(dashboard).toContain(`<SummaryTab tab="${tab}"`);
+    }
+  });
+  it("uses section panels for every available company detail destination", () => {
+    expect(detail).toContain('label="Company detail sections"');
+    for (const tab of ["overview", "structure", "empire", "labels", "employees", "jobs", "operations", "storefront", "analytics", "finances", "shares", "contracts", "events", "news", "rivalries", "rankings", "growth"]) {
+      expect(detail).toContain(`<SummaryTab tab="${tab}"`);
+    }
+  });
   it("retains portfolio sections and festival hash navigation", () => {
     for (const tab of ["all", "finances", "reports", "holding", "subsidiaries", "synergies", "festivals"]) {
       expect(portfolio).toContain(`<SummaryTab tab="${tab}"`);

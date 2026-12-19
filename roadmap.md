@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Dashboard and Company Detail navigation: replace both menu strips with tappable section panels and preserve the selected section in the address; eight navigation checks pass and version 1.1.826 builds cleanly. Signed-in phone verification remains unavailable with the external account service.
+
 - [x] Chart update repair: fixed the ambiguous radio release lookup, added pagination, passed seven chart regression tests and build checks, deployed version 1.1.823; corrected live lookup returns HTTP 200.
 - [ ] Chart update repair: verify a full nightly chart refresh after 00:30 UTC; a manual run is blocked by the project's data-command preference, and current charts remain stale until the scheduled run completes.
 

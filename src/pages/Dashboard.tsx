@@ -9,6 +9,8 @@ import { ActivityScene } from "@/components/dashboard/ActivityScene";
 import { fetchUnreadCharacterNotifications } from "@/lib/unreadNotifications";
 import { useMemo, useRef, useState } from "react";
 import { DetailDrawer, DetailMetricList } from "@/components/hub/DetailDrawer";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -298,6 +300,8 @@ const NotificationsPanel = ({ userId, profileId }: { userId?: string; profileId?
   );
 };
 
+const DASHBOARD_TABS = ["profile", "goals", "character", "stats", "fame", "behavior", "schedule", "alerts", "activity"] as const;
+
 const DashboardContent = () => {
   const {
     user
@@ -312,7 +316,7 @@ const DashboardContent = () => {
   
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'day' | 'week'>('day');
-  const [activeTab, setActiveTab] = useState("profile");
+  const [activeTab, setActiveTab] = useSectionTab("profile", DASHBOARD_TABS);
   const heroData = useDashboardHeroData(profile?.id, user?.id, activeTab === "profile");
   const homeFinance = useQuery({
     queryKey: ["home-finance-summary", profile?.id],
@@ -393,46 +397,17 @@ const DashboardContent = () => {
 
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <div className="min-w-0 max-w-full overflow-x-auto">
-          <TabsList aria-label="Dashboard sections" className="inline-flex w-max gap-1">
-            <TabsTrigger value="profile" className="flex-shrink-0">
-              <Sparkles className="h-4 w-4 sm:mr-2" />
-              <span className="inline">Today</span>
-            </TabsTrigger>
-            <TabsTrigger value="goals" className="flex-shrink-0">
-              <Target className="h-4 w-4 sm:mr-2" />
-              <span className="inline">Goals</span>
-            </TabsTrigger>
-            <TabsTrigger value="character" className="flex-shrink-0">
-              <User className="h-4 w-4 sm:mr-2" />
-              <span className="inline">{t('common.profile')}</span>
-            </TabsTrigger>
-            <TabsTrigger value="stats" className="flex-shrink-0">
-              <BarChart3 className="h-4 w-4 sm:mr-2" />
-              <span className="inline">Stats</span>
-            </TabsTrigger>
-            <TabsTrigger value="fame" className="flex-shrink-0">
-              <Star className="h-4 w-4 sm:mr-2" />
-              <span className="inline">{t('dashboard.fame')}</span>
-            </TabsTrigger>
-            <TabsTrigger value="behavior" className="flex-shrink-0">
-              <Flame className="h-4 w-4 sm:mr-2" />
-              <span className="inline">Lifestyle</span>
-            </TabsTrigger>
-            <TabsTrigger value="schedule" className="flex-shrink-0">
-              <Calendar className="h-4 w-4 sm:mr-2" />
-              <span className="inline">{t('nav.schedule')}</span>
-            </TabsTrigger>
-            <TabsTrigger value="alerts" className="flex-shrink-0">
-              <Bell className="h-4 w-4 sm:mr-2" />
-              <span className="inline">Alerts</span>
-            </TabsTrigger>
-            <TabsTrigger value="activity" className="flex-shrink-0">
-              <ActivityIcon className="h-4 w-4 sm:mr-2" />
-              <span className="inline">Activity</span>
-            </TabsTrigger>
-          </TabsList>
-        </div>
+        <SummaryTabsList label="Dashboard sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+          <SummaryTab tab="profile" title="Today" icon={Sparkles} description="Your day at a glance" />
+          <SummaryTab tab="goals" title="Goals" icon={Target} description="Progress and next steps" />
+          <SummaryTab tab="character" title={t('common.profile')} icon={User} description="Identity and reputation" />
+          <SummaryTab tab="stats" title="Stats" icon={BarChart3} description="Attributes and skills" />
+          <SummaryTab tab="fame" title={t('dashboard.fame')} icon={Star} description="Audience and reputation" />
+          <SummaryTab tab="behavior" title="Lifestyle" icon={Flame} description="Habits and behaviour" />
+          <SummaryTab tab="schedule" title={t('nav.schedule')} icon={Calendar} description="Plans and commitments" />
+          <SummaryTab tab="alerts" title="Alerts" icon={Bell} description="Inbox and notifications" />
+          <SummaryTab tab="activity" title="Activity" icon={ActivityIcon} description="Recent progress and awards" />
+        </SummaryTabsList>
 
         {/* Today — snapshot, briefing and what to do next */}
         <TabsContent value="profile" className="space-y-4">

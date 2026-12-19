@@ -1,6 +1,7 @@
 import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { 
   Building2, ArrowLeft, DollarSign, Users, MapPin, 
@@ -15,7 +16,7 @@ import { MarketRankings } from "@/components/company/MarketRankings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VipGate } from "@/components/company/VipGate";
 import { SubsidiaryTree } from "@/components/company/SubsidiaryTree";
@@ -160,54 +161,25 @@ const CompanyDetailContent = () => {
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={changeTab} className="space-y-4">
-        <TabsList aria-label="Company detail sections" className="flex h-auto w-full flex-wrap justify-start gap-1">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="finances">Finances</TabsTrigger>
-          {isHolding && <TabsTrigger value="structure">Structure</TabsTrigger>}
-          <TabsTrigger value="empire">Empire</TabsTrigger>
-          {(isHolding || company.company_type === 'label' || labels.length > 0) && (
-            <TabsTrigger value="labels">Labels ({labels.length})</TabsTrigger>
-          )}
-          <TabsTrigger value="employees">Employees</TabsTrigger>
-          <TabsTrigger value="jobs">
-            <Briefcase className="h-3.5 w-3.5 mr-1" />
-            Recruitment
-          </TabsTrigger>
-          <TabsTrigger value="operations">
-            <Package className="h-3.5 w-3.5 mr-1" />
-            Operations
-          </TabsTrigger>
-          <TabsTrigger value="storefront">Storefront</TabsTrigger>
-          <TabsTrigger value="analytics">
-            <BarChart3 className="h-3.5 w-3.5 mr-1" />
-            Analytics
-          </TabsTrigger>
-          <TabsTrigger value="shares">Shares</TabsTrigger>
-          <TabsTrigger value="contracts">
-            <Briefcase className="h-3.5 w-3.5 mr-1" />
-            Contracts
-          </TabsTrigger>
-          <TabsTrigger value="events">
-            <Sparkles className="h-3.5 w-3.5 mr-1" />
-            Events
-          </TabsTrigger>
-          <TabsTrigger value="news">
-            <Newspaper className="h-3.5 w-3.5 mr-1" />
-            News
-          </TabsTrigger>
-          <TabsTrigger value="rivalries">
-            <Swords className="h-3.5 w-3.5 mr-1" />
-            Rivalries
-          </TabsTrigger>
-          <TabsTrigger value="rankings">
-            <Trophy className="h-3.5 w-3.5 mr-1" />
-            Rankings
-          </TabsTrigger>
-          <TabsTrigger value="growth">
-            <TrendingUp className="h-3.5 w-3.5 mr-1" />
-            Growth
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Company detail sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+          <SummaryTab tab="overview" title="Overview" icon={Building2} description="Company at a glance" />
+          <SummaryTab tab="finances" title="Finances" icon={Wallet} description="Balance, tax and transactions" />
+          {isHolding && <SummaryTab tab="structure" title="Structure" icon={Building2} description="Subsidiaries and ownership" />}
+          <SummaryTab tab="empire" title="Empire" icon={TrendingUp} description="Your business network" />
+          {hasLabelsTab && <SummaryTab tab="labels" title="Labels" icon={Disc} value={labels.length} description="Linked record labels" />}
+          <SummaryTab tab="employees" title="Employees" icon={Users} value={company.employee_count ?? "—"} description="Roster and shifts" />
+          <SummaryTab tab="jobs" title="Recruitment" icon={Briefcase} description="Vacancies and applications" />
+          <SummaryTab tab="operations" title="Operations" icon={Package} description="Sites and staffing" />
+          <SummaryTab tab="storefront" title="Storefront" icon={MapPin} description="Customer-facing locations" />
+          <SummaryTab tab="analytics" title="Analytics" icon={BarChart3} description="Performance and reputation" />
+          <SummaryTab tab="shares" title="Shares" icon={DollarSign} description="Ownership and shareholders" />
+          <SummaryTab tab="contracts" title="Contracts" icon={Briefcase} description="Agreements and offers" />
+          <SummaryTab tab="events" title="Events" icon={Calendar} description="Company timeline" />
+          <SummaryTab tab="news" title="News" icon={Newspaper} description="Latest company updates" />
+          <SummaryTab tab="rivalries" title="Rivalries" icon={Swords} description="Competing businesses" />
+          <SummaryTab tab="rankings" title="Rankings" icon={Trophy} description="Market position" />
+          <SummaryTab tab="growth" title="Growth" icon={Sparkles} description="Goals and synergies" />
+        </SummaryTabsList>
 
         {isHolding && (
           <TabsContent value="structure" className="space-y-4">
