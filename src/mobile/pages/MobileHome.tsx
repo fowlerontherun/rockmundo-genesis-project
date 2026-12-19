@@ -59,7 +59,7 @@ function ScheduleList({ schedule, isToday, now, filter }: { schedule: MobileDayQ
 export default function MobileHome() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { userId, profileId, isLoading: isProfileLoading } = useActiveProfile();
+  const { userId, profileId } = useActiveProfile();
   const [params, setParams] = useSearchParams();
   const [dayOffset, setDayOffset] = useState(0);
   const [filter, setFilter] = useState<ScheduleViewFilter>("all");
@@ -79,8 +79,8 @@ export default function MobileHome() {
   const hasActiveGameData = !!profileId && profile?.id === profileId;
   const mode = params.get("view") === "book" ? "book" : "schedule";
   const recoveryOnly = params.get("activity") === "recovery";
-  const cashAccount = useCashAccount(mode === "schedule" && !isProfileLoading ? profileId : null);
-  const cashValue = isProfileLoading || cashAccount.isLoading ? "Loading…"
+  const cashAccount = useCashAccount(mode === "schedule");
+  const cashValue = cashAccount.isProfileLoading || cashAccount.isLoading ? "Loading…"
     : !profileId || cashAccount.isError || !cashAccount.data?.default_currency_code ? "Unavailable"
     : formatCompanionMoney(cashAccount.data.availableBalance, cashAccount.data.default_currency_code);
   const showTodaySchedule = () => {

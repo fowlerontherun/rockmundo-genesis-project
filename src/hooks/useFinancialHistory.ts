@@ -19,12 +19,15 @@ async function loadPrimaryCashAccount(profileId: string | null | undefined) {
 }
 
 // Today only needs the available balance, not any ledger history.
-export function useCashAccount(profileId: string | null | undefined) {
-  return useQuery({
-    queryKey: ["player-primary-cash-account", profileId],
-    enabled: !!profileId,
-    queryFn: () => loadPrimaryCashAccount(profileId),
+export function useCashAccount(enabled = true) {
+  const { profileId, isLoading: isProfileLoading } = useActiveProfile();
+  const accountProfileId = enabled && !isProfileLoading ? profileId : null;
+  const account = useQuery({
+    queryKey: ["player-primary-cash-account", accountProfileId],
+    enabled: !!accountProfileId,
+    queryFn: () => loadPrimaryCashAccount(accountProfileId),
   });
+  return { ...account, isProfileLoading };
 }
 
 export const useFinancialHistory = (limit = 25) => {
