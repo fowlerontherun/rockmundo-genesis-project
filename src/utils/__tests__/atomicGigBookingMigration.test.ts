@@ -59,7 +59,7 @@ describe('atomic gig booking database contract', () => {
 });
 
 describe('gig booking band fame hotfix', () => {
-  const hotfixSql = readFileSync('supabase/migrations/20260728120000_fix_gig_booking_band_fame.sql', 'utf8');
+  const hotfixSql = readFileSync('supabase/migrations/20260728120001_fix_gig_booking_band_fame.sql', 'utf8');
 
   it('uses the actual bands fame column in the booking forecast', () => {
     expect(hotfixSql).toContain('v_band.global_fame');
@@ -90,7 +90,7 @@ describe('gig ticket prediction trigger hotfix', () => {
 
 
 describe('legacy current-travel gig booking blocker', () => {
-  const travelHotfixSql = readFileSync('supabase/migrations/20260728130000_replace_legacy_gig_travel_trigger.sql', 'utf8');
+  const travelHotfixSql = readFileSync('supabase/migrations/20260728130001_replace_legacy_gig_travel_trigger.sql', 'utf8');
 
   it('replaces the current-travel trigger with a scheduled interval check', () => {
     expect(travelHotfixSql).toContain('DROP TRIGGER IF EXISTS prevent_gig_booking_while_traveling ON public.gigs');
