@@ -1,11 +1,17 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { BottomNav } from "./BottomNav";
+import { MobileShell } from "./MobileShell";
 import { FabMenu } from "./FabMenu";
 import { MobileActivityBar } from "./MobileActivityBar";
 import { useLanguageStore } from "@/hooks/useTranslation";
+
+vi.mock("./TopAppBar", () => ({ TopAppBar: () => null }));
+vi.mock("./MobileRadioStrip", () => ({ MobileRadioStrip: () => null }));
+vi.mock("@/mobile/alerts/MobileAlertWatcher", () => ({ MobileAlertWatcher: () => null }));
 
 const mockGameData = vi.hoisted(() => ({
   activityStatus: null as null | { activity_type: string; status: string; ends_at: string; metadata: { title: string } },
@@ -19,6 +25,42 @@ vi.mock("@/mobile/hooks/useMobileDaySchedule", () => ({ useMobileDaySchedule: ()
 vi.mock("@/hooks/useNotificationsFeed", () => ({ useNotificationsFeed: () => ({ unreadCount: 0, notifications: [], markRead: vi.fn(), isLoading: false }) }));
 
 describe("mobile shell navigation", () => {
+  it("resets Today and booking view changes without jumping on filter changes", async () => {
+    useLanguageStore.getState().setLanguage("en");
+    const user = userEvent.setup();
+    const scroll = vi.spyOn(HTMLElement.prototype, "scrollTo");
+    try {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter initialEntries={["/mobile"]}>
+            <MobileShell>
+              <Link to="/mobile?day=2">Change day</Link>
+              <Link to="/mobile?view=book">Open booking</Link>
+              <Link to="/mobile?view=book&activity=recovery">Open recovery</Link>
+            </MobileShell>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      const main = screen.getByRole("main", { name: "Companion page" });
+      scroll.mockClear();
+      await user.click(screen.getByRole("link", { name: "Change day" }));
+      expect(scroll).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole("link", { name: "Open booking" }));
+      expect(scroll).toHaveBeenCalledOnce();
+      expect(scroll.mock.contexts[0]).toBe(main);
+
+      await user.click(screen.getByRole("link", { name: "Open recovery" }));
+      expect(scroll).toHaveBeenCalledTimes(2);
+
+      await user.click(screen.getByRole("link", { name: "Today" }));
+      expect(scroll).toHaveBeenCalledTimes(3);
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
   it("renders the companion navigation destinations without desktop navigation", () => {
     useLanguageStore.getState().setLanguage('en');
     render(<MemoryRouter initialEntries={["/career/songs"]}><BottomNav /></MemoryRouter>);

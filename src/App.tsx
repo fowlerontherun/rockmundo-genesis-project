@@ -1,3 +1,4 @@
+import { PreserveQueryRedirect } from "@/components/PreserveQueryRedirect";
 import { Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -39,11 +40,6 @@ const RedirectTo = ({ to }: { to: string }) => {
     window.location.replace(to);
   }, [to]);
   return null;
-};
-
-const PreserveQueryRedirect = ({ to }: { to: string }) => {
-  const { search } = useLocation();
-  return <Navigate to={`${to}${search}`} replace />;
 };
 
 const CurrentCityRedirect = () => {

@@ -4,7 +4,7 @@ import { formatCompanionMoney } from "../money/mobileMoney";
 import { useState, type ReactNode } from "react";
 import { addDays, format, startOfDay } from "date-fns";
 import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock, Disc3, Share2, GraduationCap, Bell } from "lucide-react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { scheduleStatusLabel, filterScheduleActivities, type ScheduleViewFilter } from "@/lib/schedulePresentation";
 import { Button } from "@/components/ui/button";
 import { useGameData } from "@/hooks/useGameData";
@@ -57,7 +57,6 @@ function ScheduleList({ schedule, isToday, now, filter }: { schedule: MobileDayQ
 
 export default function MobileHome() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { userId, profileId } = useActiveProfile();
   const [params, setParams] = useSearchParams();
   const [dayOffset, setDayOffset] = useState(0);
@@ -81,11 +80,7 @@ export default function MobileHome() {
   const showTodaySchedule = () => {
     setDayOffset(0);
     setFilter("all");
-    if (location.hash === "#mobile-week-schedule" && !location.search) {
-      document.getElementById("mobile-week-schedule")?.scrollIntoView({ block: "start", behavior: "auto" });
-    } else {
-      navigate("/mobile#mobile-week-schedule", { replace: true });
-    }
+    navigate("/mobile#mobile-week-schedule", { replace: true });
   };
   if (mode === "book") return <MobileBook key={`${profileId ?? "no-character"}:${recoveryOnly}`} profileId={profileId} recoveryOnly={recoveryOnly} onBack={() => setParams({}, { replace: true })} />;
 
