@@ -19,3 +19,8 @@ describe("phone quick song draft", () => {
     expect(result.draft.creative_brief).toMatchObject({ genre: MUSIC_GENRES[0], creation_mode: "basic", writing_mode: "solo", co_writers: [] });
   });
 });
+
+it("preserves entered lyrics in the saved phone draft", () => {
+  const result = buildQuickSongDraft("Neon Tide", MUSIC_GENRES[0], {}, "  [Verse]\nWalking home\n\n[Chorus]\nNeon tide  ");
+  expect(result.draft?.initial_lyrics).toBe("[Verse]\nWalking home\n\n[Chorus]\nNeon tide");
+});

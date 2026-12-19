@@ -3,6 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarPlus, Headphones, Music2, PenLine, Play, RefreshCw, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { ProjectCollaboratorsPanel } from "@/components/songwriting/ProjectCollaboratorsPanel";
+import { useGameData } from "@/hooks/useGameData";
+import { MobileSongEditor } from "../music/MobileSongEditor";
 import { Input } from "@/components/ui/input";
 import { SongPlayer } from "@/components/audio/SongPlayer";
 import { SongwritingScheduleDialog } from "@/components/songwriting/SongwritingScheduleDialog";
@@ -17,18 +21,22 @@ import { isActiveWriting, progressPercent, writingStage, type MobileWritingProje
 import { buildQuickSongDraft, QUICK_SONG_TITLE_MAX } from "../music/quickSong";
 import { useMobileMusicProgress } from "../music/useMobileMusicProgress";
 
-interface RecordedSong { id: string; title: string; genre: string | null; audio_url: string | null; audio_generation_status: string | null; band_id: string | null; created_at: string | null }
-const SONG_FIELDS = "id,title,genre,audio_url,audio_generation_status,band_id,created_at";
+interface RecordedSong { lyrics: string | null; id: string; title: string; genre: string | null; audio_url: string | null; audio_generation_status: string | null; band_id: string | null; created_at: string | null }
+const SONG_FIELDS = "id,title,genre,audio_url,audio_generation_status,band_id,created_at,lyrics";
 
 export default function MobileSongs() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { userId } = useActiveProfile();
   const { profileId, isProfileLoading, profileError, membership, bandIds, projects } = useMobileMusicProgress();
+  const { skills } = useGameData();
   const { createProject } = useSongwritingData(profileId, userId);
   const [playing, setPlaying] = useState<string | null>(null);
   const [scheduling, setScheduling] = useState<MobileWritingProject | null>(null);
   const [title, setTitle] = useState("");
+  const [lyrics, setLyrics] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
   const [genre, setGenre] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -56,12 +64,13 @@ export default function MobileSongs() {
   const startSong = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (createProject.isPending || !profileId) return;
-    const result = buildQuickSongDraft(title, genre);
+    const result = buildQuickSongDraft(title, genre, skills || {}, lyrics);
     if (!result.draft) { setFormError(result.error ?? "Check the title and genre."); return; }
     setFormError(null);
     try {
-      await createProject.mutateAsync(result.draft);
-      setTitle(""); setGenre("");
+      const saved = await createProject.mutateAsync(result.draft);
+      setCreatedProjectId(saved.id);
+      setTitle(""); setGenre(""); setLyrics("");
       await queryClient.invalidateQueries({ queryKey: ["mobile-music-projects", profileId] });
     } catch {
       setFormError("Your song could not be saved. Check your connection and try again.");
@@ -90,6 +99,7 @@ export default function MobileSongs() {
               {song.audio_url ? <Button variant={playing === song.id ? "default" : "outline"} size="icon" className="min-h-11 min-w-11" aria-label={playing === song.id ? `Close player for ${song.title}` : `Listen to ${song.title}`} aria-expanded={playing === song.id} onClick={() => setPlaying((current) => current === song.id ? null : song.id)}>{playing === song.id ? <X className="h-4 w-4" /> : <Play className="h-4 w-4" />}</Button> :
                 <MobileStatusBadge>{song.audio_generation_status === "generating" || song.audio_generation_status === "pending" ? "Audio in progress" : "No audio yet"}</MobileStatusBadge>}
             </div>
+            {song.lyrics && <details className="text-xs"><summary className="min-h-11 cursor-pointer py-3 font-medium">Lyrics for {song.title}</summary><p className="max-h-64 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{song.lyrics}</p></details>}
             {playing === song.id && song.audio_url && <SongPlayer audioUrl={song.audio_url} songId={song.id} title={song.title} compact showShare={false} />}
           </li>)}</ul>}
       </MobileSectionCard>
@@ -106,11 +116,13 @@ export default function MobileSongs() {
               <p className="text-xs text-muted-foreground">{music === null ? "Music progress unavailable" : `Music ${music}%`} · {lyrics === null ? "Lyrics progress unavailable" : `Lyrics ${lyrics}%`}</p>
               {project.is_locked ? <p className="text-xs text-amber-700 dark:text-amber-400">A writing session is already booked or still being processed.</p> :
                 <Button variant="outline" className="min-h-11 w-full" onClick={() => setScheduling(project)}><CalendarPlus className="mr-2 h-4 w-4" />Book writing session</Button>}
+              <Button variant="outline" className="min-h-11 w-full" aria-expanded={editing === project.id} onClick={() => setEditing(editing === project.id ? null : project.id)}>Lyrics &amp; co-writers for {project.title}</Button>
+              {editing === project.id && <MobileSongEditor key={project.id} project={project} profileId={profileId} userId={userId} bandId={bandIds.length === 1 ? bandIds[0] : undefined} />}
             </li>;
           })}</ul>}
       </MobileSectionCard>
 
-      <MobileSectionCard title="Start a new song" subtitle="Saves a draft you can book writing sessions for. Lyrics, themes and co-writers are added in the full game.">
+      <MobileSectionCard title="Start a new song" subtitle="Saves a draft you can book writing sessions for. Add lyrics now, then invite co-writers after saving.">
         <form className="space-y-3" onSubmit={startSong} noValidate>
           <div className="space-y-1"><label htmlFor="mobile-song-title" className="text-xs font-medium">Working title</label>
             <Input id="mobile-song-title" className="min-h-11" value={title} maxLength={QUICK_SONG_TITLE_MAX} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Midnight Train" /></div>
@@ -119,10 +131,12 @@ export default function MobileSongs() {
               <option value="">Choose a genre</option>
               {MUSIC_GENRES.map((item) => <option key={item} value={item}>{item}</option>)}
             </select></div>
+          <div className="space-y-1"><label htmlFor="mobile-new-lyrics" className="text-xs font-medium">Lyrics (optional)</label><Textarea id="mobile-new-lyrics" value={lyrics} onChange={(event) => setLyrics(event.target.value)} className="min-h-32 text-sm" placeholder="Write a verse, chorus or your full lyrics…" /></div>
           {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
           <Button type="submit" className="min-h-11 w-full" disabled={createProject.isPending}><PenLine className="mr-2 h-4 w-4" />{createProject.isPending ? "Saving…" : "Save new song"}</Button>
         </form>
       </MobileSectionCard>
+      {createdProjectId && <MobileSectionCard title="Invite co-writers" subtitle="Your draft is saved. Invite a band member or friend; fees and royalties use the same rules as the full game."><ProjectCollaboratorsPanel projectId={createdProjectId} userBandId={bandIds.length === 1 ? bandIds[0] : undefined} /></MobileSectionCard>}
     </>}
     <SongwritingScheduleDialog open={Boolean(scheduling)} onOpenChange={(open) => { if (!open) { setScheduling(null); void projects.refetch(); } }} projectId={scheduling?.id} projectTitle={scheduling?.title} projectStatus={scheduling?.status ?? undefined} profileId={profileId} />
     <p className="px-2 text-xs text-muted-foreground">Studio recording, releases and song sales stay in the full desktop game.</p>

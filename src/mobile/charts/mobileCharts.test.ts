@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartTrendText, chartWeeksText, groupChartPlacements, type CompanionChartRow } from "./mobileCharts";
+import { chartTrendText, chartWeeksText, groupChartPlacements, songChartRankings, type CompanionChartRow } from "./mobileCharts";
 
 const row = (id: string, song_id: string, chart_type: string, rank: number, extra: Partial<CompanionChartRow> = {}): CompanionChartRow =>
   ({ id, song_id, chart_type, rank, trend: "stable", trend_change: 0, weeks_on_chart: 1, ...extra });
@@ -34,4 +34,12 @@ describe("companion chart placements", () => {
     expect(chartWeeksText(8)).toBe("8 weeks on chart");
     expect(chartWeeksText(null)).toBeNull();
   });
+});
+
+it("shows each song's rankings, including songs not charting, without inventing ranks", () => {
+  const rankings = songChartRankings([row("1", "s1", "combined", 8), row("2", "s1", "streaming", 2), row("3", "other", "combined", 1)], { ...titles, s3: "Winter Moon" });
+  expect(rankings.map(song => song.songId)).toEqual(["s1", "s2", "s3"]);
+  expect(rankings[0].charts.map(chart => chart.placement?.rank ?? null)).toEqual([8, 2, null, null]);
+  expect(rankings[1].bestRank).toBeNull();
+  expect(rankings[1].charts.every(chart => chart.placement === null)).toBe(true);
 });

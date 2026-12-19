@@ -20,7 +20,7 @@ export const ProjectCollaboratorsPanel = ({
   isOwner = true,
 }: ProjectCollaboratorsPanelProps) => {
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-  const { collaborators, loadingCollaborators, cancelInvitation } = useCollaborationInvites(projectId);
+  const { collaborators, loadingCollaborators, collaboratorsError, retryCollaborators, cancelInvitation } = useCollaborationInvites(projectId);
 
   const getStatusBadge = (collab: Collaboration) => {
     switch (collab.status) {
@@ -122,6 +122,8 @@ export const ProjectCollaboratorsPanel = ({
             <div className="flex items-center justify-center py-4">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             </div>
+          ) : collaboratorsError ? (
+            <div role="alert" className="text-sm text-destructive">Co-writers could not be loaded. <Button variant="outline" onClick={() => void retryCollaborators()}>Retry co-writers</Button></div>
           ) : collaborators && collaborators.length > 0 ? (
             <ScrollArea className="max-h-[300px]">
               <div className="space-y-3">
@@ -182,7 +184,8 @@ export const ProjectCollaboratorsPanel = ({
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="h-6 w-6"
+                              className="min-h-11 min-w-11"
+                              aria-label={`Cancel invitation for ${collab.invitee_profile?.username || "co-writer"}`}
                               onClick={() => handleCancelInvitation(collab.id)}
                               disabled={cancelInvitation.isPending}
                             >

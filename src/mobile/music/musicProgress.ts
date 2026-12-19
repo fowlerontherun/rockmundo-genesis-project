@@ -1,6 +1,8 @@
 import { SONGWRITING_PROGRESS_TARGET } from "@/lib/songwritingProgress";
 
 export interface MobileWritingProject {
+  lyrics?: string | null;
+  initial_lyrics?: string | null;
   id: string;
   title: string;
   status: string | null;

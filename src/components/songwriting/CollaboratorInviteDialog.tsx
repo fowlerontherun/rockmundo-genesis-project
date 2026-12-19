@@ -114,25 +114,31 @@ export const CollaboratorInviteDialog = ({
       // Get existing collaborators for this project to exclude them
       const existingIds = new Set(collaborators?.map(c => c.invitee_profile_id) || []);
 
-      // Get band members if user is in a band
-      if (userBandId) {
+      // Without a chosen band, include all of this character's active bands.
+      const { data: memberships, error: membershipError } = !userBandId
+        ? await supabase.from("band_members").select("band_id").eq("profile_id", userProfileId).eq("member_status", "active")
+        : { data: [{ band_id: userBandId }], error: null };
+      if (membershipError) throw membershipError;
+      const discoveryBandIds = [...new Set((memberships ?? []).map(member => member.band_id))];
+      if (discoveryBandIds.length) {
         const { data: bandMembers, error: bandError } = await supabase
           .from("band_members")
           .select(`
-            user_id,
-            profiles:user_id (
+            profile_id,
+            profiles:profiles!band_members_profile_id_fkey (
               id,
               username,
               display_name,
               avatar_url
             )
           `)
-          .eq("band_id", userBandId)
-          .neq("user_id", user.id);
+          .in("band_id", discoveryBandIds)
+          .eq("member_status", "active")
+          .neq("profile_id", userProfileId);
 
         if (bandError) throw bandError;
-        bandMembers?.forEach((member: any) => {
-          if (member.profiles && !existingIds.has(member.profiles.id)) {
+        bandMembers?.forEach((member) => {
+          if (member.profiles && !existingIds.has(member.profiles.id) && !collaboratorIds.has(member.profiles.id)) {
             collaboratorIds.add(member.profiles.id);
             results.push({
               id: member.profiles.id,
@@ -456,7 +462,7 @@ export const CollaboratorInviteDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="h-5 w-5" />

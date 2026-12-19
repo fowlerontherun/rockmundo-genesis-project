@@ -56,7 +56,7 @@ export const useCollaborationInvites = (projectId?: string) => {
   const { profileId: activeProfileId } = useActiveProfile();
 
   // Fetch collaborators for a specific project
-  const { data: collaborators, isLoading: loadingCollaborators } = useQuery({
+  const { data: collaborators, isLoading: loadingCollaborators, isError: collaboratorsError, refetch: retryCollaborators } = useQuery({
     queryKey: ["project-collaborators", projectId],
     queryFn: async () => {
       if (!projectId) return [];
@@ -253,6 +253,8 @@ export const useCollaborationInvites = (projectId?: string) => {
   return {
     collaborators,
     loadingCollaborators,
+    collaboratorsError,
+    retryCollaborators,
     pendingInvitations,
     loadingInvitations,
     pendingInvitationsError,

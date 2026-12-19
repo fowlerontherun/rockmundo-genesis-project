@@ -17,6 +17,12 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.831", date: "2026-12-19", changes: [
+      { type: "feature", description: "Phone Songs: add lyrics when creating a draft, edit saved project lyrics, read recorded-song lyrics and invite co-writers using the existing fee and royalty rules." },
+      { type: "improvement", description: "Phone Chart positions: see every song’s overall, streaming, record sales and radio rankings together, including songs not charting and the latest publication date for each chart." },
+    ],
+  },
+  {
     version: "1.1.830",
     date: "2026-12-19",
     changes: [

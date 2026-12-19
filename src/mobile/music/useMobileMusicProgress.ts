@@ -30,7 +30,7 @@ export function useMobileMusicProgress() {
     queryFn: async (): Promise<MobileWritingProject[]> => {
       // Never fall back to user_id: one account can own several characters.
       const { data, error } = await supabase.from("songwriting_projects")
-        .select("id,title,status,updated_at,music_progress,lyrics_progress,sessions_completed,estimated_sessions,is_locked,song_id")
+        .select("id,title,status,updated_at,music_progress,lyrics_progress,sessions_completed,estimated_sessions,is_locked,song_id,lyrics,initial_lyrics")
         .eq("profile_id", profileId!).order("updated_at", { ascending: false }).limit(30);
       if (error) throw error;
       return (data ?? []) as MobileWritingProject[];

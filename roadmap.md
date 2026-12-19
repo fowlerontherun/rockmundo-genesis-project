@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Phone Songs: saved draft lyrics, editable project lyrics, recorded lyric viewing and shared co-writer invitations (including multi-band discovery); per-song rankings with per-format dates and paginated catalogue. 23 focused tests and phone/desktop sample-network browser checks pass; version 1.1.831. Real signed-in saving/inviting remains unavailable with external account sessions.
+
 - [x] Phone companion: Travel & city screen (current location, trips in progress, city happenings). Version 1.1.830.
 - [x] Phone companion: Health & energy screen (vitals, ailments, quick rest booking). Version 1.1.830.
 - [x] Phone companion: listen to recorded songs and write songs from the phone. Version 1.1.830.

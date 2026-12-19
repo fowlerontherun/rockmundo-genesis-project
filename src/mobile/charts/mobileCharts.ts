@@ -23,6 +23,19 @@ export interface CompanionChartPlacement { songId: string; title: string; rank: 
 export interface CompanionChartGroup { type: CompanionChartType; label: string; placements: CompanionChartPlacement[] }
 export interface CompanionChartSummary { groups: CompanionChartGroup[]; chartingSongs: number; bestRank: number | null }
 
+/** Every catalogue song, including those absent from the selected published charts. */
+export function songChartRankings(rows: CompanionChartRow[], titles: Record<string, string>) {
+  const summary = groupChartPlacements(rows, titles);
+  return Object.entries(titles).map(([songId, title]) => {
+    const charts = COMPANION_CHART_TYPES.map((type) => ({
+      type, label: COMPANION_CHART_LABELS[type],
+      placement: summary.groups.find((group) => group.type === type)?.placements.find((placement) => placement.songId === songId) ?? null,
+    }));
+    const ranks = charts.flatMap((chart) => chart.placement ? [chart.placement.rank] : []);
+    return { songId, title, charts, bestRank: ranks.length ? Math.min(...ranks) : null };
+  }).sort((a, b) => (a.bestRank ?? Infinity) - (b.bestRank ?? Infinity) || a.title.localeCompare(b.title));
+}
+
 /** Groups a band's own chart rows by chart, best position first. Rows for songs outside `titles` are dropped. */
 export function groupChartPlacements(rows: CompanionChartRow[], titles: Record<string, string>): CompanionChartSummary {
   const best = new Map<string, CompanionChartRow>();

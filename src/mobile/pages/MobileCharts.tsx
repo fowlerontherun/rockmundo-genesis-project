@@ -6,7 +6,7 @@ import { EmptyState } from "../components/EmptyState";
 import { SkeletonCard } from "../components/SkeletonCard";
 import { MobileErrorState, MobilePageShell, MobileSectionCard, MobileSectionHeader, MobileStatusBadge } from "../components/MobilePrimitives";
 import { useMobileBandSnapshot } from "../band/useMobileBandSnapshot";
-import { WORLDWIDE_CHART_SCOPE, chartTrendText, chartWeeksText, groupChartPlacements } from "../charts/mobileCharts";
+import { WORLDWIDE_CHART_SCOPE, chartTrendText, chartWeeksText, groupChartPlacements, songChartRankings } from "../charts/mobileCharts";
 import { useMobileChartPositions } from "../charts/useMobileChartPositions";
 
 const COUNTRIES = Object.keys(countryData).sort();
@@ -26,6 +26,8 @@ export default function MobileCharts() {
   const scopeName = scope === WORLDWIDE_CHART_SCOPE ? "Worldwide" : scope;
   const { profileId, isProfileLoading, profileError, bands, selectedBand, setPreferredBandId, membership } = useMobileBandSnapshot();
   const charts = useMobileChartPositions(selectedBand?.id ?? null, scope);
+  const view = params.get("view") === "charts" ? "charts" : "songs";
+  const rankings = songChartRankings(charts.data?.rows ?? [], charts.data?.titles ?? {});
   const summary = groupChartPlacements(charts.data?.rows ?? [], charts.data?.titles ?? {});
   const chartDate = charts.data?.chartDate
     ? new Date(`${charts.data.chartDate}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null;
@@ -47,7 +49,7 @@ export default function MobileCharts() {
       <MobileSectionCard title="Choose a character"><EmptyState title="No active character" message="Select a character to see their band's chart positions here." /></MobileSectionCard> : membership.isLoading ? <SkeletonCard /> : membership.isError ?
       <MobileErrorState message="Your band memberships could not be loaded. Try again before assuming you have no band." onRetry={() => void membership.refetch()} /> : !selectedBand ?
       <MobileSectionCard title="No active band membership"><EmptyState title="No band to show" message="Join or create a band in the desktop game, then return here to follow its songs in the charts." /></MobileSectionCard> : <>
-      <MobileSectionCard title={selectedBand.name} subtitle={chartDate ? `${scopeName} charts published ${chartDate}.` : `${scopeName} charts.`}>
+      <MobileSectionCard title={selectedBand.name} subtitle={chartDate ? `${scopeName} charts · latest update ${chartDate}.` : `${scopeName} charts.`}>
         <div className="space-y-2">
           {bands.length > 1 && <label className="block space-y-1 text-xs font-medium">Choose band
             <select className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={selectedBand.id} onChange={(event) => setPreferredBandId(event.target.value)}>
@@ -67,11 +69,26 @@ export default function MobileCharts() {
         </div>
       </MobileSectionCard>
 
+      <div className="grid grid-cols-2 gap-2" aria-label="Chart layout">
+        {([['songs', 'By song'], ['charts', 'By chart']] as const).map(([value, label]) => <Button key={value} className="min-h-11" variant={view === value ? "default" : "outline"} aria-pressed={view === value} onClick={() => setParams((previous) => { const next = new URLSearchParams(previous); next.set("view", value); return next; })}>{label}</Button>)}
+      </div>
       {charts.isLoading ? <SkeletonCard lines={4} /> : charts.isError ?
         <MobileErrorState message="Chart positions could not be loaded. Try again before assuming your songs have dropped out." onRetry={() => void charts.refetch()} /> : !charts.data?.songCount ?
-        <EmptyState icon={<BarChart3 className="h-6 w-6" />} title="No songs yet" message="Once your band has songs, their chart positions will appear here." /> : !summary.groups.length ?
-        <EmptyState icon={<BarChart3 className="h-6 w-6" />} title="Not charting here right now" message={chartDate ? `None of your band's songs are in the ${scopeName} charts published ${chartDate}. Try another region.` : `No ${scopeName} chart has been published yet.`} /> :
-        summary.groups.map((group) => <MobileSectionCard key={group.type} title={group.label} subtitle={`${group.placements.length} ${group.placements.length === 1 ? "song" : "songs"} charting`}>
+        <EmptyState icon={<BarChart3 className="h-6 w-6" />} title="No songs yet" message="Once your band has songs, their chart positions will appear here." /> : view === "songs" ?
+        <MobileSectionCard title="Every song’s rankings" subtitle={`${scopeName} · ${rankings.length} songs. A dash means not charting, not a zero rank.`}>
+          <ul className="space-y-3" aria-label="Song rankings">{rankings.map((song) => <li key={song.songId} className="rounded-xl border p-3">
+            <p className="mb-2 text-sm font-semibold [overflow-wrap:anywhere]">{song.title}</p>
+            <dl className="grid grid-cols-2 gap-2">{song.charts.map((chart) => <div key={chart.type} className="min-w-0 rounded-lg bg-muted/40 p-2">
+              <dt className="text-[11px] text-muted-foreground">{chart.label}</dt>
+              <dd className="text-lg font-bold tabular-nums text-primary">{chart.placement ? `#${chart.placement.rank}` : "—"}</dd>
+              <p className="text-[11px] text-muted-foreground">{chart.placement ? chartTrendText(chart.placement.trend, chart.placement.trendChange) : charts.data?.chartDates?.[chart.type] ? "Not charting" : "Not published"}</p>
+              {chart.placement && <p className="text-[11px] text-muted-foreground">{chartWeeksText(chart.placement.weeks)}</p>}
+              {charts.data?.chartDates?.[chart.type] && <p className="text-[10px] text-muted-foreground">Published {charts.data.chartDates[chart.type]}</p>}
+            </div>)}</dl>
+          </li>)}</ul>
+        </MobileSectionCard> : !summary.groups.length ?
+        <EmptyState icon={<BarChart3 className="h-6 w-6" />} title="Not charting here right now" message={chartDate ? `None of your band's songs are in the ${scopeName} charts · latest update ${chartDate}. Try another region.` : `No ${scopeName} chart has been published yet.`} /> :
+        summary.groups.map((group) => <MobileSectionCard key={group.type} title={group.label} subtitle={`${group.placements.length} ${group.placements.length === 1 ? "song" : "songs"} charting · published ${charts.data?.chartDates?.[group.type] ?? "date unavailable"}`}>
           <ol className="space-y-2" aria-label={`${group.label} positions`}>{group.placements.map((placement) => {
             const weeks = chartWeeksText(placement.weeks);
             return <li key={placement.songId} className="flex items-center gap-3 rounded-xl border p-3">
