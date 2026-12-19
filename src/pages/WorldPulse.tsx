@@ -1,5 +1,8 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { BarChart3, Landmark, Zap } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,6 +44,7 @@ const EmptyState = ({
 );
 
 const WorldPulse = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("trending", ["trending", "genres", "treasuries", "charts", "activity"]);
   // ---- Trending artists: real bands ordered by weekly_fans then fame ----
   const { data: trendingArtists = [] } = useQuery({
     queryKey: ["world-pulse-trending"],
@@ -171,14 +175,14 @@ const WorldPulse = () => {
       <WorldActivitySnapshot />
       <WorldNewsList limit={8} showViewAllLink={false} />
 
-      <Tabs defaultValue="trending" className="w-full">
-        <TabsList>
-          <TabsTrigger value="trending">Trending artists</TabsTrigger>
-          <TabsTrigger value="genres">Genre trends</TabsTrigger>
-          <TabsTrigger value="treasuries">City treasuries</TabsTrigger>
-          <TabsTrigger value="charts">Global charts</TabsTrigger>
-          <TabsTrigger value="activity">Recent activity</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="w-full">
+        <SummaryTabsList label="World pulse sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+          <SummaryTab tab="trending" title="Trending artists" icon={TrendingUp} />
+          <SummaryTab tab="genres" title="Genre trends" icon={Music} />
+          <SummaryTab tab="treasuries" title="City treasuries" icon={Landmark} />
+          <SummaryTab tab="charts" title="Global charts" icon={BarChart3} />
+          <SummaryTab tab="activity" title="Recent activity" icon={Zap} />
+        </SummaryTabsList>
 
         {/* Trending artists */}
         <TabsContent value="trending" className="space-y-4">

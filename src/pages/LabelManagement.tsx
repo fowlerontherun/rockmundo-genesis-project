@@ -1,13 +1,14 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { LabelSuggestionsPanel } from '@/features/support-bands/LabelSuggestionsPanel';
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   ArrowLeft, Disc, Users, FileText, DollarSign, Music, Crown,
   Megaphone, Star, TrendingUp, Globe2, Building2, Search, Workflow, BarChart3,
@@ -117,6 +118,7 @@ function useLabelOverviewStats(labelId: string | undefined) {
 }
 
 export default function LabelManagement() {
+  const [sectionTab, setSectionTab] = useSectionTab("roster", ["roster", "demos", "contracts", "releases", "marketing", "staff", "finances", "scouts", "development", "genre"]);
   const { labelId } = useParams();
   const navigate = useNavigate();
   const { profileId } = useActiveProfile();
@@ -272,62 +274,19 @@ export default function LabelManagement() {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="roster" className="space-y-4">
-          <ScrollArea className="w-full">
-            <TabsList className="inline-flex w-auto min-w-full">
-              <TabsTrigger value="roster" className="flex items-center gap-1 text-xs">
-                <Users className="h-3.5 w-3.5" />
-                Roster
-              </TabsTrigger>
-              <TabsTrigger value="demos" className="flex items-center gap-1 text-xs">
-                <Music className="h-3.5 w-3.5" />
-                Demos
-                {pendingDemoCount > 0 && (
-                  <span className="ml-0.5 bg-destructive text-destructive-foreground text-[9px] px-1 py-0 rounded-full leading-tight">
-                    {pendingDemoCount}
-                  </span>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="contracts" className="flex items-center gap-1 text-xs">
-                <FileText className="h-3.5 w-3.5" />
-                Contracts
-                {pendingContractCount > 0 && (
-                  <span className="ml-0.5 bg-amber-500 text-amber-950 text-[9px] px-1 py-0 rounded-full leading-tight">
-                    {pendingContractCount}
-                  </span>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="releases" className="flex items-center gap-1 text-xs">
-                <Disc className="h-3.5 w-3.5" />
-                Releases
-              </TabsTrigger>
-              <TabsTrigger value="marketing" className="flex items-center gap-1 text-xs">
-                <Megaphone className="h-3.5 w-3.5" />
-                Marketing
-              </TabsTrigger>
-              <TabsTrigger value="staff" className="flex items-center gap-1 text-xs">
-                <Building2 className="h-3.5 w-3.5" />
-                Staff
-              </TabsTrigger>
-              <TabsTrigger value="finances" className="flex items-center gap-1 text-xs">
-                <DollarSign className="h-3.5 w-3.5" />
-                Finances
-              </TabsTrigger>
-              <TabsTrigger value="scouts" className="flex items-center gap-1 text-xs">
-                <Search className="h-3.5 w-3.5" />
-                Scouts
-              </TabsTrigger>
-              <TabsTrigger value="development" className="flex items-center gap-1 text-xs">
-                <Workflow className="h-3.5 w-3.5" />
-                Development
-              </TabsTrigger>
-              <TabsTrigger value="genre" className="flex items-center gap-1 text-xs">
-                <BarChart3 className="h-3.5 w-3.5" />
-                Genre
-              </TabsTrigger>
-            </TabsList>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+        <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+            <SummaryTabsList label="Label management sections" className="grid-cols-2 md:grid-cols-5">
+              <SummaryTab tab="roster" title="Roster" icon={Users} />
+              <SummaryTab tab="demos" title="Demos" icon={Music} value={pendingDemoCount > 0 ? `${pendingDemoCount} pending` : undefined} />
+              <SummaryTab tab="contracts" title="Contracts" icon={FileText} value={pendingContractCount > 0 ? `${pendingContractCount} pending` : undefined} />
+              <SummaryTab tab="releases" title="Releases" icon={Disc} />
+              <SummaryTab tab="marketing" title="Marketing" icon={Megaphone} />
+              <SummaryTab tab="staff" title="Staff" icon={Building2} />
+              <SummaryTab tab="finances" title="Finances" icon={DollarSign} />
+              <SummaryTab tab="scouts" title="Scouts" icon={Search} />
+              <SummaryTab tab="development" title="Development" icon={Workflow} />
+              <SummaryTab tab="genre" title="Genre" icon={BarChart3} />
+            </SummaryTabsList>
           
           <TabsContent value="roster" className="space-y-4">
             {isPlayerOwned && <LabelSuggestionsPanel key={label.id} labelId={label.id} />}

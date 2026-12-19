@@ -1,9 +1,12 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { ShoppingCart } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Car, Bike, DollarSign, Gauge, CalendarDays, Shield, Anchor } from "lucide-react";
@@ -94,6 +97,7 @@ const CATEGORY_LABEL: Record<VehicleCategory, string> = {
 const PROFILE_QUERY_FIELDS = "cash, weekly_bonus_metadata";
 
 export default function PersonalVehicles() {
+  const [sectionTab, setSectionTab] = useSectionTab("market", ["market", "garage"]);
   const { profileId } = useActiveProfile();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -180,11 +184,11 @@ export default function PersonalVehicles() {
       }
     >
 
-      <Tabs defaultValue="market" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="market">Vehicle Market</TabsTrigger>
-          <TabsTrigger value="garage">My Garage ({ownedVehicles.length})</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+        <SummaryTabsList label="Vehicle sections" className="grid-cols-2">
+          <SummaryTab tab="market" title="Vehicle market" icon={ShoppingCart} description="Available to buy" />
+          <SummaryTab tab="garage" title="My garage" icon={Car} value={ownedVehicles.length} description="Vehicles you own" />
+        </SummaryTabsList>
 
         <TabsContent value="market" className="space-y-6">
           {/* Category banners */}

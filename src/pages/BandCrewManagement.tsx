@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { CrewPassPortrait } from '@/components/game-art/CrewPassPortrait';
 import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
@@ -6,7 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
@@ -292,7 +294,7 @@ const BandCrewManagement = () => {
   const [selectedRole, setSelectedRole] = useState<string>("all");
   const [selectedTier, setSelectedTier] = useState<string>("all");
   const [affordableOnly, setAffordableOnly] = useState(true);
-  const [activeTab, setActiveTab] = useState("roster");
+  const [activeTab, setActiveTab] = useSectionTab("roster", ["roster", "hire"]);
   const [hireDialogOpen, setHireDialogOpen] = useState(false);
   const [selectedCrewMember, setSelectedCrewMember] = useState<CrewCatalogRow | null>(null);
   const [selectedCareerCrew, setSelectedCareerCrew] = useState<BandCrewMemberRow | null>(null);
@@ -607,10 +609,10 @@ const BandCrewManagement = () => {
         <CrewGuide bandFame={bandFame} coverage={crewCoverage} onHireRole={handleHireRoleShortcut} />
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="roster">Your Crew ({crewCount})</TabsTrigger>
-            <TabsTrigger value="hire">Hire Crew</TabsTrigger>
-          </TabsList>
+          <SummaryTabsList label="Crew sections" className="grid-cols-2">
+            <SummaryTab tab="roster" title="Your crew" icon={Users} value={crewCount} description="People on your payroll" />
+            <SummaryTab tab="hire" title="Hire crew" icon={UserPlus} description="Available to recruit" />
+          </SummaryTabsList>
 
           <TabsContent value="roster">
             <Card>

@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { Mic, Package, SlidersHorizontal } from "lucide-react";
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   AlertCircle,
@@ -33,7 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -877,11 +879,11 @@ const MyGear: React.FC = () => {
         onValueChange={(value) => setActiveTab(value as LoadoutTabKey)}
         className="w-full"
       >
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="vocal">Vocal Setup</TabsTrigger>
-          <TabsTrigger value="pedal">Pedal Board</TabsTrigger>
-          <TabsTrigger value="other">Other Gear</TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Loadout sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="vocal" title="Vocal setup" icon={Mic} description="Microphones and monitors" />
+          <SummaryTab tab="pedal" title="Pedal board" icon={SlidersHorizontal} description="Effects chain" />
+          <SummaryTab tab="other" title="Other gear" icon={Package} description="Everything else" />
+        </SummaryTabsList>
 
         <TabsContent value="vocal" className="space-y-4">
           <VocalSetupPanel

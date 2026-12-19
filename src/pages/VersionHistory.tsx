@@ -17,6 +17,15 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.825",
+    date: "2026-12-19",
+    changes: [
+      { type: "improvement", description: "The tappable section panels now cover the rest of the game's section menus, including Radio, Gear, My Gear, Music Videos, Label Management, Crafting Workshop, Rehearsals, Travel, Release details, Band Manager, band management, crew, riders and vehicles, Fame Map, Battle of the Bands, Open Mic, Major Events, DikCok, Social Media, Song Market, World Pulse, World Parliament and more." },
+      { type: "improvement", description: "Radio and Label Management no longer need sideways scrolling to reach a section on phones; every section is visible at once with its full name." },
+      { type: "improvement", description: "More pages remember the open section in the page address, so back, refresh and shared links return to it." },
+    ],
+  },
+  {
     version: "1.1.824",
     date: "2026-12-19",
     changes: [

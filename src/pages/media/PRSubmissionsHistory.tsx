@@ -1,10 +1,12 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,7 +53,7 @@ const statusConfig = {
 
 const PRSubmissionsHistory = () => {
   const { data: userBand, isLoading: bandLoading, isError: bandError, refetch: retryBand } = useUserBand();
-  const [activeTab, setActiveTab] = useState("newspapers");
+  const [activeTab, setActiveTab] = useSectionTab("newspapers", ["newspapers", "magazines", "podcasts"]);
 
   const { data: newspaperSubs, isLoading: newsLoading, isError: newsError, refetch: retryNews } = useQuery({
     queryKey: ["newspaper-submissions-history", userBand?.id],
@@ -208,20 +210,11 @@ const PRSubmissionsHistory = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="newspapers" className="flex items-center gap-2">
-            <Newspaper className="h-4 w-4" />
-            Newspapers ({newspaperSubs?.length || 0})
-          </TabsTrigger>
-          <TabsTrigger value="magazines" className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4" />
-            Magazines ({magazineSubs?.length || 0})
-          </TabsTrigger>
-          <TabsTrigger value="podcasts" className="flex items-center gap-2">
-            <Podcast className="h-4 w-4" />
-            Podcasts ({podcastSubs?.length || 0})
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Submission sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="newspapers" title="Newspapers" icon={Newspaper} value={newspaperSubs?.length ?? 0} description="Press submissions" />
+          <SummaryTab tab="magazines" title="Magazines" icon={BookOpen} value={magazineSubs?.length ?? 0} description="Magazine submissions" />
+          <SummaryTab tab="podcasts" title="Podcasts" icon={Podcast} value={podcastSubs?.length ?? 0} description="Podcast submissions" />
+        </SummaryTabsList>
 
         <TabsContent value="newspapers">
           <Card>

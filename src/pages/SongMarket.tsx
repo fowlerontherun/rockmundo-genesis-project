@@ -1,4 +1,7 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { Gavel, Music, Tag } from "lucide-react";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { ShoppingBag } from "lucide-react";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { useGameData } from "@/hooks/useGameData";
@@ -8,6 +11,7 @@ import { PurchasedSongsTab } from "@/components/marketplace/PurchasedSongsTab";
 import { CreateListingTab } from "@/components/marketplace/CreateListingTab";
 
 export default function SongMarket() {
+  const [sectionTab, setSectionTab] = useSectionTab("browse", ["browse", "my-listings", "purchased"]);
   const { profile } = useGameData();
   const userId = profile?.user_id;
 
@@ -28,12 +32,12 @@ export default function SongMarket() {
       backLabel="Back to Music Hub"
       headerActions={<CreateListingTab userId={userId} />}
     >
-      <Tabs defaultValue="browse" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="browse">Browse Auctions</TabsTrigger>
-          <TabsTrigger value="my-listings">My Listings</TabsTrigger>
-          <TabsTrigger value="purchased">Purchased Songs</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-6">
+        <SummaryTabsList label="Song market sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="browse" title="Browse auctions" icon={Gavel} description="Songs for sale" />
+          <SummaryTab tab="my-listings" title="My listings" icon={Tag} description="Songs you are selling" />
+          <SummaryTab tab="purchased" title="Purchased songs" icon={Music} description="Songs you bought" />
+        </SummaryTabsList>
 
         <TabsContent value="browse">
           <BrowseAuctionsTab userId={userId} />

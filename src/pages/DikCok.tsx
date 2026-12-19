@@ -1,6 +1,8 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Video, TrendingUp, Music, BarChart3, Loader2, Users, Flame, DollarSign, Sparkles, Trophy } from "lucide-react";
 import { PhoneFrame } from "@/components/device/PhoneFrame";
@@ -21,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export default function DikCok() {
+  const [sectionTab, setSectionTab] = useSectionTab("foryou", ["foryou", "trending", "my-videos", "challenges", "analytics"]);
   const { profileId } = useActiveProfile();
   const { profile } = useGameData();
   const [selectedBandId, setSelectedBandId] = useState<string | null>(null);
@@ -187,14 +190,14 @@ export default function DikCok() {
         </Card>
       </div>
 
-      <Tabs defaultValue="foryou" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="foryou"><Sparkles className="h-4 w-4 mr-1" />For You</TabsTrigger>
-          <TabsTrigger value="trending"><TrendingUp className="h-4 w-4 mr-1" />Trending</TabsTrigger>
-          <TabsTrigger value="my-videos"><Video className="h-4 w-4 mr-1" />My Videos</TabsTrigger>
-          <TabsTrigger value="challenges"><Trophy className="h-4 w-4 mr-1" />Challenges</TabsTrigger>
-          <TabsTrigger value="analytics"><BarChart3 className="h-4 w-4 mr-1" />Analytics</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-6">
+        <SummaryTabsList label="DikCok sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+          <SummaryTab tab="foryou" title="For you" icon={Sparkles} description="Picked for you" />
+          <SummaryTab tab="trending" title="Trending" icon={TrendingUp} description="Popular right now" />
+          <SummaryTab tab="my-videos" title="My videos" icon={Video} description="Clips you posted" />
+          <SummaryTab tab="challenges" title="Challenges" icon={Trophy} description="Join a trend" />
+          <SummaryTab tab="analytics" title="Analytics" icon={BarChart3} description="Views and followers" />
+        </SummaryTabsList>
 
         <TabsContent value="foryou">
           {forYouLoading ? (

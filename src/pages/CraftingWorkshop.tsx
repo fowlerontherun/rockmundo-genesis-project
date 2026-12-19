@@ -1,5 +1,7 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Guitar, Hammer, Package, ScrollText, Recycle, ShoppingCart, Sparkles, Store } from "lucide-react";
@@ -18,6 +20,7 @@ import { SkillSystemProvider } from "@/hooks/SkillSystemProvider";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 const CraftingWorkshopInner = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("workbench", ["workbench", "blueprints", "materials", "shop", "instrument-shop", "progress", "salvage", "enchant"]);
   const {
     materialsCatalog,
     playerMaterials,
@@ -91,38 +94,17 @@ const CraftingWorkshopInner = () => {
       }
     >
 
-      <Tabs defaultValue="workbench">
-        <TabsList className="h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="workbench" className="min-h-9 text-xs">
-            <Guitar className="w-3.5 h-3.5 mr-1" /> Workbench
-          </TabsTrigger>
-          <TabsTrigger value="blueprints" className="min-h-9 text-xs">
-            <ScrollText className="w-3.5 h-3.5 mr-1" /> Blueprints
-          </TabsTrigger>
-          <TabsTrigger value="materials" className="min-h-9 text-xs">
-            <Package className="w-3.5 h-3.5 mr-1" /> Materials
-          </TabsTrigger>
-          <TabsTrigger value="shop" className="min-h-9 text-xs">
-            <ShoppingCart className="w-3.5 h-3.5 mr-1" /> Materials Shop
-          </TabsTrigger>
-          <TabsTrigger value="instrument-shop" className="min-h-9 text-xs">
-            <Store className="w-3.5 h-3.5 mr-1" /> Instrument Shop
-          </TabsTrigger>
-          <TabsTrigger value="progress" className="min-h-9 text-xs">
-            <Hammer className="w-3.5 h-3.5 mr-1" /> Active
-            {activeSessions.length > 0 && (
-              <Badge variant="destructive" className="ml-1 h-4 w-4 p-0 text-[10px] flex items-center justify-center rounded-full">
-                {activeSessions.length}
-              </Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="salvage" className="min-h-9 text-xs">
-            <Recycle className="w-3.5 h-3.5 mr-1" /> Salvage
-          </TabsTrigger>
-          <TabsTrigger value="enchant" className="min-h-9 text-xs">
-            <Sparkles className="w-3.5 h-3.5 mr-1" /> Enchant
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab}>
+        <SummaryTabsList label="Workshop sections" className="grid-cols-2 md:grid-cols-4">
+          <SummaryTab tab="workbench" title="Workbench" icon={Guitar} />
+          <SummaryTab tab="blueprints" title="Blueprints" icon={ScrollText} />
+          <SummaryTab tab="materials" title="Materials" icon={Package} />
+          <SummaryTab tab="shop" title="Materials shop" icon={ShoppingCart} />
+          <SummaryTab tab="instrument-shop" title="Instrument shop" icon={Store} />
+          <SummaryTab tab="progress" title="Active builds" icon={Hammer} value={activeSessions.length > 0 ? activeSessions.length : undefined} />
+          <SummaryTab tab="salvage" title="Salvage" icon={Recycle} />
+          <SummaryTab tab="enchant" title="Enchant" icon={Sparkles} />
+        </SummaryTabsList>
 
         <TabsContent value="workbench">
           <LuthieryWorkbench

@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Award, Trophy, Lock, Search, CheckCircle2, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -60,6 +62,7 @@ function extractProgress(a: Achievement, pa?: PlayerAchievement): { current: num
 }
 
 export default function AchievementsProgress() {
+  const [sectionTab, setSectionTab] = useSectionTab("remaining", ["remaining", "completed", "all"]);
   const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("all");
@@ -283,18 +286,12 @@ export default function AchievementsProgress() {
           </CardContent>
         </Card>
       ) : (
-        <Tabs defaultValue="remaining" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="remaining">
-              Remaining <Badge variant="secondary" className="ml-2">{remaining.length}</Badge>
-            </TabsTrigger>
-            <TabsTrigger value="completed">
-              Completed <Badge variant="secondary" className="ml-2">{completed.length}</Badge>
-            </TabsTrigger>
-            <TabsTrigger value="all">
-              All <Badge variant="secondary" className="ml-2">{filtered.length}</Badge>
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+          <SummaryTabsList label="Achievement progress" className="grid-cols-2 lg:grid-cols-3">
+            <SummaryTab tab="remaining" title="Remaining" icon={Lock} value={remaining.length} description="Still to earn" />
+            <SummaryTab tab="completed" title="Completed" icon={CheckCircle2} value={completed.length} description="Already earned" />
+            <SummaryTab tab="all" title="All" icon={Award} value={filtered.length} description="Everything in this view" />
+          </SummaryTabsList>
 
           <TabsContent value="remaining">
             {remaining.length === 0 ? (

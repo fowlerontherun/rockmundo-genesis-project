@@ -1,10 +1,12 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
 import WorldAtlas from "@/components/map/WorldAtlas";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +53,7 @@ const fmt = (n: number) => {
 type SortKey = "fame" | "fans";
 
 export default function BandFameMap() {
+  const [sectionTab, setSectionTab] = useSectionTab("overview", ["overview", "countries", "cities", "demographics", "history"]);
   const { profileId } = useActiveProfile();
   const [selectedBandId, setSelectedBandId] = useState<string | null>(null);
   const [countrySort, setCountrySort] = useState<SortKey>("fame");
@@ -315,29 +318,14 @@ export default function BandFameMap() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="w-full">
-          <TabsTrigger value="overview" className="shrink-0 gap-1">
-            <BarChart3 className="h-4 w-4" />
-            <span className="hidden sm:inline">Overview</span>
-          </TabsTrigger>
-          <TabsTrigger value="countries" className="shrink-0 gap-1">
-            <Globe className="h-4 w-4" />
-            <span className="hidden sm:inline">Countries</span>
-          </TabsTrigger>
-          <TabsTrigger value="cities" className="shrink-0 gap-1">
-            <MapPin className="h-4 w-4" />
-            <span className="hidden sm:inline">Cities</span>
-          </TabsTrigger>
-          <TabsTrigger value="demographics" className="shrink-0 gap-1">
-            <Users className="h-4 w-4" />
-            <span className="hidden sm:inline">Demographics</span>
-          </TabsTrigger>
-          <TabsTrigger value="history" className="shrink-0 gap-1">
-            <HistoryIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">History</span>
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="w-full">
+        <SummaryTabsList label="Fame map sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+          <SummaryTab tab="overview" title="Overview" icon={BarChart3} description="Fame at a glance" />
+          <SummaryTab tab="countries" title="Countries" icon={Globe} description="Fame by country" />
+          <SummaryTab tab="cities" title="Cities" icon={MapPin} description="Fame by city" />
+          <SummaryTab tab="demographics" title="Demographics" icon={Users} description="Who your fans are" />
+          <SummaryTab tab="history" title="History" icon={HistoryIcon} description="How fame has changed" />
+        </SummaryTabsList>
 
         {/* OVERVIEW */}
         <TabsContent value="overview" className="space-y-4">

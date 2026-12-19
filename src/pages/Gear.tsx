@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -149,6 +151,7 @@ function LuthieryBuildDetails({ item }: { item: PlayerEquipment }) {
 
 
 export default function Gear() {
+  const [sectionTab, setSectionTab] = useSectionTab("shop", ["shop", "marketplace", "inventory", "equipped", "maintenance"]);
   const { profile } = useGameData();
   const profileId = profile?.id;
 
@@ -312,14 +315,14 @@ export default function Gear() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="shop" className="space-y-4">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="shop" className="shrink-0"><ShoppingCart className="mr-1.5 h-4 w-4" />Shop</TabsTrigger>
-          <TabsTrigger value="marketplace" className="shrink-0"><Store className="mr-1.5 h-4 w-4" />Marketplace</TabsTrigger>
-          <TabsTrigger value="inventory" className="shrink-0"><Package className="mr-1.5 h-4 w-4" />My Gear ({inventoryUnavailable ? "—" : inventory.length})</TabsTrigger>
-          <TabsTrigger value="equipped" className="shrink-0"><Guitar className="mr-1.5 h-4 w-4" />Equipped ({inventoryUnavailable ? "—" : equippedItems.length})</TabsTrigger>
-          <TabsTrigger value="maintenance" className="shrink-0"><Wrench className="mr-1.5 h-4 w-4" />Maintenance ({inventoryUnavailable ? "—" : needsMaintenance.length})</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+        <SummaryTabsList label="Gear sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+          <SummaryTab tab="shop" title="Shop" icon={ShoppingCart} description="New equipment" />
+          <SummaryTab tab="marketplace" title="Marketplace" icon={Store} description="Used gear from players" />
+          <SummaryTab tab="inventory" title="My gear" icon={Package} value={inventoryUnavailable ? "—" : inventory.length} description="Everything you own" />
+          <SummaryTab tab="equipped" title="Equipped" icon={Guitar} value={inventoryUnavailable ? "—" : equippedItems.length} description="In use on stage" />
+          <SummaryTab tab="maintenance" title="Maintenance" icon={Wrench} value={inventoryUnavailable ? "—" : needsMaintenance.length} description="Needs attention" />
+        </SummaryTabsList>
 
         <TabsContent value="shop" className="space-y-4">
           <Card>

@@ -1,5 +1,8 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { BarChart3 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Map, Calendar, Truck, Users, DollarSign, AlertCircle } from "lucide-react";
@@ -8,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 const TouringSystem = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("overview", ["overview", "logistics", "finances"]);
   return (
     <FMPageScaffold
       title="Touring System"
@@ -91,12 +95,12 @@ const TouringSystem = () => {
         </Link>
       </div>
 
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="logistics">Logistics</TabsTrigger>
-          <TabsTrigger value="finances">Finances</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="w-full">
+        <SummaryTabsList label="Touring sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="overview" title="Overview" icon={BarChart3} description="Tour at a glance" />
+          <SummaryTab tab="logistics" title="Logistics" icon={Truck} description="Travel and crew" />
+          <SummaryTab tab="finances" title="Finances" icon={DollarSign} description="Costs and income" />
+        </SummaryTabsList>
 
         <TabsContent value="overview" className="space-y-4">
           <Card>

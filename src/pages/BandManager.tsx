@@ -1,6 +1,8 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { LayoutDashboard, MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   Card,
@@ -499,15 +501,11 @@ export default function BandManager() {
         onValueChange={selectSection}
         className="space-y-6"
       >
-        <TabsList className="h-auto flex flex-wrap gap-1 bg-muted/50 p-1">
-          <TabsTrigger value="overview" className="text-xs sm:text-sm">Overview</TabsTrigger>
-          <TabsTrigger value="chat" className="text-xs sm:text-sm">
-            Chat
-          </TabsTrigger>
-          <TabsTrigger value="earnings" className="text-xs sm:text-sm">
-            Earnings
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Band sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="overview" title="Overview" icon={LayoutDashboard} description="Band at a glance" />
+          <SummaryTab tab="chat" title="Chat" icon={MessageSquare} description="Talk to your bandmates" />
+          <SummaryTab tab="earnings" title="Earnings" icon={DollarSign} description="Income and payouts" />
+        </SummaryTabsList>
 
         <TabsContent value="overview" className="space-y-4">
           <section aria-label="Band management overview" className="space-y-2">

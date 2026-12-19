@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { Building2, MessagesSquare, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -6,7 +8,7 @@ import { Drama, Plus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -139,7 +141,11 @@ export default function RoleplayHub() {
     <FMPageScaffold title="Roleplay" subtitle="Talk in character, act with /me, mark out-of-character with (( )), and run private scenes." icon={Drama} backTo="/social" backLabel="Back to Social">
       {!profileId ? <p className="text-xs text-muted-foreground">Choose a character to roleplay.</p> :
       <Tabs value={tab} onValueChange={(v) => setParams({ tab: v }, { replace: true })}>
-        <TabsList className="overflow-x-auto"><TabsTrigger value="city">City room</TabsTrigger><TabsTrigger value="scenes">Scenes</TabsTrigger><TabsTrigger value="profile">My roleplay profile</TabsTrigger></TabsList>
+        <SummaryTabsList label="Roleplay sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="city" title="City room" icon={Building2} description="Chat with players nearby" />
+          <SummaryTab tab="scenes" title="Scenes" icon={MessagesSquare} description="Private roleplay" />
+          <SummaryTab tab="profile" title="My roleplay profile" icon={User} description="Mood, hooks and preferences" />
+        </SummaryTabsList>
         <TabsContent value="city"><CityRoom key={profileId} profileId={profileId} /></TabsContent>
         <TabsContent value="scenes"><Scenes key={profileId} profileId={profileId} /></TabsContent>
         <TabsContent value="profile"><RoleplayProfileForm key={profileId} profileId={profileId} /></TabsContent>

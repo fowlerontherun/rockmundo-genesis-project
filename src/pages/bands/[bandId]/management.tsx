@@ -1,6 +1,8 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { CalendarClock, ClipboardList, DollarSign, ShieldCheck, Target, Users } from "lucide-react";
 import { useState } from "react";
 import { useParams, Navigate, useLocation } from "react-router-dom";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { BandRosterTab } from "@/components/bands/BandRosterTab";
 import { BandRehearsalsTab } from "@/components/bands/BandRehearsalsTab";
 import { BandFinancesTab } from "@/components/bands/BandFinancesTab";
@@ -18,6 +20,8 @@ const tabConfig = [
   { value: "contributions", label: "Contributions", description: "Review verified participation history and its source." },
   { value: "roles", label: "Roles & permissions", description: "Inspect leadership, responsibilities, risk levels, and approval foundations." },
 ] as const;
+
+const tabIcons = { roster: Users, rehearsals: CalendarClock, "objectives-lineups": Target, finances: DollarSign, contributions: ClipboardList, roles: ShieldCheck } as const;
 
 export default function BandManagementPage() {
   const { bandId } = useParams<{ bandId: string }>();
@@ -37,13 +41,11 @@ export default function BandManagementPage() {
       <PageHeader title="Band management" subtitle="Manage your members, rehearsals, lineups and finances." />
 
       <Tabs value={activeTab} onValueChange={(tab) => setSelection({ path: location.pathname, tab })} className="space-y-4">
-        <TabsList aria-label="Band management sections" className="h-auto w-full flex-wrap justify-start gap-1">
+        <SummaryTabsList label="Band management sections" className="grid-cols-2 lg:grid-cols-3">
           {tabConfig.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value} className="px-3 py-2">
-              {tab.label}
-            </TabsTrigger>
+            <SummaryTab key={tab.value} tab={tab.value} title={tab.label} icon={tabIcons[tab.value]} />
           ))}
-        </TabsList>
+        </SummaryTabsList>
         <p className="text-sm text-muted-foreground">{activeDescription}</p>
 
         <TabsContent value="roster" className="space-y-4">

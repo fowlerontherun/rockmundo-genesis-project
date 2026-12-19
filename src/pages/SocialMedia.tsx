@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { Bell, Loader2, MessageSquare, TrendingUp, Video, Share2 } from "lucide-react";
 
 import {
@@ -22,6 +24,7 @@ import { TrendingTwaats } from "@/components/twaater/TrendingTwaats";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 const SocialMedia = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("twaater", ["twaater", "dikcok"]);
   const { profile } = useGameData();
   const { t } = useTranslation();
   const { account: twaaterAccount, isLoading: twaaterAccountLoading } =
@@ -54,15 +57,11 @@ const SocialMedia = () => {
       icon={Share2}
       backTo="/hub/world-social"
     >
-      <Tabs defaultValue="twaater" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="twaater" className="flex items-center gap-2">
-            <MessageSquare className="h-4 w-4" /> Twaater
-          </TabsTrigger>
-          <TabsTrigger value="dikcok" className="flex items-center gap-2">
-            <Video className="h-4 w-4" /> DikCok
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-6">
+        <SummaryTabsList label="Social media sections" className="grid-cols-2">
+          <SummaryTab tab="twaater" title="Twaater" icon={MessageSquare} description="Posts and mentions" />
+          <SummaryTab tab="dikcok" title="DikCok" icon={Video} description="Short videos" />
+        </SummaryTabsList>
 
         <TabsContent value="twaater" className="space-y-6">
           {twaaterAccountLoading ? (

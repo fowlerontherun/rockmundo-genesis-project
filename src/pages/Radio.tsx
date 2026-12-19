@@ -1,3 +1,4 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -15,7 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -625,54 +626,14 @@ export default function Radio() {
         onValueChange={(v) => setActiveTab(v as TabValue)}
         className="w-full"
       >
-        {/* Mobile-optimized tabs with horizontal scroll */}
-        <ScrollArea className="w-full">
-          <TabsList className="inline-flex w-max min-w-full gap-1 sm:grid sm:w-full sm:grid-cols-6">
-            <TabsTrigger
-              value="submit"
-              className="flex items-center gap-1.5 px-3 sm:px-4"
-            >
-              <Send className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("radio.submit")}</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="submissions"
-              className="flex items-center gap-1.5 px-3 sm:px-4"
-            >
-              <ListMusic className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("radio.submissions")}</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="invitations"
-              className="flex items-center gap-1.5 px-3 sm:px-4"
-            >
-              <Gift className="h-4 w-4" />
-              <span className="hidden sm:inline">Invitations</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="analytics"
-              className="flex items-center gap-1.5 px-3 sm:px-4"
-            >
-              <BarChart3 className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("radio.analytics")}</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="history"
-              className="flex items-center gap-1.5 px-3 sm:px-4"
-            >
-              <History className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("radio.history")}</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="trending"
-              className="flex items-center gap-1.5 px-3 sm:px-4"
-            >
-              <Flame className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("radio.trending")}</span>
-            </TabsTrigger>
-          </TabsList>
-          <ScrollBar orientation="horizontal" className="sm:hidden" />
-        </ScrollArea>
+          <SummaryTabsList label="Radio sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+            <SummaryTab tab="submit" title={t("radio.submit")} icon={Send} />
+            <SummaryTab tab="submissions" title={t("radio.submissions")} icon={ListMusic} />
+            <SummaryTab tab="invitations" title="Invitations" icon={Gift} />
+            <SummaryTab tab="analytics" title={t("radio.analytics")} icon={BarChart3} />
+            <SummaryTab tab="history" title={t("radio.history")} icon={History} />
+            <SummaryTab tab="trending" title={t("radio.trending")} icon={Flame} />
+          </SummaryTabsList>
 
         {/* Submit Tab */}
         <TabsContent value="submit" className="mt-4 space-y-4">

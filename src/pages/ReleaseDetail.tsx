@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { Headphones, Music, RadioTower } from "lucide-react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -6,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Music2, Radio, Video, TrendingUp, DollarSign, Megaphone, MessageSquare, Clapperboard, Newspaper, Flame } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { PromotionalCampaignCard } from "@/components/releases/PromotionalCampaignCard";
 import { PromoTourCard } from "@/components/releases/PromoTourCard";
 import { usePromoTourCompletion } from "@/hooks/usePromoTourCompletion";
@@ -156,16 +158,13 @@ export default function ReleaseDetail() {
       </div>
 
       <Tabs defaultValue={initialTab} className="w-full">
-        <TabsList>
-          <TabsTrigger value="songs">Songs</TabsTrigger>
-          <TabsTrigger value="streaming">Streaming</TabsTrigger>
-          <TabsTrigger value="videos">Music Videos</TabsTrigger>
-          <TabsTrigger value="radio">Radio</TabsTrigger>
-          <TabsTrigger value="promotion">
-            <Megaphone className="h-3 w-3 mr-1" />
-            Promotion
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Release sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+          <SummaryTab tab="songs" title="Songs" icon={Music} description="Track list" />
+          <SummaryTab tab="streaming" title="Streaming" icon={Headphones} description="Plays by platform" />
+          <SummaryTab tab="videos" title="Music videos" icon={Video} description="Videos for this release" />
+          <SummaryTab tab="radio" title="Radio" icon={RadioTower} description="Airplay" />
+          <SummaryTab tab="promotion" title="Promotion" icon={Megaphone} description="Campaigns and hype" />
+        </SummaryTabsList>
 
         <TabsContent value="songs" className="space-y-4">
           <Card>

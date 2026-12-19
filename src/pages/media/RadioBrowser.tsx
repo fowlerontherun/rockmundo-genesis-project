@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { BarChart3, RadioTower } from "lucide-react";
 import { RadioStationArtwork } from '@/components/game-art/RadioStationArtwork';
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -6,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -217,11 +219,11 @@ const RadioBrowser = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
-        <TabsList className="grid w-full max-w-lg grid-cols-3">
-          <TabsTrigger value="stations">Stations</TabsTrigger>
-          <TabsTrigger value="submissions">My Submissions</TabsTrigger>
-          <TabsTrigger value="airplay">Airplay Stats</TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Radio sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="stations" title="Stations" icon={RadioTower} description="Find a station" />
+          <SummaryTab tab="submissions" title="My submissions" icon={Send} description="Songs you sent in" />
+          <SummaryTab tab="airplay" title="Airplay stats" icon={BarChart3} description="Where you are played" />
+        </SummaryTabsList>
 
         {/* Stations Tab */}
         <TabsContent value="stations" className="mt-6 space-y-4">

@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -19,7 +21,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { getMonthName } from "@/utils/gameCalendar";
 import {
@@ -38,6 +40,7 @@ const categoryColors: Record<string, string> = {
 const MAX_EVENTS_PER_YEAR = 2;
 
 export default function MajorEvents() {
+  const [sectionTab, setSectionTab] = useSectionTab("upcoming", ["upcoming", "my-performances", "history"]);
   const { profileId } = useActiveProfile();
   const { data: primaryBand } = usePrimaryBand();
   const activeBand = primaryBand?.bands ? { id: primaryBand.band_id, ...primaryBand.bands } as any : null;
@@ -130,8 +133,12 @@ export default function MajorEvents() {
 
       <Alert className="border-primary/20 bg-primary/5"><CircleHelp className="h-4 w-4" /><AlertDescription><strong>How it works:</strong> direct invitations go to the highest-fame active bands that match the event genre. Remaining lineup places are open to applications from bands that meet the displayed application fame threshold. An accepted invitation or application still requires three recorded songs before the slot is confirmed.</AlertDescription></Alert>
 
-      <Tabs defaultValue="upcoming">
-        <TabsList className="grid w-full grid-cols-3"><TabsTrigger value="upcoming" className="gap-1"><Calendar className="h-4 w-4" /> Opportunities</TabsTrigger><TabsTrigger value="my-performances" className="gap-1"><Play className="h-4 w-4" /> My Performances ({performances.length})</TabsTrigger><TabsTrigger value="history" className="gap-1"><History className="h-4 w-4" /> History</TabsTrigger></TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab}>
+        <SummaryTabsList label="Major event sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="upcoming" title="Opportunities" icon={Calendar} description="Events you can play" />
+          <SummaryTab tab="my-performances" title="My performances" icon={Play} value={performances.length} description="Events you are booked for" />
+          <SummaryTab tab="history" title="History" icon={History} description="Past events" />
+        </SummaryTabsList>
 
         <TabsContent value="upcoming" className="space-y-6">
           {events.length === 0 ? <Card><CardContent className="py-8 text-center text-muted-foreground">No upcoming major events.</CardContent></Card> : sortedYears.map((year) => (

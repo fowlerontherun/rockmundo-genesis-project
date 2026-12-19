@@ -1,7 +1,10 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { Heart } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useBandChemistry } from "@/hooks/useBandChemistry";
 import { useAdvancedGigs } from "@/hooks/useAdvancedGigs";
@@ -10,6 +13,7 @@ import { Progress } from "@/components/ui/progress";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 const EnhancedBandManager = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("chemistry", ["chemistry", "members"]);
   const [user, setUser] = useState<any>(null);
   const [band, setBand] = useState<any>(null);
 
@@ -117,11 +121,11 @@ const EnhancedBandManager = () => {
             </Card>
           </div>
 
-          <Tabs defaultValue="chemistry">
-            <TabsList>
-              <TabsTrigger value="chemistry">Chemistry</TabsTrigger>
-              <TabsTrigger value="members">Members</TabsTrigger>
-            </TabsList>
+          <Tabs value={sectionTab} onValueChange={setSectionTab}>
+            <SummaryTabsList label="Band sections" className="grid-cols-2">
+              <SummaryTab tab="chemistry" title="Chemistry" icon={Heart} description="How the band gets on" />
+              <SummaryTab tab="members" title="Members" icon={Users} description="Current line-up" />
+            </SummaryTabsList>
 
             <TabsContent value="chemistry">
               <Card>

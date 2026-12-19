@@ -1,5 +1,8 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { Mic2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -11,6 +14,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 type AchievementCategoryProgress = { unlocked: number; total: number };
 
 const PlayerStatistics = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("achievements", ["achievements", "performance", "songwriting"]);
   const { profileId } = useActiveProfile();
   const {
     allAchievements,
@@ -82,12 +86,12 @@ const PlayerStatistics = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="achievements">
-        <TabsList>
-          <TabsTrigger value="achievements">Achievements</TabsTrigger>
-          <TabsTrigger value="performance">Performance</TabsTrigger>
-          <TabsTrigger value="songwriting">Songwriting</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab}>
+        <SummaryTabsList label="Statistics sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="achievements" title="Achievements" icon={Trophy} description="Milestones earned" />
+          <SummaryTab tab="performance" title="Performance" icon={Mic2} description="Gig results" />
+          <SummaryTab tab="songwriting" title="Songwriting" icon={Music} description="Songs written" />
+        </SummaryTabsList>
 
         <TabsContent value="achievements" className="space-y-4">
           <Card>

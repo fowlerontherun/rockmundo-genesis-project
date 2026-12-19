@@ -1,3 +1,6 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { Send } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -40,7 +43,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -156,6 +159,7 @@ const normalizeOptionalField = (value?: string | null) => {
 };
 
 const TalentDiscoveryPage = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("discover", ["discover", "submissions", "reviews"]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<FiltersState>({
@@ -507,12 +511,12 @@ const TalentDiscoveryPage = () => {
         ) : null
       }
     >
-      <Tabs defaultValue="discover" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="discover">Discover</TabsTrigger>
-          <TabsTrigger value="submissions">My submissions</TabsTrigger>
-          <TabsTrigger value="reviews">Review queue</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-6">
+        <SummaryTabsList label="Talent sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="discover" title="Discover" icon={Search} description="Find new talent" />
+          <SummaryTab tab="submissions" title="My submissions" icon={Send} description="What you sent in" />
+          <SummaryTab tab="reviews" title="Review queue" icon={ClipboardList} description="Waiting for review" />
+        </SummaryTabsList>
 
         <TabsContent value="discover" className="space-y-6">
           <Card>

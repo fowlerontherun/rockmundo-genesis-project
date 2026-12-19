@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { History } from "lucide-react";
 import { RehearsalSessionHeading } from '@/components/game-art/RehearsalSessionHeading';
 import { partitionRehearsals, rehearsalStatusLabel } from "@/lib/rehearsalPresentation";
 import { useState } from "react";
@@ -13,7 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import {
   Calendar,
@@ -427,10 +429,10 @@ const Rehearsals = () => {
       )}
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
-        <TabsList className="flex h-auto w-full max-w-xl flex-wrap justify-start">
-          <TabsTrigger value="upcoming">Active & upcoming ({summaryUnavailable ? "—" : upcomingRehearsals.length})</TabsTrigger>
-          <TabsTrigger value="completed">History ({summaryUnavailable ? "—" : history.length})</TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Rehearsal sections" className="grid-cols-2">
+          <SummaryTab tab="upcoming" title="Active & upcoming" icon={Calendar} value={summaryUnavailable ? "—" : upcomingRehearsals.length} description="Booked sessions" />
+          <SummaryTab tab="completed" title="History" icon={History} value={summaryUnavailable ? "—" : history.length} description="Finished sessions" />
+        </SummaryTabsList>
 
         <TabsContent value={activeTab} className="mt-6">
           {isLoading ? (

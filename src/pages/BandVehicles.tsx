@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -87,6 +89,7 @@ const VEHICLE_ICONS: Record<string, typeof Car> = {
 };
 
 export default function BandVehicles() {
+  const [sectionTab, setSectionTab] = useSectionTab("owned", ["owned", "catalog"]);
   const { profileId } = useActiveProfile();
   const queryClient = useQueryClient();
   const [selectedVehicle, setSelectedVehicle] = useState<VehicleCatalogItem | null>(null);
@@ -279,17 +282,11 @@ export default function BandVehicles() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="owned">
-        <TabsList>
-          <TabsTrigger value="owned">
-            <CheckCircle2 className="h-4 w-4 mr-2" />
-            Your Vehicles ({bandVehicles.length})
-          </TabsTrigger>
-          <TabsTrigger value="catalog">
-            <ShoppingCart className="h-4 w-4 mr-2" />
-            Vehicle Catalog
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab}>
+        <SummaryTabsList label="Band vehicle sections" className="grid-cols-2">
+          <SummaryTab tab="owned" title="Your vehicles" icon={CheckCircle2} value={bandVehicles.length} description="Owned by the band" />
+          <SummaryTab tab="catalog" title="Vehicle catalog" icon={ShoppingCart} description="Available to buy" />
+        </SummaryTabsList>
 
         <TabsContent value="owned" className="space-y-4">
           {bandVehicles.length === 0 ? (

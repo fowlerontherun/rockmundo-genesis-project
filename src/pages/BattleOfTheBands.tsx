@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,7 +20,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -32,6 +34,7 @@ import { Swords, MapPin, Calendar, Users, Trophy, Info, Music, X } from "lucide-
 import { formatBotbCityDate } from "@/lib/botbDates";
 
 export default function BattleOfTheBands() {
+  const [sectionTab, setSectionTab] = useSectionTab("upcoming", ["upcoming", "mine", "history"]);
   const { profileId } = useActiveProfile();
   const { currentCity } = useGameData();
   const { data: primaryBand } = usePrimaryBand();
@@ -96,12 +99,12 @@ export default function BattleOfTheBands() {
         </Alert>
       )}
 
-      <Tabs defaultValue="upcoming" className="space-y-4">
-        <TabsList className="h-auto flex-wrap justify-start">
-          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-          <TabsTrigger value="mine">My Battles ({myEntries.length})</TabsTrigger>
-          <TabsTrigger value="history">Past Winners</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+        <SummaryTabsList label="Battle sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="upcoming" title="Upcoming" icon={Calendar} description="Battles open to enter" />
+          <SummaryTab tab="mine" title="My battles" icon={Swords} value={myEntries.length} description="Battles you entered" />
+          <SummaryTab tab="history" title="Past winners" icon={Trophy} description="Previous champions" />
+        </SummaryTabsList>
 
         <div className="flex items-center gap-4">
           <Select value={selectedCityId} onValueChange={setSelectedCityId}>

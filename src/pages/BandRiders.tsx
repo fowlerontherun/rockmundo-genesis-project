@@ -1,9 +1,12 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { ClipboardList } from "lucide-react";
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import { 
@@ -36,7 +39,7 @@ export default function BandRiders() {
 
   const [showBuilder, setShowBuilder] = useState(false);
   const [editingRider, setEditingRider] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState('my-riders');
+  const [activeTab, setActiveTab] = useSectionTab("my-riders", ["my-riders", "templates"]);
 
   const handleCreateRider = () => {
     setEditingRider(null);
@@ -109,10 +112,10 @@ export default function BandRiders() {
     >
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="my-riders">My Riders</TabsTrigger>
-          <TabsTrigger value="templates">Templates</TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Rider sections" className="grid-cols-2">
+          <SummaryTab tab="my-riders" title="My riders" icon={ClipboardList} description="Riders you have written" />
+          <SummaryTab tab="templates" title="Templates" icon={FileText} description="Ready-made starting points" />
+        </SummaryTabsList>
 
         <TabsContent value="my-riders" className="space-y-4">
           {ridersLoading ? (

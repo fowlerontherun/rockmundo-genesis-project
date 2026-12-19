@@ -1,3 +1,6 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { Building2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -7,7 +10,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 
 const fmt = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
@@ -47,6 +50,7 @@ interface ShiftRow {
 const PRICE_LABEL = ["", "Premium", "High", "Standard", "Budget", "Discount"];
 
 export default function WorldCompanies() {
+  const [sectionTab, setSectionTab] = useSectionTab("directory", ["directory", "shifts"]);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
 
@@ -100,11 +104,11 @@ export default function WorldCompanies() {
       subtitle="Directory of every public-facing company in the world"
       icon={Briefcase}
     >
-      <Tabs defaultValue="directory" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="directory">Directory ({storefronts.length})</TabsTrigger>
-          <TabsTrigger value="shifts">Open shifts ({shifts.length})</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+        <SummaryTabsList label="Company sections" className="grid-cols-2">
+          <SummaryTab tab="directory" title="Directory" icon={Building2} value={storefronts.length} description="Businesses open to the public" />
+          <SummaryTab tab="shifts" title="Open shifts" icon={Briefcase} value={shifts.length} description="Work available now" />
+        </SummaryTabsList>
 
         <TabsContent value="directory" className="space-y-4">
           <div className="flex flex-wrap gap-2 items-center">

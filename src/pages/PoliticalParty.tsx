@@ -1,7 +1,10 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { Landmark, Megaphone, ScrollText } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Flag, Users, LogOut, Trophy } from "lucide-react";
@@ -16,6 +19,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import type { PoliticalParty } from "@/types/political-party";
 
 export default function PoliticalPartyPage() {
+  const [sectionTab, setSectionTab] = useSectionTab("members", ["members", "manifesto", "campaigns", "treasury"]);
   const { data: my } = useMyParty();
   const { data: parties } = useParties();
   const leave = useLeaveParty();
@@ -59,13 +63,13 @@ export default function PoliticalPartyPage() {
           <Card><CardContent className="py-4"><p className="text-xs text-muted-foreground">Strength</p><p className="text-2xl font-bold">{party.total_strength}</p></CardContent></Card>
         </div>
 
-        <Tabs defaultValue="members">
-          <TabsList>
-            <TabsTrigger value="members">Members</TabsTrigger>
-            <TabsTrigger value="manifesto">Manifesto</TabsTrigger>
-            <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
-            <TabsTrigger value="treasury">Treasury</TabsTrigger>
-          </TabsList>
+        <Tabs value={sectionTab} onValueChange={setSectionTab}>
+          <SummaryTabsList label="Party sections" className="grid-cols-2 lg:grid-cols-4">
+            <SummaryTab tab="members" title="Members" icon={Users} description="Who has joined" />
+            <SummaryTab tab="manifesto" title="Manifesto" icon={ScrollText} description="What the party stands for" />
+            <SummaryTab tab="campaigns" title="Campaigns" icon={Megaphone} description="Election activity" />
+            <SummaryTab tab="treasury" title="Treasury" icon={Landmark} description="Party funds" />
+          </SummaryTabsList>
           <TabsContent value="members"><PartyMembersTab partyId={party.id} /></TabsContent>
           <TabsContent value="manifesto"><PartyManifestoTab partyId={party.id} /></TabsContent>
           <TabsContent value="campaigns"><PartyCampaignsTab partyId={party.id} /></TabsContent>

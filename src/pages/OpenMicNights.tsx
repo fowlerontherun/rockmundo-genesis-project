@@ -1,3 +1,6 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { History } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -14,7 +17,7 @@ import { OpenMicSongSelector } from "@/components/open-mic/OpenMicSongSelector";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { 
@@ -36,6 +39,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 export default function OpenMicNights() {
+  const [sectionTab, setSectionTab] = useSectionTab("browse", ["browse", "upcoming", "history"]);
   const navigate = useNavigate();
   const { profileId, userId } = useActiveProfile();
   const { currentCity } = useGameData();
@@ -126,14 +130,12 @@ export default function OpenMicNights() {
         </Alert>
       )}
 
-      <Tabs defaultValue="browse" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="browse">Browse Venues</TabsTrigger>
-          <TabsTrigger value="upcoming">
-            My Upcoming ({upcomingPerformances.length})
-          </TabsTrigger>
-          <TabsTrigger value="history">History</TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
+        <SummaryTabsList label="Open mic sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="browse" title="Browse venues" icon={MapPin} description="Find a night to play" />
+          <SummaryTab tab="upcoming" title="My upcoming" icon={Calendar} value={upcomingPerformances.length} description="Slots you booked" />
+          <SummaryTab tab="history" title="History" icon={History} description="Past performances" />
+        </SummaryTabsList>
 
         {/* Browse Venues Tab */}
         <TabsContent value="browse" className="space-y-4">

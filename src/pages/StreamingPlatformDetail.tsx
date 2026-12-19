@@ -1,10 +1,12 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Users, Globe, TrendingUp, Music, ListMusic, BarChart3, MapPin } from "lucide-react";
 import { PlatformLogo } from "@/components/streaming/PlatformLogo";
@@ -16,6 +18,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Radio } from "lucide-react";
 
 const StreamingPlatformDetail = () => {
+  const [sectionTab, setSectionTab] = useSectionTab("charts", ["charts", "playlists", "my-releases", "regions"]);
   const { platformId } = useParams<{ platformId: string }>();
   const navigate = useNavigate();
   const { profile } = useGameData();
@@ -148,25 +151,13 @@ const StreamingPlatformDetail = () => {
       </Card>
 
       {/* Tabs */}
-      <Tabs defaultValue="charts" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="charts" className="flex items-center gap-1">
-            <BarChart3 className="h-4 w-4" />
-            <span className="hidden sm:inline">Charts</span>
-          </TabsTrigger>
-          <TabsTrigger value="playlists" className="flex items-center gap-1">
-            <ListMusic className="h-4 w-4" />
-            <span className="hidden sm:inline">Playlists</span>
-          </TabsTrigger>
-          <TabsTrigger value="my-releases" className="flex items-center gap-1">
-            <Music className="h-4 w-4" />
-            <span className="hidden sm:inline">My Releases</span>
-          </TabsTrigger>
-          <TabsTrigger value="regions" className="flex items-center gap-1">
-            <MapPin className="h-4 w-4" />
-            <span className="hidden sm:inline">Regions</span>
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-6">
+        <SummaryTabsList label="Platform sections" className="grid-cols-2 lg:grid-cols-4">
+          <SummaryTab tab="charts" title="Charts" icon={BarChart3} description="Top tracks here" />
+          <SummaryTab tab="playlists" title="Playlists" icon={ListMusic} description="Curated lists" />
+          <SummaryTab tab="my-releases" title="My releases" icon={Music} description="Your music here" />
+          <SummaryTab tab="regions" title="Regions" icon={MapPin} description="Listeners by area" />
+        </SummaryTabsList>
 
         <TabsContent value="charts">
           <Card>

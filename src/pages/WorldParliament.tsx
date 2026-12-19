@@ -1,5 +1,8 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { DollarSign, History, Users } from "lucide-react";
 import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +20,7 @@ import { formatDistanceToNow } from "date-fns";
 export default function WorldParliamentPage() {
   const { data: seat } = useMyMayorSeat();
   const { data: history } = useParliamentMotions("all");
-  const [tab, setTab] = useState("floor");
+  const [tab, setTab] = useSectionTab("floor", ["floor", "pay", "members", "history"]);
 
   const { data: members } = useQuery({
     queryKey: ["parliament-members"],
@@ -69,12 +72,12 @@ export default function WorldParliamentPage() {
       )}
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          <TabsTrigger value="floor">Floor</TabsTrigger>
-          <TabsTrigger value="pay">Mayor Pay</TabsTrigger>
-          <TabsTrigger value="members">Members</TabsTrigger>
-          <TabsTrigger value="history">History</TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Parliament sections" className="grid-cols-2 lg:grid-cols-4">
+          <SummaryTab tab="floor" title="Floor" icon={Landmark} description="Motions and votes" />
+          <SummaryTab tab="pay" title="Mayor pay" icon={DollarSign} description="Salary decisions" />
+          <SummaryTab tab="members" title="Members" icon={Users} description="Sitting mayors" />
+          <SummaryTab tab="history" title="History" icon={History} description="Past decisions" />
+        </SummaryTabsList>
 
         <TabsContent value="floor" className="space-y-3">
           <MotionsList />

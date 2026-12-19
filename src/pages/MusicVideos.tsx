@@ -1,8 +1,9 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useRef, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -674,11 +675,11 @@ const MusicVideos = () => {
 
       {/* Videos List */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
-        <TabsList className="grid w-full max-w-md grid-cols-3">
-          <TabsTrigger value="all">All Videos</TabsTrigger>
-          <TabsTrigger value="my">My Videos</TabsTrigger>
-          <TabsTrigger value="trending">Trending</TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Music video sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="all" title="All videos" icon={Film} description="Everything released" />
+          <SummaryTab tab="my" title="My videos" icon={Video} description="Videos you made" />
+          <SummaryTab tab="trending" title="Trending" icon={TrendingUp} description="Most watched now" />
+        </SummaryTabsList>
 
         <TabsContent value={activeTab} className="mt-6">
           {isLoading ? (

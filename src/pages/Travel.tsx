@@ -1,3 +1,4 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect, useContext } from "react";
 import { MapPin, Plane, Globe, ArrowRight, Calendar } from "lucide-react";
 import { WorldDiscoveryNav } from "@/components/world/WorldDiscoveryNav";
@@ -8,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthContext } from "@/hooks/use-auth-context";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -341,23 +342,11 @@ const Travel = () => {
       </Card>
 
       <Tabs value={tab} onValueChange={(value) => { const next = new URLSearchParams(searchParams); if (value === "book") next.delete("tab"); else next.set("tab", value); next.delete("destination"); setSearchParams(next, { replace: true }); }} className="w-full">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start mb-4">
-          <TabsTrigger value="book" className="flex items-center gap-2">
-            <Plane className="h-4 w-4" />
-            <span className="hidden sm:inline">Book Travel</span>
-            <span className="sm:hidden">Book</span>
-          </TabsTrigger>
-          <TabsTrigger value="upcoming" className="flex items-center gap-2">
-            <Calendar className="h-4 w-4" />
-            <span className="hidden sm:inline">My Travel Plans</span>
-            <span className="sm:hidden">Plans</span>
-          </TabsTrigger>
-          <TabsTrigger value="history" className="flex items-center gap-2">
-            <Globe className="h-4 w-4" />
-            <span className="hidden sm:inline">Past Travel</span>
-            <span className="sm:hidden">History</span>
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="Travel sections" className="grid-cols-2 lg:grid-cols-3">
+          <SummaryTab tab="book" title="Book travel" icon={Plane} description="Plan a journey" />
+          <SummaryTab tab="upcoming" title="My travel plans" icon={Calendar} description="Journeys booked" />
+          <SummaryTab tab="history" title="Past travel" icon={Globe} description="Where you have been" />
+        </SummaryTabsList>
 
         <TabsContent value="book" className="space-y-6">
           {currentCity ? (
