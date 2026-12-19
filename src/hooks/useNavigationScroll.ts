@@ -4,9 +4,9 @@ import { useLocation } from "react-router-dom";
 const ANCHOR_WAIT_MS = 5000;
 
 /** Scroll only the active shell and follow fragments even when route content loads lazily. */
-export function useNavigationScroll(scrollRef: RefObject<HTMLElement>) {
+export function useNavigationScroll(scrollRef: RefObject<HTMLElement>, viewId?: string) {
   const { pathname, hash, key } = useLocation();
-  // Revisit explicit anchor clicks, but leave the scroll position alone when only filters change.
+  // Revisit explicit anchor clicks, but leave filter-only changes alone unless the caller identifies a new view.
   const fragmentNavigation = hash ? key : undefined;
 
   useEffect(() => {
@@ -48,5 +48,5 @@ export function useNavigationScroll(scrollRef: RefObject<HTMLElement>) {
     };
     observer.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
     return stopWaiting;
-  }, [pathname, hash, fragmentNavigation, scrollRef]);
+  }, [pathname, hash, fragmentNavigation, scrollRef, viewId]);
 }

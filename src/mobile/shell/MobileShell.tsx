@@ -18,7 +18,12 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLElement>(null);
-  useNavigationScroll(scrollRef);
+  // Today and booking share a path but replace the whole content panel.
+  const params = new URLSearchParams(location.search);
+  const isHome = location.pathname.replace(/\/+$/, "") === "/mobile";
+  const booking = params.get("view") === "book";
+  const bookingRecovery = params.get("activity") === "recovery";
+  useNavigationScroll(scrollRef, isHome ? (booking ? (bookingRecovery ? "recovery" : "booking") : "today") : undefined);
 
   useEffect(() => {
     document.documentElement.classList.add("rm-mobile-root");
