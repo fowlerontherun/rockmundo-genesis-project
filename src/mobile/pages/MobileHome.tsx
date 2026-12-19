@@ -9,6 +9,7 @@ import { scheduleStatusLabel, filterScheduleActivities, type ScheduleViewFilter 
 import { Button } from "@/components/ui/button";
 import { useGameData } from "@/hooks/useGameData";
 import { DailyStipendCard } from "@/components/attributes/DailyStipendCard";
+import { useCashAccount } from "@/hooks/useFinancialHistory";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { MobileBook } from "../components/MobileBook";
 import { MobileWellnessOverview, recordedVital } from "../components/MobileWellnessOverview";
@@ -58,7 +59,7 @@ function ScheduleList({ schedule, isToday, now, filter }: { schedule: MobileDayQ
 export default function MobileHome() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { userId, profileId } = useActiveProfile();
+  const { userId, profileId, isLoading: isProfileLoading } = useActiveProfile();
   const [params, setParams] = useSearchParams();
   const [dayOffset, setDayOffset] = useState(0);
   const [filter, setFilter] = useState<ScheduleViewFilter>("all");
@@ -78,6 +79,10 @@ export default function MobileHome() {
   const hasActiveGameData = !!profileId && profile?.id === profileId;
   const mode = params.get("view") === "book" ? "book" : "schedule";
   const recoveryOnly = params.get("activity") === "recovery";
+  const cashAccount = useCashAccount(mode === "schedule" && !isProfileLoading ? profileId : null);
+  const cashValue = isProfileLoading || cashAccount.isLoading ? "Loading…"
+    : !profileId || cashAccount.isError || !cashAccount.data?.default_currency_code ? "Unavailable"
+    : formatCompanionMoney(cashAccount.data.availableBalance, cashAccount.data.default_currency_code);
   const showTodaySchedule = () => {
     setDayOffset(0);
     setFilter("all");
@@ -108,7 +113,7 @@ export default function MobileHome() {
         <OverviewPanel title="Energy" icon={Battery} value={loading || !hasActiveGameData ? "Loading…" : recordedVital(profile?.energy) === null ? "Unavailable" : `${profile?.energy}/100`} to="/mobile/health" />
         <OverviewPanel title="Skill XP" icon={GraduationCap} value={loading || !hasActiveGameData ? "Loading…" : xpWallet?.skill_xp_balance == null ? "Unavailable" : xpWallet.skill_xp_balance.toLocaleString()} to="/mobile/progression" />
         <OverviewPanel title="Career level" icon={Trophy} value={loading || !hasActiveGameData ? "Loading…" : profile?.level == null ? "Unavailable" : `${profile.level}/100`} to="/mobile/progression" />
-        <OverviewPanel title="Cash" icon={Wallet} value={loading || !hasActiveGameData ? "Loading…" : typeof profile?.cash !== "number" ? "Unavailable" : formatCompanionMoney(profile.cash)} to="/mobile/money" />
+        <OverviewPanel title="Cash" icon={Wallet} value={cashValue} description="Available to spend" to="/mobile/money" />
         <OverviewPanel title="Chart positions" icon={BarChart3} description="Your band's songs in the latest charts" to="/mobile/charts" />
         <OverviewPanel title="Songs" icon={Headphones} description="Listen to recordings and write" to="/mobile/songs" />
         <OverviewPanel title="Travel & city" icon={MapPin} description={hasActiveGameData && !loading && currentCity ? currentCity.name : "Location and trips"} to="/mobile/travel" />
