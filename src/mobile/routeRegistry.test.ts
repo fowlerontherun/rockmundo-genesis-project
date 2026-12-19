@@ -12,7 +12,7 @@ describe("mobile route registry", () => {
     expect(getMobileRouteMeta("/mobile/festivals")?.section).toBe("festivals");
     expect(getMobileRouteMeta("/mobile/festivals/summer-fest")?.bottomNav).toBe("schedule");
     expect(getMobileRouteMeta("/mobile/conversation/1234")?.bottomNav).toBe("chat");
-    for (const path of ["/mobile/results", "/mobile/band", "/mobile/gig-day", "/mobile/music-progress", "/mobile/feedback", "/mobile/share", "/mobile/alerts"]) {
+    for (const path of ["/mobile/results", "/mobile/band", "/mobile/gig-day", "/mobile/music-progress", "/mobile/feedback", "/mobile/share", "/mobile/alerts", "/mobile/money", "/mobile/charts", "/mobile/songs", "/mobile/health", "/mobile/travel"]) {
       expect(getMobileRouteMeta(path)?.bottomNav).toBe("schedule");
     }
     expect(getMobileRouteMeta("/mobile/world")).toBeUndefined();
@@ -35,6 +35,8 @@ describe("mobile route registry", () => {
     expect(resolveCompanionPath("/mobile/feedback")).toBe("/mobile/feedback");
     expect(resolveCompanionPath("/mobile/share")).toBe("/mobile/share");
     expect(resolveCompanionPath("/mobile/alerts")).toBe("/mobile/alerts");
+    expect(resolveCompanionPath("/mobile/money")).toBe("/mobile/money");
+    expect(resolveCompanionPath("/mobile/charts")).toBe("/mobile/charts");
     expect(resolveCompanionPath("/mobile/conversation/123e4567-e89b-12d3-a456-426614174000")).toBe("/mobile/conversation/123e4567-e89b-12d3-a456-426614174000");
     expect(resolveCompanionPath("/mobile/conversation/unsafe")).toBe("/mobile");
   });
@@ -56,8 +58,8 @@ describe("mobile route registry", () => {
     expect(resolveNotificationActionPath("//evil.example/path")).toBeNull();
   });
   it("reports the reduced scope", () => {
-    expect(mobileRouteAuditSummary.authenticatedRoutesAudited).toBe(17);
-    expect(mobileRouteAuditSummary.dedicatedMobilePatterns).toBe(17);
+    expect(mobileRouteAuditSummary.authenticatedRoutesAudited).toBe(22);
+    expect(mobileRouteAuditSummary.dedicatedMobilePatterns).toBe(22);
     expect(mobileRouteAuditSummary.containedFallbackPatterns).toBe(0);
     expect(getMobileDestination("/unknown")).toBe("schedule");
   });
@@ -79,9 +81,9 @@ describe("notification destination integrity", () => {
 
 describe("V2 companion navigation", () => {
   it("matches all dedicated companion sections, including trailing slash variants", () => {
-    for (const path of ["/mobile", "/mobile/alerts", "/mobile/"]) expect(getCompanionNavSection(path)).toBe("schedule");
-    for (const path of ["/mobile/music-progress", "/mobile/band/", "/mobile/gig-day", "/mobile/results"]) expect(getCompanionNavSection(path)).toBe("music");
-    for (const path of ["/mobile/progression", "/mobile/education", "/mobile/university/uni-123"]) expect(getCompanionNavSection(path)).toBe("career");
+    for (const path of ["/mobile", "/mobile/alerts", "/mobile/", "/mobile/health", "/mobile/travel"]) expect(getCompanionNavSection(path)).toBe("schedule");
+    for (const path of ["/mobile/music-progress", "/mobile/band/", "/mobile/gig-day", "/mobile/results", "/mobile/charts", "/mobile/songs"]) expect(getCompanionNavSection(path)).toBe("music");
+    for (const path of ["/mobile/progression", "/mobile/education", "/mobile/university/uni-123", "/mobile/money"]) expect(getCompanionNavSection(path)).toBe("career");
     for (const path of ["/mobile/chat", "/mobile/inbox", "/mobile/share/", "/mobile/social-checkin", "/mobile/conversation/1234"]) expect(getCompanionNavSection(path)).toBe("social");
     for (const path of ["/mobile/festivals", "/mobile/festivals/summer", "/mobile/feedback"]) expect(getCompanionNavSection(path)).toBe("more");
   });

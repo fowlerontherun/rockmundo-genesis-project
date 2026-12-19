@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Menu, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell, Guitar, Users, CalendarClock, Disc3 } from "lucide-react";
+import { Menu, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell, Guitar, Users, CalendarClock, Disc3, Wallet, BarChart3, Headphones, HeartPulse, MapPin } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,9 +20,14 @@ const companionActions = [
   { key: "book", group: "daily", icon: <CalendarPlus className="h-5 w-5" />, to: "/mobile?view=book" },
   { key: "inbox", group: "daily", icon: <Inbox className="h-5 w-5" />, to: "/mobile/inbox" },
   { key: "alerts", group: "daily", icon: <Bell className="h-5 w-5" />, to: "/mobile/alerts" },
+  { key: "health", group: "daily", icon: <HeartPulse className="h-5 w-5" />, to: "/mobile/health" },
+  { key: "travel", group: "daily", icon: <MapPin className="h-5 w-5" />, to: "/mobile/travel" },
+  { key: "money", group: "daily", icon: <Wallet className="h-5 w-5" />, to: "/mobile/money" },
   { key: "gigDay", group: "music", icon: <CalendarClock className="h-5 w-5" />, to: "/mobile/gig-day" },
   { key: "band", group: "music", icon: <Guitar className="h-5 w-5" />, to: "/mobile/band" },
   { key: "musicProgress", group: "music", icon: <Disc3 className="h-5 w-5" />, to: "/mobile/music-progress" },
+  { key: "songs", group: "music", icon: <Headphones className="h-5 w-5" />, to: "/mobile/songs" },
+  { key: "charts", group: "music", icon: <BarChart3 className="h-5 w-5" />, to: "/mobile/charts" },
   { key: "festivals", group: "music", icon: <Music2 className="h-5 w-5" />, to: "/mobile/festivals" },
   { key: "results", group: "music", icon: <Award className="h-5 w-5" />, to: "/mobile/results" },
   { key: "progression", group: "music", icon: <Sparkles className="h-5 w-5" />, to: "/mobile/progression" },
@@ -35,7 +40,7 @@ const companionActions = [
 
 export const FabMenu = ({ active = false }: { active?: boolean }) => {
   const { t } = useTranslation();
-  const labels: Record<string, string> = { schedule: t("playerControls.mySchedule"), book: t("playerControls.bookActivity"), inbox: t("nav.inbox"), chat: t("playerControls.gameChat"), social: "Social Check-in", progression: t("playerControls.spendPoints"), education: "Education", festivals: "Festivals", results: "Recent Results", band: "Band & Gigs", gigDay: "Gig Day", musicProgress: "Music Progress", feedback: "Feedback", share: t("common.share"), alerts: "Notifications" };
+  const labels: Record<string, string> = { schedule: t("playerControls.mySchedule"), book: t("playerControls.bookActivity"), inbox: t("nav.inbox"), chat: t("playerControls.gameChat"), social: "Social Check-in", progression: t("playerControls.spendPoints"), education: "Education", festivals: "Festivals", results: "Recent Results", band: "Band & Gigs", gigDay: "Gig Day", musicProgress: "Music Progress", feedback: "Feedback", share: t("common.share"), alerts: "Notifications", money: "Money", charts: "Chart Positions", songs: "Songs: Listen & Write", health: "Health & Energy", travel: "Travel & City" };
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);

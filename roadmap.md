@@ -1,5 +1,11 @@
 # Roadmap
 
+- [x] Phone companion: Travel & city screen (current location, trips in progress, city happenings). Version 1.1.830.
+- [x] Phone companion: Health & energy screen (vitals, ailments, quick rest booking). Version 1.1.830.
+- [x] Phone companion: listen to recorded songs and write songs from the phone. Version 1.1.830.
+
+- [x] Phone companion additions: read-only Money and Chart Positions screens, home-screen cash panel and More-menu entries; version 1.1.830.
+
 - [x] Remaining page-menu panels: converted 58 page/admin files, preserved the selected main section in the address, validated every static option list and kept only the Dashboard/Schedule day pickers as strips; 30 focused tests plus phone/desktop reload and overflow checks pass, version 1.1.829.
 - [x] Open-issue batch (#4734 failing check baseline): fixed file-URL rewriting, missing storage in non-browser suites, Playwright/Deno/Bun suites collected by Vitest, seven mock-initialisation crashes, missing Luthier translations and TV drum-riser placement; version 1.1.828.
 - [ ] #4734 remainder: behaviour-drift failures (festival source-contract checks, TOTP pacing/presenter wording, My Companies tab names, 3D grip poses, missing 2030-dated migration files) need per-area decisions on whether the check or the game is right.

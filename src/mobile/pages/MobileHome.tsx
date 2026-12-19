@@ -1,5 +1,6 @@
 import { OverviewPanel } from "@/components/hub/OverviewPanel";
-import { HeartPulse, Battery, Trophy, MapPin } from "lucide-react";
+import { HeartPulse, Battery, Trophy, MapPin, Wallet, BarChart3, Headphones } from "lucide-react";
+import { formatCompanionMoney } from "../money/mobileMoney";
 import { useState, type ReactNode } from "react";
 import { addDays, format, startOfDay } from "date-fns";
 import { AlertTriangle, CalendarDays, CalendarPlus, Clock3, Sparkles, Award, Guitar, Users, CalendarClock, Disc3, Share2, GraduationCap, Bell } from "lucide-react";
@@ -103,10 +104,14 @@ export default function MobileHome() {
       <h2 className="text-sm font-semibold">Your snapshot</h2>
       <p className="text-xs text-muted-foreground">Last loaded character data. Tap a panel for details.</p>
       <div className="grid grid-cols-2 gap-2">
-        <OverviewPanel title="Health" icon={HeartPulse} value={loading || !hasActiveGameData ? "Loading…" : recordedVital(profile?.health) === null ? "Unavailable" : `${profile?.health}/100`} onClick={() => document.getElementById("mobile-wellness")?.scrollIntoView({ block: "start" })} />
-        <OverviewPanel title="Energy" icon={Battery} value={loading || !hasActiveGameData ? "Loading…" : recordedVital(profile?.energy) === null ? "Unavailable" : `${profile?.energy}/100`} onClick={() => document.getElementById("mobile-wellness")?.scrollIntoView({ block: "start" })} />
+        <OverviewPanel title="Health" icon={HeartPulse} value={loading || !hasActiveGameData ? "Loading…" : recordedVital(profile?.health) === null ? "Unavailable" : `${profile?.health}/100`} to="/mobile/health" />
+        <OverviewPanel title="Energy" icon={Battery} value={loading || !hasActiveGameData ? "Loading…" : recordedVital(profile?.energy) === null ? "Unavailable" : `${profile?.energy}/100`} to="/mobile/health" />
         <OverviewPanel title="Skill XP" icon={GraduationCap} value={loading || !hasActiveGameData ? "Loading…" : xpWallet?.skill_xp_balance == null ? "Unavailable" : xpWallet.skill_xp_balance.toLocaleString()} to="/mobile/progression" />
         <OverviewPanel title="Career level" icon={Trophy} value={loading || !hasActiveGameData ? "Loading…" : profile?.level == null ? "Unavailable" : `${profile.level}/100`} to="/mobile/progression" />
+        <OverviewPanel title="Cash" icon={Wallet} value={loading || !hasActiveGameData ? "Loading…" : typeof profile?.cash !== "number" ? "Unavailable" : formatCompanionMoney(profile.cash)} to="/mobile/money" />
+        <OverviewPanel title="Chart positions" icon={BarChart3} description="Your band's songs in the latest charts" to="/mobile/charts" />
+        <OverviewPanel title="Songs" icon={Headphones} description="Listen to recordings and write" to="/mobile/songs" />
+        <OverviewPanel title="Travel & city" icon={MapPin} description={hasActiveGameData && !loading && currentCity ? currentCity.name : "Location and trips"} to="/mobile/travel" />
       </div>
       {hasActiveGameData && !loading && currentCity && <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-4 w-4" aria-hidden />{currentCity.name}</p>}
     </section>

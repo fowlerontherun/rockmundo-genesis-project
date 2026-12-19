@@ -70,7 +70,9 @@ describe("stripped mobile navigation", () => {
   it("removes unsupported top-bar and quick-action links", () => {
     expect(top).not.toContain("/mobile/world");
     expect(top).not.toContain("/mobile/me");
-    expect(fab).not.toContain("Travel");
+    // Travel & City is now a dedicated read-only companion screen, so its link must point at a registered route.
+    expect(fab).toContain('to: "/mobile/travel"');
+    expect(getMobileRouteMeta("/mobile/travel")?.fallbackStatus).toBe("dedicated");
     expect(fab).not.toContain("Twaater");
     expect(fab).not.toContain("Recover");
   });

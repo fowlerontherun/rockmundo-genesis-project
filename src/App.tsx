@@ -88,6 +88,11 @@ const MobileGigDay = lazyWithRetry(() => import("./mobile/pages/MobileGigDay"));
 const MobileMusicProgress = lazyWithRetry(() => import("./mobile/pages/MobileMusicProgress"));
 const MobileFeedback = lazyWithRetry(() => import("./mobile/pages/MobileFeedback"));
 const MobileShare = lazyWithRetry(() => import("./mobile/pages/MobileShare"));
+const MobileMoney = lazyWithRetry(() => import("./mobile/pages/MobileMoney"));
+const MobileCharts = lazyWithRetry(() => import("./mobile/pages/MobileCharts"));
+const MobileSongs = lazyWithRetry(() => import("./mobile/pages/MobileSongs"));
+const MobileHealth = lazyWithRetry(() => import("./mobile/pages/MobileHealth"));
+const MobileTravel = lazyWithRetry(() => import("./mobile/pages/MobileTravel"));
 const MobileAlerts = lazyWithRetry(() => import("./mobile/pages/MobileAlerts"));
 const MobileProgression = lazyWithRetry(() => import("./mobile/pages/MobileProgression"));
 const MobileEducation = lazyWithRetry(() => import("./mobile/pages/MobileEducation"));
@@ -577,6 +582,11 @@ function App() {
                     <Route path="feedback" element={<MobileFeedback />} />
                     <Route path="share" element={<MobileShare />} />
                     <Route path="alerts" element={<MobileAlerts />} />
+                    <Route path="money" element={<MobileMoney />} />
+                    <Route path="charts" element={<MobileCharts />} />
+                    <Route path="songs" element={<MobileSongs />} />
+                    <Route path="health" element={<MobileHealth />} />
+                    <Route path="travel" element={<MobileTravel />} />
                     <Route path="progression" element={<MobileProgression />} />
                     <Route path="education" element={<MobileEducation />} />
                     <Route path="festivals" element={<MobileFestivals />} />

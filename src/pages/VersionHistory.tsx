@@ -17,6 +17,18 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.830",
+    date: "2026-12-19",
+    changes: [
+      { type: "feature", description: "Phone companion: new Money screen showing your character's available cash, money in and out over the last seven days, and recent earnings and spending." },
+      { type: "feature", description: "Phone companion: new Chart Positions screen showing where your band's songs sit in the latest overall, streaming, record sales and radio charts, worldwide or by country, with movement and weeks on chart." },
+      { type: "feature", description: "Phone companion: new Songs screen to listen to your recorded songs, start a new song draft and book writing sessions for songs in progress." },
+      { type: "feature", description: "Phone companion: new Health & Energy screen with vitals, current ailments and a shortcut to plan recovery time." },
+      { type: "feature", description: "Phone companion: new Travel & City screen showing where you are, trip countdowns, recent journeys and shows booked in your city this week." },
+      { type: "improvement", description: "The phone home screen now shows your cash at a glance and links to every new screen, which are also in the More menu and its search." },
+    ],
+  },
+  {
     version: "1.1.829",
     date: "2026-12-19",
     changes: [
