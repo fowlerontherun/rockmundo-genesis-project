@@ -7,6 +7,14 @@ ALTER TYPE public.financial_transaction_category ADD VALUE IF NOT EXISTS 'proper
 ALTER TYPE public.financial_transaction_category ADD VALUE IF NOT EXISTS 'mortgage_origination';
 
 ALTER TABLE public.financial_accounts ADD COLUMN IF NOT EXISTS allow_negative_balance boolean NOT NULL DEFAULT false;
+-- Carry forward the old system-account exception only for existing balances
+-- that need it. Leave the default false and validate the replacement check.
+UPDATE public.financial_accounts
+SET allow_negative_balance = true
+WHERE owner_type = 'system'
+  AND NOT allow_negative_balance
+  AND (current_balance_minor < 0 OR reserved_balance_minor > current_balance_minor);
+
 ALTER TABLE public.financial_accounts DROP CONSTRAINT IF EXISTS financial_accounts_balances_nonnegative;
 ALTER TABLE public.financial_accounts ADD CONSTRAINT financial_accounts_balances_nonnegative CHECK (
   (current_balance_minor >= 0 OR allow_negative_balance = true)
