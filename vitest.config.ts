@@ -14,9 +14,13 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     globals: true,
-    // Node-native tests run separately using node --test; retain genuine
-    // Vitest .test.mjs suites in this runner.
-    exclude: [...configDefaults.exclude, ...findNodeNativeTests().map((p) => `**/${p}`)],
+    exclude: [
+      ...configDefaults.exclude,
+      // Browser specs use Playwright's dedicated runners, not jsdom.
+      "tests/**/*.spec.ts",
+      // Node-native tests run separately; keep genuine Vitest .test.mjs suites.
+      ...findNodeNativeTests().map((p) => `**/${p}`),
+    ],
     // Vitest 2 leaves the pool minimum above a CLI --maxWorkers=1 unless the
     // minimum is explicit. Certification intentionally runs serially so that
     // touring/festival state leaks are reproducible rather than race-dependent.
