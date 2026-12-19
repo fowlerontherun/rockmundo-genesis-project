@@ -202,6 +202,7 @@ export function useBehaviorSettings() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(["behavior-settings", profileId], data);
+      void queryClient.invalidateQueries({ queryKey: ["behavior-settings", profileId, "section-summary"] });
       toast.success("Lifestyle settings updated");
     },
     onError: (error: any) => {

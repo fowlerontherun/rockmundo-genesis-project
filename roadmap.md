@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Data-rich Dashboard and Company Detail section panels: saved character/company summaries, exact counts, per-metric states and refreshes after section edits; 16 tests and phone/desktop network-fixture layout checks pass, version 1.1.827. Actual signed-in pages remain unverified because the external account service cannot provide a preview session.
+
 - [x] Dashboard and Company Detail navigation: replace both menu strips with tappable section panels and preserve the selected section in the address; eight navigation checks pass and version 1.1.826 builds cleanly. Signed-in phone verification remains unavailable with the external account service.
 
 - [x] Chart update repair: fixed the ambiguous radio release lookup, added pagination, passed seven chart regression tests and build checks, deployed version 1.1.823; corrected live lookup returns HTTP 200.

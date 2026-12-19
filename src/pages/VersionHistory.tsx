@@ -17,6 +17,14 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.827",
+    date: "2026-12-19",
+    changes: [
+      { type: "improvement", description: "Dashboard section panels now show real character health, energy, location, catalogue size, skill XP, fame, fans, saved lifestyle, today's schedule, unread items and unlocked badges, even when another section is open." },
+      { type: "improvement", description: "Company Detail section panels now show saved balance and overhead, the actual staff roster, subsidiary and label details, product and service totals, storefront customers, reputation, shareholders, active contracts, events, news, rivalries, latest rank and goals. Loading, unavailable and empty states remain distinct." },
+    ],
+  },
+  {
     version: "1.1.826",
     date: "2026-12-19",
     changes: [

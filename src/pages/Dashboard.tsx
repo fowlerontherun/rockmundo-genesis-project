@@ -11,6 +11,7 @@ import { useMemo, useRef, useState } from "react";
 import { DetailDrawer, DetailMetricList } from "@/components/hub/DetailDrawer";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
+import { panelValue, useDashboardSectionData } from "@/hooks/useSectionPanelData";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -317,7 +318,8 @@ const DashboardContent = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'day' | 'week'>('day');
   const [activeTab, setActiveTab] = useSectionTab("profile", DASHBOARD_TABS);
-  const heroData = useDashboardHeroData(profile?.id, user?.id, activeTab === "profile");
+  const heroData = useDashboardHeroData(profile?.id, user?.id);
+  const sectionData = useDashboardSectionData(profile?.id);
   const homeFinance = useQuery({
     queryKey: ["home-finance-summary", profile?.id],
     enabled: !!profile?.id && activeTab === "profile",
@@ -398,15 +400,15 @@ const DashboardContent = () => {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <SummaryTabsList label="Dashboard sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-          <SummaryTab tab="profile" title="Today" icon={Sparkles} description="Your day at a glance" />
-          <SummaryTab tab="goals" title="Goals" icon={Target} description="Progress and next steps" />
-          <SummaryTab tab="character" title={t('common.profile')} icon={User} description="Identity and reputation" />
-          <SummaryTab tab="stats" title="Stats" icon={BarChart3} description="Attributes and skills" />
-          <SummaryTab tab="fame" title={t('dashboard.fame')} icon={Star} description="Audience and reputation" />
-          <SummaryTab tab="behavior" title="Lifestyle" icon={Flame} description="Habits and behaviour" />
-          <SummaryTab tab="schedule" title={t('nav.schedule')} icon={Calendar} description="Plans and commitments" />
-          <SummaryTab tab="alerts" title="Alerts" icon={Bell} description="Inbox and notifications" />
-          <SummaryTab tab="activity" title="Activity" icon={ActivityIcon} description="Recent progress and awards" />
+          <SummaryTab tab="profile" title="Today" icon={Sparkles} value={profile?.health == null ? "Unavailable" : `${profile.health}% health`} description={profile?.energy == null ? "Energy unavailable" : `${profile.energy}% energy · ${currentCity?.name ?? "Location unavailable"}`} />
+          <SummaryTab tab="goals" title="Goals" icon={Target} value={heroData.songCountError ? "Unavailable" : heroData.songCountLoading ? "Loading…" : `${heroData.songCount ?? 0} songs`} description="Your catalogue · open your next milestones" />
+          <SummaryTab tab="character" title={t('common.profile')} icon={User} value={profile?.display_name || profile?.username || "Unnamed character"} description={profile?.level == null ? "Career level unavailable" : `Career level ${profile.level}/100`} />
+          <SummaryTab tab="stats" title="Stats" icon={BarChart3} value={xpWallet?.skill_xp_balance == null ? "Unavailable" : `${xpWallet.skill_xp_balance.toLocaleString()} XP`} description="Available skill XP · attributes and skills" />
+          <SummaryTab tab="fame" title={t('dashboard.fame')} icon={Star} value={profile?.fame == null ? "Unavailable" : `${profile.fame.toLocaleString()} fame`} description={profile?.fans == null ? "Fan count unavailable" : `${profile.fans.toLocaleString()} fans`} />
+          <SummaryTab tab="behavior" title="Lifestyle" icon={Flame} value={sectionData.lifestyle.isError ? "Unavailable" : sectionData.lifestyle.isPending ? "Loading…" : sectionData.lifestyle.data?.partying_intensity ?? "Not set"} description={sectionData.lifestyle.data ? `${sectionData.lifestyle.data.travel_comfort} travel · saved preferences` : "Your saved behaviour preferences"} />
+          <SummaryTab tab="schedule" title={t('nav.schedule')} icon={Calendar} value={panelValue(sectionData.schedule, "activities today")} description={heroData.gigsError ? "Gig count unavailable" : heroData.gigsLoading ? "Loading gigs…" : `${heroData.pendingGigsToday} band gigs today`} />
+          <SummaryTab tab="alerts" title="Alerts" icon={Bell} value={heroData.unreadError ? "Unavailable" : heroData.unreadLoading ? "Loading…" : `${heroData.unreadCount} unread alerts`} description={heroData.inboxError ? "Inbox unavailable" : heroData.inboxLoading ? "Loading inbox…" : `${heroData.unreadInbox} unread inbox items`} />
+          <SummaryTab tab="activity" title="Activity" icon={ActivityIcon} value={panelValue(sectionData.achievements, "unlocked badges")} description="Earned achievements and recent progress" />
         </SummaryTabsList>
 
         {/* Today — snapshot, briefing and what to do next */}

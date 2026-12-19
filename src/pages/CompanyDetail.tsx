@@ -2,6 +2,8 @@ import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { panelValue, useCompanySectionCounts } from "@/hooks/useSectionPanelData";
+import { useCompanyEmployeeRoster } from "@/components/company/CompanyEmployeeRoster";
 import { useState } from "react";
 import { 
   Building2, ArrowLeft, DollarSign, Users, MapPin, 
@@ -45,7 +47,7 @@ import {
 import { useCompany, useCompanySubsidiaries } from "@/hooks/useCompanies";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useCompanyLabels, useUnlinkedOwnedLabels } from "@/hooks/useCompanyLabels";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useCompanyTransactions } from "@/hooks/useCompanyFinance";
@@ -66,10 +68,42 @@ const CompanyDetailContent = () => {
   const queryClient = useQueryClient();
 
   const { data: company, isLoading } = useCompany(companyId);
-  const { data: subsidiaries = [], isLoading: subsLoading } = useCompanySubsidiaries(
+  const { data: subsidiaries = [], isLoading: subsLoading, isError: subsError } = useCompanySubsidiaries(
     company?.company_type === 'holding' ? companyId : undefined
   );
-  const { data: labels = [] } = useCompanyLabels(companyId);
+  const { data: labels = [], isPending: labelsLoading, isError: labelsError } = useCompanyLabels(companyId);
+  const counts = useCompanySectionCounts(company?.id);
+  const roster = useCompanyEmployeeRoster(company?.id);
+  const storefront = useQuery({
+    queryKey: ["company-storefront", company?.id, "section-summary"],
+    enabled: !!company?.id,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("company_storefront").select("total_customers_week, is_public").eq("company_id", company!.id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const rivalries = useQuery({
+    queryKey: ["company-rivalries", company?.id, "section-count"],
+    enabled: !!company?.id,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { count, error } = await supabase.from("company_rivalries").select("id", { count: "exact", head: true }).or(`company_a_id.eq.${company!.id},company_b_id.eq.${company!.id}`);
+      if (error) throw error;
+      return count;
+    },
+  });
+  const ranking = useQuery({
+    queryKey: ["company-market-rankings", company?.company_type, company?.id, "section-summary"],
+    enabled: !!company?.id,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("company_market_rankings").select("rank_position, period_start").eq("company_id", company!.id).order("period_start", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
   const { data: unlinkedLabels = [] } = useUnlinkedOwnedLabels(profileId);
   const { data: transactions = [], isLoading: transactionsLoading, isError: transactionsError } = useCompanyTransactions(requestedTab === "finances" ? companyId : undefined);
 
@@ -124,6 +158,8 @@ const CompanyDetailContent = () => {
   const typeInfo = COMPANY_TYPE_INFO[company.company_type];
   const isHolding = company.company_type === 'holding';
   const hasLabelsTab = isHolding || company.company_type === 'label' || labels.length > 0;
+  const employeeValue = roster.isError ? "Unavailable" : roster.isPending ? "Loading…" : `${roster.data?.filter(employee => employee.status !== "terminated").length ?? 0} staff`;
+  const networkValue = !isHolding ? company.parent_company?.name ?? "Independent company" : subsError ? "Unavailable" : subsLoading ? "Loading…" : `${subsidiaries.length} subsidiaries`;
   const activeTab = requestedTab && allowedTabs.includes(requestedTab) && (requestedTab !== 'structure' || isHolding) && (requestedTab !== 'labels' || hasLabelsTab) ? requestedTab : 'overview';
   const changeTab = (value: string) => { const next = new URLSearchParams(params); if (value === 'overview') next.delete('tab'); else next.set('tab', value); setParams(next, { replace: true }); };
 
@@ -162,23 +198,23 @@ const CompanyDetailContent = () => {
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={changeTab} className="space-y-4">
         <SummaryTabsList label="Company detail sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-          <SummaryTab tab="overview" title="Overview" icon={Building2} description="Company at a glance" />
-          <SummaryTab tab="finances" title="Finances" icon={Wallet} description="Balance, tax and transactions" />
-          {isHolding && <SummaryTab tab="structure" title="Structure" icon={Building2} description="Subsidiaries and ownership" />}
-          <SummaryTab tab="empire" title="Empire" icon={TrendingUp} description="Your business network" />
-          {hasLabelsTab && <SummaryTab tab="labels" title="Labels" icon={Disc} value={labels.length} description="Linked record labels" />}
-          <SummaryTab tab="employees" title="Employees" icon={Users} value={company.employee_count ?? "—"} description="Roster and shifts" />
-          <SummaryTab tab="jobs" title="Recruitment" icon={Briefcase} description="Vacancies and applications" />
-          <SummaryTab tab="operations" title="Operations" icon={Package} description="Sites and staffing" />
-          <SummaryTab tab="storefront" title="Storefront" icon={MapPin} description="Customer-facing locations" />
-          <SummaryTab tab="analytics" title="Analytics" icon={BarChart3} description="Performance and reputation" />
-          <SummaryTab tab="shares" title="Shares" icon={DollarSign} description="Ownership and shareholders" />
-          <SummaryTab tab="contracts" title="Contracts" icon={Briefcase} description="Agreements and offers" />
-          <SummaryTab tab="events" title="Events" icon={Calendar} description="Company timeline" />
-          <SummaryTab tab="news" title="News" icon={Newspaper} description="Latest company updates" />
-          <SummaryTab tab="rivalries" title="Rivalries" icon={Swords} description="Competing businesses" />
-          <SummaryTab tab="rankings" title="Rankings" icon={Trophy} description="Market position" />
-          <SummaryTab tab="growth" title="Growth" icon={Sparkles} description="Goals and synergies" />
+          <SummaryTab tab="overview" title="Overview" icon={Building2} value={company.status} description={company.headquarters_city?.name ?? "Headquarters not set"} />
+          <SummaryTab tab="finances" title="Finances" icon={Wallet} value={formatCurrency(company.balance)} description={`${formatCurrency(company.weekly_operating_costs)} base weekly overhead`} />
+          {isHolding && <SummaryTab tab="structure" title="Structure" icon={Building2} value={networkValue} description="Subsidiaries and ownership" />}
+          <SummaryTab tab="empire" title="Empire" icon={TrendingUp} value={networkValue} description="Your business network" />
+          {hasLabelsTab && <SummaryTab tab="labels" title="Labels" icon={Disc} value={labelsError ? "Unavailable" : labelsLoading ? "Loading…" : `${labels.length} labels`} description={labels.length ? labels.slice(0, 2).map(label => label.name).join(" · ") : "Linked record labels"} />}
+          <SummaryTab tab="employees" title="Employees" icon={Users} value={employeeValue} description="Active and on-leave roster · shifts" />
+          <SummaryTab tab="jobs" title="Recruitment" icon={Briefcase} value={panelValue(counts.jobs, "vacancy adverts")} description="All advertised vacancies and applications" />
+          <SummaryTab tab="operations" title="Operations" icon={Package} value={panelValue(counts.operations, "active products")} description={panelValue(counts.services, "active services")} />
+          <SummaryTab tab="storefront" title="Storefront" icon={MapPin} value={storefront.isError ? "Unavailable" : storefront.isPending ? "Loading…" : storefront.data ? `${storefront.data.total_customers_week ?? 0} customers this week` : "Not configured"} description={storefront.data ? storefront.data.is_public ? "Public storefront" : "Private storefront" : "Customer-facing shop settings"} />
+          <SummaryTab tab="analytics" title="Analytics" icon={BarChart3} value={company.reputation_score == null ? "Unavailable" : `${company.reputation_score} reputation`} description="Recorded industry standing" />
+          <SummaryTab tab="shares" title="Shares" icon={DollarSign} value={panelValue(counts.shares, "shareholders")} description="Ownership and dividends" />
+          <SummaryTab tab="contracts" title="Contracts" icon={Briefcase} value={panelValue(counts.contracts, "active contracts")} description="Current service agreements and offers" />
+          <SummaryTab tab="events" title="Events" icon={Calendar} value={panelValue(counts.events, "events")} description="Recorded company timeline" />
+          <SummaryTab tab="news" title="News" icon={Newspaper} value={panelValue(counts.news, "published updates")} description="Visible company news" />
+          <SummaryTab tab="rivalries" title="Rivalries" icon={Swords} value={panelValue(rivalries, "rivalries")} description="Competing businesses" />
+          <SummaryTab tab="rankings" title="Rankings" icon={Trophy} value={ranking.isError ? "Unavailable" : ranking.isPending ? "Loading…" : ranking.data ? `#${ranking.data.rank_position}` : "Not ranked yet"} description={ranking.data ? `Latest recorded period · ${ranking.data.period_start}` : "Market position"} />
+          <SummaryTab tab="growth" title="Growth" icon={Sparkles} value={panelValue(counts.growth, "goals")} description="Company objectives and synergies" />
         </SummaryTabsList>
 
         {isHolding && (
@@ -232,11 +268,11 @@ const CompanyDetailContent = () => {
             <h2 className="text-lg font-semibold">At a glance</h2>
             <OverviewGrid>
               <OverviewPanel title="Finances" icon={Wallet} value={formatCurrency(company.balance)} description={`Recorded balance · ${formatCurrency(company.weekly_operating_costs)} base weekly overhead`} onClick={() => changeTab("finances")} />
-              <OverviewPanel title="Employees" icon={Users} value={company.employee_count ?? "Unavailable"} description="Roster and shifts" onClick={() => changeTab("employees")} />
+              <OverviewPanel title="Employees" icon={Users} value={employeeValue} description="Roster and shifts" onClick={() => changeTab("employees")} />
               <OverviewPanel title="Reputation" icon={TrendingUp} value={company.reputation_score ?? "Unavailable"} description="Industry standing and analytics" onClick={() => changeTab("analytics")} />
-              <OverviewPanel title="Operations" icon={Package} description="Business operations and staffing requirements" onClick={() => changeTab("operations")} />
-              <OverviewPanel title="Recruitment" icon={Briefcase} description="Vacancies and applications" onClick={() => changeTab("jobs")} />
-              <OverviewPanel title={isHolding ? "Company structure" : "Empire"} icon={Building2} description="Ownership and business network" onClick={() => changeTab(isHolding ? "structure" : "empire")} />
+              <OverviewPanel title="Operations" icon={Package} value={panelValue(counts.operations, "active products")} description={panelValue(counts.services, "active services")} onClick={() => changeTab("operations")} />
+              <OverviewPanel title="Recruitment" icon={Briefcase} value={panelValue(counts.jobs, "vacancy adverts")} description="Vacancies and applications" onClick={() => changeTab("jobs")} />
+              <OverviewPanel title={isHolding ? "Company structure" : "Empire"} icon={Building2} value={networkValue} description="Ownership and business network" onClick={() => changeTab(isHolding ? "structure" : "empire")} />
             </OverviewGrid>
           </section>
           <Card>
