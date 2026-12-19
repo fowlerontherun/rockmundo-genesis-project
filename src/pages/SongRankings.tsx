@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -5,7 +7,7 @@ import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useSongRankings, useSongGenres, type RankingType, type RankedSong } from "@/hooks/useSongRankings";
 import { CoverSongDialog } from "@/components/songs/CoverSongDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,7 +18,7 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 const SongRankings = () => {
   const { profileId } = useActiveProfile();
-  const [rankingType, setRankingType] = useState<RankingType>("quality");
+  const [rankingType, setRankingType] = useSectionTab<RankingType>("quality", ["quality", "sales", "streams"]);
   const [genreFilter, setGenreFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [coverSong, setCoverSong] = useState<RankedSong | null>(null);
@@ -86,17 +88,11 @@ const SongRankings = () => {
 
       <Tabs value={rankingType} onValueChange={(v) => setRankingType(v as RankingType)}>
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <TabsList>
-            <TabsTrigger value="quality" className="gap-1">
-              <Star className="h-4 w-4" /> Quality
-            </TabsTrigger>
-            <TabsTrigger value="sales" className="gap-1">
-              <BarChart3 className="h-4 w-4" /> Sales
-            </TabsTrigger>
-            <TabsTrigger value="streams" className="gap-1">
-              <Headphones className="h-4 w-4" /> Streams
-            </TabsTrigger>
-          </TabsList>
+          <SummaryTabsList label="SongRankings sections" className="grid-cols-2 md:grid-cols-3">
+            <SummaryTab tab="quality" title="Quality" icon={Star} />
+            <SummaryTab tab="sales" title="Sales" icon={BarChart3} />
+            <SummaryTab tab="streams" title="Streams" icon={Headphones} />
+          </SummaryTabsList>
 
           <div className="flex gap-2 flex-1 w-full sm:w-auto">
             <div className="relative flex-1 max-w-xs">

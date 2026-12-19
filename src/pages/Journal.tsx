@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -9,7 +11,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BookOpen, Plus, Search, FileText, Trophy, Filter } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs } from "@/components/ui/tabs";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 export type JournalFilterType = "all" | "milestone" | "note";
@@ -19,7 +21,7 @@ const Journal = () => {
   const { t } = useTranslation();
   const { profileId } = useActiveProfile();
   
-  const [filterType, setFilterType] = useState<JournalFilterType>("all");
+  const [filterType, setFilterType] = useSectionTab<JournalFilterType>("all", ["all", "milestone", "note"]);
   const [category, setCategory] = useState<JournalCategory>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -142,20 +144,11 @@ const Journal = () => {
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <Tabs value={filterType} onValueChange={(v) => setFilterType(v as JournalFilterType)} className="w-full sm:w-auto">
-              <TabsList className="grid w-full sm:w-auto grid-cols-3">
-                <TabsTrigger value="all" className="gap-1">
-                  <BookOpen className="h-3 w-3" />
-                  {t("common.all", "All")}
-                </TabsTrigger>
-                <TabsTrigger value="milestone" className="gap-1">
-                  <Trophy className="h-3 w-3" />
-                  {t("journal.milestones", "Milestones")}
-                </TabsTrigger>
-                <TabsTrigger value="note" className="gap-1">
-                  <FileText className="h-3 w-3" />
-                  {t("journal.notes", "Notes")}
-                </TabsTrigger>
-              </TabsList>
+              <SummaryTabsList label="Journal sections" className="grid-cols-2 md:grid-cols-3">
+                <SummaryTab tab="all" title={t("common.all", "All")} icon={BookOpen} />
+                <SummaryTab tab="milestone" title={t("journal.milestones", "Milestones")} icon={Trophy} />
+                <SummaryTab tab="note" title={t("journal.notes", "Notes")} icon={FileText} />
+              </SummaryTabsList>
             </Tabs>
             
             <div className="relative w-full sm:w-64">

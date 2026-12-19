@@ -17,6 +17,15 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.829",
+    date: "2026-12-19",
+    changes: [
+      { type: "improvement", description: "The remaining page and admin menus now use the same tappable section panels, including Hall of Fame, Journal, Gettit, Twaater, charts, wellness, bookings, media and festival administration. Dashboard and Schedule keep their compact day pickers." },
+      { type: "improvement", description: "Main section choices now stay in the page address across these pages, so refresh, back and shared links reopen the same panel while preserving unrelated link parameters." },
+      { type: "fix", description: "Dynamic panel labels and icons are supported, and every persisted option list was checked against the sections actually available on its page." },
+    ],
+  },
+  {
     version: "1.1.828",
     date: "2026-12-19",
     changes: [

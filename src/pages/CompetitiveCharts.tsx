@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAvailableCountries, useAvailableGenres } from "@/hooks/useCountryCharts";
@@ -6,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { TrendingUp, TrendingDown, Minus, Trophy, Music, BarChart3 } from "lucide-react";
 import { TrackableSongPlayer } from "@/components/audio/TrackableSongPlayer";
 import { SongVoting } from "@/components/audio/SongVoting";
@@ -14,6 +16,8 @@ import { useVoteWeightedScore } from "@/hooks/useVoteWeightedScore";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 const CompetitiveCharts = () => {
+  const [menuTab, setMenuTab] = useSectionTab("streams", ["streams", "digital", "cd", "vinyl", "records"]);
+
   const [country, setCountry] = useState("all");
   const [genre, setGenre] = useState("all");
 
@@ -216,14 +220,14 @@ const CompetitiveCharts = () => {
       </Card>
 
       {/* Chart Tabs */}
-      <Tabs defaultValue="streams" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="streams">Streams</TabsTrigger>
-          <TabsTrigger value="digital">Digital Sales</TabsTrigger>
-          <TabsTrigger value="cd">CD Sales</TabsTrigger>
-          <TabsTrigger value="vinyl">Vinyl Sales</TabsTrigger>
-          <TabsTrigger value="records">Record Sales</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
+        <SummaryTabsList label="CompetitiveCharts sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+          <SummaryTab tab="streams" title="Streams" icon={BarChart3} />
+          <SummaryTab tab="digital" title="Digital Sales" icon={BarChart3} />
+          <SummaryTab tab="cd" title="CD Sales" icon={BarChart3} />
+          <SummaryTab tab="vinyl" title="Vinyl Sales" icon={BarChart3} />
+          <SummaryTab tab="records" title="Record Sales" icon={BarChart3} />
+        </SummaryTabsList>
 
         <TabsContent value="streams" className="space-y-4">
           <Card>

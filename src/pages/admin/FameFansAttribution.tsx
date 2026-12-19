@@ -1,6 +1,9 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { CalendarIcon, Download } from "lucide-react";
+import { CalendarIcon, Download, LayoutGrid
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminRoute } from "@/components/AdminRoute";
@@ -10,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
@@ -31,6 +34,8 @@ type Row = {
 };
 
 const FameFansAttribution = () => {
+  const [menuTab, setMenuTab] = useSectionTab("fame", ["fame", "fans", "xp"]);
+
   const [profileQuery, setProfileQuery] = useState("");
   const [profileId, setProfileId] = useState<string | null>(null);
   const [day, setDay] = useState<Date>(new Date());
@@ -230,12 +235,12 @@ const FameFansAttribution = () => {
 
             <Card>
               <CardContent className="pt-4">
-                <Tabs defaultValue="fame">
-                  <TabsList>
-                    <TabsTrigger value="fame">Fame ({rows.filter(r => r.axis === "fame").length})</TabsTrigger>
-                    <TabsTrigger value="fans">Fans ({rows.filter(r => r.axis === "fans").length})</TabsTrigger>
-                    <TabsTrigger value="xp">XP context ({rows.filter(r => r.axis === "xp").length})</TabsTrigger>
-                  </TabsList>
+                <Tabs value={menuTab} onValueChange={setMenuTab}>
+                  <SummaryTabsList label="FameFansAttribution sections" className="grid-cols-2 md:grid-cols-3">
+                    <SummaryTab tab="fame" title={<>Fame ({rows.filter(r => r.axis === "fame").length})</>} icon={LayoutGrid} />
+                    <SummaryTab tab="fans" title={<>Fans ({rows.filter(r => r.axis === "fans").length})</>} icon={LayoutGrid} />
+                    <SummaryTab tab="xp" title={<>XP context ({rows.filter(r => r.axis === "xp").length})</>} icon={LayoutGrid} />
+                  </SummaryTabsList>
                   <TabsContent value="fame" className="mt-3">{isLoading ? <div className="p-8 text-center text-muted-foreground">Loading…</div> : renderTable("fame")}</TabsContent>
                   <TabsContent value="fans" className="mt-3">{isLoading ? <div className="p-8 text-center text-muted-foreground">Loading…</div> : renderTable("fans")}</TabsContent>
                   <TabsContent value="xp" className="mt-3">

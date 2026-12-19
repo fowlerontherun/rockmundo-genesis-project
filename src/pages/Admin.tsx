@@ -1,10 +1,13 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import React, { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AdminRoute } from "@/components/AdminRoute";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, LayoutDashboard } from "lucide-react";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Shield, LayoutDashboard, LayoutGrid
+} from "lucide-react";
 import { AdminNav, adminCategories } from "@/components/admin/AdminNav";
 import AdminBugReportsPanel from "@/components/admin/AdminBugReportsPanel";
 import { Input } from "@/components/ui/input";
@@ -12,7 +15,7 @@ import { useNavigate } from "react-router-dom";
 
 const Admin = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState("all");
+  const [activeTab, setActiveTab] = useSectionTab("all", ["all", ...adminCategories.map((category) => category.id)]);
   const navigate = useNavigate();
 
   const filteredCategories = adminCategories.map(category => ({
@@ -58,24 +61,15 @@ const Admin = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="flex flex-wrap h-auto gap-2 bg-transparent p-0">
-            <TabsTrigger value="all" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              All Tools
-            </TabsTrigger>
+          <SummaryTabsList label="Admin sections" className="grid-cols-2">
+            <SummaryTab tab="all" title="All Tools" icon={LayoutGrid} />
             {adminCategories.map((category) => {
               const Icon = category.icon;
               return (
-                <TabsTrigger
-                  key={category.id}
-                  value={category.id}
-                  className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                >
-                  <Icon className="h-4 w-4" />
-                  <span className="hidden sm:inline">{category.title}</span>
-                </TabsTrigger>
+                <SummaryTab key={category.id} tab={category.id} title={<><span >{category.title}</span></>} icon={Icon} />
               );
             })}
-          </TabsList>
+          </SummaryTabsList>
 
           <TabsContent value="all" className="mt-6">
             {searchQuery ? (

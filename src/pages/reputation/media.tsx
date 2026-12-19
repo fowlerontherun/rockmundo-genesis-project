@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useMemo, useState } from "react";
 import {
   fetchMediaPrTasks,
@@ -18,7 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -44,6 +46,7 @@ import {
   RadioTower,
   Target,
   TrendingUp,
+  LayoutGrid,
 } from "lucide-react";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { RadioTower as RadioTowerIcon } from "lucide-react";
@@ -248,9 +251,7 @@ const MediaReputationPage = () => {
   const [tasks, setTasks] = useState<MediaPrTask[]>([]);
   const [trend, setTrend] = useState<MediaReputationTrendPoint[]>([]);
   const [events, setEvents] = useState<MediaReputationEvent[]>([]);
-  const [statusFilter, setStatusFilter] = useState<MediaPrTaskStatus | "all">(
-    "all",
-  );
+  const [statusFilter, setStatusFilter] = useSectionTab<MediaPrTaskStatus | "all">("all", statusOptions.map((option) => option.value));
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   useEffect(() => {
@@ -571,20 +572,14 @@ const MediaReputationPage = () => {
                     Campaign execution board
                   </h2>
                 </div>
-                <TabsList className="grid w-full gap-1 sm:grid-cols-3 lg:max-w-[560px] lg:grid-cols-5">
+                <SummaryTabsList label="media sections" className="grid-cols-2">
                   {statusOptions.map((option) => (
-                    <TabsTrigger
-                      key={option.value}
-                      value={option.value}
-                      className="text-xs"
-                    >
-                      {option.label}
+                    <SummaryTab key={option.value} tab={option.value} title={<>{option.label}
                       {option.value === "all"
                         ? ` (${tasks.length})`
-                        : ` (${tasks.filter((task) => task.status === option.value).length})`}
-                    </TabsTrigger>
+                        : ` (${tasks.filter((task) => task.status === option.value).length})`}</>} icon={LayoutGrid} />
                   ))}
-                </TabsList>
+                </SummaryTabsList>
               </div>
               {statusOptions.map((option) => (
                 <TabsContent

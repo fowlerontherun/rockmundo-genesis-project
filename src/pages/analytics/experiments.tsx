@@ -1,3 +1,4 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useMemo, useState } from "react";
 import {
   fetchCampaignExperiments,
@@ -12,7 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -39,6 +40,7 @@ import {
   Target,
   TrendingUp,
   Users,
+  LayoutGrid,
 } from "lucide-react";
 import {
   Bar,
@@ -552,20 +554,14 @@ const ExperimentsAnalytics = () => {
             onValueChange={setActiveVariantId}
             className="space-y-6"
           >
-            <TabsList className="flex w-full flex-wrap gap-2">
+            <SummaryTabsList label="experiments sections" className="grid-cols-2">
               {selectedExperiment.variants.map((variant) => (
-                <TabsTrigger
-                  key={variant.id}
-                  value={variant.id}
-                  className="flex items-center gap-2"
-                >
-                  {variant.name}
+                <SummaryTab key={variant.id} tab={variant.id} title={<>{variant.name}
                   {variant.isWinning ? (
                     <Badge variant="secondary">Leading</Badge>
-                  ) : null}
-                </TabsTrigger>
+                  ) : null}</>} icon={LayoutGrid} />
               ))}
-            </TabsList>
+            </SummaryTabsList>
 
             {selectedExperiment.variants.map((variant) => (
               <TabsContent

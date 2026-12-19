@@ -2,7 +2,7 @@ import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Card,
   CardContent,
@@ -45,6 +45,7 @@ import {
   Wrench,
   XCircle,
   Zap,
+  LayoutGrid,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getGearImage } from "@/utils/gearImages";
@@ -407,11 +408,11 @@ export default function Gear() {
 
         <TabsContent value="marketplace" className="space-y-6">
           <Tabs defaultValue="browse" className="space-y-4">
-            <TabsList className="h-auto flex-wrap justify-start">
-              <TabsTrigger value="browse">Browse Used Gear</TabsTrigger>
-              <TabsTrigger value="my-listings">My Listings</TabsTrigger>
-              <TabsTrigger value="purchases">Purchase History</TabsTrigger>
-            </TabsList>
+            <SummaryTabsList label="Gear sections" className="grid-cols-2 md:grid-cols-3">
+              <SummaryTab tab="browse" title="Browse Used Gear" icon={LayoutGrid} />
+              <SummaryTab tab="my-listings" title="My Listings" icon={LayoutGrid} />
+              <SummaryTab tab="purchases" title="Purchase History" icon={LayoutGrid} />
+            </SummaryTabsList>
             <TabsContent value="browse"><GearMarketplaceBrowser /></TabsContent>
             <TabsContent value="my-listings"><GearMarketplaceListings /></TabsContent>
             <TabsContent value="purchases"><GearMarketplacePurchases /></TabsContent>

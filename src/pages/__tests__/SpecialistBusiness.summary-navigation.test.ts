@@ -40,7 +40,7 @@ describe("Specialist business summary navigation", () => {
   });
   it("validates URL sections and preserves other parameters", () => {
     const source = readFileSync("src/hooks/useSectionTab.ts", "utf8");
-    expect(source).toContain("allowedTabs.includes(requested)");
+    expect(source).toContain("allowedTabs.includes(requested as T)");
     expect(source).toContain("new URLSearchParams(params)");
     expect(source).toContain('next.delete("tab")');
   });

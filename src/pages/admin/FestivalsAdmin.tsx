@@ -1,7 +1,10 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle, ExternalLink, XCircle } from "lucide-react";
+import { CheckCircle, ExternalLink, XCircle, LayoutGrid
+} from "lucide-react";
 import { AdminFestivalCatalogue } from "@/features/festivals/admin/components/AdminFestivalCatalogue";
 import { FestivalStageManagement } from "@/features/festivals/admin/components/FestivalStageManagement";
 import { FestivalScheduleWorkspace } from "@/features/festivals/scheduling/components/FestivalScheduleWorkspace";
@@ -51,7 +54,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
 const getCatalogueErrorMessage = (error: unknown) => {
@@ -490,6 +493,8 @@ function Applications({
 }
 
 export default function FestivalsAdminPage() {
+  const [menuTab, setMenuTab] = useSectionTab("overview", ["overview", "applications", "schedule", "operations", "results", "advanced"]);
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const catalogue = useAdminFestivalCatalogue();
@@ -602,15 +607,15 @@ export default function FestivalsAdminPage() {
         />
       )}
       {!catalogue.isLoading && !catalogue.error && (
-        <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList className="flex h-auto flex-wrap">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="applications">Applications</TabsTrigger>
-            <TabsTrigger value="schedule">Schedule</TabsTrigger>
-            <TabsTrigger value="operations">Operations</TabsTrigger>
-            <TabsTrigger value="results">Results</TabsTrigger>
-            <TabsTrigger value="advanced">Advanced</TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
+          <SummaryTabsList label="FestivalsAdmin sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+            <SummaryTab tab="overview" title="Overview" icon={LayoutGrid} />
+            <SummaryTab tab="applications" title="Applications" icon={LayoutGrid} />
+            <SummaryTab tab="schedule" title="Schedule" icon={LayoutGrid} />
+            <SummaryTab tab="operations" title="Operations" icon={LayoutGrid} />
+            <SummaryTab tab="results" title="Results" icon={LayoutGrid} />
+            <SummaryTab tab="advanced" title="Advanced" icon={LayoutGrid} />
+          </SummaryTabsList>
           <TabsContent value="overview">
             <Overview
               selectedFestival={selectedFestival}
@@ -649,13 +654,13 @@ export default function FestivalsAdminPage() {
               }
             >
               <Tabs defaultValue="stages">
-                <TabsList className="flex h-auto flex-wrap">
-                  <TabsTrigger value="stages">Stages</TabsTrigger>
-                  <TabsTrigger value="staff">Staff</TabsTrigger>
-                  <TabsTrigger value="permits">Permits</TabsTrigger>
-                  <TabsTrigger value="insurance">Insurance</TabsTrigger>
-                  <TabsTrigger value="live">Live event</TabsTrigger>
-                </TabsList>
+                <SummaryTabsList label="FestivalsAdmin sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+                  <SummaryTab tab="stages" title="Stages" icon={LayoutGrid} />
+                  <SummaryTab tab="staff" title="Staff" icon={LayoutGrid} />
+                  <SummaryTab tab="permits" title="Permits" icon={LayoutGrid} />
+                  <SummaryTab tab="insurance" title="Insurance" icon={LayoutGrid} />
+                  <SummaryTab tab="live" title="Live event" icon={LayoutGrid} />
+                </SummaryTabsList>
                 <TabsContent value="stages">
                   <FestivalStageManagement
                     editionId={selectedEditionId}

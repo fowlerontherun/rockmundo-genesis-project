@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useMemo, useState } from "react";
 import { AdminRoute } from "@/components/AdminRoute";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,11 +10,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { isSafeSponsorLogoReference, sponsorLogoNeedsArtworkReview, SponsorIdentity } from "@/features/festival-company/ui/SponsorIdentity";
-import { Loader2, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Save, Trash2, LayoutGrid
+} from "lucide-react";
 
 interface BrandRecord {
   id: string;
@@ -85,7 +88,7 @@ const BrandsAdmin = () => {
   const [brands, setBrands] = useState<BrandRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState("catalog");
+  const [activeTab, setActiveTab] = useSectionTab("catalog", ["catalog", "form"]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [filters, setFilters] = useState({ search: "", category: "all", region: "all", active: "all", logo: "all" });
   const [form, setForm] = useState(emptyForm);
@@ -297,10 +300,10 @@ const BrandsAdmin = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="catalog">Brand catalog</TabsTrigger>
-            <TabsTrigger value="form">{editingId ? "Edit brand" : "Create brand"}</TabsTrigger>
-          </TabsList>
+          <SummaryTabsList label="BrandsAdmin sections" className="grid-cols-2">
+            <SummaryTab tab="catalog" title="Brand catalog" icon={LayoutGrid} />
+            <SummaryTab tab="form" title={editingId ? "Edit brand" : "Create brand"} icon={LayoutGrid} />
+          </SummaryTabsList>
 
           <TabsContent value="catalog" className="space-y-4">
             <Card>

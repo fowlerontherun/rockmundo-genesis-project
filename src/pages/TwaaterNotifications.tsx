@@ -1,12 +1,15 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useGameData } from "@/hooks/useGameData";
 import { useTwaaterAccount } from "@/hooks/useTwaaterAccount";
 import { useTwaaterNotifications } from "@/hooks/useTwaaterNotifications";
 import { TwaaterLogo } from "@/components/twaater/TwaaterLogo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Heart, Repeat2, MessageCircle, UserPlus, Quote, CheckCheck, Bell, ArrowLeft } from "lucide-react";
+import { Heart, Repeat2, MessageCircle, UserPlus, Quote, CheckCheck, Bell, ArrowLeft, LayoutGrid
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTwaaterRouteAccount } from "@/hooks/useTwaaterRouteAccount";
@@ -31,6 +34,8 @@ const notificationColors: Record<string, string> = {
 };
 
 export default function TwaaterNotifications() {
+  const [menuTab, setMenuTab] = useSectionTab("all", ["all", "like", "reply", "retwaat", "follow"]);
+
   const { profile } = useGameData();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -155,14 +160,14 @@ export default function TwaaterNotifications() {
 
 
         {/* Tabs */}
-        <Tabs defaultValue="all" className="w-full">
-          <TabsList className="w-full grid grid-cols-5" style={{ backgroundColor: "hsl(var(--twaater-card))" }}>
-            <TabsTrigger value="all" className="text-xs data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">All</TabsTrigger>
-            <TabsTrigger value="like" className="text-xs data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">Likes</TabsTrigger>
-            <TabsTrigger value="reply" className="text-xs data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">Replies</TabsTrigger>
-            <TabsTrigger value="retwaat" className="text-xs data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">Retwaats</TabsTrigger>
-            <TabsTrigger value="follow" className="text-xs data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">Follows</TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="w-full">
+          <SummaryTabsList label="TwaaterNotifications sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+            <SummaryTab tab="all" title="All" icon={LayoutGrid} />
+            <SummaryTab tab="like" title="Likes" icon={LayoutGrid} />
+            <SummaryTab tab="reply" title="Replies" icon={LayoutGrid} />
+            <SummaryTab tab="retwaat" title="Retwaats" icon={LayoutGrid} />
+            <SummaryTab tab="follow" title="Follows" icon={LayoutGrid} />
+          </SummaryTabsList>
 
           {["all", "like", "reply", "retwaat", "follow"].map((type) => (
             <TabsContent key={type} value={type} className="mt-0">

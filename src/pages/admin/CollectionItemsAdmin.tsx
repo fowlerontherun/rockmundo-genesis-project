@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
@@ -12,9 +14,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Download, Edit, Layers3, Shirt, Sparkles, Trash2, Zap } from "lucide-react";
+import { ArrowLeft, Download, Edit, Layers3, Shirt, Sparkles, Trash2, Zap, LayoutGrid
+} from "lucide-react";
 import { DEFAULT_CLOTHING_DESIGN, type ClothingDesignConfig } from "@/components/admin/ClothingDesignStudio";
 import { ClothingTransferPanel } from "@/components/admin/clothing/ClothingTransferPanel";
 import { ClothingPreviewManager } from "@/components/admin/clothing/ClothingPreviewManager";
@@ -105,6 +108,8 @@ const designFromItem = (item: any): ClothingDesignConfig => ({
 });
 
 const CollectionItemsAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("basics", ["basics", "bonuses"]);
+
   const { collectionId } = useParams<{ collectionId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -278,11 +283,11 @@ const CollectionItemsAdmin = () => {
                   <p className="text-sm text-muted-foreground">Edit store metadata for the approved skin asset. Geometry and garment construction are intentionally not generated here.</p>
                 </DialogHeader>
 
-                <Tabs defaultValue="basics">
-                  <TabsList className="grid grid-cols-2 w-full">
-                    <TabsTrigger value="basics">Store details</TabsTrigger>
-                    <TabsTrigger value="bonuses">Bonuses</TabsTrigger>
-                  </TabsList>
+                <Tabs value={menuTab} onValueChange={setMenuTab}>
+                  <SummaryTabsList label="CollectionItemsAdmin sections" className="grid-cols-2">
+                    <SummaryTab tab="basics" title="Store details" icon={LayoutGrid} />
+                    <SummaryTab tab="bonuses" title="Bonuses" icon={LayoutGrid} />
+                  </SummaryTabsList>
 
                   <TabsContent value="basics" className="space-y-5 pt-4">
                     <Card>

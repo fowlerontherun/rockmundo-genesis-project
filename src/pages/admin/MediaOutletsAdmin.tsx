@@ -1,8 +1,10 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -393,6 +395,8 @@ function EditDialog({
 // Top-level page
 // ---------------------------------------------------------------------------
 export default function MediaOutletsAdmin() {
+  const [menuTab, setMenuTab] = useSectionTab("magazines", CONFIGS.map((config) => config.table));
+
   const { data: cities = [] } = useQuery({
     queryKey: ["admin-media-cities"],
     queryFn: async () => {
@@ -416,18 +420,15 @@ export default function MediaOutletsAdmin() {
           <CardTitle className="text-base">Seeded outlets</CardTitle>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="magazines">
-            <TabsList className="flex-wrap h-auto">
+          <Tabs value={menuTab} onValueChange={setMenuTab}>
+            <SummaryTabsList label="MediaOutletsAdmin sections" className="grid-cols-2">
               {CONFIGS.map((c) => {
                 const Icon = c.icon;
                 return (
-                  <TabsTrigger key={c.table} value={c.table} className="gap-1.5">
-                    <Icon className="h-3.5 w-3.5" />
-                    {c.label}
-                  </TabsTrigger>
+                  <SummaryTab key={c.table} tab={c.table} title={c.label} icon={Icon} />
                 );
               })}
-            </TabsList>
+            </SummaryTabsList>
             {CONFIGS.map((c) => (
               <TabsContent key={c.table} value={c.table} className="mt-4">
                 <OutletPanel config={c} cities={cities} />

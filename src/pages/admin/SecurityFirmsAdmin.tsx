@@ -1,18 +1,23 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, FileText, Building2, Edit, Save } from "lucide-react";
+import { Shield, Users, FileText, Building2, Edit, Save, LayoutGrid
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 const SecurityFirmsAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("firms", ["firms", "guards", "contracts"]);
+
   const queryClient = useQueryClient();
   const [editingFirm, setEditingFirm] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -162,12 +167,12 @@ const SecurityFirmsAdmin = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="firms">
-        <TabsList>
-          <TabsTrigger value="firms">Firms</TabsTrigger>
-          <TabsTrigger value="guards">Guards</TabsTrigger>
-          <TabsTrigger value="contracts">Contracts</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab}>
+        <SummaryTabsList label="SecurityFirmsAdmin sections" className="grid-cols-2 md:grid-cols-3">
+          <SummaryTab tab="firms" title="Firms" icon={LayoutGrid} />
+          <SummaryTab tab="guards" title="Guards" icon={LayoutGrid} />
+          <SummaryTab tab="contracts" title="Contracts" icon={LayoutGrid} />
+        </SummaryTabsList>
 
         <TabsContent value="firms" className="space-y-4">
           <Card>

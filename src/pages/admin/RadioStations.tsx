@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,7 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Radio,
   Trash2,
@@ -40,6 +42,7 @@ import {
   Clock,
   XCircle,
   Loader2,
+  LayoutGrid,
 } from "lucide-react";
 
 type StationFormState = {
@@ -111,6 +114,8 @@ const MIN_LISTENER_MULTIPLIER = 0.5;
 const MAX_LISTENER_MULTIPLIER = 5;
 
 export default function RadioStations() {
+  const [menuTab, setMenuTab] = useSectionTab("stations", ["stations", "submissions", "shows"]);
+
   const queryClient = useQueryClient();
   const [editingStation, setEditingStation] = useState<any>(null);
   const [editingShow, setEditingShow] = useState<any>(null);
@@ -659,12 +664,12 @@ export default function RadioStations() {
           </div>
         </div>
 
-        <Tabs defaultValue="stations" className="w-full">
-          <TabsList>
-            <TabsTrigger value="stations">Radio Stations</TabsTrigger>
-            <TabsTrigger value="submissions">Submissions</TabsTrigger>
-            <TabsTrigger value="shows">Radio Shows</TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="w-full">
+          <SummaryTabsList label="RadioStations sections" className="grid-cols-2 md:grid-cols-3">
+            <SummaryTab tab="stations" title="Radio Stations" icon={LayoutGrid} />
+            <SummaryTab tab="submissions" title="Submissions" icon={LayoutGrid} />
+            <SummaryTab tab="shows" title="Radio Shows" icon={LayoutGrid} />
+          </SummaryTabsList>
 
           <TabsContent value="stations" className="space-y-6">
             {/* Create Station */}

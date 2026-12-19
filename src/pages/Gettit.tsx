@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
@@ -34,7 +36,7 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useGameData } from "@/hooks/useGameData";
 import { useToast } from "@/hooks/use-toast";
@@ -121,7 +123,7 @@ const GettitPage = () => {
   const untypedSupabase = supabase as any;
 
   const [selectedSubreddit, setSelectedSubreddit] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<SortType>("hot");
+  const [sortBy, setSortBy] = useSectionTab<SortType>("hot", ["hot", "new", "top"]);
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState("");
   const [newPostContent, setNewPostContent] = useState("");
@@ -584,11 +586,11 @@ const GettitPage = () => {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Tabs value={sortBy} onValueChange={(value) => setSortBy(value as SortType)}>
-              <TabsList>
-                <TabsTrigger value="hot" className="gap-1"><Flame className="h-4 w-4" /> Hot</TabsTrigger>
-                <TabsTrigger value="new" className="gap-1"><Clock className="h-4 w-4" /> New</TabsTrigger>
-                <TabsTrigger value="top" className="gap-1"><TrendingUp className="h-4 w-4" /> Top</TabsTrigger>
-              </TabsList>
+              <SummaryTabsList label="Gettit sections" className="grid-cols-2 md:grid-cols-3">
+                <SummaryTab tab="hot" title="Hot" icon={Flame} />
+                <SummaryTab tab="new" title="New" icon={Clock} />
+                <SummaryTab tab="top" title="Top" icon={TrendingUp} />
+              </SummaryTabsList>
             </Tabs>
             <span className="text-xs text-muted-foreground">{posts.length} posts in this feed</span>
           </div>

@@ -1,3 +1,4 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import {
   AlertTriangle,
@@ -18,6 +19,7 @@ import {
   TrendingDown,
   TrendingUp,
   Wallet,
+  LayoutGrid,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +51,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   ChartContainer,
   ChartTooltip,
@@ -864,10 +866,10 @@ export const UnderworldContent = ({
                     )}
 
                     <Tabs defaultValue="buy" className="w-full">
-                      <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="buy">Buy</TabsTrigger>
-                        <TabsTrigger value="sell">Sell</TabsTrigger>
-                      </TabsList>
+                      <SummaryTabsList label="UnderworldNew sections" className="grid-cols-2">
+                        <SummaryTab tab="buy" title="Buy" icon={LayoutGrid} />
+                        <SummaryTab tab="sell" title="Sell" icon={LayoutGrid} />
+                      </SummaryTabsList>
                       <TabsContent value="buy" className="space-y-4">
                         <div className="grid gap-4 md:grid-cols-2">
                           <div>
@@ -1014,6 +1016,7 @@ export const UnderworldContent = ({
 };
 
 const Underworld = () => {
+
   const { tokens, tokensLoading } = useUnderworld();
   return <UnderworldContent tokens={tokens} tokensLoading={tokensLoading} />;
 };

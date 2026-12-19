@@ -1,11 +1,16 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, DollarSign, Users, Music, TrendingUp } from "lucide-react";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Calendar, DollarSign, Users, Music, TrendingUp, LayoutGrid
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 const SimpleAdvancedGigSystem = () => {
+  const [menuTab, setMenuTab] = useSectionTab("upcoming", ["upcoming", "completed", "stats"]);
+
   return (
     <FMPageScaffold
       title="Advanced Gig System"
@@ -23,12 +28,12 @@ const SimpleAdvancedGigSystem = () => {
         </Link>
       }
     >
-      <Tabs defaultValue="upcoming">
-        <TabsList>
-          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-          <TabsTrigger value="completed">Completed</TabsTrigger>
-          <TabsTrigger value="stats">Statistics</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab}>
+        <SummaryTabsList label="SimpleAdvancedGigSystem sections" className="grid-cols-2 md:grid-cols-3">
+          <SummaryTab tab="upcoming" title="Upcoming" icon={LayoutGrid} />
+          <SummaryTab tab="completed" title="Completed" icon={LayoutGrid} />
+          <SummaryTab tab="stats" title="Statistics" icon={LayoutGrid} />
+        </SummaryTabsList>
 
         <TabsContent value="upcoming" className="space-y-4">
           <Card>

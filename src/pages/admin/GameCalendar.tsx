@@ -1,12 +1,15 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Save, TrendingUp } from "lucide-react";
+import { Calendar, Save, TrendingUp, LayoutGrid
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -16,6 +19,8 @@ const GENRES = [...MUSIC_GENRES];
 const SEASONS = ["spring", "summer", "autumn", "winter"];
 
 export default function GameCalendar() {
+  const [menuTab, setMenuTab] = useSectionTab("config", ["config", "modifiers"]);
+
   const queryClient = useQueryClient();
   const [configDaysPerYear, setConfigDaysPerYear] = useState(120);
   const [configDaysPerMonth, setConfigDaysPerMonth] = useState(10);
@@ -139,11 +144,11 @@ export default function GameCalendar() {
         <h1 className="text-3xl font-bold">Game Calendar Configuration</h1>
       </div>
 
-      <Tabs defaultValue="config">
-        <TabsList>
-          <TabsTrigger value="config">Calendar Settings</TabsTrigger>
-          <TabsTrigger value="modifiers">Season Modifiers</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab}>
+        <SummaryTabsList label="GameCalendar sections" className="grid-cols-2">
+          <SummaryTab tab="config" title="Calendar Settings" icon={LayoutGrid} />
+          <SummaryTab tab="modifiers" title="Season Modifiers" icon={LayoutGrid} />
+        </SummaryTabsList>
 
         <TabsContent value="config" className="space-y-4">
           <Card>

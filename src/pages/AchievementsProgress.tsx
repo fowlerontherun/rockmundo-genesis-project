@@ -8,8 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Award, Trophy, Lock, Search, CheckCircle2, Share2 } from "lucide-react";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Award, Trophy, Lock, Search, CheckCircle2, Share2, LayoutGrid
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -269,13 +270,11 @@ export default function AchievementsProgress() {
           />
         </div>
         <Tabs value={category} onValueChange={setCategory} className="w-full sm:w-auto">
-          <TabsList className="flex w-full flex-wrap justify-start sm:w-auto">
+          <SummaryTabsList label="AchievementsProgress sections" className="grid-cols-2">
             {categories.map((c) => (
-              <TabsTrigger key={c} value={c} className="capitalize text-xs">
-                {c}
-              </TabsTrigger>
+              <SummaryTab key={c} tab={c} title={c} icon={LayoutGrid} />
             ))}
-          </TabsList>
+          </SummaryTabsList>
         </Tabs>
       </div>
 

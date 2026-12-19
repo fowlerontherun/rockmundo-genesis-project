@@ -24,4 +24,20 @@ describe("SummaryTabs", () => {
     expect(recorded).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Recording detail");
   });
+
+  it("renders rich labels for dynamic section panels", () => {
+    render(<Tabs defaultValue="winter">
+      <SummaryTabsList label="Season sections">
+        <SummaryTab
+          tab="winter"
+          title={<><span>Winter</span><span className="ml-2">Active</span></>}
+          icon={Music}
+        />
+      </SummaryTabsList>
+      <TabsContent value="winter">Winter detail</TabsContent>
+    </Tabs>);
+
+    expect(screen.getByRole("tab", { name: "Winter Active" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Winter detail");
+  });
 });

@@ -1,12 +1,15 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Trophy, Plus, Calendar, Users, Award, ShieldCheck } from "lucide-react";
+import { Trophy, Plus, Calendar, Users, Award, ShieldCheck, LayoutGrid
+} from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -42,6 +45,8 @@ interface AwardSettlementPreview {
 }
 
 const AwardsAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("shows", ["shows", "nominations", "invites"]);
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -444,12 +449,12 @@ const AwardsAdmin = () => {
         </DialogContent>
       </Dialog>
 
-      <Tabs defaultValue="shows">
-        <TabsList>
-          <TabsTrigger value="shows">Award Shows</TabsTrigger>
-          <TabsTrigger value="nominations">Nominations</TabsTrigger>
-          <TabsTrigger value="invites">Performance Invites</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab}>
+        <SummaryTabsList label="AwardsAdmin sections" className="grid-cols-2 md:grid-cols-3">
+          <SummaryTab tab="shows" title="Award Shows" icon={LayoutGrid} />
+          <SummaryTab tab="nominations" title="Nominations" icon={LayoutGrid} />
+          <SummaryTab tab="invites" title="Performance Invites" icon={LayoutGrid} />
+        </SummaryTabsList>
 
 
         <TabsContent value="shows" className="space-y-4">

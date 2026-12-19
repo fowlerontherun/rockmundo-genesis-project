@@ -9,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useGameData } from "@/hooks/useGameData";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useTwaaterAccount } from "@/hooks/useTwaaterAccount";
@@ -82,20 +82,11 @@ const SocialMedia = () => {
                 <TwaaterComposer accountId={twaaterAccount.id} />
 
                 <Tabs defaultValue="feed" className="space-y-4">
-                  <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="feed">
-                      <MessageSquare className="h-4 w-4 mr-2" />
-                      Feed
-                    </TabsTrigger>
-                    <TabsTrigger value="trending">
-                      <TrendingUp className="h-4 w-4 mr-2" />
-                      Trending
-                    </TabsTrigger>
-                    <TabsTrigger value="mentions">
-                      <Bell className="h-4 w-4 mr-2" />
-                      Mentions
-                    </TabsTrigger>
-                  </TabsList>
+                  <SummaryTabsList label="SocialMedia sections" className="grid-cols-2 md:grid-cols-3">
+                    <SummaryTab tab="feed" title="Feed" icon={MessageSquare} />
+                    <SummaryTab tab="trending" title="Trending" icon={TrendingUp} />
+                    <SummaryTab tab="mentions" title="Mentions" icon={Bell} />
+                  </SummaryTabsList>
 
                   <TabsContent value="feed">
                     <TwaaterFeed

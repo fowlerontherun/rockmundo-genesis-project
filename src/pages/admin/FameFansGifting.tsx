@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
@@ -16,6 +18,8 @@ import { AdminRoute } from "@/components/AdminRoute";
 import { Star, Users, Search, Gift, Music, User, DollarSign } from "lucide-react";
 
 export default function FameFansGifting() {
+  const [menuTab, setMenuTab] = useSectionTab("bands", ["bands", "players"]);
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [bandSearch, setBandSearch] = useState("");
@@ -145,17 +149,11 @@ export default function FameFansGifting() {
           </div>
         </div>
 
-        <Tabs defaultValue="bands" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="bands" className="flex items-center gap-2">
-              <Music className="h-4 w-4" />
-              Bands
-            </TabsTrigger>
-            <TabsTrigger value="players" className="flex items-center gap-2">
-              <User className="h-4 w-4" />
-              Players
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
+          <SummaryTabsList label="FameFansGifting sections" className="grid-cols-2">
+            <SummaryTab tab="bands" title="Bands" icon={Music} />
+            <SummaryTab tab="players" title="Players" icon={User} />
+          </SummaryTabsList>
 
           {/* Bands Tab */}
           <TabsContent value="bands" className="space-y-4">

@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -5,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { AdminRoute } from "@/components/AdminRoute";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
@@ -15,6 +17,8 @@ import { AlertTriangle, Shield, Eye, EyeOff, CheckCircle, XCircle, Filter } from
 import { formatDistanceToNow } from "date-fns";
 
 const TwaaterModeration = () => {
+  const [menuTab, setMenuTab] = useSectionTab("reports", ["reports", "filters"]);
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [filterStatus, setFilterStatus] = useState<string>("pending");
@@ -145,17 +149,11 @@ const TwaaterModeration = () => {
           <p className="text-muted-foreground">Manage content reports and filter words</p>
         </div>
 
-        <Tabs defaultValue="reports" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="reports">
-              <AlertTriangle className="h-4 w-4 mr-2" />
-              Reports
-            </TabsTrigger>
-            <TabsTrigger value="filters">
-              <Filter className="h-4 w-4 mr-2" />
-              Filter Words
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
+          <SummaryTabsList label="TwaaterModeration sections" className="grid-cols-2">
+            <SummaryTab tab="reports" title="Reports" icon={AlertTriangle} />
+            <SummaryTab tab="filters" title="Filter Words" icon={Filter} />
+          </SummaryTabsList>
 
           <TabsContent value="reports" className="space-y-4">
             <Card>

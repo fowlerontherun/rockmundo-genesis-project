@@ -1,18 +1,23 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Factory, Users, Package, Building2, Edit, Save, ClipboardList } from "lucide-react";
+import { Factory, Users, Package, Building2, Edit, Save, ClipboardList, LayoutGrid
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 const MerchFactoriesAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("factories", ["factories", "workers", "production", "products"]);
+
   const queryClient = useQueryClient();
   const [editingFactory, setEditingFactory] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -177,13 +182,13 @@ const MerchFactoriesAdmin = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="factories">
-        <TabsList>
-          <TabsTrigger value="factories">Factories</TabsTrigger>
-          <TabsTrigger value="workers">Workers</TabsTrigger>
-          <TabsTrigger value="production">Production Queue</TabsTrigger>
-          <TabsTrigger value="products">Product Catalog</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab}>
+        <SummaryTabsList label="MerchFactoriesAdmin sections" className="grid-cols-2 md:grid-cols-4">
+          <SummaryTab tab="factories" title="Factories" icon={LayoutGrid} />
+          <SummaryTab tab="workers" title="Workers" icon={LayoutGrid} />
+          <SummaryTab tab="production" title="Production Queue" icon={LayoutGrid} />
+          <SummaryTab tab="products" title="Product Catalog" icon={LayoutGrid} />
+        </SummaryTabsList>
 
         <TabsContent value="factories" className="space-y-4">
           <Card>

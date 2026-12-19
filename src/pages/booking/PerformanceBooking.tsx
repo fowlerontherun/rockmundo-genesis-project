@@ -1,10 +1,12 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Guitar, Music, Users, Mic, DollarSign } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -35,7 +37,7 @@ export default function PerformanceBooking() {
   const scheduledHour = location.state?.scheduledHour;
 
   const [date, setDate] = useState<Date | undefined>(scheduledDate ? new Date(scheduledDate) : undefined);
-  const [activityType, setActivityType] = useState<string>("rehearsal");
+  const [activityType, setActivityType] = useSectionTab("rehearsal", ["rehearsal", "gig", "busking", "songwriting"]);
   const [timeSlot, setTimeSlot] = useState<string>(
     scheduledHour !== undefined ? `${scheduledHour.toString().padStart(2, "0")}:00` : ""
   );
@@ -308,24 +310,12 @@ export default function PerformanceBooking() {
       )}
 
       <Tabs value={activityType} onValueChange={setActivityType}>
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="rehearsal">
-            <Users className="h-4 w-4 mr-2" />
-            Rehearsal
-          </TabsTrigger>
-          <TabsTrigger value="gig">
-            <Guitar className="h-4 w-4 mr-2" />
-            Gig
-          </TabsTrigger>
-          <TabsTrigger value="busking">
-            <Mic className="h-4 w-4 mr-2" />
-            Busking
-          </TabsTrigger>
-          <TabsTrigger value="songwriting">
-            <Music className="h-4 w-4 mr-2" />
-            Songwriting
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="PerformanceBooking sections" className="grid-cols-2 md:grid-cols-4">
+          <SummaryTab tab="rehearsal" title="Rehearsal" icon={Users} />
+          <SummaryTab tab="gig" title="Gig" icon={Guitar} />
+          <SummaryTab tab="busking" title="Busking" icon={Mic} />
+          <SummaryTab tab="songwriting" title="Songwriting" icon={Music} />
+        </SummaryTabsList>
 
         <TabsContent value="rehearsal" className="space-y-6">
           <div className="grid md:grid-cols-2 gap-6">

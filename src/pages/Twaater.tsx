@@ -1,8 +1,9 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useState } from "react";
 import { useGameData } from "@/hooks/useGameData";
 import { useTwaaterAccount } from "@/hooks/useTwaaterAccount";
 import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { TwaaterComposer } from "@/components/twaater/TwaaterComposer";
 import { TwaaterFeed } from "@/components/twaater/TwaaterFeed";
 import { TwaaterExploreFeed } from "@/components/twaater/TwaaterExploreFeed";
@@ -170,32 +171,14 @@ export default function Twaater() {
             </div>
 
             <Tabs value={currentTab} onValueChange={handleTabChange} className="w-full">
-              <TabsList className="grid w-full grid-cols-6" style={{ backgroundColor: "hsl(var(--twaater-card))" }}>
-                <TabsTrigger value="feed" className="gap-1 data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">
-                  <Home className="h-4 w-4" />
-                  <span className="hidden sm:inline">Feed</span>
-                </TabsTrigger>
-                <TabsTrigger value="explore" className="gap-1 data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">
-                  <Compass className="h-4 w-4" />
-                  <span className="hidden sm:inline">Explore</span>
-                </TabsTrigger>
-                <TabsTrigger value="search" className="gap-1 data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">
-                  <Search className="h-4 w-4" />
-                  <span className="hidden sm:inline">Search</span>
-                </TabsTrigger>
-                <TabsTrigger value="trending" className="gap-1 data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">
-                  <TrendingUp className="h-4 w-4" />
-                  <span className="hidden sm:inline">Trending</span>
-                </TabsTrigger>
-                <TabsTrigger value="mentions" className="gap-1 data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">
-                  <AtSign className="h-4 w-4" />
-                  <span className="hidden sm:inline">Mentions</span>
-                </TabsTrigger>
-                <TabsTrigger value="bookmarks" className="gap-1 data-[state=active]:bg-[hsl(var(--twaater-purple)_/_0.2)] data-[state=active]:text-[hsl(var(--twaater-purple))]">
-                  <Bookmark className="h-4 w-4" />
-                  <span className="hidden sm:inline">Saved</span>
-                </TabsTrigger>
-              </TabsList>
+              <SummaryTabsList label="Twaater sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+                <SummaryTab tab="feed" title={<><span >Feed</span></>} icon={Home} />
+                <SummaryTab tab="explore" title={<><span >Explore</span></>} icon={Compass} />
+                <SummaryTab tab="search" title={<><span >Search</span></>} icon={Search} />
+                <SummaryTab tab="trending" title={<><span >Trending</span></>} icon={TrendingUp} />
+                <SummaryTab tab="mentions" title={<><span >Mentions</span></>} icon={AtSign} />
+                <SummaryTab tab="bookmarks" title={<><span >Saved</span></>} icon={Bookmark} />
+              </SummaryTabsList>
 
               <TabsContent value="feed" className="mt-0">
                 <div className="border-b p-4" style={{ borderColor: "hsl(var(--twaater-border))" }}>

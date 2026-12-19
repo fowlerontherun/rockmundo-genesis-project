@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -5,11 +7,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { MapPin, Music2, Coins, Sparkles, Disc3, Beer, GraduationCap, Trees, Building2, Loader2 } from "lucide-react";
+import { MapPin, Music2, Coins, Sparkles, Disc3, Beer, GraduationCap, Trees, Building2, Loader2, LayoutGrid
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { toast } from "sonner";
@@ -113,6 +116,8 @@ function rollBusking(landmark: Landmark, duration: number) {
 }
 
 export default function CityLandmarks() {
+  const [menuTab, setMenuTab] = useSectionTab("visits", ["visits", "busking"]);
+
   const { profileId } = useActiveProfile();
   const queryClient = useQueryClient();
   const [cityId, setCityId] = useState<string | null>(null);
@@ -360,11 +365,11 @@ export default function CityLandmarks() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <Tabs defaultValue="visits">
-              <TabsList className="grid grid-cols-2 mx-3 h-8">
-                <TabsTrigger value="visits" className="text-[10px]">Visits</TabsTrigger>
-                <TabsTrigger value="busking" className="text-[10px]">Busking</TabsTrigger>
-              </TabsList>
+            <Tabs value={menuTab} onValueChange={setMenuTab}>
+              <SummaryTabsList label="CityLandmarks sections" className="grid-cols-2">
+                <SummaryTab tab="visits" title="Visits" icon={LayoutGrid} />
+                <SummaryTab tab="busking" title="Busking" icon={LayoutGrid} />
+              </SummaryTabsList>
               <ScrollArea className="h-[360px] mt-2 px-3 pb-3">
                 <TabsContent value="visits" className="m-0 space-y-2">
                   {recentVisits.length === 0 && (

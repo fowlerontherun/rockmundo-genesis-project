@@ -1,5 +1,6 @@
 # Roadmap
 
+- [x] Remaining page-menu panels: converted 58 page/admin files, preserved the selected main section in the address, validated every static option list and kept only the Dashboard/Schedule day pickers as strips; 30 focused tests plus phone/desktop reload and overflow checks pass, version 1.1.829.
 - [x] Open-issue batch (#4734 failing check baseline): fixed file-URL rewriting, missing storage in non-browser suites, Playwright/Deno/Bun suites collected by Vitest, seven mock-initialisation crashes, missing Luthier translations and TV drum-riser placement; version 1.1.828.
 - [ ] #4734 remainder: behaviour-drift failures (festival source-contract checks, TOTP pacing/presenter wording, My Companies tab names, 3D grip poses, missing 2030-dated migration files) need per-area decisions on whether the check or the game is right.
 - [ ] #4746: tour booking, PR interviews and DikCok video revenue still change band money from the browser; needs server-side actions before the balance column can be locked.

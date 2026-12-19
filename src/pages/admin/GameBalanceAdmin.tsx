@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -5,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AdminRoute } from "@/components/AdminRoute";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
@@ -104,6 +106,7 @@ const GameBalanceAdmin = () => {
   const categories = configs 
     ? [...new Set(configs.map(c => c.category))]
     : [];
+  const [menuTab, setMenuTab] = useSectionTab(categories[0] ?? "xp", categories);
 
   const getConfigsByCategory = (category: string) => 
     configs?.filter(c => c.category === category) || [];
@@ -140,22 +143,15 @@ const GameBalanceAdmin = () => {
         {isLoading ? (
           <div className="text-center py-8 text-muted-foreground">Loading balance config...</div>
         ) : (
-          <Tabs defaultValue={categories[0]} className="w-full">
-            <TabsList className="flex flex-wrap h-auto gap-2 bg-transparent p-0 mb-6">
+          <Tabs value={menuTab} onValueChange={setMenuTab} className="w-full">
+            <SummaryTabsList label="GameBalanceAdmin sections" className="grid-cols-2">
               {categories.map((category) => {
                 const Icon = categoryIcons[category] || Settings;
                 return (
-                  <TabsTrigger
-                    key={category}
-                    value={category}
-                    className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                  >
-                    <Icon className="h-4 w-4" />
-                    {categoryLabels[category] || category}
-                  </TabsTrigger>
+                  <SummaryTab key={category} tab={category} title={categoryLabels[category] || category} icon={Icon} />
                 );
               })}
-            </TabsList>
+            </SummaryTabsList>
 
             {categories.map((category) => (
               <TabsContent key={category} value={category}>

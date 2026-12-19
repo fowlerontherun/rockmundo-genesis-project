@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { ArrowLeft, Users, Heart, Shield, TrendingUp, Save, Loader2, Sprout } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -19,6 +21,8 @@ interface BalanceConfig {
 }
 
 const BandAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("chemistry", ["chemistry", "limits", "leadership", "bonuses", "growth"]);
+
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -180,29 +184,14 @@ const BandAdmin = () => {
           </Button>
         </div>
 
-        <Tabs defaultValue="chemistry" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="chemistry" className="flex items-center gap-2">
-              <Heart className="h-4 w-4" />
-              <span className="hidden sm:inline">Chemistry</span>
-            </TabsTrigger>
-            <TabsTrigger value="limits" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Limits</span>
-            </TabsTrigger>
-            <TabsTrigger value="leadership" className="flex items-center gap-2">
-              <Shield className="h-4 w-4" />
-              <span className="hidden sm:inline">Leadership</span>
-            </TabsTrigger>
-            <TabsTrigger value="bonuses" className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" />
-              <span className="hidden sm:inline">Bonuses</span>
-            </TabsTrigger>
-            <TabsTrigger value="growth" className="flex items-center gap-2">
-              <Sprout className="h-4 w-4" />
-              <span className="hidden sm:inline">Growth</span>
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
+          <SummaryTabsList label="BandAdmin sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+            <SummaryTab tab="chemistry" title={<><span >Chemistry</span></>} icon={Heart} />
+            <SummaryTab tab="limits" title={<><span >Limits</span></>} icon={Users} />
+            <SummaryTab tab="leadership" title={<><span >Leadership</span></>} icon={Shield} />
+            <SummaryTab tab="bonuses" title={<><span >Bonuses</span></>} icon={TrendingUp} />
+            <SummaryTab tab="growth" title={<><span >Growth</span></>} icon={Sprout} />
+          </SummaryTabsList>
 
           <TabsContent value="chemistry">
             <Card>

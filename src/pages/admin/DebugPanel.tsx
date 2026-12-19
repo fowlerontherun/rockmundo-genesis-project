@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -46,7 +48,7 @@ export default function DebugPanel() {
   const { toast } = useToast();
   const [searchUsername, setSearchUsername] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("edge-functions");
+  const [activeTab, setActiveTab] = useSectionTab("edge-functions", ["edge-functions", "errors", "player-lookup", "database"]);
 
   // Fetch recent edge function runs
   const { data: recentRuns = [], isLoading: runsLoading, refetch: refetchRuns } = useQuery({
@@ -178,24 +180,12 @@ export default function DebugPanel() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="edge-functions" className="flex items-center gap-2">
-            <Activity className="h-4 w-4" />
-            Edge Functions
-          </TabsTrigger>
-          <TabsTrigger value="errors" className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4" />
-            Errors ({errorRuns.length})
-          </TabsTrigger>
-          <TabsTrigger value="player-lookup" className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            Player Lookup
-          </TabsTrigger>
-          <TabsTrigger value="database" className="flex items-center gap-2">
-            <Database className="h-4 w-4" />
-            Database State
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="DebugPanel sections" className="grid-cols-2 md:grid-cols-4">
+          <SummaryTab tab="edge-functions" title="Edge Functions" icon={Activity} />
+          <SummaryTab tab="errors" title={<>Errors ({errorRuns.length})</>} icon={AlertCircle} />
+          <SummaryTab tab="player-lookup" title="Player Lookup" icon={Users} />
+          <SummaryTab tab="database" title="Database State" icon={Database} />
+        </SummaryTabsList>
 
         {/* Edge Functions Tab */}
         <TabsContent value="edge-functions" className="space-y-4">

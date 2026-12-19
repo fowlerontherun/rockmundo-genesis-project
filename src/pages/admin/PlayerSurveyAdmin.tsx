@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -29,6 +31,8 @@ const PIE_COLORS = [
 ];
 
 export default function PlayerSurveyAdmin() {
+  const [menuTab, setMenuTab] = useSectionTab("settings", ["settings", "ratings", "choices", "freetext"]);
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -199,13 +203,13 @@ export default function PlayerSurveyAdmin() {
       <PageLayout>
         <PageHeader title="Player Survey" subtitle="Manage player feedback surveys and view results" />
 
-        <Tabs defaultValue="settings" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4 h-auto">
-            <TabsTrigger value="settings" className="text-xs gap-1"><ClipboardList className="h-3.5 w-3.5" />Settings</TabsTrigger>
-            <TabsTrigger value="ratings" className="text-xs gap-1"><BarChart3 className="h-3.5 w-3.5" />Ratings</TabsTrigger>
-            <TabsTrigger value="choices" className="text-xs gap-1"><Users className="h-3.5 w-3.5" />Choices</TabsTrigger>
-            <TabsTrigger value="freetext" className="text-xs gap-1"><MessageSquare className="h-3.5 w-3.5" />Free Text</TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
+          <SummaryTabsList label="PlayerSurveyAdmin sections" className="grid-cols-2 md:grid-cols-4">
+            <SummaryTab tab="settings" title="Settings" icon={ClipboardList} />
+            <SummaryTab tab="ratings" title="Ratings" icon={BarChart3} />
+            <SummaryTab tab="choices" title="Choices" icon={Users} />
+            <SummaryTab tab="freetext" title="Free Text" icon={MessageSquare} />
+          </SummaryTabsList>
 
           {/* Settings Tab */}
           <TabsContent value="settings" className="space-y-4">

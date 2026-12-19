@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +18,8 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 
 const TwaaterAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("bots", ["bots", "activity", "trending", "engagement", "features", "limits"]);
+
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -352,33 +356,15 @@ const TwaaterAdmin = () => {
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="bots" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-6">
-            <TabsTrigger value="bots" className="flex items-center gap-2">
-              <Bot className="h-4 w-4" />
-              <span className="hidden sm:inline">Bots</span>
-            </TabsTrigger>
-            <TabsTrigger value="activity" className="flex items-center gap-2">
-              <MessageSquare className="h-4 w-4" />
-              <span className="hidden sm:inline">Activity</span>
-            </TabsTrigger>
-            <TabsTrigger value="trending" className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" />
-              <span className="hidden sm:inline">Trending</span>
-            </TabsTrigger>
-            <TabsTrigger value="engagement" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Engagement</span>
-            </TabsTrigger>
-            <TabsTrigger value="features" className="flex items-center gap-2">
-              <Zap className="h-4 w-4" />
-              <span className="hidden sm:inline">Features</span>
-            </TabsTrigger>
-            <TabsTrigger value="limits" className="flex items-center gap-2">
-              <Shield className="h-4 w-4" />
-              <span className="hidden sm:inline">Limits</span>
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
+          <SummaryTabsList label="TwaaterAdmin sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+            <SummaryTab tab="bots" title={<><span >Bots</span></>} icon={Bot} />
+            <SummaryTab tab="activity" title={<><span >Activity</span></>} icon={MessageSquare} />
+            <SummaryTab tab="trending" title={<><span >Trending</span></>} icon={TrendingUp} />
+            <SummaryTab tab="engagement" title={<><span >Engagement</span></>} icon={Users} />
+            <SummaryTab tab="features" title={<><span >Features</span></>} icon={Zap} />
+            <SummaryTab tab="limits" title={<><span >Limits</span></>} icon={Shield} />
+          </SummaryTabsList>
 
           <TabsContent value="bots">
             <Card>

@@ -1,16 +1,19 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Building2, DollarSign, Users, TrendingUp, AlertTriangle, Search, RefreshCw, Edit, Save, Shield, Factory, Truck, Music, ExternalLink } from "lucide-react";
+import { Building2, DollarSign, Users, TrendingUp, AlertTriangle, Search, RefreshCw, Edit, Save, Shield, Factory, Truck, Music, ExternalLink, LayoutGrid
+} from "lucide-react";
 import { format } from "date-fns";
 import { AdminRoute } from "@/components/AdminRoute";
 import { toast } from "sonner";
@@ -30,6 +33,8 @@ interface CompanyWithOwner {
 }
 
 const CompanyAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("all", ["all", "financials", "bankrupt", "types"]);
+
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
@@ -344,14 +349,14 @@ const CompanyAdmin = () => {
           </Card>
         </div>
 
-        <Tabs defaultValue="all" className="space-y-4">
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
           <div className="flex items-center justify-between">
-            <TabsList>
-              <TabsTrigger value="all">All Companies</TabsTrigger>
-              <TabsTrigger value="financials">Financial Overview</TabsTrigger>
-              <TabsTrigger value="bankrupt">Bankrupt</TabsTrigger>
-              <TabsTrigger value="types">By Type</TabsTrigger>
-            </TabsList>
+            <SummaryTabsList label="CompanyAdmin sections" className="grid-cols-2 md:grid-cols-4">
+              <SummaryTab tab="all" title="All Companies" icon={LayoutGrid} />
+              <SummaryTab tab="financials" title="Financial Overview" icon={LayoutGrid} />
+              <SummaryTab tab="bankrupt" title="Bankrupt" icon={LayoutGrid} />
+              <SummaryTab tab="types" title="By Type" icon={LayoutGrid} />
+            </SummaryTabsList>
             <div className="relative w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input

@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,13 +8,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { ArrowLeft, TrendingUp, Globe, Award, BarChart, Save, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 
 const ChartsAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("ranking", ["ranking", "rewards", "mechanics"]);
+
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -138,21 +142,12 @@ const ChartsAdmin = () => {
           </Button>
         </div>
 
-        <Tabs defaultValue="ranking" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="ranking" className="flex items-center gap-2">
-              <BarChart className="h-4 w-4" />
-              <span className="hidden sm:inline">Ranking</span>
-            </TabsTrigger>
-            <TabsTrigger value="rewards" className="flex items-center gap-2">
-              <Award className="h-4 w-4" />
-              <span className="hidden sm:inline">Rewards</span>
-            </TabsTrigger>
-            <TabsTrigger value="mechanics" className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" />
-              <span className="hidden sm:inline">Mechanics</span>
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
+          <SummaryTabsList label="ChartsAdmin sections" className="grid-cols-2 md:grid-cols-3">
+            <SummaryTab tab="ranking" title={<><span >Ranking</span></>} icon={BarChart} />
+            <SummaryTab tab="rewards" title={<><span >Rewards</span></>} icon={Award} />
+            <SummaryTab tab="mechanics" title={<><span >Mechanics</span></>} icon={TrendingUp} />
+          </SummaryTabsList>
 
           <TabsContent value="ranking">
             <Card>

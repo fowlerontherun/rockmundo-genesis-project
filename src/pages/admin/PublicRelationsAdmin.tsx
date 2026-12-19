@@ -1,12 +1,15 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { TrendingUp, Plus, Tv, Radio, Mic2, Newspaper, Film, Youtube } from "lucide-react";
+import { TrendingUp, Plus, Tv, Radio, Mic2, Newspaper, Film, Youtube, LayoutGrid
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -15,6 +18,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { format } from "date-fns";
 
 const PublicRelationsAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("offers", ["offers", "campaigns", "tv", "print", "podcasts", "youtube", "films", "pr-offers"]);
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -280,32 +285,17 @@ const PublicRelationsAdmin = () => {
         </Dialog>
       </div>
 
-      <Tabs defaultValue="offers">
-        <TabsList className="grid grid-cols-4 lg:grid-cols-8 w-full">
-          <TabsTrigger value="offers">Offers</TabsTrigger>
-          <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
-          <TabsTrigger value="tv">
-            <Tv className="h-4 w-4 mr-1" />
-            TV
-          </TabsTrigger>
-          <TabsTrigger value="print">
-            <Newspaper className="h-4 w-4 mr-1" />
-            Print
-          </TabsTrigger>
-          <TabsTrigger value="podcasts">
-            <Mic2 className="h-4 w-4 mr-1" />
-            Podcasts
-          </TabsTrigger>
-          <TabsTrigger value="youtube">
-            <Youtube className="h-4 w-4 mr-1" />
-            YouTube
-          </TabsTrigger>
-          <TabsTrigger value="films">
-            <Film className="h-4 w-4 mr-1" />
-            Films
-          </TabsTrigger>
-          <TabsTrigger value="pr-offers">PR Offers</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab}>
+        <SummaryTabsList label="PublicRelationsAdmin sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-8">
+          <SummaryTab tab="offers" title="Offers" icon={LayoutGrid} />
+          <SummaryTab tab="campaigns" title="Campaigns" icon={LayoutGrid} />
+          <SummaryTab tab="tv" title="TV" icon={Tv} />
+          <SummaryTab tab="print" title="Print" icon={Newspaper} />
+          <SummaryTab tab="podcasts" title="Podcasts" icon={Mic2} />
+          <SummaryTab tab="youtube" title="YouTube" icon={Youtube} />
+          <SummaryTab tab="films" title="Films" icon={Film} />
+          <SummaryTab tab="pr-offers" title="PR Offers" icon={LayoutGrid} />
+        </SummaryTabsList>
 
         <TabsContent value="offers">
           <Card>

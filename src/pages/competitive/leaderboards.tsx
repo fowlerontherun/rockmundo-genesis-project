@@ -1,3 +1,4 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeGrid } from "@/components/achievements";
@@ -27,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   fetchLeaderboardSeasons,
@@ -317,19 +318,9 @@ const CompetitiveLeaderboards = () => {
 
       {seasons && seasons.length > 0 && (
         <Tabs value={activeSeasonId ?? ""} onValueChange={setActiveSeasonId}>
-          <TabsList className="flex h-auto flex-wrap gap-2 overflow-x-auto bg-transparent p-0">
+          <SummaryTabsList label="leaderboards sections" className="grid-cols-2">
             {seasons.map((season) => (
-              <TabsTrigger
-                key={season.id}
-                value={season.id}
-                className={cn(
-                  "rounded-full border px-4 py-2 text-sm",
-                  season.id === activeSeasonId
-                    ? "border-primary bg-primary/10"
-                    : "border-border",
-                )}
-              >
-                <span className="font-medium">{season.name}</span>
+              <SummaryTab key={season.id} tab={season.id} title={<><span className="font-medium">{season.name}</span>
                 {(season as any).status === "active" && (
                   <Badge className="ml-2" variant="secondary">
                     Active
@@ -339,10 +330,9 @@ const CompetitiveLeaderboards = () => {
                   <Badge className="ml-2" variant="outline">
                     Upcoming
                   </Badge>
-                )}
-              </TabsTrigger>
+                )}</>} icon={Trophy} />
             ))}
-          </TabsList>
+          </SummaryTabsList>
 
           {seasons.map((season) => (
             <TabsContent

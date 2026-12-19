@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,13 +8,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { ArrowLeft, Mic, DollarSign, Star, TrendingUp, Save, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 
 const GigsAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("payouts", ["payouts", "performance", "fame", "mechanics"]);
+
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -146,25 +150,13 @@ const GigsAdmin = () => {
           </Button>
         </div>
 
-        <Tabs defaultValue="payouts" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="payouts" className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4" />
-              <span className="hidden sm:inline">Payouts</span>
-            </TabsTrigger>
-            <TabsTrigger value="performance" className="flex items-center gap-2">
-              <Star className="h-4 w-4" />
-              <span className="hidden sm:inline">Performance</span>
-            </TabsTrigger>
-            <TabsTrigger value="fame" className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" />
-              <span className="hidden sm:inline">Fame & Hype</span>
-            </TabsTrigger>
-            <TabsTrigger value="mechanics" className="flex items-center gap-2">
-              <Mic className="h-4 w-4" />
-              <span className="hidden sm:inline">Mechanics</span>
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
+          <SummaryTabsList label="GigsAdmin sections" className="grid-cols-2 md:grid-cols-4">
+            <SummaryTab tab="payouts" title={<><span >Payouts</span></>} icon={DollarSign} />
+            <SummaryTab tab="performance" title={<><span >Performance</span></>} icon={Star} />
+            <SummaryTab tab="fame" title={<><span >Fame & Hype</span></>} icon={TrendingUp} />
+            <SummaryTab tab="mechanics" title={<><span >Mechanics</span></>} icon={Mic} />
+          </SummaryTabsList>
 
           <TabsContent value="payouts">
             <Card>

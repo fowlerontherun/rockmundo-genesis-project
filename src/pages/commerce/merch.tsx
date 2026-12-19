@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -9,6 +11,7 @@ import {
   Palette,
   Sparkles,
   TrendingUp,
+  LayoutGrid,
 } from "lucide-react";
 
 import {
@@ -27,7 +30,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -336,6 +339,8 @@ const MerchDesignerCanvas = ({ settings }: MerchDesignerCanvasProps) => {
 const swatchClasses = "h-8 w-8 rounded-md border border-border/50";
 
 export default function MerchCommercePage() {
+  const [menuTab, setMenuTab] = useSectionTab("palette", ["palette", "details", "presets"]);
+
   const { data: primaryBand, isLoading: loadingPrimaryBand } = usePrimaryBand();
   const bandId = primaryBand?.band_id;
   const bandName = primaryBand?.bands?.name ?? "your band";
@@ -529,12 +534,12 @@ export default function MerchCommercePage() {
           </CardHeader>
           <CardContent className="space-y-6">
             <MerchDesignerCanvas settings={designerSettings} />
-            <Tabs defaultValue="palette" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="palette">Palette</TabsTrigger>
-                <TabsTrigger value="details">Details</TabsTrigger>
-                <TabsTrigger value="presets">Presets</TabsTrigger>
-              </TabsList>
+            <Tabs value={menuTab} onValueChange={setMenuTab} className="w-full">
+              <SummaryTabsList label="merch sections" className="grid-cols-2 md:grid-cols-3">
+                <SummaryTab tab="palette" title="Palette" icon={LayoutGrid} />
+                <SummaryTab tab="details" title="Details" icon={LayoutGrid} />
+                <SummaryTab tab="presets" title="Presets" icon={LayoutGrid} />
+              </SummaryTabsList>
               <TabsContent value="palette" className="space-y-6 pt-4">
                 <div className="space-y-3">
                   <Label className="flex items-center gap-2 text-xs text-muted-foreground">

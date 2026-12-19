@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useMemo, useState } from "react";
 import { Activity, AlertTriangle, Dumbbell, Heart, Sparkles, Wine } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +9,7 @@ import { CharacterDevelopmentNav } from "@/components/character/CharacterDevelop
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 
 import WellnessVitalsPanel from "@/components/wellness/WellnessVitalsPanel";
@@ -41,7 +43,7 @@ const WellnessPage = () => {
   const profileId = profile?.id ?? null;
   const { catalog, cooldowns, ailments, blocks, vitals, loading, error, catalogError, supplementalError, refresh, perform } = useWellnessState(profileId);
   const [performing, setPerforming] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<WellnessCategory>("recovery");
+  const [activeTab, setActiveTab] = useSectionTab<WellnessCategory>("recovery", CATEGORIES.map((category) => category.key));
 
   const cooldownMap = useMemo(
     () => new Map(cooldowns.map((c) => [c.catalog_slug, c])),
@@ -178,14 +180,11 @@ const WellnessPage = () => {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as WellnessCategory)}>
-            <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
+            <SummaryTabsList label="index sections" className="grid-cols-2">
               {CATEGORIES.map((c) => (
-                <TabsTrigger key={c.key} value={c.key} className="gap-1.5 text-xs">
-                  {c.icon}
-                  <span>{c.label}</span>
-                </TabsTrigger>
+                <SummaryTab key={c.key} tab={c.key} title={c.label} description={c.blurb} icon={Activity} />
               ))}
-            </TabsList>
+            </SummaryTabsList>
             {CATEGORIES.map((c) => (
               <TabsContent key={c.key} value={c.key} className="mt-4">
                 <p className="mb-3 text-xs text-muted-foreground">{c.blurb}</p>

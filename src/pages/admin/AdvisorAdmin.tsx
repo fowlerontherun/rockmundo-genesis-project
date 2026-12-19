@@ -1,7 +1,10 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MessageSquare, TrendingUp, Users } from "lucide-react";
+import { MessageSquare, TrendingUp, Users, LayoutGrid
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -73,6 +76,8 @@ const AdvisorStats = ({ chatSessions, insights }: { chatSessions: any[]; insight
 };
 
 const AdvisorAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("chats", ["chats", "insights", "stats"]);
+
   const { data: chatSessions = [] } = useQuery({
     queryKey: ["admin-advisor-chats"],
     queryFn: async () => {
@@ -109,12 +114,12 @@ const AdvisorAdmin = () => {
         <p className="text-muted-foreground">Monitor AI advisor usage and insights</p>
       </div>
 
-      <Tabs defaultValue="chats">
-        <TabsList>
-          <TabsTrigger value="chats">Recent Chats</TabsTrigger>
-          <TabsTrigger value="insights">Game Insights</TabsTrigger>
-          <TabsTrigger value="stats">Statistics</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab}>
+        <SummaryTabsList label="AdvisorAdmin sections" className="grid-cols-2 md:grid-cols-3">
+          <SummaryTab tab="chats" title="Recent Chats" icon={LayoutGrid} />
+          <SummaryTab tab="insights" title="Game Insights" icon={LayoutGrid} />
+          <SummaryTab tab="stats" title="Statistics" icon={LayoutGrid} />
+        </SummaryTabsList>
 
         <TabsContent value="chats">
           <Card>

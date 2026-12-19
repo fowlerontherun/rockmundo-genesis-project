@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +10,7 @@ import type { Season } from "@/utils/gameCalendar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Calendar, CheckCircle2, Snowflake, Sun, Leaf, Flower2 } from "lucide-react";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
@@ -32,7 +34,7 @@ const SeasonalEventsCalendar = () => {
   const { profileId } = useActiveProfile();
   const { data: calendar } = useGameCalendar();
   const currentSeason = calendar?.season ?? "spring";
-  const [activeTab, setActiveTab] = useState<string>(currentSeason);
+  const [activeTab, setActiveTab] = useSectionTab(currentSeason, SEASONS);
 
   // Fetch seasonal events
   const { data: events } = useQuery({
@@ -133,14 +135,11 @@ const SeasonalEventsCalendar = () => {
 
       {/* Events by season tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="w-full justify-start">
+        <SummaryTabsList label="SeasonalEventsCalendar sections" className="grid-cols-2">
           {SEASONS.map((s) => (
-            <TabsTrigger key={s} value={s} className="flex items-center gap-1.5 capitalize">
-              {SEASON_ICONS[s]}
-              {s}
-            </TabsTrigger>
+            <SummaryTab key={s} tab={s} title={<span className="capitalize">{s}</span>} description={SEASON_MONTHS[s].label} icon={Calendar} />
           ))}
-        </TabsList>
+        </SummaryTabsList>
 
         {SEASONS.map((s) => (
           <TabsContent key={s} value={s} className="space-y-3 mt-4">

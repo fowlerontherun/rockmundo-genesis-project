@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
@@ -65,6 +67,8 @@ const defaultConfig: SalesConfig = {
 };
 
 const SalesBalanceAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("base-sales", ["base-sales", "multipliers", "regional", "costs"]);
+
   const queryClient = useQueryClient();
   const [config, setConfig] = useState<SalesConfig>(defaultConfig);
   const [previewFame, setPreviewFame] = useState(50000);
@@ -364,25 +368,13 @@ const SalesBalanceAdmin = () => {
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="base-sales" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="base-sales" className="flex items-center gap-1">
-              <Disc className="h-4 w-4" />
-              Base Sales
-            </TabsTrigger>
-            <TabsTrigger value="multipliers" className="flex items-center gap-1">
-              <TrendingUp className="h-4 w-4" />
-              Multipliers
-            </TabsTrigger>
-            <TabsTrigger value="regional" className="flex items-center gap-1">
-              <Globe className="h-4 w-4" />
-              Regional
-            </TabsTrigger>
-            <TabsTrigger value="costs" className="flex items-center gap-1">
-              <Percent className="h-4 w-4" />
-              Costs
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="w-full">
+          <SummaryTabsList label="SalesBalanceAdmin sections" className="grid-cols-2 md:grid-cols-4">
+            <SummaryTab tab="base-sales" title="Base Sales" icon={Disc} />
+            <SummaryTab tab="multipliers" title="Multipliers" icon={TrendingUp} />
+            <SummaryTab tab="regional" title="Regional" icon={Globe} />
+            <SummaryTab tab="costs" title="Costs" icon={Percent} />
+          </SummaryTabsList>
 
           <TabsContent value="base-sales">
             <Card>

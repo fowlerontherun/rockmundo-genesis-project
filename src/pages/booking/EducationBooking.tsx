@@ -1,10 +1,12 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { BookOpen, GraduationCap, Users, Video } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -29,7 +31,7 @@ export default function EducationBooking() {
   const scheduledHour = location.state?.scheduledHour;
 
   const [date, setDate] = useState<Date | undefined>(scheduledDate ? new Date(scheduledDate) : undefined);
-  const [activityType, setActivityType] = useState<string>("reading");
+  const [activityType, setActivityType] = useSectionTab("reading", ["reading", "university", "mentorship", "youtube_video"]);
   const [timeSlot, setTimeSlot] = useState<string>(
     scheduledHour !== undefined ? `${scheduledHour.toString().padStart(2, "0")}:00` : ""
   );
@@ -146,12 +148,12 @@ export default function EducationBooking() {
       )}
 
       <Tabs value={activityType} onValueChange={setActivityType}>
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="reading"><BookOpen className="h-4 w-4 mr-2" />Reading</TabsTrigger>
-          <TabsTrigger value="university"><GraduationCap className="h-4 w-4 mr-2" />University</TabsTrigger>
-          <TabsTrigger value="mentorship"><Users className="h-4 w-4 mr-2" />Mentorship</TabsTrigger>
-          <TabsTrigger value="youtube_video"><Video className="h-4 w-4 mr-2" />PooTube</TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="EducationBooking sections" className="grid-cols-2 md:grid-cols-4">
+          <SummaryTab tab="reading" title="Reading" icon={BookOpen} />
+          <SummaryTab tab="university" title="University" icon={GraduationCap} />
+          <SummaryTab tab="mentorship" title="Mentorship" icon={Users} />
+          <SummaryTab tab="youtube_video" title="PooTube" icon={Video} />
+        </SummaryTabsList>
 
         <TabsContent value="reading" className="space-y-6">
           <Card>

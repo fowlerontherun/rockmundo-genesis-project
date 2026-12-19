@@ -1,9 +1,11 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import React, { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Coins, Plus, TrendingUp, TrendingDown, Package, Edit, Trash2, Shuffle, History, ShoppingCart, ShieldCheck } from "lucide-react";
+import { Coins, Plus, TrendingUp, TrendingDown, Package, Edit, Trash2, Shuffle, History, ShoppingCart, ShieldCheck, LayoutGrid
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -53,6 +56,8 @@ interface CryptoToken {
 }
 
 const UnderworldAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("products", ["products", "tokens", "analytics", "stats"]);
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -426,13 +431,13 @@ const UnderworldAdmin = () => {
         </div>
       </div>
 
-      <Tabs defaultValue="products">
-        <TabsList>
-          <TabsTrigger value="products">Store Products</TabsTrigger>
-          <TabsTrigger value="tokens">Crypto Tokens</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="stats">Statistics</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab}>
+        <SummaryTabsList label="UnderworldAdmin sections" className="grid-cols-2 md:grid-cols-4">
+          <SummaryTab tab="products" title="Store Products" icon={LayoutGrid} />
+          <SummaryTab tab="tokens" title="Crypto Tokens" icon={LayoutGrid} />
+          <SummaryTab tab="analytics" title="Analytics" icon={LayoutGrid} />
+          <SummaryTab tab="stats" title="Statistics" icon={LayoutGrid} />
+        </SummaryTabsList>
 
         {/* Products Tab */}
         <TabsContent value="products" className="space-y-4">

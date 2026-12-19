@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -52,6 +53,8 @@ vi.mock("@/components/legal/TermsDialog", () => ({
 
 import Auth from "./Auth";
 
+const renderAuth = () => render(<MemoryRouter><Auth /></MemoryRouter>);
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.authCallback = null;
@@ -71,7 +74,7 @@ beforeEach(() => {
 
 describe("Auth critical journey", () => {
   it("signs in with Supabase and hands the player to onboarding routing", async () => {
-    render(<Auth />);
+    renderAuth();
 
     fireEvent.change(screen.getByLabelText("forms.email", { selector: "#login-email" }), {
       target: { value: "player@example.com" },
@@ -90,7 +93,7 @@ describe("Auth critical journey", () => {
 
   it("creates an email account with the canonical confirmation redirect", async () => {
     const user = userEvent.setup();
-    render(<Auth />);
+    renderAuth();
     await user.click(screen.getByRole("tab", { name: "auth.signUp" }));
 
     await waitFor(() => expect(document.getElementById("signup-email")).toBeInTheDocument());
@@ -112,7 +115,7 @@ describe("Auth critical journey", () => {
   });
 
   it("completes a password-recovery session and signs out the recovered session", async () => {
-    render(<Auth />);
+    renderAuth();
     await waitFor(() => expect(mocks.onAuthStateChange).toHaveBeenCalled());
 
     act(() => mocks.authCallback?.("PASSWORD_RECOVERY", null));

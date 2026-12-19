@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useMemo, useState } from "react";
 import {
   mediaFacilities,
@@ -18,7 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -235,7 +237,7 @@ const getMediaTypeLabel = (type: MediaType) => {
 
 const MediaNetworks = () => {
   const [selectedCity, setSelectedCity] = useState<string>("all");
-  const [activeTab, setActiveTab] = useState<MediaType | "all">("tv");
+  const [activeTab, setActiveTab] = useSectionTab<MediaType | "all">("tv", ["tv", "podcast", "radio", "all"]);
   const [selectedShowId, setSelectedShowId] = useState<string>(
     mediaShows[0]?.id ?? "",
   );
@@ -571,24 +573,12 @@ const MediaNetworks = () => {
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as MediaType | "all")}
       >
-        <TabsList className="grid grid-cols-4 md:w-[520px]">
-          <TabsTrigger value="tv" className="flex items-center gap-2">
-            {mediaTypeIcons.tv}
-            TV Studios
-          </TabsTrigger>
-          <TabsTrigger value="podcast" className="flex items-center gap-2">
-            {mediaTypeIcons.podcast}
-            Podcasts
-          </TabsTrigger>
-          <TabsTrigger value="radio" className="flex items-center gap-2">
-            {mediaTypeIcons.radio}
-            Radio
-          </TabsTrigger>
-          <TabsTrigger value="all" className="flex items-center gap-2">
-            <Layers3 className="h-4 w-4" />
-            All Media
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="MediaNetworks sections" className="grid-cols-2 md:grid-cols-4">
+          <SummaryTab tab="tv" title="TV Studios" icon={Tv} />
+          <SummaryTab tab="podcast" title="Podcasts" icon={Mic2} />
+          <SummaryTab tab="radio" title="Radio" icon={Radio} />
+          <SummaryTab tab="all" title="All Media" icon={Layers3} />
+        </SummaryTabsList>
 
         <TabsContent value="tv" className="pt-4">
           <FacilitiesGrid facilities={facilitiesByType.tv} />

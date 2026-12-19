@@ -1,18 +1,23 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Truck, Users, FileText, Building2, Edit, Save, Car } from "lucide-react";
+import { Truck, Users, FileText, Building2, Edit, Save, Car, LayoutGrid
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 const LogisticsCompaniesAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("companies", ["companies", "fleet", "drivers", "contracts"]);
+
   const queryClient = useQueryClient();
   const [editingCompany, setEditingCompany] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -177,13 +182,13 @@ const LogisticsCompaniesAdmin = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="companies">
-        <TabsList>
-          <TabsTrigger value="companies">Companies</TabsTrigger>
-          <TabsTrigger value="fleet">Fleet</TabsTrigger>
-          <TabsTrigger value="drivers">Drivers</TabsTrigger>
-          <TabsTrigger value="contracts">Contracts</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab}>
+        <SummaryTabsList label="LogisticsCompaniesAdmin sections" className="grid-cols-2 md:grid-cols-4">
+          <SummaryTab tab="companies" title="Companies" icon={LayoutGrid} />
+          <SummaryTab tab="fleet" title="Fleet" icon={LayoutGrid} />
+          <SummaryTab tab="drivers" title="Drivers" icon={LayoutGrid} />
+          <SummaryTab tab="contracts" title="Contracts" icon={LayoutGrid} />
+        </SummaryTabsList>
 
         <TabsContent value="companies" className="space-y-4">
           <Card>

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useQuery } from "@tanstack/react-query";
 import { Trophy, Star, DollarSign, Music, Mic2, Calendar, Medal, Crown, Award } from "lucide-react";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,7 +15,7 @@ type SortType = "fame" | "wealth" | "songs" | "gigs";
 
 export default function HallOfFame() {
   const { t } = useTranslation();
-  const [sortBy, setSortBy] = useState<SortType>("fame");
+  const [sortBy, setSortBy] = useSectionTab<SortType>("fame", ["fame", "wealth", "songs", "gigs"]);
 
   const { data: legends, isLoading } = useQuery({
     queryKey: ["hall-of-fame"],
@@ -64,24 +65,12 @@ export default function HallOfFame() {
 
       {/* Sort Tabs */}
       <Tabs value={sortBy} onValueChange={(v) => setSortBy(v as SortType)} className="w-full">
-        <TabsList className="grid w-full grid-cols-4 max-w-md mx-auto">
-          <TabsTrigger value="fame" className="gap-1">
-            <Star className="h-4 w-4" />
-            <span className="hidden sm:inline">Fame</span>
-          </TabsTrigger>
-          <TabsTrigger value="wealth" className="gap-1">
-            <DollarSign className="h-4 w-4" />
-            <span className="hidden sm:inline">Wealth</span>
-          </TabsTrigger>
-          <TabsTrigger value="songs" className="gap-1">
-            <Music className="h-4 w-4" />
-            <span className="hidden sm:inline">Songs</span>
-          </TabsTrigger>
-          <TabsTrigger value="gigs" className="gap-1">
-            <Mic2 className="h-4 w-4" />
-            <span className="hidden sm:inline">Gigs</span>
-          </TabsTrigger>
-        </TabsList>
+        <SummaryTabsList label="HallOfFame sections" className="grid-cols-2 md:grid-cols-4">
+          <SummaryTab tab="fame" title={<><span >Fame</span></>} icon={Star} />
+          <SummaryTab tab="wealth" title={<><span >Wealth</span></>} icon={DollarSign} />
+          <SummaryTab tab="songs" title={<><span >Songs</span></>} icon={Music} />
+          <SummaryTab tab="gigs" title={<><span >Gigs</span></>} icon={Mic2} />
+        </SummaryTabsList>
 
         <TabsContent value={sortBy} className="mt-6">
           {isLoading ? (

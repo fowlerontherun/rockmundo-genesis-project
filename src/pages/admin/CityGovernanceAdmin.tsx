@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect } from "react";
 import { AdminRoute } from "@/components/AdminRoute";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Crown, Vote, Calendar, UserPlus, Loader2, AlertCircle, CheckCircle } from "lucide-react";
@@ -62,6 +64,8 @@ interface Profile {
 }
 
 const CityGovernanceAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("mayors", ["mayors", "elections"]);
+
   const [cities, setCities] = useState<City[]>([]);
   const [mayors, setMayors] = useState<Mayor[]>([]);
   const [elections, setElections] = useState<Election[]>([]);
@@ -486,17 +490,11 @@ const CityGovernanceAdmin = () => {
           </div>
         </div>
 
-        <Tabs defaultValue="mayors" className="w-full">
-          <TabsList>
-            <TabsTrigger value="mayors" className="flex items-center gap-2">
-              <Crown className="h-4 w-4" />
-              Current Mayors ({mayors.length})
-            </TabsTrigger>
-            <TabsTrigger value="elections" className="flex items-center gap-2">
-              <Vote className="h-4 w-4" />
-              Active Elections ({elections.length})
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="w-full">
+          <SummaryTabsList label="CityGovernanceAdmin sections" className="grid-cols-2">
+            <SummaryTab tab="mayors" title={<>Current Mayors ({mayors.length})</>} icon={Crown} />
+            <SummaryTab tab="elections" title={<>Active Elections ({elections.length})</>} icon={Vote} />
+          </SummaryTabsList>
 
           <TabsContent value="mayors" className="mt-4">
             <Card>

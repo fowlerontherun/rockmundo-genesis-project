@@ -11,7 +11,7 @@ function Fixture() {
     <output aria-label="URL parameters">{search}</output>
     <button onClick={() => setTab("finances")}>Finances</button>
     <button onClick={() => setTab("overview")}>Overview</button>
-    <button onClick={() => setTab("invalid")}>Invalid</button>
+    <button onClick={() => (setTab as (value: string) => void)("invalid")}>Invalid</button>
   </>;
 }
 

@@ -1,3 +1,5 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,13 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SongFilters } from "@/components/songs/SongFilters";
 import { SongDetailDialog } from "@/components/songs/SongDetailDialog";
-import { Music, ArrowLeft, Star, Calendar, Music2, Archive, Headphones, Flame, TrendingUp, RefreshCw, Handshake } from "lucide-react";
+import { Music, ArrowLeft, Star, Calendar, Music2, Archive, Headphones, Flame, TrendingUp, RefreshCw, Handshake, LayoutGrid
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { SongArchiveButton } from "@/components/song/SongArchiveButton";
 import { ContributeSongToBandButton } from "@/components/song/ContributeSongToBandButton";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { SongPlayer } from "@/components/audio/SongPlayer";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { useRecalculateSongMetrics } from "@/hooks/useSongCovers";
@@ -31,7 +34,8 @@ const SongManager = () => {
   const [genreFilter, setGenreFilter] = useState("all");
   const [sortBy, setSortBy] = useState("date_desc");
   const [selectedSongId, setSelectedSongId] = useState<string | null>(null);
-  const [showArchived, setShowArchived] = useState(false);
+  const [songTab, setSongTab] = useSectionTab("active", ["active", "archived"]);
+  const showArchived = songTab === "archived";
   const [licensingSong, setLicensingSong] = useState<any | null>(null);
   const recalcMetrics = useRecalculateSongMetrics();
 
@@ -179,16 +183,11 @@ const SongManager = () => {
 
       {rehearsalError && <Card role="alert" className="p-3 text-sm">Rehearsal familiarity unavailable. <Button size="sm" variant="outline" onClick={() => void retryFamiliarity()}>Retry</Button></Card>}
       {/* Archive Toggle */}
-      <Tabs defaultValue="active" className="w-full" onValueChange={(v) => setShowArchived(v === "archived")}>
-        <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="active">
-            Active Songs ({songs?.filter(s => !s.archived).length || 0})
-          </TabsTrigger>
-          <TabsTrigger value="archived">
-            <Archive className="h-4 w-4 mr-2" />
-            Archived ({songs?.filter(s => s.archived).length || 0})
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={songTab} onValueChange={setSongTab} className="w-full">
+        <SummaryTabsList label="SongManager sections" className="grid-cols-2">
+          <SummaryTab tab="active" title={<>Active Songs ({songs?.filter(s => !s.archived).length || 0})</>} icon={LayoutGrid} />
+          <SummaryTab tab="archived" title={<>Archived ({songs?.filter(s => s.archived).length || 0})</>} icon={Archive} />
+        </SummaryTabsList>
 
         <TabsContent value="active" className="space-y-6">
           {/* Filters */}

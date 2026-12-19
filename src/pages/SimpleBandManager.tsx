@@ -1,16 +1,21 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { usePrimaryBand } from "@/hooks/usePrimaryBand";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Music2, TrendingUp, DollarSign, Settings, UserPlus } from "lucide-react";
+import { Users, Music2, TrendingUp, DollarSign, Settings, UserPlus, LayoutGrid
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 
 const SimpleBandManager = () => {
+  const [menuTab, setMenuTab] = useSectionTab("members", ["members", "songs", "performance"]);
+
   const { profileId } = useActiveProfile();
   const { data: bandData, isLoading } = usePrimaryBand();
   const band = bandData?.bands;
@@ -108,12 +113,12 @@ const SimpleBandManager = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="members">
-        <TabsList>
-          <TabsTrigger value="members">Members</TabsTrigger>
-          <TabsTrigger value="songs">Songs</TabsTrigger>
-          <TabsTrigger value="performance">Performance</TabsTrigger>
-        </TabsList>
+      <Tabs value={menuTab} onValueChange={setMenuTab}>
+        <SummaryTabsList label="SimpleBandManager sections" className="grid-cols-2 md:grid-cols-3">
+          <SummaryTab tab="members" title="Members" icon={LayoutGrid} />
+          <SummaryTab tab="songs" title="Songs" icon={LayoutGrid} />
+          <SummaryTab tab="performance" title="Performance" icon={LayoutGrid} />
+        </SummaryTabsList>
 
         <TabsContent value="members" className="space-y-4">
           <Card>

@@ -1,9 +1,11 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { AdminRoute } from "@/components/AdminRoute";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
@@ -66,7 +68,7 @@ const CityTreasuryAdmin = () => {
   const [treasuries, setTreasuries] = useState<CityTreasury[]>([]);
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("all");
+  const [activeTab, setActiveTab] = useSectionTab("all", TAX_TYPES.map((type) => type.key));
 
   useEffect(() => {
     fetchData();
@@ -267,14 +269,11 @@ const CityTreasuryAdmin = () => {
           </CardHeader>
           <CardContent>
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="mb-4">
+              <SummaryTabsList label="CityTreasuryAdmin sections" className="grid-cols-2">
                 {TAX_TYPES.map((t) => (
-                  <TabsTrigger key={t.key} value={t.key} className="flex items-center gap-2">
-                    <t.icon className="h-4 w-4" />
-                    <span className="hidden sm:inline">{t.label}</span>
-                  </TabsTrigger>
+                  <SummaryTab key={t.key} tab={t.key} title={t.label} icon={t.icon} />
                 ))}
-              </TabsList>
+              </SummaryTabsList>
               <TabsContent value={activeTab}>
                 <ScrollArea className="h-[400px]">
                   <ResponsiveTable>

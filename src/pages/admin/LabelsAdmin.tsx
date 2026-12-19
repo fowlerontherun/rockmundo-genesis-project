@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,15 +11,18 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Disc, Plus, Edit, Trash2, FileText, Building2, Send, Users, Star, MapPin, TrendingUp, CheckCircle, XCircle, Clock, Eye } from "lucide-react";
+import { ArrowLeft, Disc, Plus, Edit, Trash2, FileText, Building2, Send, Users, Star, MapPin, TrendingUp, CheckCircle, XCircle, Clock, Eye, LayoutGrid
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 const LabelsAdmin = () => {
+  const [menuTab, setMenuTab] = useSectionTab("labels", ["labels", "demos", "deals"]);
+
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -354,12 +359,12 @@ const LabelsAdmin = () => {
           </Card>
         </div>
 
-        <Tabs defaultValue="labels" className="w-full">
-          <TabsList>
-            <TabsTrigger value="labels">Labels ({totalLabels})</TabsTrigger>
-            <TabsTrigger value="demos">Demo Submissions ({demoSubmissions?.length || 0})</TabsTrigger>
-            <TabsTrigger value="deals">Deal Types</TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="w-full">
+          <SummaryTabsList label="LabelsAdmin sections" className="grid-cols-2 md:grid-cols-3">
+            <SummaryTab tab="labels" title={<>Labels ({totalLabels})</>} icon={LayoutGrid} />
+            <SummaryTab tab="demos" title={<>Demo Submissions ({demoSubmissions?.length || 0})</>} icon={LayoutGrid} />
+            <SummaryTab tab="deals" title="Deal Types" icon={LayoutGrid} />
+          </SummaryTabsList>
 
           <TabsContent value="labels">
             <Card>

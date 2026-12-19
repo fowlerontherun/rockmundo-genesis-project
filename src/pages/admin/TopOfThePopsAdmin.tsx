@@ -1,3 +1,4 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { CrowdMixPreview } from "@/features/shared-audio/CrowdMixPreview";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import {
   adminBuildTotpBroadcastArchive,
@@ -61,15 +62,15 @@ function formatDateTime(value: string) {
 
 function AdminTabsList() {
   return (
-    <TabsList className="grid h-auto w-full grid-cols-2 gap-1 md:grid-cols-7">
-      <TabsTrigger value="overview" className="gap-1.5"><Tv2 className="h-4 w-4" /> Overview</TabsTrigger>
-      <TabsTrigger value="bookings" className="gap-1.5"><UserRoundPlus className="h-4 w-4" /> Bookings</TabsTrigger>
-      <TabsTrigger value="production" className="gap-1.5"><Settings2 className="h-4 w-4" /> Production</TabsTrigger>
-      <TabsTrigger value="audio" className="gap-1.5"><AudioLines className="h-4 w-4" /> Audio & media</TabsTrigger>
-      <TabsTrigger value="demo" className="gap-1.5"><FlaskConical className="h-4 w-4" /> Demo</TabsTrigger>
-      <TabsTrigger value="broadcast" className="gap-1.5"><Radio className="h-4 w-4" /> Broadcast</TabsTrigger>
-      <TabsTrigger value="schedule" className="gap-1.5"><CalendarDays className="h-4 w-4" /> Schedule</TabsTrigger>
-    </TabsList>
+    <SummaryTabsList label="TopOfThePopsAdmin sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-7">
+      <SummaryTab tab="overview" title="Overview" icon={Tv2} />
+      <SummaryTab tab="bookings" title="Bookings" icon={UserRoundPlus} />
+      <SummaryTab tab="production" title="Production" icon={Settings2} />
+      <SummaryTab tab="audio" title="Audio & media" icon={AudioLines} />
+      <SummaryTab tab="demo" title="Demo" icon={FlaskConical} />
+      <SummaryTab tab="broadcast" title="Broadcast" icon={Radio} />
+      <SummaryTab tab="schedule" title="Schedule" icon={CalendarDays} />
+    </SummaryTabsList>
   );
 }
 

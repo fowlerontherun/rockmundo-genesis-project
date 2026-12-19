@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { 
@@ -51,6 +53,8 @@ type Song = {
 };
 
 export default function AISongGeneration() {
+  const [menuTab, setMenuTab] = useSectionTab("all-songs", ["all-songs", "audio-health", "chart-toppers", "most-played"]);
+
   const { profileId } = useActiveProfile();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
@@ -440,25 +444,13 @@ export default function AISongGeneration() {
         </div>
 
         {/* Tabs for All Songs, Chart Top 10, and Most Played */}
-        <Tabs defaultValue="all-songs" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="all-songs" className="flex items-center gap-2">
-              <Music className="h-4 w-4" />
-              All Songs
-            </TabsTrigger>
-            <TabsTrigger value="audio-health" className="flex items-center gap-2">
-              <Volume2 className="h-4 w-4" />
-              Audio Health
-            </TabsTrigger>
-            <TabsTrigger value="chart-toppers" className="flex items-center gap-2">
-              <Trophy className="h-4 w-4" />
-              Chart Top 10
-            </TabsTrigger>
-            <TabsTrigger value="most-played" className="flex items-center gap-2">
-              <Play className="h-4 w-4" />
-              Most Played
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={menuTab} onValueChange={setMenuTab} className="space-y-4">
+          <SummaryTabsList label="AISongGeneration sections" className="grid-cols-2 md:grid-cols-4">
+            <SummaryTab tab="all-songs" title="All Songs" icon={Music} />
+            <SummaryTab tab="audio-health" title="Audio Health" icon={Volume2} />
+            <SummaryTab tab="chart-toppers" title="Chart Top 10" icon={Trophy} />
+            <SummaryTab tab="most-played" title="Most Played" icon={Play} />
+          </SummaryTabsList>
 
           <TabsContent value="all-songs" className="space-y-4">
             {/* Search */}

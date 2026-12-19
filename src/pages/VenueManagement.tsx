@@ -1,8 +1,11 @@
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { LayoutGrid } from "lucide-react";
 import { useState, useEffect } from 'react';
 import { MapPin, Users, DollarSign, Star, Building2, Music } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -19,6 +22,7 @@ const VenueManagement = () => {
   const [loading, setLoading] = useState(true);
   const [selectedCity, setSelectedCity] = useState<string>('all');
   const [selectedPrestige, setSelectedPrestige] = useState<string>('all');
+  const [venueTab, setVenueTab] = useSectionTab('all', ['all', 'level-1', 'level-2', 'level-3', 'level-4', 'level-5']);
 
   useEffect(() => {
     loadData();
@@ -111,15 +115,13 @@ const VenueManagement = () => {
         </div>
       </div>
 
-      <Tabs defaultValue="all" className="w-full">
-        <TabsList>
-          <TabsTrigger value="all">All Venues ({filteredVenues.length})</TabsTrigger>
+      <Tabs value={venueTab} onValueChange={setVenueTab} className="w-full">
+        <SummaryTabsList label="VenueManagement sections" className="grid-cols-2">
+          <SummaryTab tab="all" title={<>All Venues ({filteredVenues.length})</>} icon={LayoutGrid} />
           {venuesByPrestige.map((group) => (
-            <TabsTrigger key={group.level} value={`level-${group.level}`}>
-              Level {group.level} ({group.venues.length})
-            </TabsTrigger>
+            <SummaryTab key={group.level} tab={`level-${group.level}`} title={<>Level {group.level} ({group.venues.length})</>} icon={LayoutGrid} />
           ))}
-        </TabsList>
+        </SummaryTabsList>
 
         <TabsContent value="all" className="mt-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -7,7 +9,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -408,7 +410,7 @@ const ChartTable = ({
 export default function CountryCharts() {
   const [country, setCountry] = useState("Global");
   const [genre, setGenre] = useState("All");
-  const [chartType, setChartType] = useState<ChartType>("combined");
+  const [chartType, setChartType] = useSectionTab<ChartType>("combined", CHART_TYPES.map((type) => type.value));
   const [releaseCategory, setReleaseCategory] =
     useState<ReleaseCategory>("single"); // Default to singles
   const [timeRange, setTimeRange] = useState<ChartTimeRange>("weekly");
@@ -576,19 +578,11 @@ export default function CountryCharts() {
           }
         }}
       >
-        <TabsList className="grid w-full grid-cols-5 h-auto">
+        <SummaryTabsList label="CountryCharts sections" className="grid-cols-2">
           {CHART_TYPES.map((type) => (
-            <TabsTrigger
-              key={type.value}
-              value={type.value}
-              className="flex items-center gap-1.5 text-xs sm:text-sm py-2"
-            >
-              {type.icon}
-              <span className="hidden sm:inline">{type.label}</span>
-              <span className="sm:hidden">{type.label.split("")[0]}</span>
-            </TabsTrigger>
+            <SummaryTab key={type.value} tab={type.value} title={type.label} icon={BarChart3} />
           ))}
-        </TabsList>
+        </SummaryTabsList>
 
         {CHART_TYPES.map((type) => (
           <TabsContent key={type.value} value={type.value} className="mt-4">

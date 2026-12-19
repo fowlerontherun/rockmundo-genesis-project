@@ -1,3 +1,5 @@
+import { useSectionTab } from "@/hooks/useSectionTab";
+import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -9,11 +11,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Mail, Lock, AlertCircle, Users, Activity } from "lucide-react";
+import { Mail, Lock, AlertCircle, Users, Activity, LayoutGrid
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -46,7 +49,7 @@ const Auth = () => {
   const announcement = siteConfig?.announcement;
   const [error, setError] = useState("");
   const [status, setStatus] = useState<StatusMessage | null>(null);
-  const [activeTab, setActiveTab] = useState<AuthTab>("login");
+  const [activeTab, setActiveTab] = useSectionTab<AuthTab>("login", ["login", "signup", "forgot"]);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState("");
   const [resetLinkLoading, setResetLinkLoading] = useState(false);
   const [passwordUpdateLoading, setPasswordUpdateLoading] = useState(false);
@@ -688,26 +691,11 @@ const Auth = () => {
                   onValueChange={(value) => handleTabChange(value as AuthTab)}
                   className="space-y-4"
                 >
-                  <TabsList className="grid w-full grid-cols-3 bg-secondary/50">
-                    <TabsTrigger
-                      value="login"
-                      className="font-oswald text-xs sm:text-sm"
-                    >
-                      {t("auth.signIn")}
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="signup"
-                      className="font-oswald text-xs sm:text-sm"
-                    >
-                      {t("auth.signUp")}
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="forgot"
-                      className="font-oswald text-xs sm:text-sm"
-                    >
-                      {t("auth.forgotPassword")}
-                    </TabsTrigger>
-                  </TabsList>
+                  <SummaryTabsList label="Auth sections" className="grid-cols-2 md:grid-cols-3">
+                    <SummaryTab tab="login" title={t("auth.signIn")} icon={LayoutGrid} />
+                    <SummaryTab tab="signup" title={t("auth.signUp")} icon={LayoutGrid} />
+                    <SummaryTab tab="forgot" title={t("auth.forgotPassword")} icon={LayoutGrid} />
+                  </SummaryTabsList>
 
                   <TabsContent value="login">
                     <form onSubmit={handleLogin} className="space-y-4">
