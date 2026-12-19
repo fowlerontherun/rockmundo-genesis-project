@@ -4,7 +4,10 @@ import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCompanies, useCompany } from "./useCompanies";
 
-const from = vi.fn();
+const { from } = vi.hoisted(() => {
+  const from = vi.fn();
+  return { from };
+});
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from } }));
 vi.mock("@/hooks/useActiveProfile", () => ({
@@ -22,10 +25,12 @@ function companiesQuery(result: { data: unknown; error: unknown }) {
   const query = {
     select: vi.fn(),
     eq: vi.fn(),
+    neq: vi.fn(),
     order: vi.fn().mockResolvedValue(result),
   };
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
+  query.neq.mockReturnValue(query);
   return query;
 }
 

@@ -1,12 +1,19 @@
-import { render, screen } from "@testing-library/react";
+import { render as baseRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MyCompanies from "./MyCompanies";
 
-const useCompanies = vi.fn();
-const useOwnedFestivalCompanies = vi.fn();
-const refetch = vi.fn();
-const refetchFestivalCompanies = vi.fn();
+const { useCompanies, useOwnedFestivalCompanies, refetch, refetchFestivalCompanies } = vi.hoisted(() => {
+  const useCompanies = vi.fn();
+  const useOwnedFestivalCompanies = vi.fn();
+  const refetch = vi.fn();
+  const refetchFestivalCompanies = vi.fn();
+  return { useCompanies, useOwnedFestivalCompanies, refetch, refetchFestivalCompanies };
+});
+
+const render = (ui: ReactElement) => baseRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 vi.mock("@/hooks/useCompanies", () => ({
   useCompanies,

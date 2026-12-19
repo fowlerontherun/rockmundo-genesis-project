@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const rpc = vi.fn();
+const { rpc } = vi.hoisted(() => {
+  const rpc = vi.fn();
+  return { rpc };
+});
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
 
 import {

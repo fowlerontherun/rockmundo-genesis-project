@@ -1,6 +1,20 @@
 import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
 
+// Node-environment suites import the Supabase client, which reads
+// localStorage at module load. Provide an in-memory store when none exists.
+if (typeof (globalThis as { localStorage?: unknown }).localStorage === "undefined") {
+  const store = new Map<string, string>();
+  (globalThis as { localStorage: unknown }).localStorage = {
+    get length() { return store.size; },
+    clear: () => store.clear(),
+    getItem: (key: string) => (store.has(key) ? store.get(key)! : null),
+    key: (index: number) => [...store.keys()][index] ?? null,
+    removeItem: (key: string) => { store.delete(key); },
+    setItem: (key: string, value: string) => { store.set(key, String(value)); },
+  };
+}
+
 // Smoke tests use mocked Supabase calls, but the generated client validates
 // env configuration at import time. Provide safe defaults for the test runner.
 const testEnv = import.meta.env as Record<string, string | undefined>;

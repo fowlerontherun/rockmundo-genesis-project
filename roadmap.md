@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Open-issue batch (#4734 failing check baseline): fixed file-URL rewriting, missing storage in non-browser suites, Playwright/Deno/Bun suites collected by Vitest, seven mock-initialisation crashes, missing Luthier translations and TV drum-riser placement; version 1.1.828.
+- [ ] #4734 remainder: behaviour-drift failures (festival source-contract checks, TOTP pacing/presenter wording, My Companies tab names, 3D grip poses, missing 2030-dated migration files) need per-area decisions on whether the check or the game is right.
+- [ ] #4746: tour booking, PR interviews and DikCok video revenue still change band money from the browser; needs server-side actions before the balance column can be locked.
+
 - [x] Data-rich Dashboard and Company Detail section panels: saved character/company summaries, exact counts, per-metric states and refreshes after section edits; 16 tests and phone/desktop network-fixture layout checks pass, version 1.1.827. Actual signed-in pages remain unverified because the external account service cannot provide a preview session.
 
 - [x] Dashboard and Company Detail navigation: replace both menu strips with tappable section panels and preserve the selected section in the address; eight navigation checks pass and version 1.1.826 builds cleanly. Signed-in phone verification remains unavailable with the external account service.

@@ -179,7 +179,7 @@ export const pt = {
     bandVehicles: "Veículos da Banda",
     bandRiders: "Riders da Banda",
     playerSearch: "Buscar Jogadores",
-    modeling: "Modelagem",
+    modeling: "Modelagem", luthier: "Luthier",
     competitiveCharts: "Charts Competitivos",
     producerCareer: "Carreira de Produtor",
     clothingDesigner: "Designer de Moda",

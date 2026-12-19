@@ -17,6 +17,15 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.828",
+    date: "2026-12-19",
+    changes: [
+      { type: "fix", description: "TV studio performances now set the drum kit on its centre-back riser first, so guitarists and bassists arrange themselves around it instead of pushing the drummer off-centre." },
+      { type: "fix", description: "The Luthier menu entry is now translated in German, Spanish, French, Italian, Japanese, Portuguese, Turkish and Chinese instead of falling back to English." },
+      { type: "fix", description: "Open issue #4734: repaired the automated check setup so checks that read game files, run without a browser or belong to other test tools no longer fail before starting, and updated stale company, character switcher, mobile header, gig report and participant list checks." },
+    ],
+  },
+  {
     version: "1.1.827",
     date: "2026-12-19",
     changes: [

@@ -1,7 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { DEFAULT_DISCOVERY_PAGE_SIZE, MAX_DISCOVERY_PAGE_SIZE, normalizeDiscoveryQuery, searchPlayers } from "../services/playerDiscovery";
 
-const rpc = vi.fn();
+const { rpc } = vi.hoisted(() => {
+  const rpc = vi.fn();
+  return { rpc };
+});
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
 
 beforeEach(() => rpc.mockReset());

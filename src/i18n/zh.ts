@@ -176,7 +176,7 @@ export const zh = {
     bandVehicles: "乐队车辆",
     bandRiders: "乐队骑手",
     playerSearch: "搜索玩家",
-    modeling: "模特",
+    modeling: "模特", luthier: "制琴师",
     competitiveCharts: "竞争排行",
     producerCareer: "制作人生涯",
     clothingDesigner: "时装设计师",

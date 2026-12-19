@@ -1,9 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { GigOutcomeReport } from "./GigOutcomeReport";
 import { buildLessons } from "./outcome/LessonsPanel";
 import type { GigExperienceDTO, ReportMetric } from "@/features/gig-experience/types";
+
+vi.mock("@/hooks/useActiveProfile", () => ({
+  useActiveProfile: () => ({ profile: null, profileId: "profile-1", userId: "user-1", isLoading: false, error: null }),
+}));
 
 const metric = <T,>(value: T): ReportMetric<T> => ({ status: "available", value, source: "authoritative" });
 

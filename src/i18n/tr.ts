@@ -175,7 +175,7 @@ export const tr = {
     bandVehicles: "Grup Araçları",
     bandRiders: "Grup Rider'ları",
     playerSearch: "Oyuncu Ara",
-    modeling: "Modellik",
+    modeling: "Modellik", luthier: "Lutiye",
     competitiveCharts: "Rekabetçi Listeler",
     producerCareer: "Prodüktör Kariyeri",
     clothingDesigner: "Moda Tasarımcısı",

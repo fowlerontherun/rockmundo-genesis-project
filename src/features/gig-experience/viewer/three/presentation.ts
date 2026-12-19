@@ -150,7 +150,11 @@ export function totpFormation(plan: PerformerPlan, variantSeed = 0): Map<string,
       keyboard: 6, piano: 6, dj: 7, electronic: 7, backing_vocals: 8,
       percussion: 9, strings: 10, brass: 10, woodwind: 10, other: 11, unknown: 12,
     };
-    return (aLead + roleRank[a.role]) - (bLead + roleRank[b.role]) || a.id.localeCompare(b.id);
+    // The drum riser is a fixed rig: claim its centre-back mark straight after
+    // the frontperson so movable players fit around it, never the reverse.
+    const aRank = a.role === 'drums' ? .5 : roleRank[a.role];
+    const bRank = b.role === 'drums' ? .5 : roleRank[b.role];
+    return (aLead + aRank) - (bLead + bRank) || a.id.localeCompare(b.id);
   });
 
   for (const entity of ranked) {

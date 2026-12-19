@@ -1,10 +1,21 @@
-import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render as baseRender, screen } from "@testing-library/react";
+import type { PropsWithChildren, ReactElement } from "react";
+
+const render = (ui: ReactElement) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return baseRender(ui, { wrapper });
+};
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let rehearsalQuery: any;
 let gigQuery: any;
 let correctionsQuery: any;
 
+vi.mock("@/hooks/useActiveProfile", () => ({
+  useActiveProfile: () => ({ profile: null, profileId: "profile-1", userId: "user-1", isLoading: false, error: null }),
+}));
 vi.mock("@/hooks/useParticipationDetails", () => ({
   useRehearsalParticipants: () => rehearsalQuery,
   useGigPerformers: () => gigQuery,

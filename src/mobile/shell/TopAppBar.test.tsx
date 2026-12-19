@@ -12,6 +12,8 @@ vi.mock('@/hooks/use-auth-context', () => ({ useAuth: () => ({ signOut: mobileAu
 vi.mock('@/hooks/useCharacterDeath', () => ({
   useCharacterDeath: () => ({ resurrectCharacter: { mutateAsync: vi.fn() } }),
 }));
+// The career dialog loads its own data; it is not part of the header contract.
+vi.mock('@/features/progression/CareerLevelIndicator', () => ({ CareerLevelIndicator: () => null }));
 vi.mock('@/hooks/useUnifiedInbox', () => ({ useUnifiedInboxUnreadCount: () => 2 }));
 vi.mock('@/hooks/useGameData', () => ({ useGameData: () => ({ refetch: vi.fn() }) }));
 vi.mock('@/hooks/useCharacterSlots', () => ({ useCharacterSlots: () => ({

@@ -177,7 +177,7 @@ export const fr = {
     bandVehicles: "Véhicules du groupe",
     bandRiders: "Riders du groupe",
     playerSearch: "Recherche de joueurs",
-    modeling: "Mannequinat",
+    modeling: "Mannequinat", luthier: "Luthier",
     competitiveCharts: "Charts compétitifs",
     producerCareer: "Carrière de producteur",
     clothingDesigner: "Créateur de mode",

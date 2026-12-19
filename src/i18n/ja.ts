@@ -176,7 +176,7 @@ export const ja = {
     bandVehicles: "バンド車両",
     bandRiders: "バンドライダー",
     playerSearch: "プレイヤー検索",
-    modeling: "モデリング",
+    modeling: "モデリング", luthier: "ルシアー",
     competitiveCharts: "競争チャート",
     producerCareer: "プロデューサーキャリア",
     clothingDesigner: "ファッションデザイナー",

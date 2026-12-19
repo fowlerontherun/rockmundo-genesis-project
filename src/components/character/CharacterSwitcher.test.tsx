@@ -14,6 +14,10 @@ vi.mock('@/hooks/useCharacterSlots', () => ({ useCharacterSlots: () => ({
   ],
   switchCharacter: { mutateAsync: mocks.switch },
 }) }));
+// Resurrection is only used for comatose characters; keep it off the account service.
+vi.mock('@/hooks/useCharacterDeath', () => ({
+  useCharacterDeath: () => ({ resurrectCharacter: { mutateAsync: vi.fn() } }),
+}));
 vi.mock('@/hooks/useGameData', () => ({ useGameData: () => ({ refetch: mocks.refetch }) }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
 function Location() { return <output data-testid="location">{useLocation().pathname}</output>; }

@@ -7,13 +7,16 @@ import { SocialPrivacySettingsCard } from "../components/SocialPrivacySettingsCa
 vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
 vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "test-key");
 
-const maybeSingle = vi.fn();
-const single = vi.fn();
-const eq = vi.fn(() => ({ maybeSingle }));
-const selectAfterRead = vi.fn(() => ({ eq }));
-const selectAfterWrite = vi.fn(() => ({ single }));
-const upsert = vi.fn(() => ({ select: selectAfterWrite }));
-const from = vi.fn(() => ({ select: selectAfterRead, upsert }));
+const { maybeSingle, single, eq, selectAfterRead, selectAfterWrite, upsert, from } = vi.hoisted(() => {
+  const maybeSingle = vi.fn();
+  const single = vi.fn();
+  const eq = vi.fn(() => ({ maybeSingle }));
+  const selectAfterRead = vi.fn(() => ({ eq }));
+  const selectAfterWrite = vi.fn(() => ({ single }));
+  const upsert = vi.fn(() => ({ select: selectAfterWrite }));
+  const from = vi.fn(() => ({ select: selectAfterRead, upsert }));
+  return { maybeSingle, single, eq, selectAfterRead, selectAfterWrite, upsert, from };
+});
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
