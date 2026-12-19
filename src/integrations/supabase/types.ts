@@ -1984,8 +1984,13 @@ export type Database = {
           submission_data: Json | null
           user_id: string
           vote_count: number
+          _award_nominee_recipient: {
+            band_id: string
+            profile_id: string
+            winner_name: string
+          } | null
         }
-        ComputedFields: never
+        ComputedFields: "_award_nominee_recipient"
         Insert: {
           award_show_id: string
           band_id?: string | null
@@ -2123,6 +2128,45 @@ export type Database = {
             foreignKeyName: "award_red_carpet_events_award_show_id_fkey"
             columns: ["award_show_id"]
             isOneToOne: false
+            referencedRelation: "award_shows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      award_settlement_snapshots: {
+        Row: {
+          award_show_id: string
+          ballots: NonNullable<Json>
+          captured_at: string
+          category_config: NonNullable<Json>
+          nominations: NonNullable<Json>
+          rules_version: string
+          winners: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          award_show_id: string
+          ballots: NonNullable<Json>
+          captured_at?: string
+          category_config: NonNullable<Json>
+          nominations: NonNullable<Json>
+          rules_version: string
+          winners: NonNullable<Json>
+        }
+        Update: {
+          award_show_id?: string
+          ballots?: NonNullable<Json>
+          captured_at?: string
+          category_config?: NonNullable<Json>
+          nominations?: NonNullable<Json>
+          rules_version?: string
+          winners?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "award_settlement_snapshots_award_show_id_fkey"
+            columns: ["award_show_id"]
+            isOneToOne: true
             referencedRelation: "award_shows"
             referencedColumns: ["id"]
           },
@@ -2323,6 +2367,7 @@ export type Database = {
           fame_boost: number
           id: string
           prize_money: number
+          profile_id: string | null
           user_id: string
           winner_name: string
           won_at: string | null
@@ -2335,6 +2380,7 @@ export type Database = {
           fame_boost?: number
           id?: string
           prize_money?: number
+          profile_id?: string | null
           user_id: string
           winner_name: string
           won_at?: string | null
@@ -2346,6 +2392,7 @@ export type Database = {
           fame_boost?: number
           id?: string
           prize_money?: number
+          profile_id?: string | null
           user_id?: string
           winner_name?: string
           won_at?: string | null
@@ -2363,6 +2410,20 @@ export type Database = {
             columns: ["band_id"]
             isOneToOne: false
             referencedRelation: "bands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "award_wins_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "award_wins_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_cards"
             referencedColumns: ["id"]
           },
         ]
@@ -7577,6 +7638,97 @@ export type Database = {
           },
         ]
       }
+      career_release_contributors: {
+        Row: {
+          captured_at: string
+          profile_id: string
+          recording_session_id: string
+          release_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          captured_at?: string
+          profile_id: string
+          recording_session_id: string
+          release_id: string
+        }
+        Update: {
+          captured_at?: string
+          profile_id?: string
+          recording_session_id?: string
+          release_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "career_release_contributors_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_release_contributors_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_release_contributors_release_id_fkey"
+            columns: ["release_id"]
+            isOneToOne: false
+            referencedRelation: "chart_albums"
+            referencedColumns: ["release_id"]
+          },
+          {
+            foreignKeyName: "career_release_contributors_release_id_fkey"
+            columns: ["release_id"]
+            isOneToOne: false
+            referencedRelation: "releases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      career_xp_events: {
+        Row: {
+          earned_at: string
+          profile_id: string
+          source_id: string
+          source_type: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          earned_at?: string
+          profile_id: string
+          source_id: string
+          source_type: string
+          xp: number
+        }
+        Update: {
+          earned_at?: string
+          profile_id?: string
+          source_id?: string
+          source_type?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "career_xp_events_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_xp_events_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       casino_transactions: {
         Row: {
           bet_amount: number
@@ -8702,6 +8854,47 @@ export type Database = {
             columns: ["song_id"]
             isOneToOne: false
             referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_group_refresh_signals: {
+        Row: {
+          conversation_id: string
+          profile_id: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          profile_id: string
+          version?: string
+        }
+        Update: {
+          conversation_id?: string
+          profile_id?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_group_refresh_signals_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_group_refresh_signals_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_group_refresh_signals_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_cards"
             referencedColumns: ["id"]
           },
         ]
@@ -16997,6 +17190,47 @@ export type Database = {
           },
         ]
       }
+      direct_message_reactions: {
+        Row: {
+          emoji: string
+          message_id: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          emoji: string
+          message_id: string
+          profile_id: string
+        }
+        Update: {
+          emoji?: string
+          message_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "direct_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_message_reactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_message_reactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       direct_messages: {
         Row: {
           body: string
@@ -17004,7 +17238,9 @@ export type Database = {
           client_message_id: string | null
           conversation_id: string | null
           created_at: string
+          deleted_at: string | null
           id: string
+          moderation_state: Database["public"]["Enums"]["message_moderation_state"]
           read_at: string | null
           recipient_profile_id: string | null
           reply_to_message_id: string | null
@@ -17017,7 +17253,9 @@ export type Database = {
           client_message_id?: string | null
           conversation_id?: string | null
           created_at?: string
+          deleted_at?: string | null
           id?: string
+          moderation_state?: Database["public"]["Enums"]["message_moderation_state"]
           read_at?: string | null
           recipient_profile_id?: string | null
           reply_to_message_id?: string | null
@@ -17029,7 +17267,9 @@ export type Database = {
           client_message_id?: string | null
           conversation_id?: string | null
           created_at?: string
+          deleted_at?: string | null
           id?: string
+          moderation_state?: Database["public"]["Enums"]["message_moderation_state"]
           read_at?: string | null
           recipient_profile_id?: string | null
           reply_to_message_id?: string | null
@@ -34804,6 +35044,86 @@ export type Database = {
         }
         Relationships: []
       }
+      gig_band_health_receipts: {
+        Row: {
+          after_balances: NonNullable<Json>
+          awarded_at: string
+          band_id: string
+          before_balances: NonNullable<Json>
+          gig_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          after_balances: NonNullable<Json>
+          awarded_at?: string
+          band_id: string
+          before_balances: NonNullable<Json>
+          gig_id: string
+        }
+        Update: {
+          after_balances?: NonNullable<Json>
+          awarded_at?: string
+          band_id?: string
+          before_balances?: NonNullable<Json>
+          gig_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gig_band_health_receipts_band_id_fkey"
+            columns: ["band_id"]
+            isOneToOne: false
+            referencedRelation: "bands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gig_band_health_receipts_gig_id_fkey"
+            columns: ["gig_id"]
+            isOneToOne: true
+            referencedRelation: "gigs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gig_band_reward_receipts: {
+        Row: {
+          after_balances: NonNullable<Json>
+          awarded_at: string
+          band_id: string
+          before_balances: NonNullable<Json>
+          gig_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          after_balances: NonNullable<Json>
+          awarded_at?: string
+          band_id: string
+          before_balances: NonNullable<Json>
+          gig_id: string
+        }
+        Update: {
+          after_balances?: NonNullable<Json>
+          awarded_at?: string
+          band_id?: string
+          before_balances?: NonNullable<Json>
+          gig_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gig_band_reward_receipts_band_id_fkey"
+            columns: ["band_id"]
+            isOneToOne: false
+            referencedRelation: "bands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gig_band_reward_receipts_gig_id_fkey"
+            columns: ["gig_id"]
+            isOneToOne: true
+            referencedRelation: "gigs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gig_commerce_settlements: {
         Row: {
           band_bar_revenue: number | null
@@ -35258,6 +35578,46 @@ export type Database = {
             columns: ["player_equipment_id"]
             isOneToOne: false
             referencedRelation: "player_equipment"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gig_equipment_wear_receipts: {
+        Row: {
+          band_id: string
+          changes: NonNullable<Json>
+          gig_id: string
+          recorded_at: string
+          selection_mode: string
+        }
+        ComputedFields: never
+        Insert: {
+          band_id: string
+          changes?: NonNullable<Json>
+          gig_id: string
+          recorded_at?: string
+          selection_mode: string
+        }
+        Update: {
+          band_id?: string
+          changes?: NonNullable<Json>
+          gig_id?: string
+          recorded_at?: string
+          selection_mode?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gig_equipment_wear_receipts_band_id_fkey"
+            columns: ["band_id"]
+            isOneToOne: false
+            referencedRelation: "bands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gig_equipment_wear_receipts_gig_id_fkey"
+            columns: ["gig_id"]
+            isOneToOne: true
+            referencedRelation: "gigs"
             referencedColumns: ["id"]
           },
         ]
@@ -36096,6 +36456,68 @@ export type Database = {
           },
         ]
       }
+      gig_personal_reward_receipts: {
+        Row: {
+          after_balances: NonNullable<Json>
+          awarded_at: string
+          before_balances: NonNullable<Json>
+          fame_amount: number
+          fans_amount: number
+          gig_id: string
+          profile_id: string
+          touring: boolean
+          user_id: string
+          xp_amount: number
+        }
+        ComputedFields: never
+        Insert: {
+          after_balances: NonNullable<Json>
+          awarded_at?: string
+          before_balances: NonNullable<Json>
+          fame_amount: number
+          fans_amount: number
+          gig_id: string
+          profile_id: string
+          touring: boolean
+          user_id: string
+          xp_amount: number
+        }
+        Update: {
+          after_balances?: NonNullable<Json>
+          awarded_at?: string
+          before_balances?: NonNullable<Json>
+          fame_amount?: number
+          fans_amount?: number
+          gig_id?: string
+          profile_id?: string
+          touring?: boolean
+          user_id?: string
+          xp_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gig_personal_reward_receipts_gig_id_fkey"
+            columns: ["gig_id"]
+            isOneToOne: false
+            referencedRelation: "gigs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gig_personal_reward_receipts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gig_personal_reward_receipts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gig_post_processing: {
         Row: {
           completed_at: string | null
@@ -36259,6 +36681,85 @@ export type Database = {
           },
         ]
       }
+      gig_regional_reward_receipts: {
+        Row: {
+          awarded_at: string
+          band_id: string
+          city_id: string | null
+          country: string | null
+          demographic_fans: number
+          fame_amount: number
+          fans_amount: number
+          gig_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_at?: string
+          band_id: string
+          city_id?: string | null
+          country?: string | null
+          demographic_fans?: number
+          fame_amount: number
+          fans_amount: number
+          gig_id: string
+        }
+        Update: {
+          awarded_at?: string
+          band_id?: string
+          city_id?: string | null
+          country?: string | null
+          demographic_fans?: number
+          fame_amount?: number
+          fans_amount?: number
+          gig_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gig_regional_reward_receipts_band_id_fkey"
+            columns: ["band_id"]
+            isOneToOne: false
+            referencedRelation: "bands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gig_regional_reward_receipts_gig_id_fkey"
+            columns: ["gig_id"]
+            isOneToOne: true
+            referencedRelation: "gigs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gig_reward_recovery_backoff: {
+        Row: {
+          failures: number
+          gig_id: string
+          last_error: string
+          next_attempt_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          failures: number
+          gig_id: string
+          last_error: string
+          next_attempt_at: string
+        }
+        Update: {
+          failures?: number
+          gig_id?: string
+          last_error?: string
+          next_attempt_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gig_reward_recovery_backoff_gig_id_fkey"
+            columns: ["gig_id"]
+            isOneToOne: true
+            referencedRelation: "gigs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gig_rider_fulfillment: {
         Row: {
           backstage_fulfillment: number | null
@@ -36416,6 +36917,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      gig_song_performance_duplicate_archive: {
+        Row: {
+          archived_at: string
+          canonical_id: string
+          gig_outcome_id: string
+          original_id: string
+          position: number
+          row_snapshot: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string
+          canonical_id: string
+          gig_outcome_id: string
+          original_id: string
+          position: number
+          row_snapshot: NonNullable<Json>
+        }
+        Update: {
+          archived_at?: string
+          canonical_id?: string
+          gig_outcome_id?: string
+          original_id?: string
+          position?: number
+          row_snapshot?: NonNullable<Json>
+        }
+        Relationships: []
       }
       gig_song_performances: {
         Row: {
@@ -36834,6 +37363,10 @@ export type Database = {
           absence_quality_penalty: number
           absent_member_count: number
           attendance: number | null
+          auto_worker_failures: number
+          auto_worker_last_at: string | null
+          auto_worker_next_at: string | null
+          auto_worker_token: string | null
           band_id: string
           booking_fee: number | null
           booking_request_id: string | null
@@ -36904,6 +37437,10 @@ export type Database = {
           absence_quality_penalty?: number
           absent_member_count?: number
           attendance?: number | null
+          auto_worker_failures?: number
+          auto_worker_last_at?: string | null
+          auto_worker_next_at?: string | null
+          auto_worker_token?: string | null
           band_id: string
           booking_fee?: number | null
           booking_request_id?: string | null
@@ -36973,6 +37510,10 @@ export type Database = {
           absence_quality_penalty?: number
           absent_member_count?: number
           attendance?: number | null
+          auto_worker_failures?: number
+          auto_worker_last_at?: string | null
+          auto_worker_next_at?: string | null
+          auto_worker_token?: string | null
           band_id?: string
           booking_fee?: number | null
           booking_request_id?: string | null
@@ -37121,6 +37662,7 @@ export type Database = {
           id: string
           message: string
           profile_id: string | null
+          reply_to_id: string | null
           user_id: string
         }
         ComputedFields: never
@@ -37130,6 +37672,7 @@ export type Database = {
           id?: string
           message: string
           profile_id?: string | null
+          reply_to_id?: string | null
           user_id: string
         }
         Update: {
@@ -37138,9 +37681,62 @@ export type Database = {
           id?: string
           message?: string
           profile_id?: string | null
+          reply_to_id?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "global_chat_reply_same_channel_fkey"
+            columns: ["reply_to_id", "channel"]
+            isOneToOne: false
+            referencedRelation: "global_chat"
+            referencedColumns: ["id", "channel"]
+          },
+        ]
+      }
+      global_chat_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          message_id: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          message_id: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          message_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "global_chat_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "global_chat"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "global_chat_reactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "global_chat_reactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_cards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hall_of_fame: {
         Row: {
@@ -44756,6 +45352,159 @@ export type Database = {
           },
         ]
       }
+      mobile_push_devices: {
+        Row: {
+          auth_secret: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_secret: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auth_secret?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mobile_push_outbox: {
+        Row: {
+          attempts: number
+          created_at: string
+          id: string
+          kind: string
+          lease_until: string | null
+          next_attempt_at: string
+          sent_at: string | null
+          source_key: string
+          status: string
+          subscription_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          kind: string
+          lease_until?: string | null
+          next_attempt_at?: string
+          sent_at?: string | null
+          source_key: string
+          status?: string
+          subscription_id: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          lease_until?: string | null
+          next_attempt_at?: string
+          sent_at?: string | null
+          source_key?: string
+          status?: string
+          subscription_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mobile_push_outbox_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "mobile_push_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mobile_push_subscriptions: {
+        Row: {
+          activities: boolean
+          created_at: string
+          device_id: string
+          enabled: boolean
+          id: string
+          learning: boolean
+          messages: boolean
+          profile_id: string
+          quiet_end: string
+          quiet_hours: boolean
+          quiet_start: string
+          timezone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activities?: boolean
+          created_at?: string
+          device_id: string
+          enabled?: boolean
+          id?: string
+          learning?: boolean
+          messages?: boolean
+          profile_id: string
+          quiet_end?: string
+          quiet_hours?: boolean
+          quiet_start?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          activities?: boolean
+          created_at?: string
+          device_id?: string
+          enabled?: boolean
+          id?: string
+          learning?: boolean
+          messages?: boolean
+          profile_id?: string
+          quiet_end?: string
+          quiet_hours?: boolean
+          quiet_start?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mobile_push_subscriptions_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "mobile_push_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mobile_push_subscriptions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mobile_push_subscriptions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       modeling_agencies: {
         Row: {
           created_at: string | null
@@ -45471,6 +46220,142 @@ export type Database = {
             columns: ["song_id"]
             isOneToOne: false
             referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      national_fan_reconciliation_audit: {
+        Row: {
+          band_id: string | null
+          captured_at: string | null
+          casual_fans: number | null
+          country: string | null
+          created_at: string | null
+          dedicated_fans: number | null
+          fame: number | null
+          has_performed: boolean | null
+          id: string | null
+          last_activity_date: string | null
+          superfans: number | null
+          total_fans: number | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          band_id?: string | null
+          captured_at?: string | null
+          casual_fans?: number | null
+          country?: string | null
+          created_at?: string | null
+          dedicated_fans?: number | null
+          fame?: number | null
+          has_performed?: boolean | null
+          id?: string | null
+          last_activity_date?: string | null
+          superfans?: number | null
+          total_fans?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          band_id?: string | null
+          captured_at?: string | null
+          casual_fans?: number | null
+          country?: string | null
+          created_at?: string | null
+          dedicated_fans?: number | null
+          fame?: number | null
+          has_performed?: boolean | null
+          id?: string | null
+          last_activity_date?: string | null
+          superfans?: number | null
+          total_fans?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      national_record_certification_rules: {
+        Row: {
+          country: string
+          release_type: string
+          streams_per_unit: number
+          threshold: number
+          tier: string
+        }
+        ComputedFields: never
+        Insert: {
+          country: string
+          release_type: string
+          streams_per_unit: number
+          threshold: number
+          tier: string
+        }
+        Update: {
+          country?: string
+          release_type?: string
+          streams_per_unit?: number
+          threshold?: number
+          tier?: string
+        }
+        Relationships: []
+      }
+      national_record_certifications: {
+        Row: {
+          awarded_at: string
+          country: string
+          equivalent_units: number
+          notification_processed_at: string | null
+          release_id: string
+          release_type: string
+          sales_at_award: number
+          streams_at_award: number
+          threshold: number
+          tier: string
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_at?: string
+          country: string
+          equivalent_units: number
+          notification_processed_at?: string | null
+          release_id: string
+          release_type: string
+          sales_at_award: number
+          streams_at_award: number
+          threshold: number
+          tier: string
+        }
+        Update: {
+          awarded_at?: string
+          country?: string
+          equivalent_units?: number
+          notification_processed_at?: string | null
+          release_id?: string
+          release_type?: string
+          sales_at_award?: number
+          streams_at_award?: number
+          threshold?: number
+          tier?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "national_record_certifications_country_release_type_tier_fkey"
+            columns: ["country", "release_type", "tier"]
+            isOneToOne: false
+            referencedRelation: "national_record_certification_rules"
+            referencedColumns: ["country", "release_type", "tier"]
+          },
+          {
+            foreignKeyName: "national_record_certifications_release_id_fkey"
+            columns: ["release_id"]
+            isOneToOne: false
+            referencedRelation: "chart_albums"
+            referencedColumns: ["release_id"]
+          },
+          {
+            foreignKeyName: "national_record_certifications_release_id_fkey"
+            columns: ["release_id"]
+            isOneToOne: false
+            referencedRelation: "releases"
             referencedColumns: ["id"]
           },
         ]
@@ -46730,6 +47615,1388 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      npc_industry_account_exclusions: {
+        Row: {
+          excluded_at: string
+          note: string
+          reason: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          excluded_at?: string
+          note: string
+          reason: string
+          user_id: string
+        }
+        Update: {
+          excluded_at?: string
+          note?: string
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      npc_industry_activity_snapshots: {
+        Row: {
+          active_24h: number
+          active_30d: number
+          active_7d: number
+          captured_at: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_24h: number
+          active_30d: number
+          active_7d: number
+          captured_at: string
+          source: string
+        }
+        Update: {
+          active_24h?: number
+          active_30d?: number
+          active_7d?: number
+          captured_at?: string
+          source?: string
+        }
+        Relationships: []
+      }
+      npc_industry_artists: {
+        Row: {
+          activity_classification: string
+          artist_key: string
+          career_started_at: string
+          career_state: string
+          classification_reviewed_at: string | null
+          classification_source: string | null
+          created_at: string
+          current_skill: number
+          display_name: string
+          enabled: boolean
+          fame: number
+          genre: string
+          home_country_code: string | null
+          id: string
+          identity_type: string
+          last_tour_at: string | null
+          max_career_days: number
+          max_skill: number
+          next_activity_at: string | null
+          retired_at: string | null
+          rights_status: string
+          source_date: string | null
+          source_rank: number | null
+          source_url: string | null
+          tour_frequency_days: number
+        }
+        ComputedFields: never
+        Insert: {
+          activity_classification?: string
+          artist_key: string
+          career_started_at?: string
+          career_state?: string
+          classification_reviewed_at?: string | null
+          classification_source?: string | null
+          created_at?: string
+          current_skill?: number
+          display_name: string
+          enabled?: boolean
+          fame?: number
+          genre: string
+          home_country_code?: string | null
+          id?: string
+          identity_type: string
+          last_tour_at?: string | null
+          max_career_days?: number
+          max_skill?: number
+          next_activity_at?: string | null
+          retired_at?: string | null
+          rights_status?: string
+          source_date?: string | null
+          source_rank?: number | null
+          source_url?: string | null
+          tour_frequency_days?: number
+        }
+        Update: {
+          activity_classification?: string
+          artist_key?: string
+          career_started_at?: string
+          career_state?: string
+          classification_reviewed_at?: string | null
+          classification_source?: string | null
+          created_at?: string
+          current_skill?: number
+          display_name?: string
+          enabled?: boolean
+          fame?: number
+          genre?: string
+          home_country_code?: string | null
+          id?: string
+          identity_type?: string
+          last_tour_at?: string | null
+          max_career_days?: number
+          max_skill?: number
+          next_activity_at?: string | null
+          retired_at?: string | null
+          rights_status?: string
+          source_date?: string | null
+          source_rank?: number | null
+          source_url?: string | null
+          tour_frequency_days?: number
+        }
+        Relationships: []
+      }
+      npc_industry_chart_countries: {
+        Row: {
+          country: string
+          country_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          country: string
+          country_code: string
+        }
+        Update: {
+          country?: string
+          country_code?: string
+        }
+        Relationships: []
+      }
+      npc_industry_config: {
+        Row: {
+          dry_run: boolean
+          enabled: boolean
+          singleton: boolean
+          weekly_albums: number
+          weekly_gigs: number
+          weekly_singles: number
+          weekly_tours: number
+        }
+        ComputedFields: never
+        Insert: {
+          dry_run?: boolean
+          enabled?: boolean
+          singleton?: boolean
+          weekly_albums?: number
+          weekly_gigs?: number
+          weekly_singles?: number
+          weekly_tours?: number
+        }
+        Update: {
+          dry_run?: boolean
+          enabled?: boolean
+          singleton?: boolean
+          weekly_albums?: number
+          weekly_gigs?: number
+          weekly_singles?: number
+          weekly_tours?: number
+        }
+        Relationships: []
+      }
+      npc_industry_daily_sales: {
+        Row: {
+          country_code: string
+          created_at: string
+          policy_revision: string
+          release_id: string
+          sales_date: string
+          streams: number
+          units_sold: number
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          created_at?: string
+          policy_revision: string
+          release_id: string
+          sales_date: string
+          streams: number
+          units_sold: number
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          policy_revision?: string
+          release_id?: string
+          sales_date?: string
+          streams?: number
+          units_sold?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_daily_sales_release_id_fkey"
+            columns: ["release_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_releases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      npc_industry_engagement_snapshots: {
+        Row: {
+          captured_at: string
+          category: string
+          combined_24h: number
+          combined_30d: number
+          combined_7d: number
+          direct_24h: number
+          direct_30d: number
+          direct_7d: number
+          scheduled_24h: number
+          scheduled_30d: number
+          scheduled_7d: number
+        }
+        ComputedFields: never
+        Insert: {
+          captured_at: string
+          category?: string
+          combined_24h: number
+          combined_30d: number
+          combined_7d: number
+          direct_24h: number
+          direct_30d: number
+          direct_7d: number
+          scheduled_24h: number
+          scheduled_30d: number
+          scheduled_7d: number
+        }
+        Update: {
+          captured_at?: string
+          category?: string
+          combined_24h?: number
+          combined_30d?: number
+          combined_7d?: number
+          direct_24h?: number
+          direct_30d?: number
+          direct_7d?: number
+          scheduled_24h?: number
+          scheduled_30d?: number
+          scheduled_7d?: number
+        }
+        Relationships: []
+      }
+      npc_industry_farewell_tours: {
+        Row: {
+          artist_id: string
+          designated_at: string
+          tour_plan_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          designated_at?: string
+          tour_plan_id: string
+        }
+        Update: {
+          artist_id?: string
+          designated_at?: string
+          tour_plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_farewell_tours_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_artists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_farewell_tours_tour_plan_id_fkey"
+            columns: ["tour_plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_tours"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_genre_trends: {
+        Row: {
+          country_code: string
+          effective_from: string
+          effective_until: string
+          genre: string
+          multiplier: number
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          effective_from: string
+          effective_until: string
+          genre: string
+          multiplier: number
+          source?: string
+        }
+        Update: {
+          country_code?: string
+          effective_from?: string
+          effective_until?: string
+          genre?: string
+          multiplier?: number
+          source?: string
+        }
+        Relationships: []
+      }
+      npc_industry_gig_cancellations: {
+        Row: {
+          cancelled_at: string
+          plan_id: string
+          reason: string
+          refund_value: number
+          tickets_refunded: number
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_at?: string
+          plan_id: string
+          reason: string
+          refund_value: number
+          tickets_refunded: number
+        }
+        Update: {
+          cancelled_at?: string
+          plan_id?: string
+          reason?: string
+          refund_value?: number
+          tickets_refunded?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_gig_cancellations_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_gig_proposals"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_gig_finance: {
+        Row: {
+          gross: number
+          operating_profit: number | null
+          plan_id: string
+          production_cost: number
+          promotion_cost: number
+          settled_at: string
+          staffing_cost: number
+          ticketing_cost: number
+          total_cost: number | null
+          venue_cost: number
+        }
+        ComputedFields: never
+        Insert: {
+          gross: number
+          operating_profit?: never
+          plan_id: string
+          production_cost: number
+          promotion_cost: number
+          settled_at?: string
+          staffing_cost: number
+          ticketing_cost: number
+          total_cost?: never
+          venue_cost: number
+        }
+        Update: {
+          gross?: number
+          operating_profit?: never
+          plan_id?: string
+          production_cost?: number
+          promotion_cost?: number
+          settled_at?: string
+          staffing_cost?: number
+          ticketing_cost?: number
+          total_cost?: never
+          venue_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_gig_finance_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_gig_results"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_gig_growth_awards: {
+        Row: {
+          artist_id: string
+          awarded_at: string
+          country_code: string
+          fame_awarded: number
+          fans_awarded: number
+          plan_id: string
+          skill_awarded: number
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          awarded_at?: string
+          country_code: string
+          fame_awarded: number
+          fans_awarded: number
+          plan_id: string
+          skill_awarded: number
+        }
+        Update: {
+          artist_id?: string
+          awarded_at?: string
+          country_code?: string
+          fame_awarded?: number
+          fans_awarded?: number
+          plan_id?: string
+          skill_awarded?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_gig_growth_awards_artist_id_country_code_fkey"
+            columns: ["artist_id", "country_code"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_markets"
+            referencedColumns: ["artist_id", "country_code"]
+          },
+          {
+            foreignKeyName: "npc_industry_gig_growth_awards_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_artists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_gig_growth_awards_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_gig_results"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_gig_proposals: {
+        Row: {
+          capacity: number
+          created_at: string
+          expected_attendance: number
+          plan_id: string
+          starts_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          capacity: number
+          created_at?: string
+          expected_attendance: number
+          plan_id: string
+          starts_at: string
+          venue_id: string
+        }
+        Update: {
+          capacity?: number
+          created_at?: string
+          expected_attendance?: number
+          plan_id?: string
+          starts_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_gig_proposals_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_gig_proposals_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      npc_industry_gig_reschedules: {
+        Row: {
+          new_starts_at: string
+          old_starts_at: string
+          plan_id: string
+          rescheduled_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          new_starts_at: string
+          old_starts_at: string
+          plan_id: string
+          rescheduled_at?: string
+        }
+        Update: {
+          new_starts_at?: string
+          old_starts_at?: string
+          plan_id?: string
+          rescheduled_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_gig_reschedules_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_gig_proposals"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_gig_results: {
+        Row: {
+          attendance: number
+          capacity: number
+          completed_at: string
+          country_code: string
+          engagement: number
+          fame_gain: number
+          fan_gain: number
+          plan_id: string
+          quality: number
+          tickets_sold: number
+        }
+        ComputedFields: never
+        Insert: {
+          attendance: number
+          capacity: number
+          completed_at?: string
+          country_code: string
+          engagement: number
+          fame_gain: number
+          fan_gain: number
+          plan_id: string
+          quality: number
+          tickets_sold: number
+        }
+        Update: {
+          attendance?: number
+          capacity?: number
+          completed_at?: string
+          country_code?: string
+          engagement?: number
+          fame_gain?: number
+          fan_gain?: number
+          plan_id?: string
+          quality?: number
+          tickets_sold?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_gig_results_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_gig_tickets"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_gig_tickets: {
+        Row: {
+          capacity: number
+          expected_attendance: number
+          gross_ticket_value: number | null
+          last_processed_at: string | null
+          on_sale_at: string
+          plan_id: string
+          price: number
+          reference_price: number
+          tickets_sold: number
+        }
+        ComputedFields: never
+        Insert: {
+          capacity: number
+          expected_attendance: number
+          gross_ticket_value?: never
+          last_processed_at?: string | null
+          on_sale_at: string
+          plan_id: string
+          price: number
+          reference_price: number
+          tickets_sold?: number
+        }
+        Update: {
+          capacity?: number
+          expected_attendance?: number
+          gross_ticket_value?: never
+          last_processed_at?: string | null
+          on_sale_at?: string
+          plan_id?: string
+          price?: number
+          reference_price?: number
+          tickets_sold?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_gig_tickets_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_gig_proposals"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_market_seasons: {
+        Row: {
+          country_code: string
+          enabled: boolean
+          summer_months: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          enabled?: boolean
+          summer_months?: number[]
+        }
+        Update: {
+          country_code?: string
+          enabled?: boolean
+          summer_months?: number[]
+        }
+        Relationships: []
+      }
+      npc_industry_markets: {
+        Row: {
+          artist_id: string
+          country_code: string
+          fans: number
+          popularity: number
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          country_code: string
+          fans?: number
+          popularity?: number
+        }
+        Update: {
+          artist_id?: string
+          country_code?: string
+          fans?: number
+          popularity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_markets_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      npc_industry_mixed_chart_entries: {
+        Row: {
+          chart_date: string
+          chart_type: string
+          combined_score: number
+          country: string
+          created_at: string
+          npc_track_id: string | null
+          player_song_id: string | null
+          rank: number
+          streams: number
+        }
+        ComputedFields: never
+        Insert: {
+          chart_date: string
+          chart_type: string
+          combined_score: number
+          country: string
+          created_at?: string
+          npc_track_id?: string | null
+          player_song_id?: string | null
+          rank: number
+          streams: number
+        }
+        Update: {
+          chart_date?: string
+          chart_type?: string
+          combined_score?: number
+          country?: string
+          created_at?: string
+          npc_track_id?: string | null
+          player_song_id?: string | null
+          rank?: number
+          streams?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_mixed_chart_entries_npc_track_id_fkey"
+            columns: ["npc_track_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_tracks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_mixed_chart_entries_player_song_id_fkey"
+            columns: ["player_song_id"]
+            isOneToOne: false
+            referencedRelation: "band_gift_notifications"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "npc_industry_mixed_chart_entries_player_song_id_fkey"
+            columns: ["player_song_id"]
+            isOneToOne: false
+            referencedRelation: "chart_singles"
+            referencedColumns: ["song_id"]
+          },
+          {
+            foreignKeyName: "npc_industry_mixed_chart_entries_player_song_id_fkey"
+            columns: ["player_song_id"]
+            isOneToOne: false
+            referencedRelation: "released_songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_mixed_chart_entries_player_song_id_fkey"
+            columns: ["player_song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      npc_industry_partial_tour_results: {
+        Row: {
+          attendance: number
+          cancelled_performances: number
+          completed_performances: number
+          fame_awarded: number
+          fans_awarded: number
+          gig_costs: number
+          gross: number
+          operating_profit: number | null
+          plan_id: string
+          refund_value: number
+          scheduled_performances: number
+          settled_at: string
+          skill_awarded: number
+          tickets_refunded: number
+          tickets_sold: number
+          travel_costs: number
+        }
+        ComputedFields: never
+        Insert: {
+          attendance: number
+          cancelled_performances: number
+          completed_performances: number
+          fame_awarded: number
+          fans_awarded: number
+          gig_costs: number
+          gross: number
+          operating_profit?: never
+          plan_id: string
+          refund_value: number
+          scheduled_performances: number
+          settled_at?: string
+          skill_awarded: number
+          tickets_refunded: number
+          tickets_sold: number
+          travel_costs: number
+        }
+        Update: {
+          attendance?: number
+          cancelled_performances?: number
+          completed_performances?: number
+          fame_awarded?: number
+          fans_awarded?: number
+          gig_costs?: number
+          gross?: number
+          operating_profit?: never
+          plan_id?: string
+          refund_value?: number
+          scheduled_performances?: number
+          settled_at?: string
+          skill_awarded?: number
+          tickets_refunded?: number
+          tickets_sold?: number
+          travel_costs?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_partial_tour_results_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_tours"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_plans: {
+        Row: {
+          artist_id: string
+          created_at: string
+          id: string
+          idempotency_key: string
+          kind: string
+          scheduled_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          kind: string
+          scheduled_at: string
+          status?: string
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          scheduled_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_plans_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      npc_industry_player_activity: {
+        Row: {
+          action_kind: string
+          event_id: string
+          recorded_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_kind: string
+          event_id: string
+          recorded_at?: string
+          user_id: string
+        }
+        Update: {
+          action_kind?: string
+          event_id?: string
+          recorded_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      npc_industry_preview_runs: {
+        Row: {
+          created_at: string
+          id: string
+          policy_revision: string
+          proposals: NonNullable<Json>
+          snapshot_at: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          policy_revision: string
+          proposals: NonNullable<Json>
+          snapshot_at: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          policy_revision?: string
+          proposals?: NonNullable<Json>
+          snapshot_at?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_preview_runs_snapshot_at_fkey"
+            columns: ["snapshot_at"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_activity_snapshots"
+            referencedColumns: ["captured_at"]
+          },
+        ]
+      }
+      npc_industry_release_tracks: {
+        Row: {
+          artist_id: string
+          position: number
+          release_id: string
+          track_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          position: number
+          release_id: string
+          track_id: string
+        }
+        Update: {
+          artist_id?: string
+          position?: number
+          release_id?: string
+          track_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_release_tracks_release_id_artist_id_fkey"
+            columns: ["release_id", "artist_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_releases"
+            referencedColumns: ["id", "artist_id"]
+          },
+          {
+            foreignKeyName: "npc_industry_release_tracks_track_id_artist_id_fkey"
+            columns: ["track_id", "artist_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_tracks"
+            referencedColumns: ["id", "artist_id"]
+          },
+        ]
+      }
+      npc_industry_releases: {
+        Row: {
+          artist_id: string
+          created_at: string
+          id: string
+          kind: string
+          plan_id: string
+          released_at: string | null
+          scheduled_at: string
+          season: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          plan_id: string
+          released_at?: string | null
+          scheduled_at: string
+          season?: string
+          title: string
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          plan_id?: string
+          released_at?: string | null
+          scheduled_at?: string
+          season?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_releases_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_artists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_releases_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      npc_industry_skill_awards: {
+        Row: {
+          artist_id: string
+          awarded_at: string
+          plan_id: string
+          skill_after: number
+          skill_before: number
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          awarded_at?: string
+          plan_id: string
+          skill_after: number
+          skill_before: number
+        }
+        Update: {
+          artist_id?: string
+          awarded_at?: string
+          plan_id?: string
+          skill_after?: number
+          skill_before?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_skill_awards_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_artists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_skill_awards_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      npc_industry_support_invitations: {
+        Row: {
+          band_id: string
+          expires_at: string
+          invited_at: string
+          plan_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          band_id: string
+          expires_at: string
+          invited_at?: string
+          plan_id: string
+          status?: string
+        }
+        Update: {
+          band_id?: string
+          expires_at?: string
+          invited_at?: string
+          plan_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_support_invitations_band_id_fkey"
+            columns: ["band_id"]
+            isOneToOne: false
+            referencedRelation: "bands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_support_invitations_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_gig_proposals"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_tour_dates: {
+        Row: {
+          gig_plan_id: string
+          position: number
+          tour_plan_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          gig_plan_id: string
+          position: number
+          tour_plan_id: string
+        }
+        Update: {
+          gig_plan_id?: string
+          position?: number
+          tour_plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_tour_dates_gig_plan_id_fkey"
+            columns: ["gig_plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_gig_proposals"
+            referencedColumns: ["plan_id"]
+          },
+          {
+            foreignKeyName: "npc_industry_tour_dates_tour_plan_id_fkey"
+            columns: ["tour_plan_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_tours"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_tour_results: {
+        Row: {
+          attendance: number
+          completed_at: string
+          fame_awarded: number
+          fans_awarded: number
+          gig_costs: number
+          gross: number
+          operating_profit: number | null
+          performances: number
+          plan_id: string
+          skill_awarded: number
+          tickets_sold: number
+          travel_costs: number
+        }
+        ComputedFields: never
+        Insert: {
+          attendance: number
+          completed_at?: string
+          fame_awarded: number
+          fans_awarded: number
+          gig_costs: number
+          gross: number
+          operating_profit?: never
+          performances: number
+          plan_id: string
+          skill_awarded: number
+          tickets_sold: number
+          travel_costs: number
+        }
+        Update: {
+          attendance?: number
+          completed_at?: string
+          fame_awarded?: number
+          fans_awarded?: number
+          gig_costs?: number
+          gross?: number
+          operating_profit?: never
+          performances?: number
+          plan_id?: string
+          skill_awarded?: number
+          tickets_sold?: number
+          travel_costs?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_tour_results_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_tours"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_tour_travel: {
+        Row: {
+          arrival_at: string
+          base_cost: number
+          departure_at: string
+          destination_position: number
+          duration_hours: number
+          from_city_id: string
+          route_id: string
+          to_city_id: string
+          tour_plan_id: string
+          transport_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          arrival_at: string
+          base_cost: number
+          departure_at: string
+          destination_position: number
+          duration_hours: number
+          from_city_id: string
+          route_id: string
+          to_city_id: string
+          tour_plan_id: string
+          transport_type: string
+        }
+        Update: {
+          arrival_at?: string
+          base_cost?: number
+          departure_at?: string
+          destination_position?: number
+          duration_hours?: number
+          from_city_id?: string
+          route_id?: string
+          to_city_id?: string
+          tour_plan_id?: string
+          transport_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_tour_travel_from_city_id_fkey"
+            columns: ["from_city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_tour_travel_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "city_transport_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_tour_travel_to_city_id_fkey"
+            columns: ["to_city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "npc_industry_tour_travel_tour_plan_id_destination_position_fkey"
+            columns: ["tour_plan_id", "destination_position"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_tour_dates"
+            referencedColumns: ["tour_plan_id", "position"]
+          },
+          {
+            foreignKeyName: "npc_industry_tour_travel_tour_plan_id_fkey"
+            columns: ["tour_plan_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_tours"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_tours: {
+        Row: {
+          consecutive_gigs: number
+          created_at: string
+          date_count: number
+          ends_at: string
+          plan_id: string
+          rest_days: number
+          settlement_attempted_at: string | null
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          consecutive_gigs: number
+          created_at?: string
+          date_count: number
+          ends_at: string
+          plan_id: string
+          rest_days: number
+          settlement_attempted_at?: string | null
+          starts_at: string
+        }
+        Update: {
+          consecutive_gigs?: number
+          created_at?: string
+          date_count?: number
+          ends_at?: string
+          plan_id?: string
+          rest_days?: number
+          settlement_attempted_at?: string | null
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_tours_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      npc_industry_tracks: {
+        Row: {
+          artist_id: string
+          created_at: string
+          id: string
+          quality: number
+          title: string
+          track_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          created_at?: string
+          id?: string
+          quality: number
+          title: string
+          track_key: string
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          id?: string
+          quality?: number
+          title?: string
+          track_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_tracks_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "npc_industry_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      npc_industry_venue_conflicts: {
+        Row: {
+          first_detected_at: string
+          last_detected_at: string
+          plan_id: string
+          reason: string
+          resolved_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          first_detected_at?: string
+          last_detected_at?: string
+          plan_id: string
+          reason: string
+          resolved_at?: string | null
+        }
+        Update: {
+          first_detected_at?: string
+          last_detected_at?: string
+          plan_id?: string
+          reason?: string
+          resolved_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_venue_conflicts_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_gig_proposals"
+            referencedColumns: ["plan_id"]
+          },
+        ]
+      }
+      npc_industry_venue_relocations: {
+        Row: {
+          new_venue_id: string
+          old_venue_id: string
+          plan_id: string
+          relocated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          new_venue_id: string
+          old_venue_id: string
+          plan_id: string
+          relocated_at?: string
+        }
+        Update: {
+          new_venue_id?: string
+          old_venue_id?: string
+          plan_id?: string
+          relocated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "npc_industry_venue_relocations_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: true
+            referencedRelation: "npc_industry_gig_proposals"
+            referencedColumns: ["plan_id"]
+          },
+        ]
       }
       npc_relationships: {
         Row: {
@@ -58085,6 +60352,49 @@ export type Database = {
           vip_rewarded_at?: string | null
         }
         Relationships: []
+      }
+      regional_breakout_alerts: {
+        Row: {
+          country: string
+          created_at: string
+          current_units: number
+          previous_units: number
+          release_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          country: string
+          created_at?: string
+          current_units: number
+          previous_units: number
+          release_id: string
+          week_start: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          current_units?: number
+          previous_units?: number
+          release_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "regional_breakout_alerts_release_id_fkey"
+            columns: ["release_id"]
+            isOneToOne: false
+            referencedRelation: "chart_albums"
+            referencedColumns: ["release_id"]
+          },
+          {
+            foreignKeyName: "regional_breakout_alerts_release_id_fkey"
+            columns: ["release_id"]
+            isOneToOne: false
+            referencedRelation: "releases"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rehearsal_attendance_correction_requests: {
         Row: {
@@ -75607,6 +77917,19 @@ export type Database = {
         Returns: string
       }
       _assert_owned_profile: { Args: { p_profile_id: string }; Returns: string }
+      _award_nominee_recipient: {
+        Args: {
+          n: Omit<
+            Database["public"]["Tables"]["award_nominations"]["Row"],
+            Database["public"]["Tables"]["award_nominations"]["ComputedFields"]
+          >
+        }
+        Returns: {
+          band_id: string
+          profile_id: string
+          winner_name: string
+        }[]
+      }
       _band_active_member: {
         Args: { p_band_id: string; p_profile_id: string }
         Returns: boolean
@@ -77493,6 +79816,10 @@ export type Database = {
         Args: { p_gig_id: string; p_reason?: string }
         Returns: Json
       }
+      apply_npc_industry_gig_growth: {
+        Args: { p_plan: string }
+        Returns: boolean
+      }
       apply_ordered_stripe_vip_status: {
         Args: {
           p_event_created: number
@@ -77711,6 +80038,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      award_admin_submit_typed_nomination: {
+        Args: {
+          p_category: string
+          p_nominee_id: string
+          p_nominee_type: string
+          p_show_id: string
+        }
+        Returns: string
+      }
       award_chart_band_bonus_once: {
         Args: {
           p_band_id: string
@@ -77732,6 +80068,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      award_npc_industry_skill: { Args: { p_plan_id: string }; Returns: number }
       award_recording_xp_atomic: {
         Args: { p_session_id: string }
         Returns: Json
@@ -77814,6 +80151,20 @@ export type Database = {
         Args: { p_band_id: string }
         Returns: Json
       }
+      band_international_performance: {
+        Args: { p_band_id: string }
+        Returns: {
+          best_rank: number
+          country: string
+          fame: number
+          fans: number
+          has_performed: boolean
+          previous_sales: number
+          previous_streams: number
+          sales: number
+          streams: number
+        }[]
+      }
       band_member_edit_authorised: {
         Args: { p_member_id: string }
         Returns: boolean
@@ -77837,6 +80188,14 @@ export type Database = {
       begin_active_gig_performance: {
         Args: { p_gig_id: string; p_profile_id: string }
         Returns: Json
+      }
+      begin_career_practice: {
+        Args: {
+          p_instrument_slug: string
+          p_profile_id: string
+          p_song_id: string
+        }
+        Returns: string
       }
       begin_cooking_session: {
         Args: { _profile_id: string; _recipe_slug: string; _session_id: string }
@@ -78408,6 +80767,10 @@ export type Database = {
         Args: { recipient_profile_id: string; sender_profile_id: string }
         Returns: boolean
       }
+      can_read_chat_notification: {
+        Args: { p_notification: string }
+        Returns: boolean
+      }
       can_receive_band_invitation: {
         Args: { inviter_profile_id: string; target_profile_id: string }
         Returns: boolean
@@ -78522,6 +80885,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      cancel_conflicted_npc_industry_gig: {
+        Args: { p_plan: string }
+        Returns: boolean
       }
       cancel_cooking_food_stall_listing: {
         Args: { p_listing_id: string; p_profile_id: string }
@@ -78812,6 +81179,47 @@ export type Database = {
         Returns: number
       }
       chat_channel_band_id: { Args: { p_channel: string }; Returns: string }
+      chat_group_reactions: {
+        Args: { p_conversation: string; p_messages: string[] }
+        Returns: {
+          emoji: string
+          message_id: string
+          profile_id: string
+        }[]
+      }
+      chat_presence_activity: {
+        Args: { p_activity: string; p_profile: string }
+        Returns: boolean
+      }
+      chat_presence_heartbeat: {
+        Args: { p_profile: string }
+        Returns: undefined
+      }
+      chat_set_group_reaction: {
+        Args: {
+          p_conversation: string
+          p_emoji: string
+          p_enabled: boolean
+          p_message: string
+        }
+        Returns: boolean
+      }
+      chat_visible_activity: {
+        Args: { p_viewer: string }
+        Returns: {
+          activity: string
+          profile_id: string
+        }[]
+      }
+      chat_visible_presence: {
+        Args: { p_viewer: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          is_friend: boolean
+          profile_id: string
+        }[]
+      }
       check_character_health_decay: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -78924,6 +81332,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      claim_career_milestone: {
+        Args: { p_level: number; p_profile_id: string }
+        Returns: Json
+      }
       claim_character_birthday_reward: {
         Args: {
           _game_day: number
@@ -78952,6 +81364,8 @@ export type Database = {
         Args: { p_profile_id: string }
         Returns: Json
       }
+      claim_gig_auto_worker: { Args: { p_gig_id: string }; Returns: boolean }
+      claim_gig_auto_worker_v2: { Args: { p_gig_id: string }; Returns: string }
       claim_gig_completion: { Args: { p_gig_id: string }; Returns: Json }
       claim_gig_completion_attempt: {
         Args: {
@@ -78996,6 +81410,18 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      claim_mobile_push_batch: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          auth_secret: string
+          endpoint: string
+          job_id: string
+          kind: string
+          p256dh: string
+          source_key: string
+        }[]
       }
       claim_music_video_generation: {
         Args: { p_attempt_id: string; p_video_id: string }
@@ -79118,6 +81544,14 @@ export type Database = {
       collect_crafting_session_atomic: {
         Args: { p_profile_id: string; p_session_id: string }
         Returns: Json
+      }
+      collect_npc_industry_activity_snapshot: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      collect_npc_industry_engagement_snapshot: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       complete_child_birth_authoritative: {
         Args: { p_name: string; p_request_id: string }
@@ -79293,6 +81727,8 @@ export type Database = {
         Args: { p_book_id: string; p_profile_id: string }
         Returns: Json
       }
+      complete_npc_industry_gig: { Args: { p_plan: string }; Returns: boolean }
+      complete_npc_industry_tour: { Args: { p_plan: string }; Returns: boolean }
       complete_open_mic_atomic: {
         Args: { p_performance_id: string; p_user_id: string }
         Returns: Json
@@ -79396,6 +81832,8 @@ export type Database = {
         Args: { p_offer_id: string; p_request_id: string }
         Returns: string
       }
+      confirm_npc_industry_gig: { Args: { p_plan: string }; Returns: boolean }
+      confirm_npc_industry_tour: { Args: { p_plan: string }; Returns: boolean }
       confirm_recording_session_atomic: {
         Args: {
           p_band_id: string
@@ -80249,6 +82687,15 @@ export type Database = {
         }
         Returns: number
       }
+      credit_radio_band_fans: {
+        Args: {
+          p_band_id: string
+          p_country: string
+          p_fame: number
+          p_fans: number
+        }
+        Returns: number
+      }
       crew_role_key: { Args: { p_role: string }; Returns: string }
       current_active_player_profile_id: {
         Args: Record<PropertyKey, never>
@@ -80380,6 +82827,14 @@ export type Database = {
         }
         Returns: number
       }
+      designate_npc_industry_farewell: {
+        Args: { p_plan: string }
+        Returns: boolean
+      }
+      detect_npc_industry_venue_conflicts: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       disband_band_atomic: {
         Args: { p_band_id: string; p_leader_profile_id: string }
         Returns: boolean
@@ -80496,6 +82951,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: Json
+      }
+      enqueue_mobile_push_events: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       enrol_player_education_class: {
         Args: { p_class_id: string; p_student_profile_id: string }
@@ -80640,6 +83099,10 @@ export type Database = {
           suggestion_slug: string
         }[]
       }
+      execute_npc_industry_release: {
+        Args: { p_plan_id: string; p_title: string; p_tracks: Json }
+        Returns: string
+      }
       expire_band_recruitment_records: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -80649,6 +83112,10 @@ export type Database = {
         Returns: number
       }
       expire_cooking_sessions: { Args: { _limit?: number }; Returns: number }
+      expire_npc_industry_support_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       expire_old_gig_offers: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -81404,6 +83871,22 @@ export type Database = {
           popularity: number
         }[]
       }
+      find_npc_industry_alternative_venues: {
+        Args: { p_plan: string }
+        Returns: {
+          capacity: number
+          expected_attendance: number
+          venue_id: string
+        }[]
+      }
+      find_npc_industry_support_candidates: {
+        Args: { p_plan: string }
+        Returns: {
+          band_fame: number
+          band_id: string
+          band_name: string
+        }[]
+      }
       find_social_band_rival_candidate: {
         Args: { p_band_id: string; p_band_name: string; p_profile_id: string }
         Returns: {
@@ -81451,6 +83934,18 @@ export type Database = {
           venue_id: string
         }[]
       }
+      finish_career_practice: {
+        Args: {
+          p_level_reached: number
+          p_longest_combo: number
+          p_notes_hit: number
+          p_notes_missed: number
+          p_receipt_id: string
+          p_score: number
+          p_song_title: string
+        }
+        Returns: Json
+      }
       finish_daily_merch_simulation: {
         Args: {
           p_failure_note?: string
@@ -81472,6 +83967,14 @@ export type Database = {
       finish_due_university_courses: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      finish_gig_auto_worker: {
+        Args: { p_failed: boolean; p_gig_id: string }
+        Returns: undefined
+      }
+      finish_gig_auto_worker_v2: {
+        Args: { p_failed: boolean; p_gig_id: string; p_token: string }
+        Returns: boolean
       }
       finish_song_generation_atomic: {
         Args: {
@@ -82563,6 +85066,18 @@ export type Database = {
           sole_resolver_exception_available: boolean
         }[]
       }
+      get_release_certification_progress: {
+        Args: { p_release_id: string }
+        Returns: {
+          country: string
+          earned_tier: string
+          equivalent_units: number
+          next_threshold: number
+          next_tier: string
+          sales: number
+          streams: number
+        }[]
+      }
       get_release_finance_health: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -83150,6 +85665,22 @@ export type Database = {
         Args: { amount: number; row_id: string }
         Returns: number
       }
+      ingest_npc_industry_education_activity: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      ingest_npc_industry_gig_activity: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      ingest_npc_industry_recording_activity: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      ingest_npc_industry_writing_practice_activity: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       insert_band_contribution_event: {
         Args: {
           p_band_id: string
@@ -83667,6 +86198,14 @@ export type Database = {
         Args: { p_amount: number; p_band_id: string }
         Returns: undefined
       }
+      mobile_push_delivery_allowed: {
+        Args: { p_endpoint: string; p_job_id: string }
+        Returns: boolean
+      }
+      mobile_push_is_quiet: {
+        Args: { end_time: string; local_time: string; start_time: string }
+        Returns: boolean
+      }
       moderate_player_report: {
         Args: {
           p_assign_to_self?: boolean
@@ -83708,6 +86247,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      monitor_gig_completion_health: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      monitor_gig_reward_integrity: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       move_festival_artist_booking_slot: {
         Args: {
           p_contract_id: string
@@ -83735,6 +86282,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      my_career_dashboard: { Args: { p_profile_id: string }; Returns: Json }
+      my_career_level_display: { Args: { p_profile_id: string }; Returns: Json }
+      my_career_level_preview: { Args: { p_profile_id: string }; Returns: Json }
+      my_career_milestones: { Args: { p_profile_id: string }; Returns: Json }
+      my_career_xp: { Args: { p_profile_id: string }; Returns: number }
       nightclub_staff_action_atomic: {
         Args: {
           p_action: string
@@ -83763,6 +86315,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      notify_national_record_certifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       notify_play_together_band: {
         Args: {
           p_band: string
@@ -83772,6 +86328,19 @@ export type Database = {
           p_title: string
         }
         Returns: undefined
+      }
+      notify_regional_breakouts: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      npc_industry_market_factor: {
+        Args: {
+          p_country: string
+          p_date: string
+          p_genre: string
+          p_season: string
+        }
+        Returns: number
       }
       offer_company_vacancy_to_player: {
         Args: {
@@ -83837,6 +86406,10 @@ export type Database = {
           p_term_months: number
         }
         Returns: Json
+      }
+      open_npc_industry_ticket_sales: {
+        Args: { p_plan: string; p_price: number; p_reference_price: number }
+        Returns: boolean
       }
       open_social_contract_dispute: {
         Args: {
@@ -84096,6 +86669,14 @@ export type Database = {
         }
         Returns: Json
       }
+      preview_npc_industry_engagement_budget: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      preview_npc_industry_mixed_charts: {
+        Args: { p_day: string }
+        Returns: number
+      }
       preview_support_band_cancellation: {
         Args: { p_support_slot_id: string }
         Returns: Json
@@ -84177,6 +86758,38 @@ export type Database = {
       }
       process_missed_dj_bookings_internal: {
         Args: { p_max?: number }
+        Returns: number
+      }
+      process_npc_industry_career_transitions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      process_npc_industry_conflict_recovery: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      process_npc_industry_daily_sales: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      process_npc_industry_due_gigs: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      process_npc_industry_due_tours: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      process_npc_industry_retirements: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      process_npc_industry_ticket_sales: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      process_npc_industry_weekly_trends: {
+        Args: Record<PropertyKey, never>
         Returns: number
       }
       process_offline_health_decay: {
@@ -84313,6 +86926,14 @@ export type Database = {
           p_request_id: string
         }
         Returns: string
+      }
+      propose_npc_industry_gig: {
+        Args: { p_plan: string; p_venue: string }
+        Returns: boolean
+      }
+      prune_npc_industry_telemetry: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       public_festival_editions_read: {
         Args: Record<PropertyKey, never>
@@ -84709,6 +87330,10 @@ export type Database = {
         Args: { p_candidate_id: string }
         Returns: undefined
       }
+      reconcile_atomic_gig_rewards: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       reconcile_expired_ai_song_dispatches: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -84747,6 +87372,10 @@ export type Database = {
       }
       reconcile_unsettled_completed_gig_crew: {
         Args: { p_limit?: number }
+        Returns: Json
+      }
+      reconcile_verified_gig_xp_batch: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       record_active_character_playtime: {
@@ -84861,6 +87490,10 @@ export type Database = {
         }
         Returns: Json
       }
+      record_npc_industry_player_activity: {
+        Args: { p_event: string; p_kind: string; p_user: string }
+        Returns: boolean
+      }
       record_player_open: { Args: Record<PropertyKey, never>; Returns: boolean }
       record_release_cost: {
         Args: {
@@ -84937,6 +87570,7 @@ export type Database = {
         Args: { p_club_id: string; p_profile_id: string }
         Returns: Json
       }
+      recover_verified_gig_xp: { Args: { p_gig_id: string }; Returns: Json }
       redeem_first_song_rehearsal_drink: {
         Args: { p_profile_id: string; p_song_id: string }
         Returns: Json
@@ -84956,6 +87590,22 @@ export type Database = {
       refresh_major_event_invites: {
         Args: { p_instance_id: string }
         Returns: string[]
+      }
+      refresh_national_format_charts: {
+        Args: { p_day?: string }
+        Returns: number
+      }
+      refresh_national_music_charts: {
+        Args: { p_day?: string }
+        Returns: number
+      }
+      refresh_national_record_certifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      refresh_npc_industry_activity_ledger: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       refresh_referral_progress_notifications: {
         Args: Record<PropertyKey, never>
@@ -84997,6 +87647,15 @@ export type Database = {
         }
         Returns: Json
       }
+      register_npc_industry_tour: {
+        Args: {
+          p_consecutive: number
+          p_gigs: string[]
+          p_plan: string
+          p_rest: number
+        }
+        Returns: boolean
+      }
       register_twaater_share_publication_receipt: {
         Args: { p_cooldown_key: string; p_twaat_id: string }
         Returns: boolean
@@ -85016,6 +87675,10 @@ export type Database = {
       release_recording_completion: {
         Args: { p_claim_id: string; p_session_id: string }
         Returns: undefined
+      }
+      relocate_npc_industry_gig: {
+        Args: { p_plan: string; p_venue: string }
+        Returns: boolean
       }
       remind_unbooked_gig_travel: {
         Args: Record<PropertyKey, never>
@@ -85244,6 +87907,10 @@ export type Database = {
       }
       requeue_ai_song_throttled: {
         Args: { p_attempt: string; p_delay_seconds: number; p_error: string }
+        Returns: boolean
+      }
+      reschedule_npc_industry_gig: {
+        Args: { p_new_start: string; p_plan: string }
         Returns: boolean
       }
       reserve_dj_booking_internal: {
@@ -86003,6 +88670,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      run_npc_industry_weekly_preview: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       run_simplified_festival_edition: {
         Args: {
           p_expected_edition_version: number
@@ -86472,7 +89143,9 @@ export type Database = {
           client_message_id: string | null
           conversation_id: string | null
           created_at: string
+          deleted_at: string | null
           id: string
+          moderation_state: Database["public"]["Enums"]["message_moderation_state"]
           read_at: string | null
           recipient_profile_id: string | null
           reply_to_message_id: string | null
@@ -86493,7 +89166,9 @@ export type Database = {
           client_message_id: string | null
           conversation_id: string | null
           created_at: string
+          deleted_at: string | null
           id: string
+          moderation_state: Database["public"]["Enums"]["message_moderation_state"]
           read_at: string | null
           recipient_profile_id: string | null
           reply_to_message_id: string | null
@@ -86518,7 +89193,9 @@ export type Database = {
           client_message_id: string | null
           conversation_id: string | null
           created_at: string
+          deleted_at: string | null
           id: string
+          moderation_state: Database["public"]["Enums"]["message_moderation_state"]
           read_at: string | null
           recipient_profile_id: string | null
           reply_to_message_id: string | null
@@ -86867,6 +89544,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_my_chat_conversation_preferences: {
+        Args: { p_action: string; p_conversation_id: string }
+        Returns: boolean
+      }
       set_my_scene_band_leaderboard_opt_in: {
         Args: { p_band_id: string; p_city_id: string; p_enabled: boolean }
         Returns: boolean
@@ -86977,6 +89658,8 @@ export type Database = {
         Returns: Json
       }
       settle_gig_audience_polls: { Args: { p_gig_id: string }; Returns: number }
+      settle_gig_band_health: { Args: { p_gig_id: string }; Returns: Json }
+      settle_gig_band_rewards: { Args: { p_gig_id: string }; Returns: Json }
       settle_gig_commerce: {
         Args: {
           p_gig_id: string
@@ -87006,6 +89689,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      settle_gig_personal_rewards: { Args: { p_gig_id: string }; Returns: Json }
+      settle_gig_regional_rewards: { Args: { p_gig_id: string }; Returns: Json }
       settle_legacy_festival_participation: {
         Args: {
           p_crowd_energy_avg?: number
@@ -87040,9 +89725,25 @@ export type Database = {
         }
         Returns: Json
       }
+      settle_npc_industry_gig_finance: {
+        Args: { p_plan: string }
+        Returns: boolean
+      }
+      settle_partial_npc_industry_tour: {
+        Args: { p_plan: string }
+        Returns: boolean
+      }
       settle_release_party_atomic: {
         Args: { p_answers: Json; p_release_id: string }
         Returns: Json
+      }
+      settle_reviewed_band_chart_career_xp: {
+        Args: { p_chart_date: string }
+        Returns: number
+      }
+      settle_reviewed_chart_career_xp: {
+        Args: { p_chart_date: string }
+        Returns: number
       }
       settle_self_promotion_atomic: {
         Args: { p_activity_id: string }
@@ -87072,6 +89773,7 @@ export type Database = {
         Returns: boolean
       }
       settle_support_band_gig: { Args: { p_gig_id: string }; Returns: Json }
+      settle_tour_career_xp: { Args: { p_tour_id: string }; Returns: number }
       settle_work_shift_atomic: {
         Args: { p_activity_id: string; p_shift_id: string }
         Returns: Json
@@ -87187,6 +89889,10 @@ export type Database = {
           p_party_id?: string
         }
         Returns: string
+      }
+      stage_npc_industry_support_invitation: {
+        Args: { p_band: string; p_plan: string }
+        Returns: boolean
       }
       stage_performer_duties: {
         Args: { instrument: string; vocal: string }
@@ -87832,6 +90538,7 @@ export type Database = {
         Args: { p_gig_setlist_id: string }
         Returns: string
       }
+      sync_gig_xp_totals: { Args: Record<PropertyKey, never>; Returns: number }
       sync_job_employee_counts: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -89921,6 +92628,7 @@ export type Database = {
         | "achievement"
         | "system"
       inbox_priority: "low" | "normal" | "high" | "urgent"
+      message_moderation_state: "visible" | "quarantined" | "removed"
       player_credit_event_type:
         | "successful_payment"
         | "missed_payment"
@@ -90439,6 +93147,7 @@ export const Constants = {
         "system",
       ],
       inbox_priority: ["low", "normal", "high", "urgent"],
+      message_moderation_state: ["visible", "quarantined", "removed"],
       player_credit_event_type: [
         "successful_payment",
         "missed_payment",
