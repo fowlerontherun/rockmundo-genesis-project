@@ -1,0 +1,96 @@
+/* Tailwind's existing FM and shadcn utilities resolve these on the screen root. */
+.rm-ui-v2 {
+  --fm-bg: 220 12% 8%;
+  --fm-panel: 220 10% 12%;
+  --fm-panel-2: 220 9% 17%;
+  --fm-border: 216 8% 32%;
+  --fm-fg: 210 20% 96%;
+  --fm-fg-muted: 215 12% 76%;
+  --fm-fg-subtle: 215 10% 70%;
+  --fm-accent: 43 91% 64%;
+  --fm-skill: 267 100% 80%;
+  --fm-good: 147 65% 64%;
+  --background: var(--fm-bg);
+  --foreground: var(--fm-fg);
+  --card: var(--fm-panel);
+  --card-foreground: var(--fm-fg);
+  --border: var(--fm-border);
+  --secondary: var(--fm-panel-2);
+  --secondary-foreground: var(--fm-fg);
+  --muted: var(--fm-panel-2);
+  --muted-foreground: var(--fm-fg-muted);
+  --primary: var(--fm-accent);
+  --primary-foreground: var(--fm-bg);
+  --ring: var(--fm-accent);
+  --rm-panel-edge: inset 0 1px hsl(0 0% 100% / 0.08);
+  --rm-gap: 0.75rem;
+
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  gap: var(--rm-gap);
+}
+
+.rm-ui-v2 .rm-page-heading h1 {
+  font-size: clamp(1.25rem, 1rem + 0.6vw, 1.625rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.rm-ui-v2 :is(.rm-game-panel, [role="tab"], .rm-stat) {
+  border-radius: 0.5rem;
+  box-shadow: var(--rm-panel-edge);
+}
+
+.rm-ui-v2 .rm-game-panel {
+  background-image: linear-gradient(170deg, hsl(0 0% 100% / 0.035), transparent 5rem);
+}
+
+.rm-ui-v2 [role="tab"][aria-selected="true"] {
+  box-shadow: inset 0 -3px hsl(var(--fm-accent));
+}
+
+.rm-ui-v2 .rm-stat {
+  padding: 0.5rem var(--rm-gap);
+  background-color: hsl(var(--fm-panel-2));
+}
+
+.rm-ui-v2 .rm-stat > :last-child {
+  margin-top: 0.125rem;
+  font-weight: 600;
+}
+
+.rm-ui-v2 [role="progressbar"] {
+  height: 0.5rem;
+  background-color: hsl(var(--fm-border));
+}
+
+.rm-ui-v2 [role="progressbar"] > div {
+  background-color: hsl(var(--progress-tone, var(--fm-good)));
+}
+
+.rm-ui-v2 thead {
+  background-color: hsl(var(--fm-panel-2));
+}
+
+.rm-ui-v2 tbody tr:focus-within {
+  background-color: hsl(var(--fm-accent) / 0.09);
+}
+
+.rm-ui-v2 :focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-ui-v2 *,
+  .rm-ui-v2 *::before,
+  .rm-ui-v2 *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
