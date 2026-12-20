@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { MobilePlayerHud } from "@/components/fm/PlayerHud";
 import { CareerLevelIndicator } from "@/features/progression/CareerLevelIndicator";
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -94,6 +96,7 @@ export const TopAppBar = () => {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {uiV2Class && <MobilePlayerHud />}
     </header>
   );
 };

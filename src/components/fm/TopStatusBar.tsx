@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { PlayerHud } from "./PlayerHud";
 import { CareerLevelIndicator } from "@/features/progression/CareerLevelIndicator";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth-context";
@@ -56,7 +58,7 @@ const abbreviate = (value: number) => {
   return new Intl.NumberFormat().format(value);
 };
 
-export const TopStatusBar = ({ children }: { children?: React.ReactNode }) => {
+export const TopStatusBar = ({ children, profileId }: { children?: React.ReactNode; profileId?: string | null }) => {
   const navigate = useNavigate();
   const { signOut } = useAuth();
   const { profile, currentCity } = useGameData();
@@ -93,10 +95,13 @@ export const TopStatusBar = ({ children }: { children?: React.ReactNode }) => {
       </button>
 
       <div className="hidden md:block h-6 w-px bg-fm-border" />
-      <div className="hidden md:flex items-center text-[12px] text-fm-fg-muted" aria-label={`${translateFMText(language, "gameDate")}: ${dateStr}`} title={`${translateFMText(language, "gameDate")}: ${dateStr}`}>
+      <button type="button" onClick={() => navigate("/schedule")} className="hidden md:flex items-center text-[12px] text-fm-fg-muted" aria-label={`${translateFMText(language, "gameDate")}: ${dateStr}`} title={`${translateFMText(language, "gameDate")}: ${dateStr}`}>
         <span className="text-fm-fg tabular-nums">{dateStr}</span>
-      </div>
+      </button>
 
+      {uiV2Class ? (
+        profileId ? <div className="rm-hud-host"><PlayerHud key={profileId} profileId={profileId} /></div> : <span role="status">Player status unavailable</span>
+      ) : <>
       {currentCity?.name && (
         <button
           onClick={() => navigate("/world/current-city")}
@@ -121,11 +126,16 @@ export const TopStatusBar = ({ children }: { children?: React.ReactNode }) => {
 
       <div className="hidden sm:block h-6 w-px bg-fm-border mx-1" />
 
+      </>}
       {/* Current activity stays prominent because it can block immediate actions. */}
       {/* VIP status always visible when active; hover shows days remaining. */}
       <VipBadge size="sm" />
       <PrisonStatusIndicator />
-      <ActivityStatusIndicator />
+      {uiV2Class ? profileId && profile?.id === profileId && (
+        <button type="button" onClick={() => navigate("/schedule/current")} title="Current activity" className="max-w-36 truncate">
+          <ActivityStatusIndicator key={profileId} />
+        </button>
+      ) : <ActivityStatusIndicator />}
       <FestiveToggle className="h-8 w-8" />
 
       <Button
