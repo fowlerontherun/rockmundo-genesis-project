@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync(new URL("../../supabase/migrations/20261102070000_work_shift_settlement_integrity_4216.sql", import.meta.url), "utf8");
-const audit = readFileSync(new URL("../../supabase/diagnostics/work_shift_settlement_audit.sql", import.meta.url), "utf8");
-const regression = readFileSync(new URL("../../supabase/tests/work_shift_atomic_regression_harness.sql", import.meta.url), "utf8");
-const injection = readFileSync(new URL("../../supabase/tests/work_shift_atomic_failure_injection_harness.sql", import.meta.url), "utf8");
-const parallel = readFileSync(new URL("../../scripts/work-shifts/certify-parallel.mjs", import.meta.url), "utf8");
+const migration = readFileSync("supabase/migrations/20261102070000_work_shift_settlement_integrity_4216.sql", "utf8");
+const audit = readFileSync("supabase/diagnostics/work_shift_settlement_audit.sql", "utf8");
+const regression = readFileSync("supabase/tests/work_shift_atomic_regression_harness.sql", "utf8");
+const injection = readFileSync("supabase/tests/work_shift_atomic_failure_injection_harness.sql", "utf8");
+const parallel = readFileSync("scripts/work-shifts/certify-parallel.mjs", "utf8");
 
 describe("work-shift settlement closure safeguards (#4216)", () => {
   it("keeps atomic XP idempotency unique without touching legacy shift IDs", () => {

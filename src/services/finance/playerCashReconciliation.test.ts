@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const migration = readFileSync(
-  "supabase/migrations/20260728120000_reconcile_player_cash_finance.sql",
+  "supabase/migrations/20260728120002_reconcile_player_cash_finance.sql",
   "utf8",
 );
 

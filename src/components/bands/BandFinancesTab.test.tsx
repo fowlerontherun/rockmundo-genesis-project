@@ -40,6 +40,27 @@ const band = {
   leader_id: "profile-1",
 };
 
+const eligibleBankSource = {
+  sourceKind: "bank",
+  sourceAccountId: "account-1",
+  displayName: "Current Account",
+  accountType: "current",
+  currencyCode: "GBP",
+  availableBalanceMinor: 10000,
+  eligible: true,
+};
+
+const firstFundingPreview = {
+  sourceDisplay: "Current Account",
+  currencyCode: "GBP",
+  sourceBalanceMinor: 10000,
+  amountMinor: 2500,
+  resultingSourceBalanceMinor: 7500,
+  treasuryBalanceMinor: 0,
+  resultingTreasuryBalanceMinor: 2500,
+  treasuryWillBeCreated: true,
+};
+
 const earnings = [
   {
     id: "earn-1",
@@ -70,7 +91,10 @@ function mockCoreQueries() {
       return {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        lt: vi.fn().mockReturnThis(),
+        gte: vi.fn().mockReturnThis(),
         order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: [], error: null }),
         limit: vi.fn().mockResolvedValue({ data: earnings, error: null }),
       };
     }
@@ -99,9 +123,9 @@ beforeEach(() => {
         error: { message: "invalid input value for enum" },
       });
     }
-    if (fn === "get_my_eligible_band_contribution_accounts") {
+    if (fn === "get_my_band_funding_sources") {
       return Promise.resolve({
-        data: { status: "no_eligible_accounts", accounts: [] },
+        data: { status: "no_eligible_accounts", sources: [] },
         error: null,
       });
     }
@@ -126,9 +150,9 @@ describe("BandFinancesTab treasury regression handling", () => {
       screen.queryByText("Unable to load band finances"),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Legacy balance fallback active")).toBeInTheDocument();
-    expect(screen.getByText("Add Money to Band")).toBeInTheDocument();
+    expect(screen.getByText("Add money to band")).toBeInTheDocument();
     expect(screen.getByText("Weekly Member Pay")).toBeInTheDocument();
-    expect(screen.getByText(/£1,234.00/)).toBeInTheDocument();
+    expect(screen.getByText("£1,234.00")).toBeInTheDocument();
   });
 
   it("does not replace a legacy balance with zero when no treasury exists", async () => {
@@ -147,7 +171,7 @@ describe("BandFinancesTab treasury regression handling", () => {
         });
       }
       return Promise.resolve({
-        data: { status: "no_eligible_accounts", accounts: [] },
+        data: { status: "no_eligible_accounts", sources: [] },
         error: null,
       });
     });
@@ -157,8 +181,8 @@ describe("BandFinancesTab treasury regression handling", () => {
     expect(
       await screen.findByText("Band treasury is not available yet."),
     ).toBeInTheDocument();
-    expect(screen.getByText(/£1,234.00/)).toBeInTheDocument();
-    expect(screen.queryByText(/£0\.00/)).not.toBeInTheDocument();
+    expect(screen.getByText("£1,234.00")).toBeInTheDocument();
+    expect(screen.getByText("Balance").nextElementSibling).toHaveTextContent("£1,234.00");
   });
 
   it("renders the deployed treasury transaction shape without crashing on a missing contributionType", async () => {
@@ -188,7 +212,7 @@ describe("BandFinancesTab treasury regression handling", () => {
         });
       }
       return Promise.resolve({
-        data: { status: "no_eligible_accounts", accounts: [] },
+        data: { status: "no_eligible_accounts", sources: [] },
         error: null,
       });
     });
@@ -228,7 +252,7 @@ describe("BandFinancesTab treasury regression handling", () => {
         });
       }
       return Promise.resolve({
-        data: { status: "no_eligible_accounts", accounts: [] },
+        data: { status: "no_eligible_accounts", sources: [] },
         error: null,
       });
     });
@@ -242,7 +266,7 @@ describe("BandFinancesTab treasury regression handling", () => {
       screen.queryByText("Legacy balance fallback active"),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Hidden Member")).not.toBeInTheDocument();
-    expect(screen.getByText("£0.00")).toBeInTheDocument();
+    expect(screen.queryByText("£1,234.00")).not.toBeInTheDocument();
   });
 
   it("shows active profile errors without contribution controls enabled", async () => {
@@ -261,7 +285,7 @@ describe("BandFinancesTab treasury regression handling", () => {
         });
       }
       return Promise.resolve({
-        data: { status: "profile_missing", accounts: [] },
+        data: { status: "profile_missing", sources: [] },
         error: null,
       });
     });
@@ -275,7 +299,7 @@ describe("BandFinancesTab treasury regression handling", () => {
       screen.queryByText("Legacy balance fallback active"),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Preview contribution/i }),
+      screen.getByRole("button", { name: /Preview band funding/i }),
     ).toBeDisabled();
   });
 
@@ -294,10 +318,10 @@ describe("BandFinancesTab treasury regression handling", () => {
           error: null,
         });
       }
-      if (fn === "get_my_eligible_band_contribution_accounts") {
+      if (fn === "get_my_band_funding_sources") {
         return Promise.resolve({
           data: null,
-          error: { message: "accounts unavailable" },
+          error: new Error("accounts unavailable"),
         });
       }
       return Promise.resolve({ data: null, error: null });
@@ -307,13 +331,13 @@ describe("BandFinancesTab treasury regression handling", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(/Unable to load accounts: accounts unavailable/),
+        screen.getByText(/accounts unavailable/),
       ).toBeInTheDocument(),
     );
     expect(
       screen.queryByText("Unable to load band finances"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("Add Money to Band")).toBeInTheDocument();
+    expect(screen.getByText("Add money to band")).toBeInTheDocument();
     expect(screen.getByText("Revenue Breakdown")).toBeInTheDocument();
   });
 
@@ -334,7 +358,7 @@ describe("BandFinancesTab treasury regression handling", () => {
         });
       }
       return Promise.resolve({
-        data: { status: "not_band_member", accounts: [] },
+        data: { status: "not_band_member", sources: [] },
         error: null,
       });
     });
@@ -343,8 +367,8 @@ describe("BandFinancesTab treasury regression handling", () => {
 
     expect(await screen.findByText("Band membership required.")).toBeInTheDocument();
     expect(screen.queryByText("Legacy balance fallback active")).not.toBeInTheDocument();
-    expect(screen.getByText("£0.00")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Preview contribution/i })).toBeDisabled();
+    expect(screen.queryByText("£1,234.00")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Preview band funding/i })).toBeDisabled();
   });
 
   it("shows first-contribution previews with treasury creation semantics", async () => {
@@ -352,46 +376,61 @@ describe("BandFinancesTab treasury regression handling", () => {
       if (fn === "get_band_treasury_dashboard") {
         return Promise.resolve({ data: { status: "treasury_missing", canViewBalance: true, canViewDetails: false, primaryCurrencyCode: "GBP", treasuries: [], contributions: [] }, error: null });
       }
-      if (fn === "get_my_eligible_band_contribution_accounts") {
-        return Promise.resolve({ data: { status: "ok", accounts: [{ id: "account-1", displayName: "Current Account", providerName: "Test Bank", accountType: "current", maskedAccountNumber: "•••• 1234", currencyCode: "GBP", currentBalanceMinor: 10000, availableBalanceMinor: 10000, isPrimary: true, eligible: true, ineligibleReason: null }] }, error: null });
+      if (fn === "get_my_band_funding_sources") {
+        return Promise.resolve({ data: { status: "ok", sources: [eligibleBankSource] }, error: null });
       }
-      if (fn === "preview_my_band_contribution") {
-        return Promise.resolve({ data: { sourceAccountDisplay: "Current Account •••• 1234", currencyCode: "GBP", currentPersonalBalanceMinor: 10000, amountMinor: 2500, resultingPersonalBalanceMinor: 7500, destinationTreasuryName: "Band treasury", currentTreasuryBalanceMinor: 0, resultingTreasuryBalanceMinor: 2500, eligible: true, ineligibleReason: null, warningText: "warning", treasuryWillBeCreated: true }, error: null });
+      if (fn === "preview_my_band_funding") {
+        return Promise.resolve({ data: firstFundingPreview, error: null });
       }
       return Promise.resolve({ data: null, error: null });
     });
 
     render(<BandFinancesTab bandId="band-1" />);
     await screen.findByText("Band treasury is not available yet.");
-    fireEvent.change(screen.getByPlaceholderText("50.00"), { target: { value: "25" } });
-    fireEvent.click(screen.getByRole("button", { name: /Preview contribution/i }));
+    fireEvent.change(await screen.findByPlaceholderText("0.00"), { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: /Preview band funding/i }));
 
-    expect(await screen.findByText("Band treasury")).toBeInTheDocument();
+    expect(await screen.findByText(/Band GBP treasury:.*new treasury/)).toBeInTheDocument();
     expect(screen.getAllByText(/£25.00/).length).toBeGreaterThan(0);
-    expect(rpc).toHaveBeenCalledWith("preview_my_band_contribution", expect.objectContaining({ p_amount_minor: 2500 }));
+    expect(rpc).toHaveBeenCalledWith("preview_my_band_funding", expect.objectContaining({ p_amount_minor: 2500 }));
   });
 
   it("updates contribution balances in minor units without synthetic treasury ids", async () => {
-    const dashboardResponses = [
-      { status: "treasury_missing", canViewBalance: true, canViewDetails: false, primaryCurrencyCode: "GBP", treasuries: [], contributions: [] },
-      { status: "ok", canViewBalance: true, canViewDetails: false, primaryCurrencyCode: "GBP", treasuries: [{ accountId: "treasury-1", currencyCode: "GBP", currentBalanceMinor: 2500, availableBalanceMinor: 2500, isPrimary: true }], contributions: [] },
-    ];
+    let funded = false;
     rpc.mockImplementation((fn: string) => {
-      if (fn === "get_band_treasury_dashboard") return Promise.resolve({ data: dashboardResponses.shift() ?? dashboardResponses[0], error: null });
-      if (fn === "get_my_eligible_band_contribution_accounts") return Promise.resolve({ data: { status: "ok", accounts: [{ id: "account-1", displayName: "Current Account", providerName: "Test Bank", accountType: "current", maskedAccountNumber: "•••• 1234", currencyCode: "GBP", currentBalanceMinor: 10000, availableBalanceMinor: 10000, isPrimary: true, eligible: true, ineligibleReason: null }] }, error: null });
-      if (fn === "preview_my_band_contribution") return Promise.resolve({ data: { sourceAccountDisplay: "Current Account •••• 1234", currencyCode: "GBP", currentPersonalBalanceMinor: 10000, amountMinor: 2500, resultingPersonalBalanceMinor: 7500, destinationTreasuryName: "Band treasury", currentTreasuryBalanceMinor: 0, resultingTreasuryBalanceMinor: 2500, eligible: true, ineligibleReason: null, warningText: "warning", treasuryWillBeCreated: true }, error: null });
-      if (fn === "contribute_my_personal_funds_to_band") return Promise.resolve({ data: { contributionId: "contribution-1", transactionId: "tx-1", newBandTreasuryBalanceMinor: 2500, newPlayerAvailableBalanceMinor: 7500 }, error: null });
+      if (fn === "get_band_treasury_dashboard") {
+        return Promise.resolve({
+          data: {
+            status: funded ? "ok" : "treasury_missing",
+            canViewBalance: true,
+            canViewDetails: false,
+            primaryCurrencyCode: "GBP",
+            treasuries: funded
+              ? [{ accountId: "treasury-1", currencyCode: "GBP", currentBalanceMinor: 2500, availableBalanceMinor: 2500, isPrimary: true }]
+              : [],
+            contributions: [],
+          },
+          error: null,
+        });
+      }
+      if (fn === "get_my_band_funding_sources") return Promise.resolve({ data: { status: "ok", sources: [eligibleBankSource] }, error: null });
+      if (fn === "preview_my_band_funding") return Promise.resolve({ data: firstFundingPreview, error: null });
+      if (fn === "fund_my_band") {
+        funded = true;
+        return Promise.resolve({ data: { contributionId: "contribution-1", transactionId: "tx-1", newBandTreasuryBalanceMinor: 2500, newPlayerAvailableBalanceMinor: 7500 }, error: null });
+      }
       return Promise.resolve({ data: null, error: null });
     });
 
     render(<BandFinancesTab bandId="band-1" />);
     await screen.findByText("Band treasury is not available yet.");
-    fireEvent.change(screen.getByPlaceholderText("50.00"), { target: { value: "25" } });
-    fireEvent.click(screen.getByRole("button", { name: /Preview contribution/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /Confirm contribution/i }));
+    fireEvent.change(await screen.findByPlaceholderText("0.00"), { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: /Preview band funding/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Confirm band funding/i }));
 
-    await waitFor(() => expect(rpc).toHaveBeenCalledWith("contribute_my_personal_funds_to_band", expect.any(Object)));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fund_my_band", expect.objectContaining({ p_amount_minor: 2500, p_source_account_id: "account-1", p_idempotency_key: expect.any(String) })));
     expect(screen.queryByText("pending-refresh")).not.toBeInTheDocument();
-    expect(await screen.findByText(/£25.00/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Balance").nextElementSibling).toHaveTextContent("£25.00"));
+    expect(rpc.mock.calls.filter(([fn]) => fn === "fund_my_band")).toHaveLength(1);
   });
 });
