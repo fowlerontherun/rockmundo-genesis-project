@@ -146,6 +146,8 @@ serve(async (req) => {
       return new Response(JSON.stringify({ success: true, alreadyCompleted: Boolean(claim?.alreadyCompleted), processing: Boolean(claim?.alreadyProcessing), resultReadyAt: gig.result_ready_at || outcome.completed_at }), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 });
     }
 
+    if (typeof claim?.claimedAt !== 'string') throw new Error('Gig completion claim did not return its timestamp');
+
     // Get all song performances already recorded
     const { data: existingPerformances, error: perfError } = await supabaseClient
       .from('gig_song_performances')
@@ -697,10 +699,12 @@ serve(async (req) => {
     if (capacityRatio > 1.1) sentChange -= 3;    // Oversold/overcrowded
 
 
-    // Update outcome with final calculations including fan conversion and tout impact
-    const { error: updateError } = await supabaseClient
-      .from('gig_outcomes')
-      .update({
+    // Save the final snapshot only while this worker owns the completion claim.
+    const { data: outcomeSave, error: updateError } = await supabaseClient.rpc('save_claimed_gig_outcome', {
+      p_gig_id: gigId,
+      p_outcome_id: outcome.id,
+      p_claimed_at: claim.claimedAt,
+      p_outcome: {
         overall_rating: avgRating,
         performance_grade: performanceGrade,
         merch_revenue: merchRevenue,
@@ -746,11 +750,17 @@ serve(async (req) => {
           clothing_performance: clothingPerformanceAudit,
           halloween_2026: halloweenPerformanceAudit,
         },
-        completed_at: new Date().toISOString()
-      })
-      .eq('id', outcome.id);
+      },
+    });
 
     if (updateError) throw updateError;
+    if (outcomeSave === 'claim_lost' || outcomeSave === 'already_saved') {
+      // Another invocation can finish the already-saved outcome through the repair path.
+      return new Response(JSON.stringify({ success: true, processing: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200,
+      });
+    }
+    if (outcomeSave !== 'saved') throw new Error('Gig outcome could not be saved');
 
     // Settles the band payout, city income tax and 360-deal label share in one
     // database transaction. A unique gig receipt prevents double payouts and
