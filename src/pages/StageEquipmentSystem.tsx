@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import "@/components/fm/ui-v2.css";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
@@ -322,7 +324,7 @@ const StageEquipmentSystem = () => {
 
   if (loadingBand || loadingEquipment) {
     return (
-      <FMPageScaffold title="Band Equipment" subtitle="Loading shared live rig…" icon={Guitar} backTo="/hub/band-live">
+      <FMPageScaffold className={uiV2Class} title="Band Equipment" subtitle="Loading shared live rig…" icon={Guitar} backTo="/hub/band-live">
         <div className="flex items-center gap-3 text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" /> Loading band equipment...
         </div>
@@ -332,7 +334,7 @@ const StageEquipmentSystem = () => {
 
   if (!bandId) {
     return (
-      <FMPageScaffold title="Band Equipment" subtitle="Join a band to manage shared live equipment." icon={Guitar} backTo="/hub/band-live">
+      <FMPageScaffold className={uiV2Class} title="Band Equipment" subtitle="Join a band to manage shared live equipment." icon={Guitar} backTo="/hub/band-live">
         <Alert>
           <CircleDashed className="h-4 w-4" />
           <AlertTitle>No band selected</AlertTitle>
@@ -342,7 +344,7 @@ const StageEquipmentSystem = () => {
     );
   }
 
-  if (equipmentError) return <FMPageScaffold title="Band Equipment" icon={Guitar} backTo="/hub/band-live"><Alert variant="destructive"><AlertTitle>Equipment unavailable</AlertTitle><AlertDescription>Shared equipment could not be verified. <Button size="sm" variant="outline" onClick={() => void retryEquipment()}>Retry</Button></AlertDescription></Alert></FMPageScaffold>;
+  if (equipmentError) return <FMPageScaffold className={uiV2Class} title="Band Equipment" icon={Guitar} backTo="/hub/band-live"><Alert variant="destructive"><AlertTitle>Equipment unavailable</AlertTitle><AlertDescription>Shared equipment could not be verified. <Button size="sm" variant="outline" onClick={() => void retryEquipment()}>Retry</Button></AlertDescription></Alert></FMPageScaffold>;
 
   const selectionLabel = equipmentResolution.selectionMode === "selected"
     ? "Custom Setup"
@@ -352,6 +354,7 @@ const StageEquipmentSystem = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={`Band Equipment • ${bandName}`}
       subtitle="Shared PA, lighting and production gear used by the whole band. Your own instrument and personal rig stay under Personal Gear."
       icon={Guitar}
@@ -387,17 +390,21 @@ const StageEquipmentSystem = () => {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Progress value={equipmentResolution.score} />
+              <Progress
+                value={equipmentResolution.score}
+                aria-label={uiV2Class ? "Shared Equipment Score" : undefined}
+                aria-valuenow={uiV2Class ? equipmentResolution.score : undefined}
+              />
               <div className="grid gap-3 text-sm sm:grid-cols-3">
-                <div className="rounded-lg border p-3">
+                <div className="rm-stat rounded-lg border p-3">
                   <div className="text-xs text-muted-foreground">Gear in score</div>
                   <div className="font-semibold">{equipmentResolution.selectedCount} items</div>
                 </div>
-                <div className="rounded-lg border p-3">
+                <div className="rm-stat rounded-lg border p-3">
                   <div className="text-xs text-muted-foreground">Formula</div>
                   <div className="font-semibold">75% quality · 25% condition</div>
                 </div>
-                <div className="rounded-lg border p-3">
+                <div className="rm-stat rounded-lg border p-3">
                   <div className="text-xs text-muted-foreground">Owned value</div>
                   <div className="font-semibold">{formatCurrency(totalValue)}</div>
                 </div>
