@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { Monitor } from "lucide-react";
+import { Monitor, Smartphone } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { getMobileBridgeHref } from "@/mobile/routeBridge";
 
 const MIN_WIDTH = 1440;
 const BYPASS_KEY = "rm-desktop-gate-bypass";
@@ -13,7 +16,9 @@ const initialBypass = () => {
       window.localStorage.setItem(BYPASS_KEY, "1");
       return true;
     }
-  } catch {}
+  } catch {
+    // Restricted storage must not prevent using the gate or companion.
+  }
   return false;
 };
 
@@ -22,6 +27,7 @@ export const DesktopOnlyGate = ({
 }: {
   children: React.ReactNode;
 }) => {
+  const location = useLocation();
   const [width, setWidth] = useState(
     typeof window !== "undefined" ? window.innerWidth : 1920,
   );
@@ -36,11 +42,14 @@ export const DesktopOnlyGate = ({
   const enableBypass = () => {
     try {
       window.localStorage.setItem(BYPASS_KEY, "1");
-    } catch {}
+    } catch {
+      // Preview still works for this visit if storage is unavailable.
+    }
     setBypass(true);
   };
 
   if (!bypass && width < MIN_WIDTH) {
+    const companionPath = getMobileBridgeHref(location, false);
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-fm-bg text-fm-fg p-8">
         <div className="max-w-md text-center space-y-5">
@@ -54,6 +63,14 @@ export const DesktopOnlyGate = ({
           <p className="text-xs text-fm-fg-muted/70">
             Current width: {width}px · Required: {MIN_WIDTH}px
           </p>
+          <div className="flex justify-center">
+            <Button asChild className="min-h-11">
+              <Link to={companionPath ?? "/mobile"}>
+                <Smartphone className="size-4" aria-hidden />
+                {companionPath ? "Open mobile companion" : "Open Today in mobile companion"}
+              </Link>
+            </Button>
+          </div>
           <button
             onClick={enableBypass}
             className="text-[10px] text-fm-accent border border-fm-border px-3 py-1.5 rounded-sm hover:bg-fm-panel"
