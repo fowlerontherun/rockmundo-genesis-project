@@ -1,3 +1,5 @@
+import { CareerContext, useCareerDisplay } from "@/features/progression/useCareerDisplay";
+import { usePrimaryBand } from "@/hooks/usePrimaryBand";
 import { uiV2Class } from "@/config/uiV2";
 import { useGameData } from "@/hooks/useGameData";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -23,7 +25,10 @@ import { useNavigationScroll } from "@/hooks/useNavigationScroll";
 
 export const FMShell = ({ children }: { children: ReactNode }) => {
   const { pathname, search, hash } = useLocation();
-  const { profile } = useGameData();
+  const { profile: gameProfile, error, loading } = useGameData();
+  const { profileId, career } = useCareerDisplay();
+  const band = usePrimaryBand();
+  const profile = uiV2Class && (loading || error || gameProfile?.id !== profileId) ? null : gameProfile;
   const role = useUserRole();
   const { data: mayor } = useCurrentMayorOffice();
   const mainRef = useRef<HTMLElement>(null);
@@ -40,6 +45,7 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
   }, [mod, profile?.id, pathname, search, hash]);
 
   return (
+    <CareerContext.Provider value={career}>
     <ChatDockProvider>
       <div
         data-fm-module={mod.id}
@@ -51,7 +57,7 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
         >
           {translateFMText(language, "skipToMain")}
         </a>
-        <TopStatusBar>
+        <TopStatusBar profileId={profileId}>
           {uiV2Class && <FMCommandPalette userRole={role.userRole} />}
         </TopStatusBar>
         {uiV2Class && (
@@ -61,7 +67,7 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
           </div>
         )}
         <div className="flex-1 flex min-h-0">
-          <FMSidebar role={role} mayor={mayor} profile={profile} />
+          <FMSidebar role={role} mayor={mayor} profile={profile} band={band.isError ? undefined : band.data} />
           <div className="flex min-w-0 flex-1 flex-col min-h-0">
             {!uiV2Class && (
               <div className="flex shrink-0 min-w-0 items-center justify-end border-b border-fm-border/60 bg-fm-panel px-3 py-1.5 overflow-x-auto">
@@ -85,11 +91,12 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
             </main>
           </div>
         </div>
-        <FMChatDock />
+        <FMChatDock primaryBand={band.data} />
         {!uiV2Class && <FMCommandPalette userRole={role.userRole} />}
         <BugReportButton />
       </div>
     </ChatDockProvider>
+    </CareerContext.Provider>
   );
 };
 

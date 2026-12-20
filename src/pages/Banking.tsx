@@ -154,6 +154,7 @@ export default function Banking() {
       queryClient.invalidateQueries({ queryKey: ["finance-command-center"] }),
       queryClient.invalidateQueries({ queryKey: ["profile"] }),
       queryClient.invalidateQueries({ queryKey: ["active-profile"] }),
+      queryClient.invalidateQueries({ queryKey: ["player-primary-cash-account", profileId] }),
       queryClient.invalidateQueries({ queryKey: ["financial-account"] }),
       queryClient.invalidateQueries({ queryKey: ["financial-transactions"] }),
       queryClient.invalidateQueries({ queryKey: ["banking-statement-history"] }),

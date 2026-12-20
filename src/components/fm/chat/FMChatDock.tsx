@@ -21,7 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useChatDock } from "./ChatDockContext";
 import { ChatRoomView } from "./ChatRoomView";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { usePrimaryBand } from "@/hooks/usePrimaryBand";
+import type { PrimaryBandRecord } from "@/hooks/usePrimaryBand";
 import { useTranslation } from "@/hooks/useTranslation";
 import { translateFMLabel } from "@/i18n/fm";
 import { fmChatText } from "@/i18n/fmChat";
@@ -33,7 +33,7 @@ const HIDDEN_PATHS = ["/auth", "/onboarding", "/create-character"];
 
 type RoomId = "world" | "help" | "recruit" | "band" | "friends";
 
-export function FMChatDock() {
+export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | null }) {
   const { pathname } = useLocation();
   const { profileId: myProfileId, userId: authUserId } = useActiveProfile();
   useChatPresenceHeartbeat(myProfileId);
@@ -41,7 +41,6 @@ export function FMChatDock() {
   const { language } = useTranslation();
   const { open, setOpen, threads, openThread, closeThread, reset } = useChatDock();
   const { friendships, loading } = useFriendships(myProfileId);
-  const { data: primaryBand } = usePrimaryBand();
   const { data: unreadDirectMessages = 0 } = useUnreadDirectMessageCount(myProfileId);
   const [activeRoom, setActiveRoom] = useState<RoomId>("world");
   const [notificationMode, setNotificationMode] = useState<"auto" | "badge" | "off">(() => {
@@ -212,8 +211,8 @@ export function FMChatDock() {
     };
   }, [myProfileId, setOpen]);
 
-  const bandId = (primaryBand as any)?.band_id ?? null;
-  const bandName = (primaryBand as any)?.bands?.name ?? translateFMLabel(language, "Band");
+  const bandId = primaryBand?.band_id ?? null;
+  const bandName = primaryBand?.bands?.name ?? translateFMLabel(language, "Band");
 
   useEffect(() => {
     setUnreadRooms({ help: 0, recruit: 0, band: 0 });

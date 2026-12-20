@@ -1,3 +1,5 @@
+import type { PrimaryBandRecord } from "@/hooks/usePrimaryBand";
+import { CareerSummary } from "./CareerSummary";
 import { uiV2Class } from "@/config/uiV2";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { PlayerProfile } from "@/hooks/useGameData";
@@ -43,14 +45,15 @@ type SidebarGroup = {
   items: SidebarItem[];
 };
 
-export const FMSidebar = ({ role, mayor, profile }: {
+export const FMSidebar = ({ role, mayor, profile, band }: {
+  band?: PrimaryBandRecord | null;
   role: ReturnType<typeof useUserRole>;
   mayor?: CurrentMayorOffice | null;
   profile: PlayerProfile | null;
 }) => {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const { language } = useTranslation();
+  const { language, t } = useTranslation();
   const mod = findModuleForPath(pathname);
   const { isAdmin, userRole } = role;
   const { user } = useAuth();
@@ -205,18 +208,22 @@ export const FMSidebar = ({ role, mayor, profile }: {
       )}
     >
       {uiV2Class ? (
+        <div className="rm-identity shrink-0 border-b border-fm-border">
         <button type="button" onClick={() => navigate("/character")}
           aria-label={translateFMLabel(language, "My Life")}
-          className="rm-player flex shrink-0 items-center gap-3 border-b border-fm-border p-2 text-left hover:bg-fm-panel-2">
-          <Avatar className="h-10 w-10 rounded-md border border-fm-accent/50">
+          className="rm-player flex w-full items-center gap-2 p-2 text-left hover:bg-fm-panel-2">
+          <Avatar key={profile?.id} className={cn("rounded-md border border-fm-accent/50", collapsed ? "h-10 w-10" : "h-14 w-14")}>
             <AvatarImage src={profile?.avatar_url || undefined} alt="" className="object-cover" />
             <AvatarFallback>{name?.[0]?.toUpperCase() ?? "?"}</AvatarFallback>
           </Avatar>
           {!collapsed && <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold">{name}</span>
-            <span className="text-xs text-fm-fg-muted">{translateFMLabel(language, "My Life")}</span>
+            <span className="block truncate text-sm font-semibold">{name || "—"}</span>
+            <span className="block truncate text-xs text-fm-fg-muted">{!profile || band === undefined ? "—" : band?.bands?.name || (band ? "—" : t("playerControls.noBand"))}</span>
+            {profile && band?.role && <span className="block truncate text-xs text-fm-accent">{band.role}</span>}
           </span>}
         </button>
+        {!collapsed && profile && <CareerSummary key={profile.id} />}
+        </div>
       ) : <button
         onClick={() => navigate("/home")}
         className="h-11 flex items-center gap-2 px-2.5 border-b border-fm-border hover:bg-fm-panel-2 transition-colors"
