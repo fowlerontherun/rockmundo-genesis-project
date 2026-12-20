@@ -114,3 +114,14 @@ export const venueScene = (type?: string | null) => lookup({
 export const transportScene = (type: string) => lookup({
   plane: 'airport', flight: 'airport', train: 'train', tour_bus: 'coach',
 }, type.toLowerCase());
+
+// Empty environments only. A band genre must never imply membership or ticket sales.
+export function bandScene(genre?: string | null): SceneId {
+  return lookup({
+    blues: 'club', jazz: 'club', soul: 'club', folk: 'writing', country: 'writing',
+    classical: 'theatre', opera: 'theatre', electronic: 'nightclub', edm: 'nightclub',
+    techno: 'nightclub', house: 'nightclub', pop: 'studio', 'hip hop': 'studio',
+    'r&b': 'studio', rap: 'studio', rock: 'rehearsal', metal: 'rehearsal',
+    punk: 'rehearsal', 'hard rock': 'rehearsal', 'heavy metal': 'rehearsal',
+  }, genre?.trim().toLowerCase().replace(/[-_]+/g, ' ')) ?? 'backstage';
+}

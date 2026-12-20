@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { ArtworkFrame, ArtworkImage, CharacterPortrait } from './GameArtwork';
-import { actionScene, activityScene, scenes, tileScene, transportScene, venueScene } from './registry';
+import { actionScene, activityScene, bandScene, scenes, tileScene, transportScene, venueScene } from './registry';
 
 describe('shared scene library', () => {
   it('ships a budgeted local WebP pair per registered scene', () => {
@@ -16,6 +16,13 @@ describe('shared scene library', () => {
         expect(bytes.length).toBeLessThan(width === '168w' ? 12000 : 60000);
       }
     }
+  });
+
+  it('uses empty band environments by genre and keeps unknown genres neutral', () => {
+    expect(bandScene('Hip-Hop')).toBe('studio');
+    expect(bandScene('Jazz')).toBe('club');
+    expect(bandScene('Rock')).toBe('rehearsal');
+    expect(bandScene('unlisted')).toBe('backstage');
   });
 
   it('maps known contexts without trusting arbitrary keys', () => {

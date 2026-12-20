@@ -1,16 +1,16 @@
 import { uiV2Class } from "@/config/uiV2";
-import { tileScene } from "@/components/game-art/registry";
+import { bandScene, tileScene } from "@/components/game-art/registry";
 import { lazy, Suspense, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ArtworkFrame, ArtworkImage } from '@/components/game-art/GameArtwork';
 const PortraitLineup = lazy(() => import('./PortraitLineup'));
 export interface PortraitMember { id: string; profileId: string | null; name: string; instrument: string | null; photoUrl?: string | null }
 
-export function BandPortrait({ bandName, members, logo }: { logo?: string | null; bandName: string; members: PortraitMember[] }) {
+export function BandPortrait({ bandName, members, logo, genre }: { genre?: string | null; logo?: string | null; bandName: string; members: PortraitMember[] }) {
   const [enabled, setEnabled] = useState(false);
   const [backdrop, setBackdrop] = useState('band');
   return <section className="relative isolate overflow-hidden rounded-xl border bg-[#171324] text-white" aria-label="Band portrait">
-    {uiV2Class ? <ArtworkFrame format="background" overlay className="-z-20" scene={tileScene(backdrop)} /> : <ArtworkImage src={`/hub-tiles/${backdrop}.png`} className="absolute inset-0 -z-20 h-full w-full object-cover opacity-30" />}
+    {uiV2Class ? <ArtworkFrame format="background" overlay className="-z-20" scene={backdrop === "band" ? bandScene(genre) : tileScene(backdrop)} /> : <ArtworkImage src={`/hub-tiles/${backdrop}.png`} className="absolute inset-0 -z-20 h-full w-full object-cover opacity-30" />}
     {!uiV2Class && <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#171324] via-[#171324]/60 to-transparent" />}
     <div className="space-y-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">

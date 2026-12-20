@@ -1,3 +1,5 @@
+import { uiV2Class } from '@/config/uiV2';
+import { scenes } from './registry';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ArtworkImage, FestivalPoster, LearningArtwork } from './GameArtwork';
@@ -36,7 +38,7 @@ describe('game artwork resilience', () => {
     expect(container.querySelector('img')).toHaveAttribute('src', '/generic.png');
     graphics.data = undefined;
     rerender(<CityArtwork cityId="paris" />);
-    expect(container.querySelector('img')).toHaveAttribute('src', '/hub-tiles/current-city.png');
+    expect(container.querySelector('img')).toHaveAttribute('src', uiV2Class ? scenes.city.src : '/hub-tiles/current-city.png');
   });
 
   it('adds no competing controls or accessible titles to decorative lesson art', () => {
