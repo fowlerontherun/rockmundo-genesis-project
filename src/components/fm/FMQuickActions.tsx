@@ -1,6 +1,8 @@
+import { uiV2Class } from "@/config/uiV2";
+import { shellPage } from "@/lib/shellHistory";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Home, Search, Plus, ChevronDown } from "lucide-react";
-import { findModuleForPath } from "@/config/fmNavigation";
+import { contextualActions, findModuleForPath } from "@/config/fmNavigation";
 import {
   buildMayorOfficePath,
   getMayorOfficeCityId,
@@ -50,19 +52,19 @@ const IconBtn = ({
   </button>
 );
 
-export const FMQuickActions = () => {
+export const FMQuickActions = ({ profileId }: { profileId?: string }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { language } = useTranslation();
   const mod = findModuleForPath(pathname);
   const mayorOffice = isMayorOfficePath(pathname);
   const mayorCityId = getMayorOfficeCityId(pathname);
-  const actions = mayorOffice ? [] : (mod.quickActions ?? []);
+  const actions = mayorOffice ? [] : (contextualActions(mod, pathname) ?? []);
   const rootPath = mayorOffice && mayorCityId ? buildMayorOfficePath(mayorCityId) : mod.rootPath;
   const moduleLabel = mayorOffice ? MAYOR_OFFICE_MODULE_LABEL : mod.label;
   const translatedModuleLabel = translateFMLabel(language, moduleLabel);
 
-  const lastPath = pathname === rootPath && !mayorOffice ? getLastModulePath(mod.id) : null;
+  const lastPath = pathname === rootPath && !mayorOffice ? (uiV2Class ? shellPage(profileId, mod) : getLastModulePath(mod.id)) : null;
   const resumePath = lastPath && lastPath.startsWith("/") && !lastPath.startsWith("//") && lastPath !== rootPath && findModuleForPath(lastPath).id === mod.id ? lastPath : null;
 
   const openSearch = () => {
@@ -96,7 +98,7 @@ export const FMQuickActions = () => {
         }}
       />
       <span className="w-px h-4 bg-fm-border mx-0.5" />
-      <button
+      {!uiV2Class && <button
         type="button"
         onClick={openSearch}
         title={translateFMText(language, "searchNavigationShortcut")}
@@ -106,7 +108,7 @@ export const FMQuickActions = () => {
         <Search className="h-3 w-3" />
         <span className="hidden sm:inline">{translateFMLabel(language, "Search")}</span>
         <kbd className="hidden md:inline-flex h-3.5 px-1 items-center rounded-[2px] bg-fm-border/60 text-[9px] tabular-nums text-fm-fg-muted">⌘K</kbd>
-      </button>
+      </button>}
       {actions.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

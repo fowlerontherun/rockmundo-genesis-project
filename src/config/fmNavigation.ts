@@ -1,3 +1,4 @@
+import { uiV2Class } from "./uiV2";
 import { matchPath } from "react-router-dom";
 import {
   LayoutDashboard, Music, Users, Mic2, Briefcase, Globe, MessageSquare,
@@ -26,7 +27,7 @@ export type FMModule = {
   primary?: boolean;
 };
 
-export const FM_MODULES: FMModule[] = [
+const legacyModules: FMModule[] = [
   // 1. OVERVIEW — the "look back & plan" surface
   {
     id: "overview",
@@ -669,10 +670,58 @@ export const FM_MODULES: FMModule[] = [
   },
 ];
 
-export function resolveModuleForPath(pathname: string): FMModule | null {
+// Retain stable module IDs (including stored preferences and module artwork).
+const playerOrder = ["overview", "character", "band-live", "music", "career", "business", "world", "social", "media"];
+const byId = (id: string) => legacyModules.find(module => module.id === id);
+const mergedSections: Record<string, string> = { overview: "schedule", character: "shop" };
+const labels: Record<string, string> = { overview: "Dashboard", character: "My Life" };
+
+// These specific destinations take precedence over the older hub prefixes.
+const ownership: Record<string, string[]> = {
+  "band-live": ["/music/setlists", "/music/rehearsals", "/music/jam-sessions", "/booking/performance", "/world/leaderboards"],
+  career: ["/awards", "/legacy", "/statistics", "/booking/work", "/business/recruitment", "/business/job-adverts"],
+  music: ["/career/discography", "/career/charts", "/world/studios", "/booking/songwriting"],
+  character: ["/university", "/booking/education"],
+  media: ["/pr", "/public-relations", "/business/advertising"],
+};
+
+const contextualLinks: Record<string, FMSubLink[]> = {
+  career: [
+    { label: "Statistics", path: "/statistics", icon: BarChart3 },
+    { label: "Career Legacy", path: "/legacy", icon: BookOpen },
+  ],
+  media: [{ label: "Public Relations", path: "/pr", icon: Megaphone }],
+};
+
+export const shellModules: FMModule[] = [...playerOrder, "admin"].map(id => {
+  const base = byId(id)!;
+  const section = byId(mergedSections[id]);
+  const extras = ownership[id] ?? [];
+  return {
+    ...base,
+    label: labels[id] ?? base.label,
+    matchPaths: [
+      ...base.matchPaths.filter(path => !Object.values(ownership).some(paths => paths.includes(path))),
+      ...extras,
+      ...(section?.matchPaths ?? []),
+    ],
+    sidebar: [...base.sidebar, ...(section?.sidebar ?? [])],
+    subTabs: [...base.subTabs, ...(section?.subTabs ?? []), ...(contextualLinks[id] ?? [])],
+  };
+});
+
+export const FM_MODULES = uiV2Class ? shellModules : legacyModules;
+
+export function contextualActions(mod: FMModule, pathname: string) {
+  const section = byId(mergedSections[mod.id]);
+  return uiV2Class && section?.matchPaths.some(path => matchPath({ path, end: false }, pathname))
+    ? section.quickActions : mod.quickActions;
+}
+
+export function resolveModuleForPath(pathname: string, modules = FM_MODULES): FMModule | null {
   const normalisedPath = pathname.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
   let best: { mod: FMModule; len: number } | null = null;
-  for (const mod of FM_MODULES) {
+  for (const mod of modules) {
     for (const p of mod.matchPaths) {
       if (matchPath({ path: p, end: false }, normalisedPath) || normalisedPath === p || normalisedPath.startsWith(p + "/")) {
         if (!best || p.length > best.len) best = { mod, len: p.length };
@@ -689,6 +738,7 @@ export function findModuleForPath(pathname: string): FMModule {
 // Keep daily gameplay visible; specialist modules remain one menu selection away.
 export const OVERFLOW_MODULE_IDS = new Set(["business", "media", "shop", "admin"]);
 export function partitionFMModules(isAdmin: boolean) {
+  if (uiV2Class) return { primary: shellModules.filter(m => m.id !== "admin"), overflow: [] as FMModule[] };
   const visible = FM_MODULES.filter((module) => (module.primary ?? true) && (module.id !== "admin" || isAdmin));
   return {
     primary: visible.filter((module) => !OVERFLOW_MODULE_IDS.has(module.id)),

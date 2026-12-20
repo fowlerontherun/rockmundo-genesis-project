@@ -1,8 +1,25 @@
+import { uiV2Class } from "@/config/uiV2";
 import { mostSpecificNavigationPath } from "@/config/fmNavigation";
 
 // Only aliases with verified redirects to the same destination are grouped.
 // Query-dependent routes and distinct workflows remain separate.
 const redirectTargets: Record<string, string> = {
+  ...(uiV2Class ? {
+    "/band/rehearsals": "/rehearsals",
+    "/band/setlists": "/setlists",
+    "/band/gigs": "/gigs",
+    "/band/tours": "/tour-manager",
+    "/music/songwriting": "/songwriting",
+    "/world/travel": "/travel",
+    "/world/cities": "/cities",
+    "/world/venues": "/venues",
+    "/world/events": "/major-events",
+    "/business/labels": "/labels",
+    "/business/advertising": "/pr",
+    "/career/awards": "/awards",
+    "/public-relations": "/pr",
+    "/social/twaater": "/twaater",
+  } : {}),
   "/music/songs": "/song-manager",
   "/music/practice": "/stage-practice",
   "/music/recording": "/recording-studio",
@@ -22,6 +39,7 @@ export function compactSidebarGroups<T extends Item>(
   pathname: string,
 ): Group<T>[] {
   const seen = new Set([...GLOBAL_SIDEBAR_DESTINATIONS, rootPath].map(sidebarDestinationKey));
+  if (uiV2Class && rootPath === "/home") seen.delete("/schedule");
   const compact = groups.map(group => ({
     ...group,
     items: group.items.filter(item => {
