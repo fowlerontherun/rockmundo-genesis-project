@@ -1,11 +1,14 @@
+import { uiV2Class } from "@/config/uiV2";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import type { PlayerProfile } from "@/hooks/useGameData";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth-context";
 import { getNavigationDestinations, readNavigationStore, NAVIGATION_STORE_CHANGED } from "@/lib/navigationProductivity";
 import { Star } from "lucide-react";
 import { compactSidebarGroups, sidebarDestinationKey } from "@/lib/sidebarNavigation";
-import { useUserRole } from "@/hooks/useUserRole";
-import { useCurrentMayorOffice } from "@/hooks/useCurrentMayorOffice";
+import type { useUserRole } from "@/hooks/useUserRole";
+import type { CurrentMayorOffice } from "@/hooks/useCurrentMayorOffice";
 import { useUnifiedInboxUnreadCount } from "@/hooks/useUnifiedInbox";
 import { version } from "@/components/VersionHeader";
 import { findModuleForPath, partitionFMModules, mostSpecificNavigationPath } from "@/config/fmNavigation";
@@ -40,12 +43,16 @@ type SidebarGroup = {
   items: SidebarItem[];
 };
 
-export const FMSidebar = () => {
+export const FMSidebar = ({ role, mayor, profile }: {
+  role: ReturnType<typeof useUserRole>;
+  mayor?: CurrentMayorOffice | null;
+  profile: PlayerProfile | null;
+}) => {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { language } = useTranslation();
   const mod = findModuleForPath(pathname);
-  const { isAdmin, userRole } = useUserRole();
+  const { isAdmin, userRole } = role;
   const { user } = useAuth();
   const [navigationVersion, setNavigationVersion] = useState(0);
   useEffect(() => {
@@ -64,7 +71,7 @@ export const FMSidebar = () => {
     return destination?.favouriteEligible ? [destination] : [];
   }).slice(0, 6);
   const unread = useUnifiedInboxUnreadCount();
-  const { data: mayor } = useCurrentMayorOffice();
+  const name = profile?.display_name || profile?.username;
   const { primary, overflow } = partitionFMModules(isAdmin());
   const modules = [...primary, ...overflow];
   const [moreModulesOpen, setMoreModulesOpen] = useState(false);
@@ -85,6 +92,7 @@ export const FMSidebar = () => {
       }));
     }
 
+    if (uiV2Class && mod.id === "admin" && userRole !== "admin") return [];
     const sidebarGroups: SidebarGroup[] = mod.sidebar.map((group) => ({
       label: group.label,
       items: group.items.flatMap((item): SidebarItem[] => {
@@ -148,10 +156,14 @@ export const FMSidebar = () => {
     const extra = mod.subTabs.filter(tab => { const key = sidebarDestinationKey(tab.path); if (existing.has(key) || tab.path === "/stage-setup" || tab.path === "/band/equipment") return false; existing.add(key); return true; });
     if (extra.length) sidebarGroups.unshift({ label: "Overview", items: extra.map(tab => ({ ...tab, active: mostSpecificNavigationPath(pathname, extra.map(item => item.path)) === tab.path })) });
     return compactSidebarGroups(sidebarGroups, mod.rootPath, pathname);
-  }, [mayorCityId, mayorOffice, mayorSection, mod.id, mod.rootPath, mod.sidebar, mod.subTabs, pathname]);
+  }, [userRole, mayorCityId, mayorOffice, mayorSection, mod.id, mod.rootPath, mod.sidebar, mod.subTabs, pathname]);
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
-    try { return localStorage.getItem(COLLAPSED_KEY) === "1"; } catch { return false; }
+    const compact = Boolean(uiV2Class && window.innerWidth < 700);
+    try {
+      const saved = localStorage.getItem(COLLAPSED_KEY);
+      return saved === null ? compact : saved === "1";
+    } catch { return compact; }
   });
   const groupScope = mayorOffice ? `mayor:${mayorCityId}` : mod.id;
   const groupKey = (label: string) => `${groupScope}:${label}`;
@@ -192,7 +204,20 @@ export const FMSidebar = () => {
         collapsed ? "w-14" : "w-60"
       )}
     >
-      <button
+      {uiV2Class ? (
+        <button type="button" onClick={() => navigate("/character")}
+          aria-label={translateFMLabel(language, "My Life")}
+          className="rm-player flex shrink-0 items-center gap-3 border-b border-fm-border p-2 text-left hover:bg-fm-panel-2">
+          <Avatar className="h-10 w-10 rounded-md border border-fm-accent/50">
+            <AvatarImage src={profile?.avatar_url || undefined} alt="" className="object-cover" />
+            <AvatarFallback>{name?.[0]?.toUpperCase() ?? "?"}</AvatarFallback>
+          </Avatar>
+          {!collapsed && <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">{name}</span>
+            <span className="text-xs text-fm-fg-muted">{translateFMLabel(language, "My Life")}</span>
+          </span>}
+        </button>
+      ) : <button
         onClick={() => navigate("/home")}
         className="h-11 flex items-center gap-2 px-2.5 border-b border-fm-border hover:bg-fm-panel-2 transition-colors"
         title={translateFMText(language, "rockmundoHome")}
@@ -204,7 +229,7 @@ export const FMSidebar = () => {
             ROCKMUNDO
           </span>
         )}
-      </button>
+      </button>}
 
       <div className="h-9 flex items-center justify-between px-3 border-b border-fm-border">
         {!collapsed && (
@@ -224,11 +249,11 @@ export const FMSidebar = () => {
       </div>
 
       <div className="flex flex-1 min-h-0 flex-col overflow-y-auto py-2 fm-scrollbar-thin">
-        <nav aria-label={translateFMText(language, "primaryModules")} className="shrink-0 space-y-1 px-2 pb-3 mb-3 border-b border-fm-border/60">
+        {!uiV2Class && <nav aria-label={translateFMText(language, "primaryModules")} className="shrink-0 space-y-1 px-2 pb-3 mb-3 border-b border-fm-border/60">
           {modules.filter(module => primary.includes(module) || moreModulesOpen || module.id === mod.id).map(module => { const Icon = module.icon; const active = !mayorOffice && module.id === mod.id; return <button key={module.id} type="button" onClick={() => navigate(module.rootPath)} aria-label={translateFMLabel(language, module.label)} title={translateFMLabel(language, module.label)} aria-current={active ? "true" : undefined} className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm font-medium", active ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg")}><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && <span className="truncate">{translateFMLabel(language, module.label)}</span>}</button>; })}
           {overflow.some(module => module.id !== mod.id) && <button type="button" onClick={() => setMoreModulesOpen(open => !open)} aria-expanded={moreModulesOpen} aria-label={moreModulesOpen ? "Hide additional modules" : "Show additional modules"} title={moreModulesOpen ? "Hide additional modules" : "More modules"} className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg">{moreModulesOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}{!collapsed && <span>More</span>}</button>}
           {mayor && <button type="button" onClick={() => navigate(buildMayorOfficePath(mayor.cityId))} aria-label={translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)} title={translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)} aria-current={mayorOffice ? "true" : undefined} className={cn("flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm", mayorOffice ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2")}><MAYOR_OFFICE_MODULE_ICON className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && translateFMLabel(language, MAYOR_OFFICE_MODULE_LABEL)}</button>}
-        </nav>
+        </nav>}
         <div className={cn("shrink-0 px-2 pb-2", (collapsed || favourites.length === 0) && "hidden")}>
           {!collapsed && favourites.length > 0 && <nav aria-label={translateFMText(language, "favourites")} className="mt-2">
             <p className="px-2 py-1 text-xs font-medium text-fm-fg-muted">{translateFMText(language, "favourites")}</p>
@@ -279,6 +304,13 @@ export const FMSidebar = () => {
         </nav>
       </div>
       <div className="border-t border-fm-border/60 p-2 space-y-1">
+        {uiV2Class && isAdmin() && (
+          <button type="button" onClick={() => navigate("/admin")} aria-label={translateFMLabel(language, "Admin")}
+            aria-current={mod.id === "admin" ? "page" : undefined}
+            className="flex min-h-9 w-full items-center gap-2 rounded px-2 text-sm text-fm-fg-muted hover:bg-fm-panel-2">
+            <Hammer className="h-4 w-4" aria-hidden />{!collapsed && translateFMLabel(language, "Admin")}
+          </button>
+        )}
         {[{path:"/inbox",label:"Inbox",Icon:Bell},{path:"/version-history",label:"Version history",Icon:History}].map(({path,label,Icon}) => <button key={path} onClick={() => navigate(path)} title={translateFMLabel(language,label)} aria-label={path === "/inbox" && unread && unread > 0 ? `${translateFMLabel(language,label)}: ${unread}` : translateFMLabel(language,label)} aria-current={pathname === path ? "page" : undefined} className={cn("relative flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-sm", pathname === path ? "bg-fm-accent/15 text-fm-accent" : "text-fm-fg-muted hover:bg-fm-panel-2 hover:text-fm-fg")}><Icon className="h-4 w-4 shrink-0" aria-hidden />{!collapsed && <span className="truncate">{translateFMLabel(language,label)}{path === "/version-history" ? ` · v${version}` : ""}</span>}{path === "/inbox" && unread && unread > 0 ? <span className={cn("rounded-full bg-fm-bad px-1 text-[10px] text-white", collapsed ? "absolute right-0 top-0" : "ml-auto")}>{unread}</span> : null}</button>)}
 
       </div>

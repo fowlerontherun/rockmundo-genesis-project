@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth-context";
-import { useUserRole } from "@/hooks/useUserRole";
+import type { UserRole } from "@/hooks/useUserRole";
+import { uiV2Class } from "@/config/uiV2";
 import { useTranslation } from "@/hooks/useTranslation";
 import { translateFMLabel, translateFMText } from "@/i18n/fm";
 import {
@@ -40,14 +41,13 @@ const toStored = (destination: NavigationDestination | StoredNavigationDestinati
   kind: destination.kind,
 });
 
-export const FMCommandPalette = () => {
+export const FMCommandPalette = ({ userRole }: { userRole: UserRole | null }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [storeVersion, setStoreVersion] = useState(0);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const { userRole } = useUserRole();
   const { language } = useTranslation();
   const userId = user?.id ?? null;
 
@@ -176,7 +176,7 @@ export const FMCommandPalette = () => {
   return (
     <>
       {currentDestination?.favouriteEligible && (
-        <div className="fixed bottom-14 right-3 z-30 hidden md:block">
+        <div className={uiV2Class ? "shrink-0" : "fixed bottom-14 right-3 z-30 hidden md:block"}>
           <Button
             size="sm"
             variant="outline"
@@ -188,8 +188,10 @@ export const FMCommandPalette = () => {
               { label: currentDisplayLabel },
             )}
           >
-            <Star className="h-3.5 w-3.5" aria-hidden />
-            {translateFMText(language, favouritePaths.has(currentDestination.path) ? "favourited" : "favourite")}
+            <Star className="h-3.5 w-3.5" fill={uiV2Class && favouritePaths.has(currentDestination.path) ? "currentColor" : "none"} aria-hidden />
+            <span className={uiV2Class ? "sr-only" : undefined}>
+              {translateFMText(language, favouritePaths.has(currentDestination.path) ? "favourited" : "favourite")}
+            </span>
           </Button>
         </div>
       )}

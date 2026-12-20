@@ -75,9 +75,11 @@ describe("Festival Mode C3 shell", () => {
 
   it("drives Festival Mode from authoritative attending state above desktop and mobile shells", () => {
     expect(layoutSource).toContain('attendance.status === "attending"');
-    expect(layoutSource.indexOf("if (activeFestivalAttendance)")).toBeLessThan(
-      layoutSource.indexOf("if (isMobile)"),
-    );
+    const attendanceGuard = layoutSource.indexOf("if (activeFestivalAttendance)");
+    expect(attendanceGuard).toBeGreaterThan(-1);
+    for (const shell of ["<MobileShell>", "<FMShell>"]) {
+      expect(layoutSource.indexOf(shell)).toBeGreaterThan(attendanceGuard);
+    }
     expect(layoutSource).toContain("supportContent={festivalSupportRoute ? <Outlet /> : undefined}");
     expect(layoutSource).toContain("festivalAttendanceError");
     expect(layoutSource).toContain("Normal gameplay stays locked until RockMundo reconnects");

@@ -1,0 +1,58 @@
+.fm-shell.rm-ui-v2 {
+  height: 100dvh;
+  gap: 0;
+}
+
+.fm-shell.rm-ui-v2 > header,
+.rm-module-tabs,
+.rm-ui-v2 .rm-player {
+  background-image: linear-gradient(175deg, hsl(0 0% 100% / 0.045), transparent 75%);
+  box-shadow: var(--rm-panel-edge);
+}
+
+.rm-module-tabs > button {
+  flex-grow: 1;
+  min-width: max-content;
+  border-inline-end: 1px solid hsl(var(--fm-border) / 0.45);
+}
+
+.rm-module-tabs > button[aria-current],
+.fm-shell.rm-ui-v2 aside button[aria-current] {
+  color: hsl(var(--fm-accent));
+  background: linear-gradient(0deg, hsl(var(--fm-accent) / 0.14), hsl(var(--fm-accent) / 0.04));
+  box-shadow: inset 0 -3px hsl(var(--fm-accent));
+  font-weight: 600;
+}
+
+.fm-shell.rm-ui-v2 aside button[aria-current] {
+  box-shadow: inset 3px 0 hsl(var(--fm-accent));
+  border-radius: 0 4px 4px 0;
+}
+
+.fm-shell.rm-ui-v2 > a[href="#main-content"]:focus {
+  color: hsl(var(--primary-foreground));
+}
+
+.fm-shell.rm-ui-v2 aside button:focus-visible,
+.rm-module-tabs > button:focus-visible {
+  outline-offset: -3px;
+}
+
+.fm-shell.rm-ui-v2 aside nav button[aria-expanded] {
+  min-height: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+}
+
+.fm-shell.rm-ui-v2 main > div:first-child {
+  padding: var(--rm-gap);
+}
+
+@media (max-width: 1300px) {
+  .rm-module-tabs > button { padding-inline: 0.625rem; font-size: 0.8125rem; }
+  .fm-shell.rm-ui-v2 aside.w-60 { width: 12rem; }
+}
+
+@media (max-width: 600px) {
+  .fm-shell.rm-ui-v2 aside.w-60 { width: min(45vw, 12rem); }
+}

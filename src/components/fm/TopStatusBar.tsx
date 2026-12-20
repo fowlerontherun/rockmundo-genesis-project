@@ -56,7 +56,7 @@ const abbreviate = (value: number) => {
   return new Intl.NumberFormat().format(value);
 };
 
-export const TopStatusBar = () => {
+export const TopStatusBar = ({ children }: { children?: React.ReactNode }) => {
   const navigate = useNavigate();
   const { signOut } = useAuth();
   const { profile, currentCity } = useGameData();
@@ -64,10 +64,11 @@ export const TopStatusBar = () => {
   const { language } = useTranslation();
   const statusCopy = getFMStatusCopy(language);
 
-  const cash = (profile as any)?.cash ?? (profile as any)?.money ?? null;
-  const fame = (profile as any)?.fame ?? null;
-  const health = (profile as any)?.health ?? null;
-  const energy = (profile as any)?.energy ?? null;
+  const legacyMoney = profile && "money" in profile ? profile.money : null;
+  const cash = profile?.cash ?? legacyMoney;
+  const fame = profile?.fame ?? null;
+  const health = profile?.health ?? null;
+  const energy = profile?.energy ?? null;
   const dateStr = calendar ? `${calendar.gameDay} ${calendar.monthName} · Y${calendar.gameYear}` : "—";
 
   const handleLogout = async () => {
@@ -139,6 +140,7 @@ export const TopStatusBar = () => {
         <span className="hidden xl:inline">{translateFMLabel(language, "Search")}</span>
       </Button>
 
+      {children}
       <div className="hidden sm:block"><RMRadioButton /></div>
       <NotificationBell />
       <CareerLevelIndicator />
