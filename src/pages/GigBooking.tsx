@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
+import { venueScene } from "@/components/game-art/registry";
 import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
 import { gigDisplayStatus } from '@/utils/gigDisplayStatus';
 import { TourProposalsPanel } from '@/features/support-bands/TourProposalsPanel';
@@ -844,7 +847,8 @@ const GigBooking = () => {
                       <Card key={venue.id} className={`flex flex-col rounded-xl border-border/70 ${isVenueOnCooldown ? 'opacity-75' : ''}`}>
                         <CardHeader className="space-y-2">
                           <div className="flex items-start justify-between gap-2">
-                            <div>
+                            {uiV2Class && <ArtworkFrame format="tile" scene={venueScene(venue.venue_type)} sizes="66px" className="w-[66px] shrink-0 rounded-sm" />}
+                            <div className="min-w-0">
                               <CardTitle className="text-lg break-words">{venue.name}</CardTitle>
                               {(venue.location || venue.cities?.name) ? (
                                 <CardDescription className="flex items-center gap-1">

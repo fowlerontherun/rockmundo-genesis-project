@@ -218,7 +218,7 @@ export function BandOverview({ bandId, isLeader, logoUrl, soundDescription, band
 
   return (
     <div className="space-y-4">
-      <BandPortrait key={bandId} bandName={bandName || band.name} members={portraitMembers} />
+      <BandPortrait logo={logoUrl} key={bandId} bandName={bandName || band.name} members={portraitMembers} />
       {/* Home City Card - for leaders who haven't set it yet */}
       {isLeader && !band.home_city_id && (
         <Card className="border-warning/30 bg-warning/5">

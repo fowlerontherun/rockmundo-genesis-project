@@ -1,4 +1,6 @@
-import { useState, type CSSProperties } from 'react';
+import { scenes, tileScene, type SceneId } from './registry';
+import { uiV2Class } from '@/config/uiV2';
+import { useState, type ReactNode, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import './game-art.css';
 
@@ -16,11 +18,61 @@ export function artworkPalette(seed: string) {
   return { '--art-bg': background, '--art-accent': accent, '--art-highlight': highlight } as CSSProperties;
 }
 
-/** Failed artwork remains decorative; it must never hide a card's content or actions. */
-export function ArtworkImage({ src, fallback, className }: { src?: string | null; fallback?: string; className?: string }) {
+type ImageProps = {
+  src?: string | null;
+  fallback?: string;
+  scene?: SceneId;
+  className?: string;
+  sizes?: string;
+  alt?: string;
+  position?: string;
+  placeholder?: ReactNode;
+};
+
+function usable(url?: string | null): url is string {
+  return !!url && /^(?:\/(?!\/)|https?:\/\/|blob:|data:image\/)/i.test(url);
+}
+
+/** Reset errors and pending pixels on identity changes, including A → B → A. */
+export function ArtworkImage(props: ImageProps) {
+  return <ImageSource key={JSON.stringify([props.src, props.scene, props.fallback])} {...props} />;
+}
+
+function ImageSource({ src, scene, fallback, className, alt = '', position, sizes, placeholder }: ImageProps) {
   const [failed, setFailed] = useState<string[]>([]);
-  const active = [src, fallback].find((url): url is string => typeof url === "string" && url.trim().length > 0 && !failed.includes(url));
-  return active ? <img src={active} alt="" aria-hidden="true" loading="lazy" decoding="async" className={className} onError={() => setFailed(previous => previous.includes(active) ? previous : [...previous, active])} /> : null;
+  const art = scene && Object.prototype.hasOwnProperty.call(scenes, scene) ? scenes[scene] : undefined;
+  const active = [src, art?.src, fallback].find((url): url is string => usable(url) && !failed.includes(url));
+  if (!active) return <>{placeholder}</>;
+  const registered = art?.src === active ? art : undefined;
+  return <img key={active} src={active} alt={alt} aria-hidden={alt ? undefined : true}
+    data-scene={registered?.id} srcSet={registered?.srcSet} sizes={registered ? sizes ?? registered.sizes : undefined}
+    width={registered ? 504 : undefined} height={registered ? 336 : undefined}
+    style={{ objectPosition: position ?? registered?.position }}
+    loading="lazy" decoding="async" className={className}
+    onError={() => setFailed(previous => [...previous, active])} />;
+}
+
+const frames = {
+  hero: 'aspect-[4/1]', tile: 'aspect-[3/2]', thumbnail: 'aspect-square',
+  portrait: 'aspect-[4/5]', full: 'aspect-[2/3]', background: 'absolute inset-0',
+};
+
+/** Decorative by default. The caller owns the interactive element and text. */
+export function ArtworkFrame({ format, className, overlay, fit = 'cover', ...image }: ImageProps & {
+  format: keyof typeof frames; overlay?: boolean; fit?: 'contain' | 'cover';
+}) {
+  return <span className={cn('rm-art-frame', frames[format], className)} data-overlay={overlay}>
+    <ArtworkImage {...image} className={cn('h-full w-full', fit === 'cover' ? 'object-cover' : 'object-contain')} />
+  </span>;
+}
+
+/** Player and member images may only fall back to their own initials. */
+export function CharacterPortrait({ id, name, src, format = 'thumbnail', className }: {
+  id?: string; name?: string | null; src?: string | null; format?: 'thumbnail' | 'portrait' | 'full'; className?: string;
+}) {
+  return <ArtworkFrame key={id} src={src} alt={name || ''} format={format} className={className}
+    position={format === 'full' ? 'center' : '50% 28%'} fit={format === 'full' ? 'contain' : 'cover'}
+    placeholder={<span aria-hidden="true">{name?.[0]?.toUpperCase() ?? '?'}</span>} />;
 }
 
 /** These are illustrated covers, not external videos or invented learning content. */
@@ -53,7 +105,7 @@ export function LearningArtwork({ kind, id, title, subject }: {
 
 export function FestivalPoster({ id, title, location, date, status }: { id: string; title: string; location: string; date: string; status?: string | null }) {
   return <div className="festival-poster" style={artworkPalette(id)}>
-    <ArtworkImage src="/hub-tiles/festivals.png" className="festival-poster__image" />
+    <ArtworkImage scene={uiV2Class ? 'festival' : undefined} fallback="/hub-tiles/festivals.png" className="festival-poster__image" />
     <div className="festival-poster__shade" />
     <div className="festival-poster__content">
       <div className="festival-poster__eyebrow"><span>ROCKMUNDO / FESTIVALS</span>{status && <span>{status.replaceAll('_', ' ')}</span>}</div>
@@ -68,7 +120,8 @@ const NEWS_ART: Record<string, string> = {
   Gig: 'gig-booking', Award: 'awards', Milestone: 'band',
 };
 export function NewsArtwork({ category }: { category: string }) {
-  return <div className="news-art" style={artworkPalette(category)} aria-hidden="true">
-    <ArtworkImage src={`/hub-tiles/${Object.prototype.hasOwnProperty.call(NEWS_ART, category) ? NEWS_ART[category] : 'band'}.png`} className="h-full w-full object-cover" />
+  const key = Object.prototype.hasOwnProperty.call(NEWS_ART, category) ? NEWS_ART[category] : 'band';
+  return <div className="news-art"  style={artworkPalette(category)} aria-hidden="true">
+    <ArtworkImage scene={uiV2Class ? tileScene(key) : undefined} sizes="80px" fallback={`/hub-tiles/${key}.png`} className="h-full w-full object-cover" />
   </div>;
 }

@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import type { ReactNode } from 'react';
 import { Music2 } from 'lucide-react';
 import { ArtworkImage, artworkPalette } from './GameArtwork';
@@ -14,7 +15,7 @@ export function TourPoster({ id, name, band, logo, dates, cancelled, badges }: {
 }) {
   return <div className={`tour-poster${cancelled ? ' tour-poster--cancelled' : ''}`} style={artworkPalette(id)}>
     <div className="tour-poster__art" aria-hidden="true">
-      <ArtworkImage src="/hub-tiles/tour-manager.png" className="tour-poster__photo" />
+      <ArtworkImage scene={uiV2Class ? 'coach' : undefined} fallback="/hub-tiles/tour-manager.png" className="tour-poster__photo" />
       <div className="tour-poster__shade" />
       <div className="tour-poster__rings" />
     </div>

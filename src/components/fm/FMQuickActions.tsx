@@ -1,3 +1,5 @@
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
+import { actionScene } from "@/components/game-art/registry";
 import { uiV2Class } from "@/config/uiV2";
 import { shellPage } from "@/lib/shellHistory";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -129,13 +131,14 @@ export const FMQuickActions = ({ profileId }: { profileId?: string }) => {
             <DropdownMenuSeparator className="bg-fm-border" />
             {actions.map((a) => {
               const Icon = a.icon;
+              const scene = uiV2Class ? actionScene(a.path) : undefined;
               return (
                 <DropdownMenuItem
                   key={a.path + a.label}
                   onSelect={() => navigate(a.path)}
                   className="gap-2 cursor-pointer focus:bg-fm-panel-2"
                 >
-                  {Icon && (
+                  {scene ? <ArtworkFrame format="tile" sizes="48px" className="w-12 rounded-sm" scene={scene} /> : Icon && (
                     <span className="h-8 w-8 grid place-items-center rounded-sm bg-fm-accent/10 border border-fm-accent/25">
                       <Icon className="h-3 w-3 text-fm-accent" />
                     </span>
