@@ -25,7 +25,7 @@ import { HalloweenLoginAnnouncement } from "@/features/seasonal/HalloweenEventNo
 import { ChristmasReleaseAnnouncement } from "@/features/seasonal/ChristmasReleaseAnnouncement";
 import { LoginProgressRecap } from "@/features/progression/LoginProgressRecap";
 import { MobileShell } from "@/mobile/shell/MobileShell";
-import { getMobileBridgeTarget } from "@/mobile/routeBridge";
+import { getMobileBridgeHref } from "@/mobile/routeBridge";
 import { DesktopOnlyGate } from "@/components/DesktopOnlyGate";
 import { hasGigViewerDemoTestAccess } from "@/lib/gigViewerDemoTestAccess";
 import { hasLuthieryWorkbenchDemoTestAccess } from "@/lib/luthieryWorkbenchDemoTestAccess";
@@ -170,11 +170,8 @@ const Layout = () => {
   // one build-time-gated route out of the product mobile shell so the test is
   // measuring the viewer, not mobile route bridging.
   if (isMobile && !gigViewerDemoTestAccess) {
-    const bridgeTarget = getMobileBridgeTarget(location.pathname);
-    if (bridgeTarget && bridgeTarget !== location.pathname) {
-      const target = location.search ? `${bridgeTarget}${bridgeTarget.includes("?") ? "&" : "?"}${location.search.slice(1)}` : bridgeTarget;
-      return <Navigate to={target} replace />;
-    }
+    const bridgeTarget = getMobileBridgeHref(location);
+    if (bridgeTarget) return <Navigate to={bridgeTarget} replace />;
     return (
       <MobileShell>
         <NoActiveCharacterGate>
