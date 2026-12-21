@@ -48,6 +48,8 @@ jobs:
       - name: Production build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
       - name: Install Chromium
         id: browser
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

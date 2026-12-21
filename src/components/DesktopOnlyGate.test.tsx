@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -47,7 +48,7 @@ describe("desktop width gate", () => {
     const user = userEvent.setup();
     viewport(width);
     mount(path);
-    expect(screen.getByRole("heading", { name: "Desktop Only" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: uiV2Class ? "Choose your game view" : "Desktop Only" })).toBeVisible();
     expect(screen.queryByText("Desktop shell")).not.toBeInTheDocument();
     const link = screen.getByRole("link", { name: "Open mobile companion" });
     expect(link).toHaveAttribute("href", destination);
@@ -81,7 +82,7 @@ describe("desktop width gate", () => {
     const user = userEvent.setup();
     viewport(1024);
     mount("/inbox");
-    await user.click(screen.getByRole("button", { name: "Preview anyway (dev)" }));
+    await user.click(screen.getByRole("button", { name: uiV2Class ? "Open full game" : "Preview anyway (dev)" }));
     expect(screen.getByText("Desktop shell")).toBeVisible();
     expect(localStorage.getItem("rm-desktop-gate-bypass")).toBe("1");
   });

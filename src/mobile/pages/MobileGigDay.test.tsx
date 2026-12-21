@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,9 +48,11 @@ describe("mobile gig-day companion", () => {
     expect(screen.getByRole("status", { name: "Gig countdown" })).toHaveTextContent("The Atrium");
     expect(screen.getByText("Harbour Street · London")).toBeInTheDocument();
     expect(screen.getByText("Venue local time")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Setlist/ }));
     expect(screen.getByText("First Night")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Assigned setlist songs" })).toHaveTextContent("Opening Act");
     expect(screen.getByText("Encore")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Travel/ }));
     expect(screen.getByText("Bristol → London")).toBeInTheDocument();
     expect(mock.detailsArgs).toHaveBeenCalledWith("character-a", "band-a", mock.gigs[0]);
     expect(screen.queryByRole("button", { name: /book gig|change setlist|manage travel/i })).not.toBeInTheDocument();
@@ -68,7 +70,9 @@ describe("mobile gig-day companion", () => {
     mock.gigs[0].setlist_id = null;
     mock.gigs[0].tour_id = null;
     render(<MemoryRouter><MobileGigDay /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: /^Setlist/ }));
     expect(screen.getByText("No setlist assigned")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Travel/ }));
     expect(screen.getByText(/This is not linked to a tour/)).toBeInTheDocument();
     expect(screen.queryByText("Opening Act")).not.toBeInTheDocument();
     expect(screen.queryByText("Bristol → London")).not.toBeInTheDocument();
@@ -78,7 +82,9 @@ describe("mobile gig-day companion", () => {
     mock.setlistError = true;
     mock.travelError = true;
     render(<MemoryRouter><MobileGigDay /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: /^Setlist/ }));
     expect(screen.getByText("Assigned setlist could not be loaded.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Travel/ }));
     expect(screen.getByText("Tour travel could not be loaded.")).toBeInTheDocument();
   });
 

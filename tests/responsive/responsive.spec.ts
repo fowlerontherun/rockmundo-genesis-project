@@ -34,8 +34,8 @@ test("keyboard controls and accessibility",async({page})=>{
  expect(result.violations.filter(v=>v.impact==="serious"||v.impact==="critical")).toEqual([]);
 });
 for (const workspace of workspaces) test(`component screenshots: ${workspace}`,async({page},testInfo)=>{
- for(const width of [390,1440]) {
-  await page.setViewportSize({width,height:width===390?844:900});
+ for (const [width, height] of [[390,844], [768,1024], [1280,720], [1440,900], [1920,1080]]) {
+  await page.setViewportSize({width, height});
   await page.goto(fixture(workspace)); await expect(page.getByRole("heading",{level:1})).toBeVisible();
   await noOverflow(page);
   await page.screenshot({path:testInfo.outputPath(`${workspace}-${width}.png`),fullPage:true,animations:"disabled"});

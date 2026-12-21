@@ -10,9 +10,9 @@ type OverviewPanelProps = {
   description?: ReactNode;
   icon: LucideIcon;
   tone?: "default" | "attention";
-} & ({ to: string; onClick?: never } | { to?: never; onClick: () => void });
+} & ({ to: string; expanded?: never; onClick?: never } | { to?: never; expanded?: boolean; onClick: () => void });
 
-export function OverviewPanel({ title, value, description, icon: Icon, tone = "default", to, onClick }: OverviewPanelProps) {
+export function OverviewPanel({ title, value, description, icon: Icon, tone = "default", to, onClick, expanded }: OverviewPanelProps) {
   const hasMetric = value != null;
   const className = cn("group flex w-full min-w-0 flex-col items-stretch gap-1.5 rounded-xl border bg-card p-3 text-left text-card-foreground transition-colors hover:border-primary/50 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background", hasMetric ? "min-h-24 sm:min-h-28 sm:p-4" : "min-h-16 justify-center", tone === "attention" && "border-amber-500/50");
   const content = <>
@@ -24,7 +24,7 @@ export function OverviewPanel({ title, value, description, icon: Icon, tone = "d
     {hasMetric && <span className="min-w-0 [overflow-wrap:anywhere] text-lg font-semibold tabular-nums sm:text-xl">{value}</span>}
     {description != null && <span className="min-w-0 [overflow-wrap:anywhere] text-xs text-muted-foreground">{description}</span>}
   </>;
-  return to !== undefined ? <Link to={to} className={className}>{content}</Link> : <button type="button" className={className} onClick={onClick}>{content}</button>;
+  return to !== undefined ? <Link to={to} className={className}>{content}</Link> : <button type="button" aria-expanded={expanded} className={className} onClick={onClick}>{content}</button>;
 }
 
 export function OverviewGrid({ children }: { children: ReactNode }) {

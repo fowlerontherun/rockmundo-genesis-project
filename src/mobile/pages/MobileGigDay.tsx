@@ -88,16 +88,12 @@ export default function MobileGigDay() {
         <section aria-label="Show preparation summary" className="space-y-2">
           <h2 className="text-sm font-semibold">Show preparation</h2>
           <p className="text-xs text-muted-foreground">Recorded checks only. These do not confirm overall readiness.</p>
-          <div className="grid grid-cols-2 gap-2">
-            <OverviewPanel title="Setlist" icon={ListMusic} value={!gig.setlist_id ? "Not assigned" : details.setlist.isError ? "Unavailable" : details.setlist.isLoading ? "Loading…" : !details.setlist.data ? "Unavailable" : `${details.setlist.data.songs.length} songs`} description="Assigned setlist preview" tone={!gig.setlist_id ? "attention" : "default"} onClick={() => setExpanded(value => value === "setlist" ? null : "setlist")} />
-            <OverviewPanel title="Travel" icon={Navigation} value={!gig.tour_id ? "Check personal travel" : !gig.venues?.cities?.id ? "City unknown" : details.travel.isError ? "Unavailable" : details.travel.isLoading ? "Loading…" : details.travel.data ? "Tour leg recorded" : "No matching leg"} description="Not proof of personal arrival" onClick={() => setExpanded(value => value === "travel" ? null : "travel")} />
-            <OverviewPanel title="Show-day checks" icon={Clock3} description="Preparation reminders" onClick={() => setExpanded(value => value === "prompts" ? null : "prompts")} />
-            <OverviewPanel title="Calendar reminder" icon={CalendarClock} description="Download event alerts" onClick={downloadReminder} />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <OverviewPanel title="Setlist" icon={ListMusic} value={!gig.setlist_id ? "Not assigned" : details.setlist.isError ? "Unavailable" : details.setlist.isLoading ? "Loading…" : !details.setlist.data ? "Unavailable" : `${details.setlist.data.songs.length} songs`} description="Assigned setlist preview" tone={!gig.setlist_id ? "attention" : "default"} expanded={expanded === "setlist"} onClick={() => setExpanded(value => value === "setlist" ? null : "setlist")} />
+            <OverviewPanel title="Travel" icon={Navigation} value={!gig.tour_id ? "Check personal travel" : !gig.venues?.cities?.id ? "City unknown" : details.travel.isError ? "Unavailable" : details.travel.isLoading ? "Loading…" : details.travel.data ? "Tour leg recorded" : "No matching leg"} description="Not proof of personal arrival" expanded={expanded === "travel"} onClick={() => setExpanded(value => value === "travel" ? null : "travel")} />
+            <OverviewPanel title="Show-day checks" icon={Clock3} description="Preparation reminders" expanded={expanded === "prompts"} onClick={() => setExpanded(value => value === "prompts" ? null : "prompts")} />
           </div>
         </section>
-        <div role="group" aria-label="Preparation details" className="flex flex-wrap gap-2">
-          {([{ id: "setlist", label: "Setlist" }, { id: "travel", label: "Travel" }, { id: "prompts", label: "Reminders" }] as const).map(item => <Button key={item.id} type="button" size="sm" className="min-h-11" variant={expanded === item.id ? "default" : "outline"} aria-pressed={expanded === item.id} onClick={() => setExpanded(value => value === item.id ? null : item.id)}>{item.label}</Button>)}
-        </div>
         {expanded === "setlist" && <MobileSectionCard title="Setlist preview" subtitle="The setlist currently assigned to this specific gig. Changes are desktop-only.">
           {!gig.setlist_id ? <EmptyState title="No setlist assigned" message="Assign a setlist in the desktop gig manager before showtime." /> : details.setlist.isLoading ? <SkeletonCard /> : details.setlist.isError ?
             <MobileErrorState message="Assigned setlist could not be loaded." onRetry={() => void details.setlist.refetch()} /> : !details.setlist.data ?

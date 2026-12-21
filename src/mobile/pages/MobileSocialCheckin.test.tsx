@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,6 +64,7 @@ describe("social companion check-in", () => {
     expect(screen.queryByText("Artist c wants to be friends")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Accept" }));
     expect(mock.accept).toHaveBeenCalledWith("connection-b");
+    fireEvent.click(screen.getByRole("button", { name: /^Friends/ }));
     await user.click(screen.getByRole("button", { name: "Message Artist a" }));
     expect(screen.getByText("DM thread opened")).toBeInTheDocument();
   });
@@ -71,6 +72,7 @@ describe("social companion check-in", () => {
   it("shows pending invitations without accepting or booking them on mobile", () => {
     mock.invites = [{ id: "invite-a", kind: "jam", status: "pending", created_at: "2026-11-30T12:00:00Z", scheduled_at: null }];
     render(<MemoryRouter><MobileSocialCheckin /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: /^Invitations/ }));
     expect(screen.getByText("Jam Session invitation")).toBeInTheDocument();
     expect(screen.getByText(/Accepting and scheduling stay in desktop Social/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /accept invitation|book jam/i })).not.toBeInTheDocument();
@@ -79,9 +81,11 @@ describe("social companion check-in", () => {
   it("distinguishes a failed friendships load from an empty friend list", () => {
     mock.friendsError = new Error("network unavailable");
     render(<MemoryRouter><MobileSocialCheckin /></MemoryRouter>);
-    expect(screen.getAllByRole("alert")).toHaveLength(2);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Friends/ }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Friends could not be loaded");
     expect(screen.queryByText("No friends yet")).not.toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Social summary" })).toHaveTextContent("—");
+    expect(screen.getByRole("group", { name: "Social summary" })).toHaveTextContent("Unavailable");
   });
 
   it("never renders stale social records without an active character", () => {
@@ -96,6 +100,7 @@ describe("social companion check-in", () => {
     mock.friendships = [friend("a", "accepted")];
     mock.interactions = [{ id: "event-a", action_type: "jam", xp_awarded: 25, created_at: "2026-11-30T12:00:00Z", other_profile_id: "a", other_display_name: "Artist a", other_username: "artist-a" }];
     render(<MemoryRouter><MobileSocialCheckin /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: /^Activity/ }));
     expect(screen.getByText("jam · Artist a")).toBeInTheDocument();
     expect(screen.getByText("+25 XP")).toBeInTheDocument();
     expect(screen.getByText(/not a public friends feed/)).toBeInTheDocument();
