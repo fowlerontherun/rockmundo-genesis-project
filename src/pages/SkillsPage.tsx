@@ -126,7 +126,7 @@ const SkillsPage = () => {
   };
 
   const skillsVerified = !loading && !error && !catalogueQuery.isLoading && !catalogueQuery.isError && !availabilityQuery.isLoading && !availabilityQuery.isError && !tierAccess.isLoading && !tierAccess.isError;
-  useEffect(() => { if (uiV2Class && detailsSlug && skillsVerified) document.getElementById("skill-profile")?.scrollIntoView({block:"nearest"}); }, [detailsSlug, skillsVerified]);
+  useEffect(() => { if (uiV2Class && detailsSlug && skillsVerified) document.getElementById("skill-profile")?.scrollIntoView?.({block:"nearest"}); }, [detailsSlug, skillsVerified]);
   const openSkillProfile = (slug: string) => { setDetailsSlug(slug); trackEvent("skill_details_opened", {skill: slug}); };
   return <FMPageScaffold className={uiV2Class} title={t("skills.title", "Skills & Attributes")} subtitle={t("skills.subtitle", "Master your craft and unlock new abilities")} icon={Sparkles} backTo="/hub/character">
     <CharacterDevelopmentNav current="skills" />
