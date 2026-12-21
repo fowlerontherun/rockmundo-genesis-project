@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import { CharacterPortrait } from "@/components/game-art/GameArtwork";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { asAny } from "@/lib/type-helpers";
@@ -13,7 +16,7 @@ type Command = { action: string; target?: string; value?: string };
 export function Frinder({ profileId }: { profileId: string }) {
   const [players, setPlayers] = useState(false);
   return <>
-    <div className="mx-auto mb-4 grid max-w-md grid-cols-2 gap-2" role="group" aria-label="Frinder discovery type">
+    <div className={uiV2Class ? "mx-auto mb-3 grid max-w-3xl grid-cols-2 gap-2" : "mx-auto mb-4 grid max-w-md grid-cols-2 gap-2"} role="group" aria-label="Frinder discovery type">
       <Button type="button" className="h-auto min-h-16 flex-col items-start gap-1 whitespace-normal p-3 text-left" aria-pressed={!players} variant={players ? "outline" : "default"} onClick={() => setPlayers(false)}><span className="font-semibold">NPC dating</span><span className="text-xs font-normal">Music and life outside music</span></Button>
       <Button type="button" className="h-auto min-h-16 flex-col items-start gap-1 whitespace-normal p-3 text-left" aria-pressed={players} variant={players ? "default" : "outline"} onClick={() => setPlayers(true)}><span className="font-semibold">Player dating</span><span className="text-xs font-normal">Opt-in mutual matching</span></Button>
     </div>
@@ -53,8 +56,9 @@ function PlayerDeck({ profileId }: { profileId: string }) {
   const send=(action:string,target?:string,value?:string)=>change.mutate({action,target,value});
   if(query.isError) return <div>Player discovery unavailable. <Button onClick={()=>query.refetch()}>Retry</Button></div>;
   if(!state) return <p>Checking Frinder membership…</p>;
-  return <fieldset disabled={change.isPending} className="mx-auto min-w-0 max-w-md space-y-4">
+  return <fieldset disabled={change.isPending} className={uiV2Class ? "mx-auto min-w-0 max-w-3xl space-y-3" : "mx-auto min-w-0 max-w-md space-y-4"}>
     <h2 className="text-2xl font-bold">Frinder · Players</h2>
+    {uiV2Class && <p className="text-xs text-muted-foreground">Player profiles use only the information shared by opt-in discovery. Portraits are not supplied by this service.</p>}
     {change.isError && <p role="alert">Couldn’t save this change. Check the current profile and retry.</p>}
     {state.unavailable ? <p>Only active adult characters can use discovery.</p> : !state.joined ? <>
       <p>Other members will see your character’s display name, age and preferred activity. Likes stay private until mutual.</p>
@@ -75,8 +79,8 @@ function PlayerDeck({ profileId }: { profileId: string }) {
       <div className="flex flex-wrap gap-2">{["Discover","Matches","Sent","Passed"].map(x=>
         <Button key={x} size="sm" variant={section===x?"default":"outline"} aria-pressed={section===x} onClick={()=>setSection(x)}>{x}</Button>)}</div>
       {!cards.length && <p className="text-muted-foreground">No profiles here yet.</p>}
-      {cards.map(c=><article key={c.id} className="space-y-3 rounded-2xl border bg-gradient-to-br from-pink-500/10 to-purple-500/10 p-4">
-        <h3 className="break-words text-lg font-semibold">{c.name}, {c.age}</h3>
+      {cards.map(c=><article key={c.id} className={uiV2Class ? "rm-game-panel space-y-2 rounded-lg border bg-card p-3" : "space-y-3 rounded-2xl border bg-gradient-to-br from-pink-500/10 to-purple-500/10 p-4"}>
+        {uiV2Class ? <div className="flex items-center gap-3"><CharacterPortrait id={c.id} name={c.name} className="w-16 shrink-0 rounded-md" /><div><h3 className="break-words font-semibold">{c.name}, {c.age}</h3><p className="text-xs text-muted-foreground">Player character · {c.matched ? "Mutual match" : c.choice === "like" ? "Like sent" : c.choice === "pass" ? "Passed" : "Discovery"}</p></div></div> : <h3 className="break-words text-lg font-semibold">{c.name}, {c.age}</h3>}
         <p>{c.interest}{c.interest===state.interest && " · Shared interest"}</p>
         <div className="flex flex-wrap gap-2">
           {c.matched ? <>
@@ -206,7 +210,7 @@ function NpcDeck({ profileId }: { profileId: string }) {
     catch { setTemporary(true); }
   }
   return (
-    <section className="mx-auto max-w-md space-y-4">
+    <section className={uiV2Class ? "mx-auto max-w-3xl space-y-3" : "mx-auto max-w-md space-y-4"}>
       <h2 className="flex items-center gap-2 text-2xl font-bold"><Heart className="text-pink-500"/> Frinder <span className="text-xs text-muted-foreground">NPC dating</span></h2>
       <p className="text-sm text-muted-foreground">Saves stay on this browser. A mutual like starts a romance for your character.</p>
       <div className="flex flex-wrap gap-2">
@@ -216,11 +220,12 @@ function NpcDeck({ profileId }: { profileId: string }) {
         ))}
       </div>
       {person ? (
-        <article aria-live="polite" className="space-y-5 rounded-2xl border bg-gradient-to-br from-pink-500/10 to-purple-500/10 p-5">
+        <article aria-live="polite" className={uiV2Class ? "rm-game-panel space-y-3 rounded-lg border bg-card p-3" : "space-y-5 rounded-2xl border bg-gradient-to-br from-pink-500/10 to-purple-500/10 p-5"}>
+          {uiV2Class && <div className="relative overflow-hidden rounded-md border"><ArtworkFrame scene={person[3] === "Music" ? "backstage" : "restaurant"} format="hero" sizes="640px" /><p className="absolute bottom-0 left-0 right-0 bg-black/75 p-2 text-xs text-white">{person[3] === "Music" ? "Music industry NPC" : "NPC outside music"} · scene artwork, not a portrait</p></div>}
           <div><h3 className="text-xl font-semibold">{person[0]}, {person[1]}</h3>
             <p className="flex items-center gap-2 text-sm">{person[3] === "Music" && <Music size={16}/>}{person[2]} · {person[3]}</p></div>
           <p>{person[4]}</p>
-          <div className="space-y-1 text-sm"><p className="font-semibold">{person[5]}</p><p>{person[6]}</p></div>
+          <div className={uiV2Class ? "rounded-md border p-2 space-y-1 text-sm" : "space-y-1 text-sm"}>{uiV2Class && <p className="text-xs text-muted-foreground">Character lifestyle · profile description</p>}<p className="font-semibold">{person[5]}</p><p>{person[6]}</p></div>
           <div className="flex gap-2">
             <Button className="flex-1" variant="outline" disabled={deck.length < 2} onClick={() => setIndex(i => (i+1)%deck.length)}>Next profile</Button>
             <Button className="flex-1" aria-pressed={liked} onClick={() => toggle(person[0])}>{liked ? "Remove save" : "Save profile"}</Button>

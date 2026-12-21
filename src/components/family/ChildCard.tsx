@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Baby, Sparkles, ChevronRight } from "lucide-react";
@@ -42,6 +43,10 @@ export function ChildCard({ child, className }: ChildCardProps) {
   return (
     <Card
       onClick={() => navigate(`/family/child/${child.id}`)}
+      role={uiV2Class ? "link" : undefined}
+      tabIndex={uiV2Class ? 0 : undefined}
+      aria-label={uiV2Class ? `Open child profile: ${child.name} ${child.surname}` : undefined}
+      onKeyDown={uiV2Class ? event => {if (event.key === "Enter" || event.key === " ") {event.preventDefault();navigate(`/family/child/${child.id}`);}} : undefined}
       className={cn(
         "border-border/50 hover:border-social-loyalty/40 transition-all cursor-pointer group",
         className,

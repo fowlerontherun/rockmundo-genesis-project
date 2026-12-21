@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ export function MarriageStatusCard({
   onDeclineProposal,
   className,
 }: MarriageStatusCardProps) {
-  const config = STATUS_CONFIG[marriage.status] ?? STATUS_CONFIG.active;
+  const config = STATUS_CONFIG[marriage.status] ?? (uiV2Class ? {label: "Status unavailable", color:"bg-muted text-muted-foreground", icon:<Heart className="h-3.5 w-3.5" />} : STATUS_CONFIG.active);
   const isProposal = marriage.status === "proposed";
   const isRecipient = isProposal && !isPartnerA;
 
@@ -55,7 +56,7 @@ export function MarriageStatusCard({
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Avatar className="h-9 w-9 border border-social-love/30">
+            <Avatar className={uiV2Class ? "h-14 w-14 shrink-0 rounded-md border" : "h-9 w-9 border border-social-love/30"}>
               <AvatarImage src={partnerAvatarUrl ?? undefined} />
               <AvatarFallback className="bg-social-love/10 text-social-love text-xs">
                 {partnerName.charAt(0)}

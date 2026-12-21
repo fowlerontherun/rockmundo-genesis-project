@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import "@/components/fm/ui-v2.css";
+import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -42,7 +45,8 @@ export default function FriendsPage() {
     }
   };
   const friends = useFriends("friends", search);
-  return <FMPageScaffold title="Friends" subtitle="Manage friend requests, connections, mutual friends and suggested social links." icon={Heart} backTo="/social" backLabel="Back to Social">
+  return <FMPageScaffold className={uiV2Class} title="Friends" subtitle="Manage friend requests, connections, mutual friends and suggested social links." icon={Heart} backTo="/social" backLabel="Back to Social">
+    {uiV2Class && <LiveWorkspaceHeader eyebrow="My Life / Friends" ariaLabel="Friend overview" title="Friends and requests" description="Manage accepted connections, invitations and eligible suggestions." scene="relationships" metrics={[{label:"Accepted",value:counts.isLoading || counts.isError ? null : counts.data?.friends ?? null},{label:"Incoming",value:counts.isLoading || counts.isError ? null : counts.data?.incoming ?? null},{label:"Sent",value:counts.isLoading || counts.isError ? null : counts.data?.outgoing ?? null}]} secondaryHref="/social/relationships?tab=network" secondaryLabel="My circles" />}
     <div className="space-y-4"><Button asChild variant="outline" size="sm"><Link to="/social/relationships?tab=network">Open relationships, family & Frinder</Link></Button><div className="flex flex-wrap items-center gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="min-h-11 pl-9" aria-label="Search friends" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, band, city, instrument or role" /></div>{search && <Button variant="outline" onClick={() => setSearch("")}>Clear search</Button>}</div>
       <Tabs value={tab} onValueChange={switchTab}><SummaryTabsList label="Friend management sections" className="grid-cols-2 xl:grid-cols-5">
         <SummaryTab tab="friends" title="Friends" icon={Users} value={counts.isLoading ? "Loading…" : counts.isError ? "Unavailable" : counts.data?.friends ?? "Unavailable"} />
