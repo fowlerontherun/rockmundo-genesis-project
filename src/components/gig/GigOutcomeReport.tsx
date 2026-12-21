@@ -167,6 +167,28 @@ function PerformerHighlights({ experience }: { experience: GigExperienceDTO }) {
 function DetailedAnalysis({ experience, xpSummary, fanConversion, venueRelationship, chemistryMoments, chemistryLevel, ticketPrice }: { experience: GigExperienceDTO; xpSummary?: GigXpSummary | null; fanConversion?: FanConversionResult | null; venueRelationship?: VenueRelationshipResult | null; chemistryMoments?: ChemistryMoment[] | null; chemistryLevel: number; ticketPrice: number }) { return <section id="detailed-analysis" className="scroll-mt-24" aria-labelledby="analysis-heading"><h2 id="analysis-heading" className="mb-3 text-2xl font-bold">Detailed Analysis</h2><Accordion type="multiple" className="space-y-3"><AccordionItem value="finances" className="rounded-xl border px-4"><AccordionTrigger><span className="flex items-center gap-2"><Banknote className="h-4 w-4" />Financial summary</span></AccordionTrigger><AccordionContent><FinancialSummary experience={experience} ticketPrice={ticketPrice} /></AccordionContent></AccordionItem><AccordionItem value="technical" className="rounded-xl border px-4"><AccordionTrigger>Technical breakdown</AccordionTrigger><AccordionContent><TechnicalBreakdown experience={experience} chemistryLevel={chemistryLevel} chemistryMoments={chemistryMoments} /></AccordionContent></AccordionItem><AccordionItem value="rewards" className="rounded-xl border px-4"><AccordionTrigger>XP, rewards, and legacy information</AccordionTrigger><AccordionContent><pre className="whitespace-pre-wrap rounded bg-muted/50 p-3 text-xs">{JSON.stringify({ xpSummary, fanConversion, venueRelationship, progression: experience.progression, warnings: experience.analysis.warnings }, null, 2)}</pre></AccordionContent></AccordionItem></Accordion></section>; }
 function FinancialSummary({ experience, ticketPrice }: { experience: GigExperienceDTO; ticketPrice: number }) {
   const f = experience.finances;
+  if (uiV2Class) {
+    const rows = [
+      {label:"Tickets (gross)", metric:f.ticketRevenue},
+      {label:"Merchandise", metric:f.merchRevenue},
+      {label:"Total recorded revenue", metric:f.totalRevenue},
+      {label:"Venue cost", metric:f.venueCost},
+      {label:"Crew / event staffing", metric:f.crewCosts},
+      {label:"Equipment wear", metric:f.equipmentWearCost},
+      {label:"Total recorded costs", metric:f.totalCosts},
+      {label:"Profit before tax", metric:f.netProfit},
+      {label:"City income tax", metric:f.cityIncomeTax},
+      {label:"Record-label share", metric:f.labelCut},
+      {label:"Paid to band", metric:f.bandPayout},
+    ];
+    return <div className="space-y-2">
+      <dl className="divide-y rounded-md border bg-card text-sm">
+        {rows.map(({label, metric}) => <div key={label} className="flex flex-wrap justify-between gap-x-3 gap-y-1 p-2"><dt className="text-muted-foreground">{label}</dt><dd className="font-medium tabular-nums">{metric ? renderMetricValue(metric, money) : "Not recorded"}</dd></div>)}
+      </dl>
+      <p className="text-xs text-muted-foreground">Values are recorded amounts, not additional payments or estimates. Booking fees paid when reserving the gig are excluded from completion costs. Missing legacy values are not treated as zero.</p>
+      <p className="text-xs text-muted-foreground">Ticket price: {renderMetricValue(experience.gig.ticketPrice, money)}.</p>
+    </div>;
+  }
   const tickets = metricValue(f.ticketRevenue, 0);
   const merch = metricValue(f.merchRevenue, 0);
   const venue = metricValue(f.venueCost, 0);

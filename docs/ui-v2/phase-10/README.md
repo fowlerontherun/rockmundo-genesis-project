@@ -14,3 +14,7 @@ Refs #5454 and #5444. Baseline 964800c782520c9b634f5fd2dc969efb3f282cc7. Keep VI
 - Actual desktop 1920/1440/1280 and mobile 390 screenshots, original concept/style comparison, accessible keyboard, overflow, missing artwork, performance and default-off rollback.
 
 Connector environment does not have a full installed checkout or authenticated staging session. Tests, app builds and screenshots for this commit have not been run here. Keep issue open; initial PR draft pending CI and remaining full workflow/visual validation.
+
+## Follow-up review
+- Standalone copied helper and gigDisplayStatus compiled with strict TypeScript (ES2021, CommonJS); 12 Node assertions passed covering authoritative state counts, elapsed gigs, empty/unknown data, search, capacity order and known zero. This was not a repository build or Vitest execution.
+- Add result_ready_at to V2 shared-gig read so completed reports are distinguished from processing. Preserve absent aggregate performance ratings and display existing financial metrics directly without constructing zero-valued residuals. One additional rating test added. Fresh CI and browser validation still required.

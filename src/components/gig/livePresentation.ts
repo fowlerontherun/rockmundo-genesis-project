@@ -26,3 +26,10 @@ export function liveWorkspaceCounts(gigs: readonly Gig[] | null, now = Date.now(
     {label:"Processing results", value: states?.filter(status => status === "processing_outcome").length ?? null},
   ];
 }
+
+/** Avoid computing aggregate ratings over an incomplete set of reports. */
+export function summarizeGigRatings(ratings: readonly unknown[]): { total: number | null; average: number | null } {
+  if (!ratings.length || !ratings.every(knownGigNumber)) return { total: null, average: null };
+  const total = ratings.reduce((sum, value) => sum + value, 0);
+  return { total, average: total / ratings.length };
+}

@@ -15,9 +15,9 @@ import { Badge } from "@/components/ui/badge";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { GigAudiencePolls } from "@/components/gig/GigAudiencePolls";
 
-type LiveGig = { id: string; status: string; scheduled_date: string; scheduled_end?: string | null; band: { id: string; name: string } | null; venue: { name: string } | null };
+type LiveGig = { id: string; status: string; scheduled_date: string; scheduled_end?: string | null; result_ready_at?: string | null; band: { id: string; name: string } | null; venue: { name: string } | null };
 const db = supabase as any;
-const liveSelect = `id,status,scheduled_date,${uiV2Class ? "scheduled_end," : ""}band:bands!gigs_band_id_fkey(id,name),venue:venues!gigs_venue_id_fkey(name)`;
+const liveSelect = `id,status,scheduled_date,${uiV2Class ? "scheduled_end,result_ready_at," : ""}band:bands!gigs_band_id_fkey(id,name),venue:venues!gigs_venue_id_fkey(name)`;
 
 export default function LiveGigs() {
   const { profileId } = useActiveProfile() as { profileId?: string | null };

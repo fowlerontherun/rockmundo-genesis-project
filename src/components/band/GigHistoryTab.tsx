@@ -1,7 +1,7 @@
 import "@/components/fm/ui-v2.css";
 import { uiV2Class } from "@/config/uiV2";
 import { ArtworkFrame } from "@/components/game-art/GameArtwork";
-import { knownGigNumber } from "@/components/gig/livePresentation";
+import { knownGigNumber, summarizeGigRatings } from "@/components/gig/livePresentation";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -213,6 +213,7 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
     return sum + rating;
   }, 0);
   const averageGigScore = gigHistory.length > 0 ? totalGigScore / gigHistory.length : 0;
+  const recordedRatings = uiV2Class ? summarizeGigRatings(gigHistory.map(outcome => outcome.overall_rating)) : null;
 
   return (
     <>
@@ -225,11 +226,11 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Total Gig Score</p>
-              <p className="text-2xl font-semibold">{totalGigScore.toFixed(1)}</p>
+              <p className="text-2xl font-semibold">{recordedRatings ? recordedRatings.total?.toFixed(1) ?? "—" : totalGigScore.toFixed(1)}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Average Score</p>
-              <p className="text-2xl font-semibold">{averageGigScore.toFixed(1)}</p>
+              <p className="text-2xl font-semibold">{recordedRatings ? recordedRatings.average?.toFixed(1) ?? "—" : averageGigScore.toFixed(1)}</p>
             </div>
           </CardContent>
         </Card>
@@ -284,7 +285,7 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
                       Attendance
                     </div>
                     <div className="font-semibold">
-                      {outcome.actual_attendance} ({outcome.attendance_percentage?.toFixed(0)}%)
+                      {uiV2Class ? `${knownGigNumber(outcome.actual_attendance) ? outcome.actual_attendance.toLocaleString() : "—"} (${knownGigNumber(outcome.attendance_percentage) ? `${outcome.attendance_percentage.toFixed(0)}%` : "—"})` : `${outcome.actual_attendance} (${outcome.attendance_percentage?.toFixed(0)}%)`}
                     </div>
                   </div>
                   <div className="space-y-1">
@@ -302,7 +303,7 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
                       Fame Gained
                     </div>
                     <div className="font-semibold text-primary">
-                      {uiV2Class && !knownGigNumber(outcome.fame_gained) ? "—" : `${(outcome.fame_gained ?? 0) >= 0 ? "+" : ""}${outcome.fame_gained}` }
+                      {uiV2Class ? (knownGigNumber(outcome.fame_gained) ? `${outcome.fame_gained >= 0 ? "+" : ""}${outcome.fame_gained}` : "—") : `+${outcome.fame_gained}`}
                     </div>
                   </div>
                   <div className="space-y-1">
