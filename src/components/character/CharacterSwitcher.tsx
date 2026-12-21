@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useRef, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { Users, ChevronDown, Plus, Loader2 } from "lucide-react";
@@ -58,7 +59,7 @@ export function CharacterSwitcher({ mobile = false }: { mobile?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" disabled={switching} aria-label={t(switching ? "playerControls.switching" : "playerControls.switchCharacter")} className="gap-1.5 px-1 shrink-0 h-10">
+        <Button variant="ghost" size="sm" disabled={switching} aria-label={t(switching ? "playerControls.switching" : "playerControls.switchCharacter")} className={uiV2Class && mobile ? "gap-1 px-1 shrink-0 min-h-11 min-w-11" : "gap-1.5 px-1 shrink-0 h-10"}>
           <Avatar className={mobile ? "h-8 w-8" : "h-6 w-6"}>
             <AvatarImage src={activeChar.avatar_url || undefined} />
             <AvatarFallback className="text-xs bg-primary/20">
@@ -88,7 +89,7 @@ export function CharacterSwitcher({ mobile = false }: { mobile?: boolean }) {
             key={char.id}
             disabled={switching || (char.id === activeChar.id && !char.died_at)}
             onSelect={() => void handleSwitch(char.id, Boolean(char.died_at))}
-            className="gap-2 cursor-pointer"
+            className={uiV2Class && mobile ? "gap-2 cursor-pointer min-h-11" : "gap-2 cursor-pointer"}
           >
             <Avatar className="h-7 w-7">
               <AvatarImage src={char.avatar_url || undefined} />

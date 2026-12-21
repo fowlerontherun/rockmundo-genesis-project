@@ -16,8 +16,10 @@ export function useResponsiveViewport(enabled: boolean) {
     update();
     viewport?.addEventListener("resize", update);
     window.addEventListener("resize", update);
-    document.addEventListener("focusin", update);
-    document.addEventListener("focusout", update);
-    return () => { viewport?.removeEventListener("resize", update); window.removeEventListener("resize", update); document.removeEventListener("focusin", update); document.removeEventListener("focusout", update); root.style.removeProperty("--rm-visible-height"); delete root.dataset.rmKeyboard; };
+    let frame = 0;
+    const afterFocus = () => { window.cancelAnimationFrame(frame); frame = window.requestAnimationFrame(update); };
+    document.addEventListener("focusin", afterFocus);
+    document.addEventListener("focusout", afterFocus);
+    return () => { viewport?.removeEventListener("resize", update); window.removeEventListener("resize", update); document.removeEventListener("focusin", afterFocus); document.removeEventListener("focusout", afterFocus); window.cancelAnimationFrame(frame); root.style.removeProperty("--rm-visible-height"); delete root.dataset.rmKeyboard; };
   }, [enabled]);
 }

@@ -69,7 +69,7 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
             <a className="rm-companion-link flex min-h-11 shrink-0 items-center px-2 text-xs font-semibold text-fm-accent" href="/mobile?mobile=1">{t("playerControls.companionMode")}</a>
           </div>
         )}
-        <div className="flex-1 flex min-h-0">
+        <div className="rm-full-body relative flex-1 flex min-h-0 min-w-0">
           <FMSidebar role={role} mayor={mayor} profile={profile} band={band.isError ? undefined : band.data} />
           <div className="flex min-w-0 flex-1 flex-col min-h-0">
             {!uiV2Class && (

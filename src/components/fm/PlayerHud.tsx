@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useTranslation } from "@/hooks/useTranslation";
 import { getFMStatusCopy } from "@/i18n/fmStatus";
@@ -63,6 +64,7 @@ export function PlayerHud({ profileId, mobile = false }: { profileId: string; mo
   const mood = vital(profile.mood);
   const fame = Number.isFinite(profile.fame) ? profile.fame : null;
   const ap = xpWallet?.profile_id === profileId ? xpWallet.attribute_points_balance : null;
+  const skillXp = xpWallet?.profile_id === profileId ? xpWallet.skill_xp_balance : null;
   const wellness = mobile ? "/mobile/health" : "/wellness";
   const wallet = !cash.isError && cash.data ? money(cash.data.available_balance_minor, cash.data.default_currency_code) : null;
 
@@ -70,16 +72,17 @@ export function PlayerHud({ profileId, mobile = false }: { profileId: string; mo
     <div className="rm-hud" data-expanded={expanded} data-mobile={mobile} role="group" aria-label={t("playerControls.hud")}>
       <Stat icon={BatteryCharging} label={copy.energy} value={energy && `${energy.value}/100`} note={energy?.status} to={wellness} />
       <Stat icon={Heart} label={copy.health} value={health && `${health.value}%`} note={health?.status} to={wellness} />
-      <Stat icon={Wallet} label={copy.cash} value={wallet} to={mobile ? "/mobile/money" : "/finances"} />
+      {mobile && uiV2Class ? <><Stat icon={Sparkles} label="AP" value={ap?.toLocaleString()} to="/mobile/progression" /><Stat icon={Sparkles} label="XP" value={skillXp?.toLocaleString()} to="/mobile/progression" /></> : <Stat icon={Wallet} label={copy.cash} value={wallet} to={mobile ? "/mobile/money" : "/finances"} />}
       <button type="button" className="rm-hud-more" aria-label={t("playerControls.moreStats")} aria-expanded={expanded}
         aria-controls="player-details" onClick={() => setExpanded(!expanded)}>
         <ChevronDown size={16} aria-hidden />
       </button>
       <div id="player-details">
+        {mobile && uiV2Class && <Stat icon={Wallet} label={copy.cash} value={wallet} to="/mobile/money" />}
         <Stat icon={Smile} label={t("playerControls.mood")} value={mood && `${mood.value}%`} note={mood?.status} to={wellness} />
         <Stat icon={Flame} label={copy.fame} value={fame?.toLocaleString()} note={fame == null ? null : getFameTitle(fame)}
           to={mobile ? "/mobile/progression" : "/statistics"} />
-        <Stat icon={Sparkles} label={t("playerControls.attributes")} value={ap?.toLocaleString()} to={mobile ? "/mobile/progression" : "/skills"} />
+        {(!mobile || !uiV2Class) && <Stat icon={Sparkles} label={t("playerControls.attributes")} value={ap?.toLocaleString()} to={mobile ? "/mobile/progression" : "/skills"} />}
         <Stat icon={Landmark} label={t("playerControls.bank")} value={finance.isError ? null : finance.data === "No accounts" ? t("playerControls.noAccounts") : finance.data} to={mobile ? "/mobile/money" : "/finance/banking"} />
         <Stat icon={MapPin} label={t("playerControls.city")} value={city?.name} to={mobile ? "/mobile/travel" : "/world/current-city"} />
         <Stat icon={Clock} label={t("playerControls.localTime")} value={localTime(now, city?.timezone)} to={mobile ? "/mobile" : "/schedule"} />

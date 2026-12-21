@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { ReactNode } from "react";
 import { AlertTriangle, ChevronRight, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -5,14 +6,14 @@ import { MCard } from "./MCard";
 import { SkeletonCard } from "./SkeletonCard";
 
 export const MobilePageShell = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={cn("space-y-4", className)}>{children}</div>
+  <div className={cn(uiV2Class ? "min-w-0 space-y-3" : "space-y-4", className)}>{children}</div>
 );
 
 export const MobileSectionHeader = ({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: ReactNode }) => (
   <header className="flex flex-wrap items-start justify-between gap-3 px-1">
     <div className="min-w-0">
       {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">{eyebrow}</p>}
-      <h1 className="text-2xl font-bold leading-tight tracking-tight">{title}</h1>
+      <h1 className={uiV2Class ? "text-xl font-bold leading-tight tracking-tight [overflow-wrap:anywhere]" : "text-2xl font-bold leading-tight tracking-tight"}>{title}</h1>
       {description && <p className="mt-1 text-sm leading-snug text-muted-foreground">{description}</p>}
     </div>
     {action}
@@ -31,7 +32,7 @@ export const MobileStatusBadge = ({ children, tone = "neutral" }: { children: Re
 );
 
 export const MobileSectionCard = ({ title, subtitle, children, action }: { title: string; subtitle?: string; children?: ReactNode; action?: ReactNode }) => (
-  <section className="rm-mcard p-3 sm:p-4">
+  <section className={cn("rm-mcard p-3 sm:p-4", uiV2Class && "rm-game-panel min-w-0")}>
     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 className="text-[15px] font-bold leading-tight">{title}</h2>
@@ -57,7 +58,7 @@ export const MobileEntityCard = ({ title, subtitle, meta, icon, onPress, classNa
 );
 
 export const MobileHorizontalCarousel = ({ children, label }: { children: ReactNode; label: string }) => (
-  <div role="region" aria-label={label} className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1">{children}</div>
+  <div role="region" aria-label={label} tabIndex={uiV2Class ? 0 : undefined} className="-mx-1 flex min-w-0 max-w-full snap-x gap-2 overflow-x-auto px-1 pb-1">{children}</div>
 );
 
 export const MobileTimeline = ({ children }: { children: ReactNode }) => <ol className="space-y-2">{children}</ol>;

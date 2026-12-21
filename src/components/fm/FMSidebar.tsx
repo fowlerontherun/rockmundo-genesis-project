@@ -161,13 +161,30 @@ export const FMSidebar = ({ role, mayor, profile, band }: {
     return compactSidebarGroups(sidebarGroups, mod.rootPath, pathname);
   }, [userRole, mayorCityId, mayorOffice, mayorSection, mod.id, mod.rootPath, mod.sidebar, mod.subTabs, pathname]);
 
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
+  const [storedCollapsed, setCollapsed] = useState<boolean>(() => {
     const compact = Boolean(uiV2Class && window.innerWidth < 700);
     try {
       const saved = localStorage.getItem(COLLAPSED_KEY);
       return saved === null ? compact : saved === "1";
     } catch { return compact; }
   });
+  const [narrow, setNarrow] = useState(() => Boolean(uiV2Class && typeof window !== "undefined" && window.innerWidth < 768));
+  const [narrowOpen, setNarrowOpen] = useState(false);
+  const collapsed = narrow ? !narrowOpen : storedCollapsed;
+  useEffect(() => {
+    if (!uiV2Class || !window.matchMedia) return;
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => { setNarrow(media.matches); setNarrowOpen(false); };
+    update(); media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => { setNarrowOpen(false); }, [pathname, search]);
+  useEffect(() => {
+    if (!narrowOpen) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setNarrowOpen(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [narrowOpen]);
   const groupScope = mayorOffice ? `mayor:${mayorCityId}` : mod.id;
   const groupKey = (label: string) => `${groupScope}:${label}`;
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
@@ -190,6 +207,7 @@ export const FMSidebar = ({ role, mayor, profile, band }: {
   }, [groups, groupScope]);
 
   const toggleCollapsed = () => {
+    if (narrow) { setNarrowOpen(open => !open); return; }
     setCollapsed((c) => {
       const next = !c;
       try { localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0"); } catch { /* noop */ }
@@ -204,7 +222,8 @@ export const FMSidebar = ({ role, mayor, profile, band }: {
     <aside
       className={cn(
         "shrink-0 bg-fm-panel border-r border-fm-border flex flex-col motion-safe:transition-[width] duration-150",
-        collapsed ? "w-14" : "w-60"
+        collapsed ? "w-14" : "w-60",
+        uiV2Class && "rm-responsive-sidebar", narrow && narrowOpen && "rm-sidebar-expanded"
       )}
     >
       {uiV2Class ? (
@@ -236,7 +255,7 @@ export const FMSidebar = ({ role, mayor, profile, band }: {
         )}
       </button>}
 
-      <div className="h-9 flex items-center justify-between px-3 border-b border-fm-border">
+      <div className={cn("flex items-center justify-between border-b border-fm-border", uiV2Class ? "min-h-11 px-1" : "h-9 px-3")}>
         {!collapsed && (
           <span className="text-[12px] font-medium tracking-tight text-fm-fg truncate">
             {translateFMLabel(language, shellLabel)}
@@ -244,7 +263,7 @@ export const FMSidebar = ({ role, mayor, profile, band }: {
         )}
         <button
           onClick={toggleCollapsed}
-          className="ml-auto p-1 rounded-[6px] hover:bg-fm-panel-2 text-fm-fg-muted"
+          className={cn("ml-auto p-1 rounded-[6px] hover:bg-fm-panel-2 text-fm-fg-muted", uiV2Class && "min-h-11 min-w-11 grid place-items-center") }
           title={translateFMText(language, collapsed ? "expand" : "collapse")}
           aria-label={translateFMText(language, collapsed ? "expandSidebar" : "collapseSidebar")}
           aria-expanded={!collapsed}
