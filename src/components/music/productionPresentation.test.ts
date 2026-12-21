@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { manufacturingWindow, summarizeRecordingSessions } from "./productionPresentation";
+import { manufacturingWindow, summarizeRecordingSessions, releaseTrackQuality, matchesReleaseSearch } from "./productionPresentation";
 
 describe("production presentation", () => {
+  it("only displays aggregate track quality when every rating is available", () => {
+    expect(releaseTrackQuality([{song:{quality_score:0}}, {song:{quality_score:100}}])).toBe(50);
+    expect(releaseTrackQuality([{song:{quality_score:0}}])).toBe(0);
+    expect(releaseTrackQuality([{song:{quality_score:95}}, {song:null}])).toBeNull();
+    expect(releaseTrackQuality([{song:{quality_score:NaN}}])).toBeNull();
+    expect(releaseTrackQuality([])).toBeNull();
+  });
+  it("finds releases by title, artist or actual loaded track titles", () => {
+    const release = {title:"Live Sessions", artist_name:"The Band", release_songs:[{song:{title:"After Dark"}}, {song:null}]};
+    expect(matchesReleaseSearch(release, " after DARK ")).toBe(true);
+    expect(matchesReleaseSearch(release, "the band")).toBe(true);
+    expect(matchesReleaseSearch(release, "sessions")).toBe(true);
+    expect(matchesReleaseSearch(release, "unknown")).toBe(false);
+    expect(matchesReleaseSearch(release, "   ")).toBe(true);
+  });
   it("distinguishes missing session data from verified empty records", () => {
     expect(summarizeRecordingSessions(null).map(metric => metric.value)).toEqual([null, null, null]);
     expect(summarizeRecordingSessions([]).map(metric => metric.value)).toEqual([0, 0, 0]);

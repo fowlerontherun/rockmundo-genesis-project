@@ -391,6 +391,8 @@ export const SongSelector = ({ userId, profileId, bandId, selectedSong, onSelect
                 
                 <CardContent className={uiV2Class ? "p-3 pt-1" : undefined}>
                   <Button
+                    aria-pressed={uiV2Class ? selectedSong?.id === song.id : undefined}
+                    aria-label={uiV2Class ? `${hasBeenRecorded ? "Re-record" : "Select song"}: ${song.title}` : undefined}
                     onClick={uiV2Class ? () => onSelect(song) : undefined}
                     variant={selectedSong?.id === song.id ? 'default' : 'outline'}
                     className="w-full"

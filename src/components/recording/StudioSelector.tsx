@@ -243,6 +243,8 @@ export const StudioSelector = ({ cityId, selectedStudio, onSelect, labelCompanyI
                   )}
 
                   <Button
+                    aria-pressed={uiV2Class ? selectedStudio?.id === studio.id : undefined}
+                    aria-label={uiV2Class ? `Select studio: ${studio.name}` : undefined}
                     onClick={uiV2Class ? () => onSelect({ ...studio, isLabelOwned, city_id: selectedCityId }) : undefined}
                     variant={selectedStudio?.id === studio.id ? 'default' : 'outline'}
                     className="w-full"

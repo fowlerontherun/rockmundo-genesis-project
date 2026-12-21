@@ -1,3 +1,4 @@
+import { releaseTrackQuality, matchesReleaseSearch } from "@/components/music/productionPresentation";
 import { uiV2Class } from "@/config/uiV2";
 import { ReleaseArtwork } from '@/components/game-art/ReleaseArtwork';
 import { useEffect, useState } from "react";
@@ -282,7 +283,8 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
     if (statusFilter === "cancelled" && r.release_status !== "cancelled") return false;
     
     // Search filter
-    if (searchQuery) {
+    if (uiV2Class && !matchesReleaseSearch(r, searchQuery)) return false;
+    if (!uiV2Class && searchQuery) {
       const query = searchQuery.toLowerCase();
       const titleMatch = r.title?.toLowerCase().includes(query);
       const artistMatch = r.artist_name?.toLowerCase().includes(query);
@@ -499,18 +501,19 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
       </div>
 
       {/* Search and Filters */}
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className={uiV2Class ? "flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-card p-2" : "flex flex-wrap gap-3"}>
+        <div className={uiV2Class ? "relative min-w-[min(100%,200px)] flex-1" : "relative flex-1 min-w-[200px]"}>
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search releases..."
+            aria-label={uiV2Class ? "Search release titles, artists and tracks" : undefined}
+            placeholder={uiV2Class ? "Search releases, artists or tracks…" : "Search releases..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
           />
         </div>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-[140px]">
+          <SelectTrigger aria-label={uiV2Class ? "Release type" : undefined} className="w-[140px]">
             <SelectValue placeholder="Type" />
           </SelectTrigger>
           <SelectContent>
@@ -521,7 +524,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
           </SelectContent>
         </Select>
         <Select value={genreFilter} onValueChange={setGenreFilter}>
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger aria-label={uiV2Class ? "Release genre" : undefined} className="w-[160px]">
             <SelectValue placeholder="Genre" />
           </SelectTrigger>
           <SelectContent>
@@ -531,6 +534,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
             ))}
           </SelectContent>
         </Select>
+        {uiV2Class && <Button size="sm" variant="outline" onClick={() => { setSearchQuery(""); setTypeFilter("all"); setGenreFilter("all"); setStatusFilter("all"); }}>Clear filters</Button>}
       </div>
 
       {/* Filter Tabs */}
@@ -550,6 +554,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
       </Tabs>
 
       {/* Releases Grid */}
+      {uiV2Class && <p className="text-xs text-muted-foreground" role="status">{filteredReleases.length} matching release{filteredReleases.length !== 1 ? "s" : ""}</p>}
       <div className={uiV2Class ? "grid gap-2" : "grid gap-4"}>
         {filteredReleases.map((release: any) => (
           <ReleaseCard 
@@ -661,6 +666,7 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
     ? Math.round(release.release_songs.reduce((sum: number, rs: any) => sum + (rs.song?.quality_score || 0), 0) / totalTracks)
     : 0;
   
+  const displayedQuality = uiV2Class ? releaseTrackQuality(release.release_songs) : avgQuality;
   const physicalFormats = release.release_formats?.filter((f: any) => 
     ["cd", "vinyl", "cassette"].includes(f.format_type)
   ) || [];
@@ -721,8 +727,8 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground flex-wrap">
             <span>{release.artist_name}</span>
             <span>•</span>
-            <span>{totalTracks} track{totalTracks !== 1 ? "s" : ""}</span>
-            {avgQuality > 0 && (<><span>•</span><span>Q: {avgQuality}</span></>)}
+            <span>{uiV2Class && !Array.isArray(release.release_songs) ? "Track count unavailable" : `${totalTracks} track${totalTracks !== 1 ? "s" : ""}`}</span>
+            {uiV2Class ? <><span>•</span><span>Q: {displayedQuality ?? "—"}</span></> : avgQuality > 0 && (<><span>•</span><span>Q: {avgQuality}</span></>)}
             {release.bands && (<><span>•</span><span>{release.bands.name}</span></>)}
             <span>•</span>
             <span>{formatDistanceToNow(new Date(release.created_at), { addSuffix: true })}</span>
