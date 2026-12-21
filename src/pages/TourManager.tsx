@@ -1099,7 +1099,7 @@ const TourManager = () => {
             <ScrollArea className={uiV2Class ? "max-h-[72dvh] min-w-0" : "max-h-[60dvh]"}>
               <div className={uiV2Class ? "min-w-0 space-y-3 pr-3" : "space-y-6 pr-4"}>
                 {/* New Detail Panel with real stats */}
-                <TourDetailPanel tour={selectedTour} showSupportManagement={selectedTour.band_id === currentBandId} />
+                {!uiV2Class && <TourDetailPanel tour={selectedTour} showSupportManagement={selectedTour.band_id === currentBandId} />}
                 {venuesError && <div role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">Tour stops, venues or gig details could not be loaded. <button className="underline" type="button" onClick={() => void retryTourVenues()}>Retry details</button></div>}
 
                 {selectedTour.description && (
@@ -1251,6 +1251,8 @@ const TourManager = () => {
                     </div>
                   )}
                 </div>
+
+                {uiV2Class && <TourDetailPanel tour={selectedTour} showSupportManagement={selectedTour.band_id === currentBandId} />}
 
                 {/* Management actions */}
                 {selectedTour.band_id === currentBandId &&
