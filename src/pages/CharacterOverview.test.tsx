@@ -1,3 +1,4 @@
+vi.mock("@/config/uiV2", () => ({ uiV2Class: undefined }));
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";

@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { LifeNavigation } from "@/components/character/LifeNavigation";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,12 +31,14 @@ const ClothingShop = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Clothing Shop"
       subtitle="Browse and buy player-designed clothing"
       icon={ShoppingBag}
       backTo="/shop"
     >
 
+      {uiV2Class && <LifeNavigation current="Wardrobe" />}
       <div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="sm"><Link to="/skin-store?tab=owned">My skins</Link></Button><Button asChild variant="outline" size="sm"><Link to="/avatar-designer">Manage appearance</Link></Button><Button asChild variant="outline" size="sm"><Link to="/clothing-designer">Clothing designer</Link></Button></div>
       {/* Filters */}
       <Card>

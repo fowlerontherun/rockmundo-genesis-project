@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { LifeNavigation } from "@/components/character/LifeNavigation";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useMemo, useState } from "react";
@@ -107,7 +109,7 @@ const WellnessPage = () => {
   }
 
   return (
-    <div className="space-y-6 p-4 lg:p-6">
+    <div className={uiV2Class ? "rm-ui-v2 space-y-3 p-3" : "space-y-6 p-4 lg:p-6"}>
       <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-display text-xs text-muted-foreground">Lifestyle</p>
@@ -133,6 +135,7 @@ const WellnessPage = () => {
         </Alert>
       )}
 
+      {uiV2Class && <LifeNavigation current="Wellness" />}
       <CharacterDevelopmentNav current="wellness" />
       {(catalogError || supplementalError) && <Alert variant="destructive"><AlertTitle>Some wellness information is unavailable</AlertTitle><AlertDescription>Activities, cooldowns or restrictions could not be verified. <Button size="sm" variant="outline" onClick={() => void refresh()}>Retry</Button></AlertDescription></Alert>}
       <WellnessVitalsPanel vitals={vitals} fame={profile?.fame ?? 0} />

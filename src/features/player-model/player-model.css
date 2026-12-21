@@ -120,3 +120,17 @@
 .player-model-wardrobe button:focus-visible { outline: 2px solid #93d9ca; outline-offset: 3px; }
 
 .player-model-wardrobe__colours > .player-model-pattern-swap { width: auto; height: auto; padding: 8px 12px; border-radius: 6px; background: #1b2839; color: #edf4fa; font-size: 12px; }
+
+.rm-ui-v2 .player-model-editor,
+.rm-ui-v2 .player-model-editor__showcase,
+.rm-ui-v2 .player-model-wardrobe__grid button {
+  background: hsl(var(--fm-panel));
+  border-color: hsl(var(--fm-border));
+  border-radius: 8px;
+}
+.rm-ui-v2 .player-model-editor__intro { padding: 12px 16px; }
+.rm-ui-v2 .player-model-editor__eyebrow { color: hsl(var(--fm-accent)); }
+.rm-ui-v2 .player-model-wardrobe__grid button[aria-pressed=true] {
+  border-color: hsl(var(--fm-accent));
+  box-shadow: inset 0 -3px hsl(var(--fm-accent));
+}

@@ -1,3 +1,6 @@
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
+import { uiV2Class } from "@/config/uiV2";
+import { LifeNavigation } from "@/components/character/LifeNavigation";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { ShoppingCart } from "lucide-react";
@@ -172,6 +175,7 @@ export default function PersonalVehicles() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Vehicles & Vessels"
       subtitle="Buy cars, motorbikes, boats and yachts. Running costs are estimates only; no daily charges are applied."
       icon={Car}
@@ -184,6 +188,7 @@ export default function PersonalVehicles() {
       }
     >
 
+      {uiV2Class && <LifeNavigation current="Garage" />}
       <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
         <SummaryTabsList label="Vehicle sections" className="grid-cols-2">
           <SummaryTab tab="market" title="Vehicle market" icon={ShoppingCart} description="Available to buy" />
@@ -230,7 +235,7 @@ export default function PersonalVehicles() {
             })}
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className={uiV2Class ? "grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" : "grid gap-4 md:grid-cols-2 xl:grid-cols-3"}>
             {filteredCatalog.map((vehicle) => {
               const owned = ownedIds.has(vehicle.id);
               const Icon = getCategoryIcon(vehicle.category);
@@ -302,14 +307,14 @@ export default function PersonalVehicles() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className={uiV2Class ? "grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" : "grid gap-4 md:grid-cols-2 xl:grid-cols-3"}>
               {ownedVehicles.map((vehicle) => {
                 const Icon = getCategoryIcon(vehicle.category) || Car;
                 const sellPrice = Math.round(vehicle.purchasePrice * 0.7);
                 const totalDaily = (vehicle.upkeepDaily || 0) + (vehicle.insuranceDaily || 0);
                 return (
                   <Card key={`${vehicle.id}-${vehicle.purchasedAt}`} className="overflow-hidden">
-                    {vehicle.image && (
+                    {uiV2Class ? <ArtworkImage src={vehicle.image} scene="garage" className="h-32 w-full object-cover" /> : vehicle.image && (
                       <div className="relative h-40 overflow-hidden">
                         <img
                           src={vehicle.image}

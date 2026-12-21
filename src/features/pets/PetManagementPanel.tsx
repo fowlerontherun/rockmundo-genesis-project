@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
 import { useRef,useState } from "react";
 import { Card,CardHeader,CardTitle,CardDescription,CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -75,7 +77,10 @@ export function PetManagementPanel(props:PetManagementProps) {
     finally {lock.current=false;setBusy(false);}
   }
   return <Card>
-    <CardHeader><CardTitle>My Pets</CardTitle><CardDescription>{props.enabled?"Manage your character's companions.":"Admin preview — live adoption and management are not enabled."}</CardDescription></CardHeader>
+    <CardHeader className={uiV2Class && "relative isolate overflow-hidden rounded-t-lg bg-black text-white"}>
+      {uiV2Class && <ArtworkImage scene="pets" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35"/>}
+      <CardTitle>My Pets</CardTitle><CardDescription>{props.enabled?"Manage your character's companions.":"Admin preview — live adoption and management are not enabled."}</CardDescription>
+      {uiV2Class && ready && <p className="text-xs font-semibold text-primary">{livingPets?.length} living · {memorials.length} remembered</p>}</CardHeader>
     <CardContent className="space-y-4">
       {!props.enabled ? <p>Pet ownership will be available after database and welfare verification.</p>
         : props.loading ? <p role="status">Loading your pets…</p>
