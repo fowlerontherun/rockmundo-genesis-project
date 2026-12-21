@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
@@ -52,13 +55,13 @@ const Sponsorships = () => {
   const [selectedOffer, setSelectedOffer] = useState<SponsorshipOffer | null>(null);
   const [selectedContract, setSelectedContract] = useState<SponsorshipContract | null>(null);
 
-  const { data: offers = [], isLoading: offersLoading } = useQuery({
+  const { data: offers = [], isLoading: offersLoading, isError: offersError, refetch: retryOffers } = useQuery({
     queryKey: ['sponsorship-offers', activeBand?.id],
     queryFn: () => fetchSponsorshipOffers(activeBand!.id),
     enabled: !!activeBand?.id,
   });
 
-  const { data: contracts = [], isLoading: contractsLoading } = useQuery({
+  const { data: contracts = [], isLoading: contractsLoading, isError: contractsError, refetch: retryContracts } = useQuery({
     queryKey: ['sponsorship-contracts', activeBand?.id],
     queryFn: () => fetchSponsorshipContracts(activeBand!.id),
     enabled: !!activeBand?.id,
@@ -133,20 +136,22 @@ const Sponsorships = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Sponsorship Dashboard"
       subtitle={`Manage sponsorship offers and track active contracts for ${activeBand.name}.`}
       icon={HandCoins}
       backTo="/hub/career-business"
     >
 
+      {uiV2Class && <CareerFinanceHeader title={`${activeBand.name} · Commercial partnerships`} scene="advertising" description="Manage offers and signed agreements for this band. Contract value is not money already received." links={[{label:"Band treasuries",to:"/finances?tab=bands"},{label:"Career",to:"/career"}]} />}
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className={uiV2Class ? "grid grid-cols-2 gap-2 md:grid-cols-4" : "grid gap-4 md:grid-cols-4"}>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">Pending Offers</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pendingOffers.length}</div>
+            <div className="text-2xl font-bold">{uiV2Class && (offersError || offersLoading) ? "—" : pendingOffers.length}</div>
           </CardContent>
         </Card>
         <Card>
@@ -154,31 +159,31 @@ const Sponsorships = () => {
             <CardTitle className="text-sm font-medium">Active Contracts</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{activeContracts.length}</div>
+            <div className="text-2xl font-bold">{uiV2Class && (contractsError || contractsLoading) ? "—" : activeContracts.length}</div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Contract Value</CardTitle>
+            <CardTitle className="text-sm font-medium">{uiV2Class ? "Active contracted value" : "Total Contract Value"}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{valueLabel(totalContractValue)}</div>
+            <div className="text-2xl font-bold">{uiV2Class && (contractsError || contractsLoading) ? "—" : valueLabel(totalContractValue)}</div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
+            <CardTitle className="text-sm font-medium">{uiV2Class ? "Paid on active contracts" : "Total Paid"}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{valueLabel(totalPaidOut)}</div>
+            <div className="text-2xl font-bold text-green-600">{uiV2Class && (contractsError || contractsLoading) ? "—" : valueLabel(totalPaidOut)}</div>
           </CardContent>
         </Card>
       </div>
 
       <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
         <SummaryTabsList label="Sponsorship sections" className="grid-cols-2">
-          <SummaryTab tab="offers" title="Offers" icon={HandCoins} value={offers.length} description="Deals on the table" />
-          <SummaryTab tab="contracts" title="Contracts" icon={CheckCircle2} value={contracts.length} description="Signed agreements" />
+          <SummaryTab tab="offers" title="Offers" icon={HandCoins} value={uiV2Class && (offersError || offersLoading) ? "—" : offers.length} description="Deals on the table" />
+          <SummaryTab tab="contracts" title="Contracts" icon={CheckCircle2} value={uiV2Class && (contractsError || contractsLoading) ? "—" : contracts.length} description="Signed agreements" />
         </SummaryTabsList>
 
         <TabsContent value="offers" className="space-y-4">
@@ -222,7 +227,7 @@ const Sponsorships = () => {
               <CardDescription>Review and respond to sponsorship offers.</CardDescription>
             </CardHeader>
             <CardContent>
-              {offersLoading ? (
+              {uiV2Class && offersError ? <div role="alert" className="text-sm">Offers unavailable. <Button size="sm" variant="outline" onClick={() => void retryOffers()}>Retry</Button></div> : offersLoading ? (
                 <p className="text-muted-foreground">Loading offers...</p>
               ) : filteredOffers.length === 0 ? (
                 <p className="text-muted-foreground">No sponsorship offers available.</p>
@@ -314,7 +319,7 @@ const Sponsorships = () => {
               <CardDescription>Track fulfillment and payment progress.</CardDescription>
             </CardHeader>
             <CardContent>
-              {contractsLoading ? (
+              {uiV2Class && contractsError ? <div role="alert" className="text-sm">Contracts unavailable. <Button size="sm" variant="outline" onClick={() => void retryContracts()}>Retry</Button></div> : contractsLoading ? (
                 <p className="text-muted-foreground">Loading contracts...</p>
               ) : filteredContracts.length === 0 ? (
                 <p className="text-muted-foreground">No contracts found.</p>

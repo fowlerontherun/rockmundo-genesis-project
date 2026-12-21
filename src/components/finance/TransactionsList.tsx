@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Circle, History } from "lucide-react";
@@ -99,8 +100,8 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
   }
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className={uiV2Class ? "rm-game-panel min-w-0" : undefined}>
+      <CardHeader className={uiV2Class ? "p-3 pb-1" : undefined}>
         <CardTitle className="flex items-center gap-2"><History className="h-4 w-4" /> Transaction History</CardTitle>
         <CardDescription>
           <span className="block">Totals for matching loaded transactions, not lifetime activity.</span>
@@ -108,7 +109,7 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
           {filtered.length !== transactions.length && <> • {filtered.length} of {transactions.length} match filters</>}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-2">
+      <CardContent className={uiV2Class ? "space-y-2 p-3" : "space-y-2"}>
         <FMFilterBar
           label="Filter"
           search={search}
@@ -128,7 +129,7 @@ export const TransactionsList = ({ transactions, currencyCode }: TransactionsLis
         />
 
         <p className="text-xs text-muted-foreground" role="status">Showing {visible.length} of {filtered.length} matching loaded transactions</p>
-        <Table>
+        <Table aria-label={uiV2Class ? "Matching canonical transactions" : undefined}>
           <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Type</TableHead><TableHead>Source</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
           <TableBody>
             {!visible.length ? (

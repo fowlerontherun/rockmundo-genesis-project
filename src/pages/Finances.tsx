@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
+import { primaryCurrencyLedger } from "@/components/finance/careerFinancePresentation";
 import { useState } from "react";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { formatMoney } from "@/lib/financeFormatting";
@@ -35,6 +39,7 @@ const Finances = () => {
   const allowedTabs = ["overview", "personal", "bands", "investments", "loans", "obligations", "charity", "sponsorships", "city", "transactions", "ledger"];
   const tab = allowedTabs.includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "overview";
   const {
+    profile,
     bands,
     transactions,
     investments,
@@ -58,7 +63,7 @@ const Finances = () => {
     );
   }
 
-  if (error) {
+  if (error || (uiV2Class && !profile)) {
     return (
       <FMPageScaffold title="Financial Command Center" icon={DollarSign} backTo="/career">
         <Card className="border-destructive/40">
@@ -74,11 +79,13 @@ const Finances = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Financial Command Center"
       subtitle="Manage personal balances, income, spending, debts and separate band treasuries."
       icon={DollarSign}
       backTo="/career"
     >
+      {uiV2Class && <CareerFinanceHeader title="Financial command centre" scene="bank" description={`Personal canonical snapshot · ${summary.currencyCode}. Wallet cash is included in personal accounts; band and company funds are separate.`} metrics={[{label:"Personal accounts incl. wallet",value:formatMoney(summary.personalAccounts, summary.currencyCode, 2)},{label:"Investments",value:formatMoney(summary.investmentValue, summary.currencyCode, 2)},{label:"Outstanding loans",value:formatMoney(summary.totalLoans, summary.currencyCode, 2)},{label:"Personal net worth",value:formatMoney(summary.netWorth, summary.currencyCode, 2)}]} links={[{label:"Banking",to:"/finance/banking"},{label:"Wallet ledger",to:"/finances?tab=ledger"}]} />}
       <FinanceScopeNav current={tab === "bands" ? "band" : "personal"} />
       <p className="text-xs text-muted-foreground">Personal snapshot — band and company cash are not available for personal spending.</p>
 
@@ -88,7 +95,7 @@ const Finances = () => {
         </div>
         <SummaryTabsList label="Finance sections" className="grid-cols-2 lg:grid-cols-4">
           <SummaryTab tab="overview" title="Personal net worth" icon={DollarSign} value={formatMoney(summary.netWorth, summary.currencyCode)} description="Overview · band treasuries excluded" />
-          <SummaryTab tab="personal" title="Personal & tax" icon={Wallet} value={formatMoney(summary.cash, summary.currencyCode)} description={`Wallet cash · ${formatMoney(summary.personalAccounts, summary.currencyCode)} across personal accounts`} />
+          <SummaryTab tab="personal" title="Personal & tax" icon={Wallet} value={formatMoney(summary.cash, summary.currencyCode)} description={`Wallet cash · ${formatMoney(summary.personalAccounts, summary.currencyCode)} ${uiV2Class ? "personal accounts incl. wallet" : "across personal accounts"}`} />
           <SummaryTab tab="transactions" title="Income & spending" icon={TrendingUp} value={formatMoney(summary.monthlyIncome - summary.monthlyExpenses, summary.currencyCode)} description={`Average monthly net · ${formatMoney(summary.monthlyIncome, summary.currencyCode)} in / ${formatMoney(summary.monthlyExpenses, summary.currencyCode)} out`} />
           <SummaryTab tab="investments" title="Investments" icon={Landmark} value={formatMoney(summary.investmentValue, summary.currencyCode)} description={summary.totalInvested > 0 ? `${(((summary.investmentValue - summary.totalInvested) / summary.totalInvested) * 100).toFixed(1)}% return` : "Current investment value"} />
           <SummaryTab tab="bands" title="Band treasuries" icon={Users} value={bands.length} description="Separate from personal spending" />
@@ -102,14 +109,15 @@ const Finances = () => {
 
         <TabsContent value="overview" className="space-y-4">
           <OtherCurrencyBalancesPanel balances={otherCurrencyBalances} />
+          {uiV2Class && <><div className="grid gap-3 lg:grid-cols-2"><PersonalFinanceBreakdown summary={summary} /><IncomeExpenseChart data={primaryCurrencyLedger(monthlyLedger, summary.currencyCode)} currencyCode={summary.currencyCode} /></div><p className="text-xs text-muted-foreground">Recorded external income and spending · {summary.currencyCode} only. Internal transfers are excluded from cash flow.</p></>}
           <details open={chartsOpen} onToggle={event => setChartsOpen(event.currentTarget.open)} className="rounded-xl border bg-card p-4">
             <summary className="cursor-pointer font-medium">Detailed financial charts and recent transactions</summary>
             {chartsOpen && <div className="mt-4 space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
-            <PersonalFinanceBreakdown summary={summary} />
+            {!uiV2Class && <PersonalFinanceBreakdown summary={summary} />}
             <BandFinanceDetail bands={bands} />
           </div>
-          <IncomeExpenseChart data={monthlyLedger} currencyCode={summary.currencyCode} />
+          {!uiV2Class && <IncomeExpenseChart data={monthlyLedger} currencyCode={summary.currencyCode} />}
           <div className="grid gap-6 lg:grid-cols-2">
             <IncomeBreakdownChart earningsBySource={earningsBySource} currencyCode={summary.currencyCode} />
             <SpendingCategoriesChart transactions={transactions} currencyCode={summary.currencyCode} />
