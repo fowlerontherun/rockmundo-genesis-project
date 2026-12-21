@@ -89,7 +89,7 @@ export const fetchWorldNews = async (limit = NEWS_LIMIT): Promise<WorldNewsItem[
           description: `${band?.name ?? "An artist"} dropped a ${release.release_type ?? "release"}${release.platform_name ? ` on ${release.platform_name}` : ""}.`,
           timestamp,
           source: "song_releases",
-          href: "/releases",
+          href: "/release-manager",
         };
       }).filter(isWorldNewsItem);
     }),
