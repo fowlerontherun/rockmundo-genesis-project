@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -58,8 +61,9 @@ function EditionCard({
     : festivalRoutes.history(festivalCompanyId, edition.festivalEditionId);
 
   return (
-    <Card className="h-full">
-      <CardHeader>
+    <Card className={uiV2Class ? "rm-game-panel h-full min-w-0" : "h-full"}>
+      <CardHeader className={uiV2Class ? "p-3 pb-1" : undefined}>
+        {uiV2Class && <ArtworkFrame scene="festival" format="hero" className="w-full rounded-md" />}
         <div className="flex items-start justify-between gap-3">
           <div>
             <CardTitle>{edition.name}</CardTitle>
@@ -85,7 +89,7 @@ function EditionCard({
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className={uiV2Class ? "space-y-2 p-3" : "space-y-4"}>
         <div className="grid gap-2 text-sm sm:grid-cols-2">
           <p className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
@@ -224,7 +228,7 @@ export function FestivalCompanyEditionsPage({
   const currentEditionId = currentEdition?.festivalEditionId;
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
+    <main className={uiV2Class ? `${uiV2Class} mx-auto max-w-6xl min-w-0 space-y-3 p-3` : "mx-auto max-w-6xl space-y-6 p-4 md:p-6"}>
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
         <Link
           className="underline"

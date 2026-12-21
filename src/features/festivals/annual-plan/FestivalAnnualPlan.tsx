@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -190,7 +192,7 @@ export function FestivalAnnualPlan({
   const currentDate = new Date().toISOString().slice(0, 10);
 
   return (
-    <section className="space-y-5" aria-labelledby="annual-plan-heading">
+    <section className={uiV2Class ? "min-w-0 space-y-3" : "space-y-5"} aria-labelledby="annual-plan-heading">
       <Card className="overflow-hidden border-primary/20 bg-primary/5">
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -237,7 +239,7 @@ export function FestivalAnnualPlan({
         </CardHeader>
         {data.blockers.length ? (
           <CardContent>
-            <ul className="space-y-3">
+            <ul className={uiV2Class ? "space-y-1" : "space-y-3"}>
               {data.blockers.map((blocker) => {
                 const action = getReadinessAction(blocker.code);
                 return (

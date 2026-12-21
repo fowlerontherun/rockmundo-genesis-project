@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import { festivalCompanySetupQueryKey } from "@/features/festival-company/application/useFestivalCompanySetup";
@@ -80,14 +82,14 @@ export function FestivalOwnerNavigation({
   return (
     <nav
       aria-label="Festival owner management"
-      className="-mx-1 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={uiV2Class ? "grid grid-cols-2 gap-1 rounded-lg border bg-card p-1 md:grid-cols-5" : "-mx-1 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}
     >
       {items.map((item) => (
         <Link
           key={item.key}
           to={item.to}
           aria-current={item.active ? "page" : undefined}
-          className={`shrink-0 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+          className={`${uiV2Class ? "min-h-11 min-w-0 break-words" : "shrink-0"} rounded-md px-3 py-2 text-sm font-medium transition-colors ${
             item.active
               ? "bg-primary text-primary-foreground"
               : "bg-muted text-muted-foreground hover:text-foreground"
