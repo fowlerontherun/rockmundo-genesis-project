@@ -64,8 +64,10 @@ describe("BankingApply request correctness (#4254)", () => {
     mocks.create.mockImplementation(() => new Promise<string>((resolve) => { finish = resolve; }));
     page();
     await waitFor(() => expect(submit()).toBeEnabled());
-    await userEvent.click(submit());
-    expect(submit()).toBeDisabled();
+    const button = submit();
+    await userEvent.dblClick(button);
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent("Submitting");
     expect(mocks.create).toHaveBeenCalledTimes(1);
     finish("application-1");
     await screen.findByText(/Application received/);

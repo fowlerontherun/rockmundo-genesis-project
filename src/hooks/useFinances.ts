@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import {
@@ -235,10 +236,11 @@ export const useFinances = () => {
     isLoading: isProfileLoading,
     error: profileError,
   } = useActiveProfile();
+  const verified = !!profileId && !isProfileLoading && !profileError;
   const query = useQuery({
     queryKey: ["finance-command-center", profileId],
     queryFn: () => fetchFinanceCommandCenter(250, profileId ?? undefined),
-    enabled: !!profileId,
+    enabled: verified,
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -246,11 +248,14 @@ export const useFinances = () => {
     refetchIntervalInBackground: false,
   });
 
-  const mapped = query.data ? mapCommandCenter(query.data) : null;
+  // A disabled query may still return a cached snapshot during a character switch.
+  const mismatch = verified && !!query.data && query.data.profileId !== profileId;
+  const snapshot = verified && !mismatch && !query.error ? query.data : undefined;
+  const mapped = useMemo(() => snapshot ? mapCommandCenter(snapshot) : null, [snapshot]);
   const summary = mapped?.summary ?? emptySummary();
 
   return {
-    profile: query.data ? { cash: summary.cash } : null,
+    profile: snapshot ? { cash: summary.cash } : null,
     bands: mapped?.bands ?? [],
     transactions: mapped?.transactions ?? [],
     investments: mapped?.investments ?? [],
@@ -260,10 +265,10 @@ export const useFinances = () => {
     earningsBySource: mapped?.earningsBySource ?? {},
     loanOffers: LOAN_OFFERS,
     investmentOptions: INVESTMENT_OPTIONS,
-    banking: query.data?.banking ?? null,
-    otherCurrencyBalances: query.data?.otherCurrencyBalances ?? [],
+    banking: snapshot?.banking ?? null,
+    otherCurrencyBalances: snapshot?.otherCurrencyBalances ?? [],
     isLoading: isProfileLoading || (!!profileId && query.isLoading),
-    error: profileError ?? query.error ?? (!isProfileLoading && !profileId ? new Error("Select an active character to view finances.") : null),
+    error: profileError ?? query.error ?? (mismatch ? new Error("Reload finances for the selected character.") : null) ?? (!isProfileLoading && !profileId ? new Error("Select an active character to view finances.") : null),
     refetch: query.refetch,
   };
 };

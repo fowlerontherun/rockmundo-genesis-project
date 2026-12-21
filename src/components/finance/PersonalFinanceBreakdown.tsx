@@ -52,7 +52,7 @@ export const PersonalFinanceBreakdown = ({
             <span className={`font-bold ${netWorth >= 0 ? "text-emerald-500" : "text-destructive"}`}>{money(netWorth)}</span>
           </div>
           <Progress value={solvencyPercent} className="h-2" />
-          <p className="text-xs text-muted-foreground">Canonical net worth in {summary.currencyCode}; band treasuries and foreign currencies are excluded.</p>
+          <p className="text-xs text-muted-foreground">Net worth is shown in {summary.currencyCode}. Band treasuries and foreign currencies are excluded.</p>
         </div>
 
         <div className="space-y-2">
