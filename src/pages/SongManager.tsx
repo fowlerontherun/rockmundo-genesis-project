@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import "@/components/fm/ui-v2.css";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState, useMemo } from "react";
@@ -167,8 +170,70 @@ const SongManager = () => {
       .sort((a, b) => (b.familiarity_percentage ?? 0) - (a.familiarity_percentage ?? 0))[0] ?? null;
   };
 
+  const renderSongActions = (song: (typeof filteredSongs)[number]) => (
+    <>
+                  {/* Audio Player Preview */}
+                  {(song.audio_url || song.audio_generation_status) && (
+                    <div className="pt-2 border-t" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center gap-2 mb-2">
+                        <Headphones className="h-3 w-3 text-primary" />
+                        <span className="text-xs text-muted-foreground">Audio Available</span>
+                      </div>
+                      <SongPlayer
+                        audioUrl={song.audio_url}
+                        generationStatus={song.audio_generation_status}
+                        compact
+                      />
+                    </div>
+                  )}
+
+                  {song.catalog_status && (
+                    <Badge variant="outline" className="text-xs">
+                      {song.catalog_status}
+                    </Badge>
+                  )}
+
+                  {/* Band contribution + Archive/Delete */}
+                  <div className="pt-2 border-t flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                    <ContributeSongToBandButton
+                      songId={song.id}
+                      songTitle={song.title}
+                      songBandId={song.band_id}
+                    />
+                    <SongArchiveButton 
+                      songId={song.id}
+                      songTitle={song.title}
+                      isArchived={song.archived || false}
+                      variant="ghost"
+                      size="sm"
+                      showDelete={!song.archived}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs gap-1"
+                      onClick={() => setLicensingSong(song)}
+                    >
+                      <Handshake className="h-3 w-3" />
+                      {song.available_for_covers ? `Covers ${Number(song.cover_royalty_percentage ?? 0)}%` : "Licence covers"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs gap-1"
+                      disabled={recalcMetrics.isPending}
+                      onClick={() => recalcMetrics.mutate(song.id)}
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Refresh stats
+                    </Button>
+                  </div>
+    </>
+  );
+
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Song Catalog"
       subtitle="All your songs with rehearsal status"
       icon={Music}
@@ -181,6 +246,11 @@ const SongManager = () => {
       ]}
     >
 
+      {uiV2Class && <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border bg-card p-3">
+        <ArtworkFrame scene="vinyl" format="thumbnail" className="h-16 w-16 shrink-0" />
+        <div className="min-w-0 flex-1"><p className="text-xs uppercase tracking-wide text-primary">Music / Repertoire</p><h2 className="font-semibold">Song catalogue</h2><p className="text-xs text-muted-foreground">Inspect your songs, rehearsal familiarity and catalogue actions.</p></div>
+        <Button size="sm" variant="outline" onClick={() => navigate("/songwriting")}>Writing desk</Button>
+      </div>}
       {rehearsalError && <Card role="alert" className="p-3 text-sm">Rehearsal familiarity unavailable. <Button size="sm" variant="outline" onClick={() => void retryFamiliarity()}>Retry</Button></Card>}
       {/* Archive Toggle */}
       <Tabs value={songTab} onValueChange={setSongTab} className="w-full">
@@ -234,6 +304,39 @@ const SongManager = () => {
             Create Song
           </Button>
         </Card>
+      ) : uiV2Class ? (
+        <div className="min-w-0 overflow-x-auto rounded-lg border bg-card" tabIndex={0} role="region" aria-label="Song catalogue table">
+          <table className="w-full min-w-[620px] text-left text-sm">
+            <caption className="sr-only">Filtered songs, quality and rehearsal familiarity</caption>
+            <thead className="text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>{["Song", "Genre", "Quality", "Familiarity", "Actions"].map(label => <th key={label} scope="col" className="p-2">{label}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y">
+              {filteredSongs.map(song => {
+                const rehearsal = getRehearsalLevel(song.id, song.band_id);
+                return <tr key={song.id} className="align-top hover:bg-muted/30">
+                  <th scope="row" className="max-w-[220px] p-2 font-normal">
+                    <Button variant="link" className="h-auto max-w-full whitespace-normal p-0 text-left font-semibold [overflow-wrap:anywhere]" onClick={() => setSelectedSongId(song.id)}>{song.title}</Button>
+                    <p className="text-xs text-muted-foreground">{song.bands?.name || "Solo"} · {song.catalog_status || "Status unavailable"}</p>
+                  </th>
+                  <td className="p-2">{song.genre || "—"}</td>
+                  <td className="p-2 tabular-nums">{song.quality_score ?? "—"}</td>
+                  <td className="p-2 text-xs">{rehearsal ? (rehearsal.familiarity_percentage == null ? "Unavailable" : `${rehearsal.familiarity_percentage}%${song.band_id ? "" : " (best band)"}`) : rehearsalLoading ? "Checking" : rehearsalError ? "Unavailable" : "Not recorded"}</td>
+                  <td className="w-[200px] p-2">
+                    <details className="min-w-0">
+                      <summary className="cursor-pointer text-xs font-medium text-primary">Manage song</summary>
+                      <div className="mt-2 space-y-2">
+                        <p className="text-xs text-muted-foreground">Hype: {song.hype ?? "—"} · Fame: {song.fame ?? "—"} · Popularity: {song.popularity ?? "—"}</p>
+                        {song.created_at && Number.isFinite(Date.parse(song.created_at)) && <p className="text-xs text-muted-foreground">Created {format(new Date(song.created_at), "MMM d, yyyy")}</p>}
+                        {renderSongActions(song)}
+                      </div>
+                    </details>
+                  </td>
+                </tr>;
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredSongs.map((song) => {
@@ -314,62 +417,7 @@ const SongManager = () => {
                     </div>
                   )}
 
-                  {/* Audio Player Preview */}
-                  {(song.audio_url || song.audio_generation_status) && (
-                    <div className="pt-2 border-t" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center gap-2 mb-2">
-                        <Headphones className="h-3 w-3 text-primary" />
-                        <span className="text-xs text-muted-foreground">Audio Available</span>
-                      </div>
-                      <SongPlayer
-                        audioUrl={song.audio_url}
-                        generationStatus={song.audio_generation_status}
-                        compact
-                      />
-                    </div>
-                  )}
-
-                  {song.catalog_status && (
-                    <Badge variant="outline" className="text-xs">
-                      {song.catalog_status}
-                    </Badge>
-                  )}
-
-                  {/* Band contribution + Archive/Delete */}
-                  <div className="pt-2 border-t flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                    <ContributeSongToBandButton
-                      songId={song.id}
-                      songTitle={song.title}
-                      songBandId={song.band_id}
-                    />
-                    <SongArchiveButton 
-                      songId={song.id}
-                      songTitle={song.title}
-                      isArchived={song.archived || false}
-                      variant="ghost"
-                      size="sm"
-                      showDelete={!song.archived}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-xs gap-1"
-                      onClick={() => setLicensingSong(song)}
-                    >
-                      <Handshake className="h-3 w-3" />
-                      {song.available_for_covers ? `Covers ${Number(song.cover_royalty_percentage ?? 0)}%` : "Licence covers"}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-xs gap-1"
-                      disabled={recalcMetrics.isPending}
-                      onClick={() => recalcMetrics.mutate(song.id)}
-                    >
-                      <RefreshCw className="h-3 w-3" />
-                      Refresh stats
-                    </Button>
-                  </div>
+                  {renderSongActions(song)}
 
 
                 </div>
@@ -380,7 +428,7 @@ const SongManager = () => {
       )}
 
       {/* Song Detail Dialog */}
-      {selectedSongId && (
+      {selectedSongId && (!uiV2Class || songs?.some(song => song.id === selectedSongId)) && (
         <SongDetailDialog
           songId={selectedSongId}
           onClose={() => setSelectedSongId(null)}
@@ -388,7 +436,7 @@ const SongManager = () => {
       )}
 
       <SongCoverLicensingDialog
-        open={!!licensingSong}
+        open={!!licensingSong && (!uiV2Class || !!songs?.some(song => song.id === licensingSong.id))}
         onOpenChange={(open) => !open && setLicensingSong(null)}
         song={licensingSong}
       />
