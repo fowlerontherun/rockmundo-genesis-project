@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -353,7 +354,7 @@ export function BandRepertoireTab({ bandId, bandName }: BandRepertoireTabProps) 
   };
 
   return (
-    <div className="space-y-6">
+    <div className={uiV2Class ? "space-y-2" : "space-y-6"}>
       {/* Stats Header */}
       <BandRepertoireHeader
         totalSongs={songs.length}
@@ -424,7 +425,7 @@ export function BandRepertoireTab({ bandId, bandName }: BandRepertoireTabProps) 
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-3">
+            <div className={uiV2Class ? "grid gap-1 [&_h3]:break-words [&_h3]:text-sm" : "grid gap-3"}>
               {filteredSongs.map((song) => (
                 <Card key={song.id} className="hover:bg-accent/50 transition-colors">
                   <CardContent className="py-3 px-3 sm:px-4">

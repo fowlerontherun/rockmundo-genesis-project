@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -49,7 +50,7 @@ export function ChemistryDisplay({ bandId }: ChemistryDisplayProps) {
   const colorClass = getChemistryColor(chemistry);
 
   return (
-    <div className="space-y-4">
+    <div className={uiV2Class ? "grid gap-2 xl:grid-cols-2" : "space-y-4"}>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -63,9 +64,9 @@ export function ChemistryDisplay({ bandId }: ChemistryDisplayProps) {
             <span className="text-3xl font-bold">{chemistry}/100</span>
             <span className={`text-lg font-semibold ${colorClass}`}>{label}</span>
           </div>
-          <Progress value={chemistry} className="h-3" />
+          <Progress aria-label="Band chemistry" value={chemistry} className="h-3" />
           
-          <div className="grid grid-cols-2 gap-4 mt-6">
+          <div className={uiV2Class ? "grid grid-cols-2 gap-2 [&>div]:rounded-md [&>div]:bg-muted [&>div]:p-2" : "grid grid-cols-2 gap-4 mt-6"}>
             <div className="space-y-1">
               <p className="text-sm text-muted-foreground">Performance Quality</p>
               <p className="text-lg font-semibold">+{((benefits.performanceQuality - 1) * 100).toFixed(0)}%</p>

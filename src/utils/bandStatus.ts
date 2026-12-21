@@ -33,7 +33,7 @@ export async function getUserActiveBand(profileId: string): Promise<any | null> 
   }
 }
 
-export async function getUserBands(profileId: string) {
+export async function getUserBands(profileId: string, options?: { throwOnError: boolean }) {
   try {
     const { data, error } = await supabase
       .from('band_members')
@@ -57,6 +57,7 @@ export async function getUserBands(profileId: string) {
     return data || [];
   } catch (error) {
     console.error('Error in getUserBands:', error);
+    if (options?.throwOnError) throw error;
     return [];
   }
 }

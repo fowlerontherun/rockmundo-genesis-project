@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import { BandCalendar } from "./BandCalendar";
+import { BandWorkspace } from "./BandWorkspace";
 import { BandPortrait, type PortraitMember } from "./BandPortrait";
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -210,6 +213,7 @@ export function BandOverview({ bandId, isLeader, logoUrl, soundDescription, band
     }
   };
 
+  if (uiV2Class && !loading && !band) return <p role="alert">Additional band details unavailable.</p>;
   if (loading || !band) {
     return <div className="flex items-center justify-center py-8 text-muted-foreground">Loading...</div>;
   }
@@ -218,6 +222,10 @@ export function BandOverview({ bandId, isLeader, logoUrl, soundDescription, band
 
   return (
     <div className="space-y-4">
+      {uiV2Class && <>
+        <BandCalendar bandId={bandId} profileId={profileId} festivals={festivalAppearances}/>
+        <BandWorkspace />
+      </>}
       <BandPortrait logo={logoUrl || band.logo_url} genre={band.primary_genre || band.genre} key={bandId} bandName={bandName || band.name} members={portraitMembers} />
       {/* Home City Card - for leaders who haven't set it yet */}
       {isLeader && !band.home_city_id && (

@@ -1,3 +1,5 @@
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
+import { uiV2Class } from "@/config/uiV2";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { History } from "lucide-react";
 import { RehearsalSessionHeading } from '@/components/game-art/RehearsalSessionHeading';
@@ -320,7 +322,7 @@ const Rehearsals = () => {
   };
 
   return (
-    <FMPageScaffold
+    <FMPageScaffold className={uiV2Class}
       title={t("rehearsals.title")}
       subtitle={t("rehearsals.subtitle")}
       icon={Music2}
@@ -352,8 +354,9 @@ const Rehearsals = () => {
         ) : bandsError ? (<Card role="alert"><CardContent className="p-4">Band memberships unavailable. <Button variant="outline" onClick={() => void retryBands()}>Retry</Button></CardContent></Card>) : userBands.length > 0 ? (
           <Card className="bg-primary/5 border-primary/20">
             <CardContent className="p-4">
-              <div className="flex flex-col gap-4">
-                <div>
+              <div className={uiV2Class ? "grid items-center gap-3 lg:grid-cols-[1fr_2fr]" : "flex flex-col gap-4"}>
+                <div className={uiV2Class && "relative isolate overflow-hidden rounded-lg bg-black p-4 text-white"}>
+                  {uiV2Class && <ArtworkImage scene="rehearsal" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-30"/>}
                   <h3 className="font-semibold text-lg">{t("rehearsals.readyToRehearse")}</h3>
                   <p className="text-sm text-muted-foreground">Book a normal rehearsal or jump into a short optional Active Rehearsal.</p>
                 </div>
@@ -399,7 +402,7 @@ const Rehearsals = () => {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className={uiV2Class ? "grid grid-cols-2 gap-2 xl:grid-cols-4 [&>div>div]:p-3" : "grid grid-cols-2 gap-3 xl:grid-cols-4"}>
         <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Active & upcoming</CardTitle><Calendar className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{summaryUnavailable ? "—" : upcomingRehearsals.length}</div><p className="text-xs text-muted-foreground">{summaryUnavailable ? "—" : "$" + upcomingCost.toFixed(2)} {t("rehearsals.committed")}</p></CardContent></Card>
         <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{t("rehearsals.completed")}</CardTitle><Music2 className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{summaryUnavailable ? "—" : completedRehearsals.length}</div><p className="text-xs text-muted-foreground">{t("rehearsals.sessionsTotal")}</p></CardContent></Card>
         <Card><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Completed session costs</CardTitle><DollarSign className="h-4 w-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{summaryUnavailable ? "—" : "$" + totalSpent.toFixed(2)}</div><p className="text-xs text-muted-foreground">Recorded session costs, not ledger debits</p></CardContent></Card>

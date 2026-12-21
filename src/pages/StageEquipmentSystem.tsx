@@ -1,3 +1,4 @@
+import { BandLiveWorkflowNav } from "@/components/band/BandLiveWorkflowNav";
 import { uiV2Class } from "@/config/uiV2";
 import "@/components/fm/ui-v2.css";
 import { useMemo, useState } from "react";
@@ -366,7 +367,8 @@ const StageEquipmentSystem = () => {
         </div>
       }
     >
-      <div className="flex flex-col gap-6">
+      {uiV2Class && <BandLiveWorkflowNav current="equipment"/>}
+      <div className={uiV2Class ? "flex flex-col gap-3" : "flex flex-col gap-6"}>
         <Tabs value={tab} onValueChange={switchTab} className="space-y-3">
           <SummaryTabsList label="Band equipment sections" className="grid-cols-2 lg:grid-cols-4">
             <SummaryTab tab="live" title="Live setup" icon={PackageCheck} value={`${equipmentResolution.score}/100`} description={`${equipmentResolution.selectedCount} items in score · ${selectionLabel}`} />
