@@ -73,6 +73,7 @@ export function pairedStringYaw(subject: readonly number[], partner: readonly nu
   const distance = Math.hypot(dx, dz);
   if (!Number.isFinite(distance) || distance < 1.65 || distance > 3.4 || Math.abs(dx) < Math.abs(dz) * 1.5) return 0;
   const envelope = smoothMotion(progress / .2) * (1 - smoothMotion((progress - .72) / .28));
+  if (envelope === 0 || energy <= .4) return 0;
   return -Math.sign(dx) * .42 * envelope * smoothMotion((energy - .4) / .6);
 }
 
@@ -167,6 +168,7 @@ export function pairedOutwardYaw(subject: readonly number[], partner: readonly n
       distance < 1.8 || distance > 3.2 || Math.abs(dz) > .45 || Math.abs(subject[1] - partner[1]) > .15) return 0;
   if (blockers.some(point => Math.hypot(point[0] - subject[0], point[2] - subject[2]) < 1.8)) return 0;
   const envelope = smoothMotion((progress - .32) / .15) * (1 - smoothMotion((progress - .65) / .18));
+  if (envelope === 0 || energy <= .6) return 0;
   return -Math.sign(dx) * .95 * envelope * smoothMotion((energy - .6) / .4);
 }
 

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, cylinder, matte, metal, rod } from './stage';
 import { seededRandom } from './config';
 import type { VenueProfile } from './venueProfile';
@@ -139,6 +140,7 @@ function addWearPatches(
   count: number,
 ) {
   const half = p.roomWidth / 2;
+  const patches: T.BoxGeometry[] = [];
   const crowdLimit = Math.min(p.roomDepth - 1.5, Math.max(6, p.crowdDepth + 2));
   for (let i = 0; i < count; i += 1) {
     const side = random() > .5 ? 1 : -1;
@@ -146,9 +148,17 @@ function addWearPatches(
     const d = .35 + random() * .85;
     const x = side * (half - .7 - random() * Math.max(.4, half * .14));
     const z = 2.1 + random() * Math.max(1, crowdLimit - 2.5);
-    const patch = box(parent, [w, .012, d], [x, .018, z], material);
-    patch.rotation.y = (random() - .5) * .55;
+    const patch = new T.BoxGeometry(w, .012, d);
+    patch.rotateY((random() - .5) * .55).translate(x, .018, z);
+    patches.push(patch);
   }
+  // Coplanar scuffs share one material. Batch here because the general
+  // stage batcher must preserve sorting for other transparent objects.
+  const geometry = mergeGeometries(patches);
+  patches.forEach(patch => patch.dispose());
+  const wear = new T.Mesh(geometry, material);
+  wear.castShadow = wear.receiveShadow = true;
+  parent.add(wear);
 }
 
 function addUtilityConduit(
