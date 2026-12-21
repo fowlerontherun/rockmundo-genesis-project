@@ -32,11 +32,11 @@ export async function saveShareMomentSnapshot(moment: ShareMoment) {
   if (error) throw error;
 }
 
-export async function listShareMomentSnapshots(): Promise<ShareMomentSnapshot[]> {
+export async function listShareMomentSnapshots(expectedProfileId?: string | null): Promise<ShareMomentSnapshot[]> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
   const profile = await getActiveProfile(user.id);
-  if (!profile) return [];
+  if (!profile || expectedProfileId === null || (expectedProfileId !== undefined && profile.id !== expectedProfileId)) return [];
   const client: any = supabase;
   const snapshots: ShareMomentSnapshot[] = [];
   for (let offset = 0; offset < 100_000; offset += 1000) {

@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
 import { Suspense, lazy, useMemo } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
@@ -39,7 +42,8 @@ function SocialOverview({ profileId }: { profileId: string | null | undefined })
   const pendingInvites = useMemo(() => (incoming.data ?? []).filter((i) => i.status === "pending"), [incoming.data]);
 
   return (
-    <div className="space-y-4">
+    <div className={uiV2Class ? `${uiV2Class} min-w-0 space-y-3` : "space-y-4"}>
+      {uiV2Class && <MediaSocialHeader scene="community" title="Music community" description="Connect with musicians, manage friendships and messages, and explore the existing social networks." links={[{label:"Twaater",to:"/twaater"},{label:"DikCok",to:"/dikcok"},{label:"Gettit",to:"/gettit"},{label:"Inbox",to:"/inbox"},{label:"Nightlife",to:"/nightclubs"}]} />}
       <section aria-label="Social overview" className="space-y-3">
         <h2 className="text-lg font-semibold">Your connections</h2>
         <OverviewGrid>
