@@ -31,12 +31,16 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm install --global npm@10.9.2
-      - run: npm ci
+      - name: Install dependencies
+        id: install
+        run: npm ci
       - name: Typecheck
         run: npm run typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=6144
       - name: Targeted presentation, finance and banking tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx vitest run src/components/finance/careerFinancePresentation.test.ts src/pages/__tests__/Finance.summary-navigation.test.ts src/pages/__tests__/Banking.authority.test.ts src/pages/__tests__/Banking.personalTransfers.authority.test.ts src/pages/__tests__/sponsorshipCredentialCutover4082.contract.test.ts
       - name: Production build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
