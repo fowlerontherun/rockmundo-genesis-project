@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -329,12 +330,12 @@ export const SongSelector = ({ userId, profileId, bandId, selectedSong, onSelect
                 className={`transition-all hover:shadow-md cursor-pointer ${
                   selectedSong?.id === song.id ? 'ring-2 ring-primary' : ''
                 }`}
-                onClick={() => onSelect(song)}
+                onClick={uiV2Class ? undefined : () => onSelect(song)}
               >
-                <CardHeader className="pb-3">
+                <CardHeader className={uiV2Class ? "p-3 pb-1" : "pb-3"}>
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <CardTitle className="text-base flex items-center gap-2">
+                      <CardTitle className={uiV2Class ? "text-base flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]" : "text-base flex items-center gap-2"}>
                         <Music className="h-4 w-4 text-primary" />
                         {song.title}
                         {hasBeenRecorded && (
@@ -382,14 +383,17 @@ export const SongSelector = ({ userId, profileId, bandId, selectedSong, onSelect
                         Quality
                       </div>
                       <div className="text-lg font-bold text-primary">
-                        {song.quality_score || 0}
+                        {uiV2Class ? song.quality_score ?? "—" : song.quality_score || 0}
                       </div>
                     </div>
                   </div>
                 </CardHeader>
                 
-                <CardContent>
+                <CardContent className={uiV2Class ? "p-3 pt-1" : undefined}>
                   <Button
+                    aria-pressed={uiV2Class ? selectedSong?.id === song.id : undefined}
+                    aria-label={uiV2Class ? `${hasBeenRecorded ? "Re-record" : "Select song"}: ${song.title}` : undefined}
+                    onClick={uiV2Class ? () => onSelect(song) : undefined}
                     variant={selectedSong?.id === song.id ? 'default' : 'outline'}
                     className="w-full"
                     size="sm"

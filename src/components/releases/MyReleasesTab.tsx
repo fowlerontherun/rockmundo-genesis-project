@@ -1,3 +1,5 @@
+import { releaseTrackQuality, matchesReleaseSearch } from "@/components/music/productionPresentation";
+import { uiV2Class } from "@/config/uiV2";
 import { ReleaseArtwork } from '@/components/game-art/ReleaseArtwork';
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -281,7 +283,8 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
     if (statusFilter === "cancelled" && r.release_status !== "cancelled") return false;
     
     // Search filter
-    if (searchQuery) {
+    if (uiV2Class && !matchesReleaseSearch(r, searchQuery)) return false;
+    if (!uiV2Class && searchQuery) {
       const query = searchQuery.toLowerCase();
       const titleMatch = r.title?.toLowerCase().includes(query);
       const artistMatch = r.artist_name?.toLowerCase().includes(query);
@@ -382,7 +385,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {[1,2,3,4].map(i => (
             <Card key={i} className="animate-pulse">
-              <CardContent className="p-4">
+              <CardContent className={uiV2Class ? "p-2.5" : "p-4"}>
                 <div className="h-4 bg-muted rounded w-1/2 mb-2" />
                 <div className="h-6 bg-muted rounded w-3/4" />
               </CardContent>
@@ -428,43 +431,43 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
   }
 
   return (
-    <div className="space-y-6">
+    <div className={uiV2Class ? "min-w-0 space-y-3" : "space-y-6"}>
       {creatingReleasePoster && <Card className="border-primary/30 bg-primary/5"><CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Share2 className="h-4 w-4 text-primary" />Choose a release for your poster</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground">Choose <strong>Poster</strong> on any non-cancelled release. Planned releases become COMING SOON artwork; live releases become OUT NOW artwork.</p></CardContent></Card>}
       {milestoneMoment && <AvatarShareStudio moment={milestoneMoment} open={true} onOpenChange={(open) => { if (!open) setMilestoneMoment(null); }} />}
       {promoMoment && <AvatarShareStudio moment={promoMoment} open={true} onOpenChange={(open) => { if (!open) setPromoMoment(null); }} />}
       {(financeHealth.error || financeError) && <Card className="border-amber-500"><CardContent className="p-4 flex gap-2"><AlertCircle className="h-5 w-5 text-amber-500"/><div><strong>Release financial data is temporarily unavailable.</strong><p className="text-sm text-muted-foreground">Your releases are still shown below; financial values are hidden until the finance service recovers.</p><Button size="sm" variant="outline" className="mt-2" onClick={async () => { const result = await financeHealth.refetch(); if (result.isSuccess) await retryFinancials(); }}>Retry finances</Button></div></CardContent></Card>}
       {!financeReady && !financeHealth.error && !financeError && <p role="status" className="text-sm text-muted-foreground">Checking release financial summaries…</p>}
       {/* Stats Overview */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+      <div className={uiV2Class ? "grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" : "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4"}>
         <Card>
-          <CardContent className="p-4">
+          <CardContent className={uiV2Class ? "p-2.5" : "p-4"}>
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <Disc className="h-4 w-4" />
               <span>Total Releases</span>
             </div>
-            <p className="text-2xl font-bold">{stats.total}</p>
+            <p className={uiV2Class ? "text-lg font-semibold tabular-nums" : "text-2xl font-bold"}>{stats.total}</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
+          <CardContent className={uiV2Class ? "p-2.5" : "p-4"}>
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <CheckCircle2 className="h-4 w-4" />
               <span>Released</span>
             </div>
-            <p className="text-2xl font-bold">{stats.released}</p>
+            <p className={uiV2Class ? "text-lg font-semibold tabular-nums" : "text-2xl font-bold"}>{stats.released}</p>
           </CardContent>
         </Card>
         {financeReady && <Card>
-          <CardContent className="p-4">
+          <CardContent className={uiV2Class ? "p-2.5" : "p-4"}>
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <DollarSign className="h-4 w-4" />
               <span>Gross Revenue</span>
             </div>
-            <p className="text-2xl font-bold">${stats.totalRevenue.toLocaleString()}</p>
+            <p className={uiV2Class ? "text-lg font-semibold tabular-nums" : "text-2xl font-bold"}>${stats.totalRevenue.toLocaleString()}</p>
           </CardContent>
         </Card>}
         {financeReady && <Card>
-          <CardContent className="p-4">
+          <CardContent className={uiV2Class ? "p-2.5" : "p-4"}>
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <DollarSign className="h-4 w-4" />
               <span>Tax + Dist + Manufacturer</span>
@@ -474,7 +477,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
           </CardContent>
         </Card>}
         {financeReady && <Card>
-          <CardContent className="p-4">
+          <CardContent className={uiV2Class ? "p-2.5" : "p-4"}>
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <Users className="h-4 w-4" />
               <span>Label Share</span>
@@ -484,7 +487,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
           </CardContent>
         </Card>}
         {financeReady && <Card>
-          <CardContent className="p-4">
+          <CardContent className={uiV2Class ? "p-2.5" : "p-4"}>
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
               <TrendingUp className="h-4 w-4" />
               <span>Band Net Profit</span>
@@ -498,18 +501,19 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
       </div>
 
       {/* Search and Filters */}
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className={uiV2Class ? "flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-card p-2" : "flex flex-wrap gap-3"}>
+        <div className={uiV2Class ? "relative min-w-[min(100%,200px)] flex-1" : "relative flex-1 min-w-[200px]"}>
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search releases..."
+            aria-label={uiV2Class ? "Search release titles, artists and tracks" : undefined}
+            placeholder={uiV2Class ? "Search releases, artists or tracks…" : "Search releases..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
           />
         </div>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-[140px]">
+          <SelectTrigger aria-label={uiV2Class ? "Release type" : undefined} className="w-[140px]">
             <SelectValue placeholder="Type" />
           </SelectTrigger>
           <SelectContent>
@@ -520,7 +524,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
           </SelectContent>
         </Select>
         <Select value={genreFilter} onValueChange={setGenreFilter}>
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger aria-label={uiV2Class ? "Release genre" : undefined} className="w-[160px]">
             <SelectValue placeholder="Genre" />
           </SelectTrigger>
           <SelectContent>
@@ -530,6 +534,7 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
             ))}
           </SelectContent>
         </Select>
+        {uiV2Class && <Button size="sm" variant="outline" onClick={() => { setSearchQuery(""); setTypeFilter("all"); setGenreFilter("all"); setStatusFilter("all"); }}>Clear filters</Button>}
       </div>
 
       {/* Filter Tabs */}
@@ -549,7 +554,8 @@ export function MyReleasesTab({ userId, authUserId, onCreateRelease }: MyRelease
       </Tabs>
 
       {/* Releases Grid */}
-      <div className="grid gap-4">
+      {uiV2Class && <p className="text-xs text-muted-foreground" role="status">{filteredReleases.length} matching release{filteredReleases.length !== 1 ? "s" : ""}</p>}
+      <div className={uiV2Class ? "grid gap-2" : "grid gap-4"}>
         {filteredReleases.map((release: any) => (
           <ReleaseCard 
             key={release.id} 
@@ -651,8 +657,8 @@ interface ReleaseCardProps {
 
 function ReleaseCard({ release, financials, financeAvailable = false, labelCutPct = 0, onEdit, onCancel, onViewDetails, onPromo, onAddPhysical, onAnalytics, onReorder, onParty, onReleaseNow, isReleasing, bestChartPosition, profileId, onSharePoster }: ReleaseCardProps) {
   const [shareMoment, setShareMoment] = useState<ShareMoment | null>(null);
-  const statusConfig = STATUS_CONFIG[release.release_status] || STATUS_CONFIG.draft;
-  const typeConfig = RELEASE_TYPE_CONFIG[release.release_type] || RELEASE_TYPE_CONFIG.single;
+  const statusConfig = STATUS_CONFIG[release.release_status] || (uiV2Class ? { label: String(release.release_status || "Unknown").replaceAll("_", " "), variant: "outline" as const, icon: AlertCircle } : STATUS_CONFIG.draft);
+  const typeConfig = RELEASE_TYPE_CONFIG[release.release_type] || (uiV2Class ? { label: String(release.release_type || "Unknown"), trackRange: "" } : RELEASE_TYPE_CONFIG.single);
   const StatusIcon = statusConfig.icon;
   
   const totalTracks = release.release_songs?.length || 0;
@@ -660,6 +666,7 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
     ? Math.round(release.release_songs.reduce((sum: number, rs: any) => sum + (rs.song?.quality_score || 0), 0) / totalTracks)
     : 0;
   
+  const displayedQuality = uiV2Class ? releaseTrackQuality(release.release_songs) : avgQuality;
   const physicalFormats = release.release_formats?.filter((f: any) => 
     ["cd", "vinyl", "cassette"].includes(f.format_type)
   ) || [];
@@ -705,12 +712,12 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
   
   return (
     <>
-    <Card className="overflow-hidden">
-      <div className="flex flex-wrap gap-4 p-4 sm:flex-nowrap">
+    <Card className={uiV2Class ? "rm-game-panel overflow-hidden min-w-0" : "overflow-hidden"}>
+      <div className={uiV2Class ? "flex flex-wrap gap-3 p-3 sm:flex-nowrap" : "flex flex-wrap gap-4 p-4 sm:flex-nowrap"}>
         <ReleaseArtwork id={release.id} title={release.title} artist={release.artist_name || release.bands?.name} artworkUrl={release.artwork_url} releaseType={release.release_type} />
         <div className="flex-1 min-w-[min(100%,220px)] space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-semibold text-lg break-words">{release.title}</h3>
+            <h3 className={uiV2Class ? "font-semibold text-base [overflow-wrap:anywhere]" : "font-semibold text-lg break-words"}>{release.title}</h3>
             <Badge variant={statusConfig.variant} className="text-[10px] px-1.5 py-0 h-4 flex items-center gap-0.5">
               <StatusIcon className="h-2.5 w-2.5" />
               {statusConfig.label}
@@ -720,13 +727,19 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground flex-wrap">
             <span>{release.artist_name}</span>
             <span>•</span>
-            <span>{totalTracks} track{totalTracks !== 1 ? "s" : ""}</span>
-            {avgQuality > 0 && (<><span>•</span><span>Q: {avgQuality}</span></>)}
+            <span>{uiV2Class && !Array.isArray(release.release_songs) ? "Track count unavailable" : `${totalTracks} track${totalTracks !== 1 ? "s" : ""}`}</span>
+            {uiV2Class ? <><span>•</span><span>Q: {displayedQuality ?? "—"}</span></> : avgQuality > 0 && (<><span>•</span><span>Q: {avgQuality}</span></>)}
             {release.bands && (<><span>•</span><span>{release.bands.name}</span></>)}
             <span>•</span>
             <span>{formatDistanceToNow(new Date(release.created_at), { addSuffix: true })}</span>
           </div>
-          {financeAvailable ? <div className="flex items-center gap-3 text-[11px] flex-wrap">
+          {uiV2Class && <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+            <span>Release date: {release.scheduled_release_date && Number.isFinite(Date.parse(release.scheduled_release_date)) ? formatDate(new Date(release.scheduled_release_date), "dd MMM yyyy") : "Not scheduled"}</span>
+            <span>Streams: {release.total_streams?.toLocaleString() ?? "—"}</span>
+            <span>Units sold: {release.units_sold?.toLocaleString() ?? "—"}</span>
+            {bestChartPosition != null && <span>Best chart: #{bestChartPosition}</span>}
+          </div>}
+          {financeAvailable && (!uiV2Class || !!financials) ? <div className="flex items-center gap-3 text-[11px] flex-wrap">
             <span className="text-muted-foreground">Economic cost: <strong>${(financials?.economicCost || 0).toLocaleString()}</strong> · Band paid: <strong>${(financials?.bandCost || 0).toLocaleString()}</strong></span>
             <span className="text-green-600">Rev: <strong>${(financials?.grossRevenue || 0).toLocaleString()}</strong></span>
             {labelCutPct > 0 && (
@@ -739,9 +752,18 @@ function ReleaseCard({ release, financials, financeAvailable = false, labelCutPc
               const profit = (financials?.bandRevenue || 0) - (financials?.bandCost || 0);
               return <span className={profit >= 0 ? 'text-green-600' : 'text-destructive'}>P/L: <strong>${profit.toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></span>;
             })()}
-            {release.total_streams > 0 && <span className="text-muted-foreground"><Play className="h-3 w-3 inline mr-0.5" />{release.total_streams.toLocaleString()}</span>}
-            {release.units_sold > 0 && <span className="text-muted-foreground">Sold: {release.units_sold.toLocaleString()}</span>}
+            {!uiV2Class && release.total_streams > 0 && <span className="text-muted-foreground"><Play className="h-3 w-3 inline mr-0.5" />{release.total_streams.toLocaleString()}</span>}
+            {!uiV2Class && release.units_sold > 0 && <span className="text-muted-foreground">Sold: {release.units_sold.toLocaleString()}</span>}
           </div> : <p className="text-[11px] text-amber-600">Financial breakdown unavailable</p>}
+          {uiV2Class && <details className="rounded-md border bg-muted/20 p-2 text-xs">
+            <summary className="cursor-pointer font-medium">Track listing and distribution</summary>
+            {release.release_songs?.length ? <ol className="mt-2 divide-y">
+              {[...release.release_songs].sort((a, b) => (a.track_number ?? 0) - (b.track_number ?? 0)).map((track, index) => <li key={`${track.song_id}-${index}`} className="flex items-center gap-2 py-1.5">
+                <span className="text-muted-foreground">{track.track_number ?? "—"}</span><span className="min-w-0 flex-1 break-words">{track.song?.title || "Title unavailable"}{track.is_b_side ? " (B-side)" : ""}</span><span className="tabular-nums">Q: {track.song?.quality_score ?? "—"}</span>
+              </li>)}
+            </ol> : <p className="mt-2 text-muted-foreground">No loaded track records.</p>}
+            {release.release_formats?.length ? <dl className="mt-2 grid gap-1 border-t pt-2 sm:grid-cols-2">{release.release_formats.map((fmt: any) => <div key={fmt.id} className="flex justify-between gap-2"><dt className="capitalize">{fmt.format_type}</dt><dd className="text-muted-foreground">{fmt.manufacturing_status?.replaceAll("_", " ") || "Status unavailable"}</dd></div>)}</dl> : <p className="mt-2 text-muted-foreground">No loaded distribution formats.</p>}
+          </details>}
           {release.release_formats?.length > 0 && (
             <div className="flex items-center gap-1.5 flex-wrap">
               {release.release_formats.map((fmt: any) => {

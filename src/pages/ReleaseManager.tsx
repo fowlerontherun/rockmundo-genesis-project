@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { ProductionWorkspaceHeader } from "@/components/music/ProductionWorkspaceHeader";
+import { uiV2Class } from "@/config/uiV2";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -50,6 +53,7 @@ export default function ReleaseManager() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={t('releases.title')}
       subtitle={t('releases.description')}
       icon={Disc}
@@ -63,6 +67,7 @@ export default function ReleaseManager() {
       }
     >
       <MusicWorkflowNav current="release" />
+      {uiV2Class && <ProductionWorkspaceHeader kind="release" onPrimaryAction={() => setShowCreateDialog(true)} />}
       <Tabs value={currentTab} onValueChange={handleTabChange} className="w-full">
         <SummaryTabsList label="Release management sections">
           <SummaryTab tab="releases" title={t('releases.myReleases')} icon={Disc} description="Manage releases, manufacturing and distribution" />

@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -341,19 +342,19 @@ export function ReleaseSalesTab({ userId, authUserId }: ReleaseSalesTabProps) {
   const coverage = analytics.data?.coverage;
 
   return (
-    <div className="space-y-6">
+    <div className={uiV2Class ? "min-w-0 space-y-3" : "space-y-6"}>
       <p className="text-sm text-muted-foreground">Sales and costs cover your active band. Character streams are reported separately and are not a band-wide total.</p>
       {streamingError && <Alert><AlertDescription>Character streaming totals unavailable. <Button size="sm" variant="outline" onClick={() => void retryStreaming()}>Retry</Button></AlertDescription></Alert>}
       {releasesError && <Alert><AlertDescription>Release filter options unavailable. <Button size="sm" variant="outline" onClick={() => void retryReleases()}>Retry</Button></AlertDescription></Alert>}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+      <div className={uiV2Class ? "grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" : "grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6"}>
         {cards.map(([label, value, Icon]) => (
           <Card key={label}>
-            <CardContent className="p-4">
+            <CardContent className={uiV2Class ? "p-2.5" : "p-4"}>
               <div className="flex gap-1 text-xs text-muted-foreground">
                 <Icon className="h-4 w-4" />
                 {label}
               </div>
-              <div className="mt-1 text-xl font-bold">{value}</div>
+              <div className={uiV2Class ? "mt-1 text-lg font-semibold tabular-nums [overflow-wrap:anywhere]" : "mt-1 text-xl font-bold"}>{value}</div>
             </CardContent>
           </Card>
         ))}
