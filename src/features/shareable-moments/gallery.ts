@@ -36,7 +36,9 @@ export async function listShareMomentSnapshots(expectedProfileId?: string | null
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
   const profile = await getActiveProfile(user.id);
-  if (!profile || expectedProfileId === null || (expectedProfileId !== undefined && profile.id !== expectedProfileId)) return [];
+  if (expectedProfileId === null) return [];
+  if (expectedProfileId !== undefined && profile?.id !== expectedProfileId) throw new Error("Active character changed while loading the share gallery");
+  if (!profile) return [];
   const client: any = supabase;
   const snapshots: ShareMomentSnapshot[] = [];
   for (let offset = 0; offset < 100_000; offset += 1000) {

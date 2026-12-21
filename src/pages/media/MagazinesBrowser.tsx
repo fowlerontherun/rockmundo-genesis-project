@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
 import { MediaOutletArtwork } from '@/components/game-art/MediaOutletArtwork';
 import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
@@ -158,17 +161,19 @@ const MagazinesBrowser = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Magazines"
       subtitle={currentCity ? `Browse magazines for features — currently in ${currentCity.name}, ${currentCity.country}` : "Browse magazines for features and interview opportunities"}
       icon={BookOpen}
     >
 
+      {uiV2Class && <MediaSocialHeader title="Magazine coverage" scene="newsroom" description="Find existing magazine features, reviews and interview opportunities." links={[{label:"Media hub",to:"/media"},{label:"PR history",to:"/media/pr-history"},{label:"Inbox",to:"/inbox"}]} />}
       {/* Filters */}
       <div className="flex flex-col md:flex-row gap-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search magazines..."
+            aria-label="Search magazines" placeholder="Search magazines..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"

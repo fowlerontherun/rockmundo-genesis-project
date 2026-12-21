@@ -46,7 +46,7 @@ export default function DikCok() {
   });
 
   const selectedBand = selectedBandId 
-    ? userBands?.find(b => b.band_id === selectedBandId)?.bands as any
+    ? (userBands?.find(b => b.band_id === selectedBandId)?.bands ?? (uiV2Class ? userBands?.[0]?.bands : undefined)) as any
     : userBands?.[0]?.bands as any;
   
   const effectiveBandId = selectedBand?.id || null;
