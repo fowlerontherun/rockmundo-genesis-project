@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import "./songwriting-notebook.css";
 import { useState } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
@@ -158,12 +159,12 @@ export const SimplifiedProjectCard = ({
   
   return (
     <>
-      <Card className="songwriting-notebook hover:shadow-md transition-shadow">
-        <CardHeader className="songwriting-notebook__header">
-          <div className="songwriting-notebook__binding" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <span key={i} />)}</div>
+      <Card className={uiV2Class ? "rm-game-panel min-w-0 rounded-lg border bg-card" : "songwriting-notebook hover:shadow-md transition-shadow"}>
+        <CardHeader className={uiV2Class ? "border-b bg-muted/30 p-3" : "songwriting-notebook__header"}>
+          {!uiV2Class && <div className="songwriting-notebook__binding" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <span key={i} />)}</div>}
           <div className="relative flex flex-wrap items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
-              <CardTitle className="text-lg break-words [overflow-wrap:anywhere]">{project.title}</CardTitle>
+              <CardTitle className={uiV2Class ? "text-base break-words [overflow-wrap:anywhere]" : "text-lg break-words [overflow-wrap:anywhere]"}>{project.title}</CardTitle>
               <div className="flex items-center gap-2 mt-1 flex-wrap">
                 {project.genres?.[0] && <Badge variant="secondary" className="text-xs">{project.genres[0]}</Badge>}
                 {project.song_themes?.name && <Badge variant="outline" className="text-xs">{project.song_themes.name}</Badge>}
@@ -176,13 +177,13 @@ export const SimplifiedProjectCard = ({
           </div>
         </CardHeader>
         
-        <CardContent className="space-y-4">
+        <CardContent className={uiV2Class ? "space-y-3 p-3" : "space-y-4"}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="songwriting-notebook__track songwriting-notebook__track--music">
+            <div className={uiV2Class ? "rounded-md border bg-muted/30 p-2" : "songwriting-notebook__track songwriting-notebook__track--music"}>
               <div className="flex items-center justify-between gap-2 text-sm"><span className="flex items-center gap-2 font-medium"><Music2 aria-hidden="true" className="h-4 w-4" />Music</span><span className="font-semibold tabular-nums">{musicPercent}%</span></div>
               <Progress aria-label="Music progress" value={musicPercent} className="mt-3 h-2" />
             </div>
-            <div className="songwriting-notebook__track songwriting-notebook__track--lyrics">
+            <div className={uiV2Class ? "rounded-md border bg-muted/30 p-2" : "songwriting-notebook__track songwriting-notebook__track--lyrics"}>
               <div className="flex items-center justify-between gap-2 text-sm"><span className="flex items-center gap-2 font-medium"><PenLine aria-hidden="true" className="h-4 w-4" />Lyrics</span><span className="font-semibold tabular-nums">{lyricsPercent}%</span></div>
               <Progress aria-label="Lyrics progress" value={lyricsPercent} className="mt-3 h-2" />
             </div>

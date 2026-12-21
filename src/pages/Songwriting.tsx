@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import "@/components/fm/ui-v2.css";
+import { WritingWorkspaceHeader } from "@/components/songwriting/WritingWorkspaceHeader";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { MusicOwnershipReminder } from "@/components/legal/MusicOwnershipReminder";
@@ -1933,6 +1936,7 @@ const Songwriting = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={t("songwriting.title")}
       subtitle={t("songwriting.subtitle")}
       icon={Music}
@@ -1959,6 +1963,13 @@ const Songwriting = () => {
           {chordProgressionsError && <p>Chord progressions are temporarily unavailable.</p>}
         </div>
       )}
+      {uiV2Class && <WritingWorkspaceHeader
+        writingCount={projectsError || isLoadingProjects ? null : activeProjects}
+        readyCount={projectsError || isLoadingProjects ? null : completedProjects}
+        catalogueCount={profileId && songsLoadedForProfile === profileId ? songs.length : null}
+        focusTitle={!projectsError && !isLoadingProjects ? deskProjects.find(project => project.is_locked)?.title ?? deskProjects[0]?.title : undefined}
+        onOpenDesk={() => { setSongView("desk"); setTitleSearch(""); setThemeFilter("all"); setShowActiveOnly(false); setShowLockedOnly(false); document.getElementById("writing-desk")?.scrollIntoView({ block: "start" }); }}
+      />}
       {/* Session Info Banner */}
       <Card className="bg-primary/5 border-primary/20">
         <CardContent className="py-3 px-4">
@@ -1995,7 +2006,8 @@ const Songwriting = () => {
       <PendingCollaborationInvites />
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <div className="flex items-center gap-2">
+        <div className={uiV2Class ? "flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2" : "flex items-center gap-2"}>
+          {uiV2Class && <span className="mr-auto text-xs font-semibold uppercase tracking-wide text-muted-foreground">New project</span>}
           <Button
             type="button"
             variant="default"
@@ -2729,7 +2741,7 @@ const Songwriting = () => {
           </form>
         </DialogContent>
       </Dialog>
-      <Tabs value={songView} onValueChange={(value) => {
+      <Tabs id={uiV2Class ? "writing-desk" : undefined} value={songView} onValueChange={(value) => {
         setSongView(value as typeof songView);
         setThemeFilter("all");
         setShowActiveOnly(false);
@@ -2855,7 +2867,7 @@ const Songwriting = () => {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className={uiV2Class ? "grid items-start gap-3 lg:grid-cols-2" : "grid gap-4 md:grid-cols-2 xl:grid-cols-3"}>
           {filteredProjects.map((project) => {
             const isLocked =
               project.is_locked;
@@ -2894,20 +2906,23 @@ const Songwriting = () => {
               <div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/song-manager">Open song catalogue</Link></Button><Button asChild size="sm" variant="outline"><Link to="/rehearsals">Rehearse songs</Link></Button><Button asChild size="sm"><Link to="/recording-studio">Record songs</Link></Button></div>
             </CardHeader>
             <CardContent>
-              {songsLoadedForProfile !== profileId ? (
+              {songsLoadedForProfile !== profileId || (uiV2Class && !profileId) ? (
                 <div role="status" className="space-y-2 text-sm text-muted-foreground"><p>Your catalogue could not be confirmed. Refresh before assuming songs are missing.</p><Button size="sm" variant="outline" onClick={() => void fetchSongs()}>Refresh catalogue</Button></div>
               ) : songs.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No catalogue songs yet. Finish a song from the Ready to finish tab to add it here.</p>
               ) : matchingSongs.length === 0 ? (
                 <PageEmptyState title="No matching songs" description="Try another title or clear the search." action={<Button variant="outline" onClick={() => setTitleSearch("")}>Clear search</Button>} />
               ) : (
-                <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                <div className={uiV2Class ? "divide-y rounded-md border" : "grid gap-2 md:grid-cols-2 xl:grid-cols-3"}>
                   {matchingSongs.map((song) => (
-                    <div key={song.id} className="rounded-md border p-3">
-                      <p className="font-medium">{song.title}</p>
-                      <p className="text-sm text-muted-foreground">{[song.genre, song.status].filter(Boolean).join(" • ")}</p>
+                    <div key={song.id} className={uiV2Class ? "flex flex-wrap items-center gap-x-4 gap-y-1 p-2" : "rounded-md border p-3"}>
+                      <div className={uiV2Class ? "min-w-0 flex-1" : undefined}>
+                        <p className="font-medium">{song.title}</p>
+                        <p className="text-sm text-muted-foreground">{[song.genre, song.status].filter(Boolean).join(" • ")}</p>
+                      </div>
+                      {uiV2Class && <span className="text-xs text-muted-foreground">Quality: {song.quality_score ?? "—"}</span>}
                       {isWrittenSong(song.id, projectsList) && (
-                        <Button size="sm" variant="outline" className="mt-3" onClick={() => void handleShareSongMilestone({
+                        <Button size="sm" variant="outline" className={uiV2Class ? undefined : "mt-3"} onClick={() => void handleShareSongMilestone({
                           id: song.id, title: song.title, genre: song.genre, isFirstSong: songs.length === 1,
                         })}>
                           <Share2 className="mr-2 h-4 w-4" /> Share achievement
