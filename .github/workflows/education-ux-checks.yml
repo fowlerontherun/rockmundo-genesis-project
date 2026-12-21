@@ -23,6 +23,12 @@ jobs:
   education-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ui-v2: ['legacy', 'enabled']
+    env:
+      VITE_UI_V2_ENABLED: ${{ matrix.ui-v2 == 'enabled' && 'true' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,8 +44,10 @@ jobs:
         run: npm ci
       - name: Typecheck
         run: npm run typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
       - name: Education-focused unit tests
-        run: npx vitest run src/features/education/utils/educationVisibility.test.ts src/features/education/utils/educationRecommendations.test.ts src/features/education/utils/educationSkillFocus.test.ts src/features/education/utils/educationSkillCaps.test.ts src/features/education/utils/educationDailyStatus.test.ts src/features/education/utils/educationMethodChoice.test.ts src/pages/admin/youtubeVideos.helpers.test.ts
+        run: npx vitest run src/features/education/utils/educationVisibility.test.ts src/features/education/utils/educationRecommendations.test.ts src/features/education/utils/educationSkillFocus.test.ts src/features/education/utils/educationSkillCaps.test.ts src/features/education/utils/educationDailyStatus.test.ts src/features/education/utils/educationMethodChoice.test.ts src/features/education/utils/developmentPresentation.test.ts src/features/education/components/EducationLearningActions.test.tsx src/pages/admin/youtubeVideos.helpers.test.ts
       - name: Mobile education and account navigation tests
         run: npx vitest run src/mobile/routeBridge.test.ts src/mobile/routeRegistry.test.ts src/mobile/pages/MobileEducation.test.tsx src/mobile/shell/MobileShell.test.tsx src/mobile/shell/TopAppBar.test.tsx
       - name: Production bundle
