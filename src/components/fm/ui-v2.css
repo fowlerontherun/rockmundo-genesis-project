@@ -118,3 +118,9 @@
 html[data-rm-keyboard="open"] .rm-v2-dialog { top: calc(var(--rm-visible-height,100dvh) / 2); }
 html[data-rm-keyboard="open"] .rm-v2-sheet-bottom { top: auto; bottom: max(0px,calc(100dvh - var(--rm-visible-height,100dvh))); }
 @media (max-width: 390px) { .rm-mobile.rm-ui-v2 .rm-mobile-card-row { flex-wrap: wrap; } .rm-mobile.rm-ui-v2 .rm-mobile-card-meta { flex: 0 1 100%; } }
+
+.rm-festival-mobile { height: var(--rm-visible-height,100dvh); overflow: hidden; gap: 0; padding-block-start: env(safe-area-inset-top,0px); padding-inline: env(safe-area-inset-left,0px) env(safe-area-inset-right,0px); }
+.rm-festival-mobile .rm-festival-nav { overscroll-behavior-inline: contain; }
+html[data-rm-keyboard="open"] .rm-festival-mobile .rm-festival-nav { display: none; }
+.rm-ui-v2 .rm-mobile-conversation { height: max(260px,calc(var(--rm-visible-height,100dvh) - 17rem)); }
+@media (max-height: 520px) { .rm-festival-mobile { overflow-y: auto; } .rm-festival-mobile main { flex: 1 0 160px; } }

@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarPlus, Headphones, Music2, PenLine, Play, RefreshCw, X } from "lucide-react";
@@ -78,7 +79,7 @@ export default function MobileSongs() {
   };
 
   return <MobilePageShell>
-    <div className="flex items-center gap-2">
+    <div className={uiV2Class ? "flex min-w-0 items-start gap-2" : "flex items-center gap-2"}>
       <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Back to mobile home" onClick={() => navigate("/mobile")}><ArrowLeft className="h-4 w-4" /></Button>
       <div className="min-w-0 flex-1"><MobileSectionHeader eyebrow="Mobile Companion" title="Songs" description="Listen to your recorded songs and keep writing new ones." /></div>
       <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Refresh songs" disabled={!profileId || songs.isFetching || projects.isFetching} onClick={() => { void songs.refetch(); void projects.refetch(); }}><RefreshCw className="h-4 w-4" /></Button>
@@ -116,7 +117,7 @@ export default function MobileSongs() {
               <p className="text-xs text-muted-foreground">{music === null ? "Music progress unavailable" : `Music ${music}%`} · {lyrics === null ? "Lyrics progress unavailable" : `Lyrics ${lyrics}%`}</p>
               {project.is_locked ? <p className="text-xs text-amber-700 dark:text-amber-400">A writing session is already booked or still being processed.</p> :
                 <Button variant="outline" className="min-h-11 w-full" onClick={() => setScheduling(project)}><CalendarPlus className="mr-2 h-4 w-4" />Book writing session</Button>}
-              <Button variant="outline" className="min-h-11 w-full" aria-expanded={editing === project.id} onClick={() => setEditing(editing === project.id ? null : project.id)}>Lyrics &amp; co-writers for {project.title}</Button>
+              <Button variant="outline" className={uiV2Class ? "min-h-11 h-auto w-full whitespace-normal [overflow-wrap:anywhere]" : "min-h-11 w-full"} aria-expanded={editing === project.id} onClick={() => setEditing(editing === project.id ? null : project.id)}>Lyrics &amp; co-writers for {project.title}</Button>
               {editing === project.id && <MobileSongEditor key={project.id} project={project} profileId={profileId} userId={userId} bandId={bandIds.length === 1 ? bandIds[0] : undefined} />}
             </li>;
           })}</ul>}

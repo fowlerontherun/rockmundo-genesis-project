@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
 import { useState } from "react";
 import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { ArrowLeft, Disc3, Mic2, Music2, RefreshCw, SlidersHorizontal } from "lucide-react";
@@ -46,7 +48,7 @@ export default function MobileMusicProgress() {
   const recordings = combineRecordings(personalRecordings.data ?? [], bandRecordings.data ?? []).slice(0, 6);
 
   return <MobilePageShell>
-    <div className="flex items-center gap-2">
+    <div className={uiV2Class ? "flex min-w-0 items-start gap-2" : "flex items-center gap-2"}>
       <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Back to mobile home" onClick={() => navigate("/mobile")}><ArrowLeft className="h-4 w-4" /></Button>
       <div className="min-w-0 flex-1"><MobileSectionHeader eyebrow="Mobile Companion" title="Music progress" description="Follow songs, studio sessions and band releases. Create and manage music on desktop." /></div>
       <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Refresh music progress" disabled={!profileId || membership.isFetching || projects.isFetching || personalRecordings.isFetching || bandRecordings.isFetching || releases.isFetching || starterRewards.isFetching} onClick={() => { void refresh(); void starterRewards.refetch(); }}><RefreshCw className="h-4 w-4" /></Button>
@@ -66,7 +68,8 @@ export default function MobileMusicProgress() {
         <p className="text-xs text-muted-foreground">Counts describe the limited recent records displayed here, not lifetime totals.</p>
       </section>
       {!membership.isLoading && !membership.isError && bandIds.length > 0 && <MobileStreamingPerformance key={`${profileId}:${bandIds.join(",")}`} profileId={profileId} bandIds={bandIds} />}
-      <details open={expanded === "writing"} onToggle={event => { if (event.currentTarget.open) setExpanded("writing"); else setExpanded(current => current === "writing" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Songwriting</summary>
+      {uiV2Class && <div className="grid grid-cols-2 gap-2"><Button asChild variant="outline" className="min-h-11 whitespace-normal"><a href="/mobile/songs">Songs & writing</a></Button><Button asChild variant="outline" className="min-h-11 whitespace-normal"><a href="/recording-studio?mobile=0&desktop=off">Full recording studio</a></Button></div>}
+      <details open={expanded === "writing"} onToggle={event => { if (event.currentTarget.open) setExpanded("writing"); else setExpanded(current => current === "writing" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">{uiV2Class && <ArtworkImage scene="writing" className="mr-2 h-9 w-14 shrink-0 rounded object-cover" sizes="56px" />}Songwriting</summary>
       <MobileSectionCard title="Songwriting" subtitle="Your character's recent projects. Music and lyric percentages are separate, not an overall completion score.">
         {projects.isLoading ? <SkeletonCard /> : projects.isError ?
           <MobileErrorState message="Your writing projects could not be loaded." onRetry={() => void projects.refetch()} /> : !(projects.data?.length) ?
@@ -82,7 +85,7 @@ export default function MobileMusicProgress() {
       </MobileSectionCard>
       </details>
 
-      <details open={expanded === "recording"} onToggle={event => { if (event.currentTarget.open) setExpanded("recording"); else setExpanded(current => current === "recording" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Recording sessions</summary>
+      <details open={expanded === "recording"} onToggle={event => { if (event.currentTarget.open) setExpanded("recording"); else setExpanded(current => current === "recording" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">{uiV2Class && <ArtworkImage scene="studio" className="mr-2 h-9 w-14 shrink-0 rounded object-cover" sizes="56px" />}Recording sessions</summary>
       <MobileSectionCard title="Recording sessions" subtitle="Your character's sessions and recordings by their current bands. Status is taken from the studio record.">
         {personalRecordings.isLoading || membership.isLoading || (bandIds.length > 0 && bandRecordings.isLoading) ? <SkeletonCard /> : <>
           {(personalRecordings.isError || membership.isError || (bandIds.length > 0 && bandRecordings.isError)) &&
@@ -100,7 +103,7 @@ export default function MobileMusicProgress() {
       </MobileSectionCard>
       </details>
 
-      <details open={expanded === "releases"} onToggle={event => { if (event.currentTarget.open) setExpanded("releases"); else setExpanded(current => current === "releases" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">Band releases</summary>
+      <details open={expanded === "releases"} onToggle={event => { if (event.currentTarget.open) setExpanded("releases"); else setExpanded(current => current === "releases" ? null : current); }} className="rounded-xl border bg-card p-3"><summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold">{uiV2Class && <ArtworkImage scene="vinyl" className="mr-2 h-9 w-14 shrink-0 rounded object-cover" sizes="56px" />}Band releases</summary>
       <MobileSectionCard title="Band releases" subtitle="Recent releases belonging to your character's current bands. Solo releases cannot safely be matched to a character here.">
         {membership.isLoading ? <SkeletonCard /> : membership.isError ?
           <MobileErrorState message="Band memberships could not be loaded, so releases cannot be checked." onRetry={() => void membership.refetch()} /> : !bandIds.length ?

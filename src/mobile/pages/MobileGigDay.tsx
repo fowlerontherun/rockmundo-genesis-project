@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { gigDisplayStatus } from '@/utils/gigDisplayStatus';
 import { useState } from "react";
@@ -39,7 +40,7 @@ export default function MobileGigDay() {
   };
 
   return <MobilePageShell>
-    <div className="flex items-center gap-2">
+    <div className={uiV2Class ? "flex min-w-0 items-start gap-2" : "flex items-center gap-2"}>
       <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Back to mobile home" onClick={() => navigate("/mobile")}><ArrowLeft className="h-4 w-4" /></Button>
       <div className="min-w-0 flex-1"><MobileSectionHeader eyebrow="Mobile Companion" title="Gig day" description="A quick show-day briefing. Booking and performance controls stay on desktop." /></div>
       <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Refresh gig day" disabled={!profileId || membership.isFetching || gigs.isFetching || details.setlist.isFetching || details.travel.isFetching} onClick={() => void Promise.all([
@@ -136,6 +137,7 @@ export default function MobileGigDay() {
         </MobileSectionCard>}
       </>}
     </>}
+    {uiV2Class && <Button asChild variant="outline" className="min-h-11 w-full whitespace-normal"><a href="/gigs?mobile=0&desktop=off">Open full gig management</a></Button>}
     <Button variant="outline" className="min-h-11 w-full" onClick={() => navigate("/mobile/band")}><Guitar className="mr-2 h-4 w-4" />Band & gigs overview</Button>
     <p className="px-2 text-xs text-muted-foreground">Gig booking, ticket prices, setlist edits, travel management and performance actions remain in the desktop game.</p>
   </MobilePageShell>;

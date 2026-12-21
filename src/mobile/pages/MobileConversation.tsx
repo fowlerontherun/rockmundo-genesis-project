@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export default function MobileConversation() {
     </div>
     {loading ? <p role="status" className="p-3 text-sm text-muted-foreground">Loading friend…</p>
       : !profileId || !friend ? <p role="alert" className="rounded-xl border p-4 text-sm">This friend conversation is not available to your current character.</p>
-      : <div className="h-[60dvh] min-h-[340px] overflow-hidden rounded-xl border">
+      : <div className={uiV2Class ? "rm-mobile-conversation min-h-[260px] overflow-hidden rounded-lg border" : "h-[60dvh] min-h-[340px] overflow-hidden rounded-xl border"}>
         <DirectMessageThread
           compact
           myProfileId={profileId}

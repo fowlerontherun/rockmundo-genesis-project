@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
 import { useSearchParams } from "react-router-dom";
 import { LayoutDashboard, ListChecks, Search } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,7 +30,7 @@ export default function MobileEducation() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <MobileSectionHeader eyebrow="Mobile Companion" title="Education" description="Track your skills, keep learning and choose what to study next." />
+      {uiV2Class ? <section className="rm-game-panel relative isolate overflow-hidden rounded-lg border p-3 text-white"><ArtworkImage scene="classroom" className="absolute inset-0 -z-20 h-full w-full object-cover" sizes="480px" /><span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/85 to-black/55" /><h1 className="text-xl font-bold">Education</h1><p className="text-sm text-slate-200">Track your skills, keep learning and choose what to study next.</p></section> : <MobileSectionHeader eyebrow="Mobile Companion" title="Education" description="Track your skills, keep learning and choose what to study next." />}
       {params.get("skill") === "luthiery" && (
         <Alert><AlertDescription>Start with Luthiery Basics. Professional and Mastery study unlock once you complete the earlier tier.</AlertDescription></Alert>
       )}
