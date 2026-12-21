@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
 import { uiV2Class } from "@/config/uiV2";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,6 +47,7 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "
 };
 
 export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: string; isOwner: boolean }) {
+  const [search, setSearch] = useState("");
   const queryClient = useQueryClient();
   const { data: roster = [], isLoading, isError, refetch } = useCompanyEmployeeRoster(companyId);
 
@@ -63,6 +66,7 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
     onError: (e: any) => toast.error(e.message ?? "Could not dismiss employee"),
   });
 
+  const visibleRoster = uiV2Class ? roster.filter(row => [row.display_name, row.username, row.role.replace(/_/g, " "), row.status].some(value => value?.toLowerCase().includes(search.trim().toLowerCase()))) : roster;
   const active = roster.filter((r) => r.status === "active");
   const wageBill = active.reduce((sum, r) => sum + Number(r.salary ?? 0), 0);
 
@@ -77,6 +81,7 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
+        {uiV2Class && !isLoading && !isError && roster.length > 0 && <div><label htmlFor="staff-search" className="text-xs font-medium">Find employees</label><Input id="staff-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, role or status" /><p className="mt-1 text-xs text-muted-foreground">{visibleRoster.length} of {roster.length} employees</p></div>}
         {isLoading ? (
           <>
             <Skeleton className="h-12 w-full" />
@@ -88,7 +93,7 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
             <p className="text-sm">No employees yet. Post a vacancy in the Recruitment tab to start hiring.</p>
           </div>
         ) : (
-          roster.map((r) => (
+          visibleRoster.length === 0 ? <p className="text-sm text-muted-foreground">No matching employees.</p> : visibleRoster.map((r) => (
             <div key={r.id} className={uiV2Class ? "flex flex-wrap items-center justify-between gap-2 rounded-md border p-2" : "flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"}>
               <div className="min-w-0">
                 <p className="text-sm font-medium break-words">{r.display_name || r.username || "Unknown"}</p>

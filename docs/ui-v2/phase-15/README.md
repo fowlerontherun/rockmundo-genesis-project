@@ -18,3 +18,9 @@ Run targeted company/recruitment, finance, label, venue, studio, merchandise, lu
 - Career finance matrix: both enabled and legacy typecheck and production builds passed; both targeted suites had 24/25 tests pass, including the two new currency-boundary tests. The failing case in both modes is Banking.personalTransfers.authority.test.ts: starts a new operation when transfer details change. No claim is made that its underlying cause is harmless.
 - Finance verification: Supabase startup failed on missing profile_id (SQLSTATE 42703). These results precede this Phase 15 implementation. Keep failures visible; no financial or DB changes in this PR.
 - Phase 15 initial head fe707c7: four presentation tests added, dedicated matrix configured; do not infer a pass from a prior phase's result. Authentic desktop/mobile screenshots and ownership, inventory, transaction and crafting verification are outstanding.
+
+## Follow-up workspace refinements
+- Added opt-in material search alongside existing tier filters, compact wrapping inventory/shop rows and accessible purchase labels. Existing quantities, purchase validation and callbacks unchanged.
+- Compact build and collection panels distinguish unavailable timing and label the existing ten-item collected history limit. Existing timer and collection eligibility unchanged.
+- Added local workforce search by name, role or status; active wage bill remains based on the entire roster, not filtered results. No new requests or permissions.
+- Full CI and authenticated visual checks remain outstanding; no claim of test execution for these refinements.

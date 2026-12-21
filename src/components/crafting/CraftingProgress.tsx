@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,11 +35,11 @@ export const CraftingProgress = ({ sessions, onCollect, isCollecting }: Crafting
   }
 
   return (
-    <div className="space-y-4">
+    <div className={uiV2Class ? "space-y-2" : "space-y-4"}>
       {activeSessions.length > 0 && (
         <div>
           <h3 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
-            <Clock className="w-4 h-4" /> Active Crafts
+            <Clock className="w-4 h-4" /> {uiV2Class ? "Builds and collection" : "Active Crafts"}
           </h3>
           <div className="space-y-2">
             {activeSessions.map((session) => {
@@ -52,7 +53,7 @@ export const CraftingProgress = ({ sessions, onCollect, isCollecting }: Crafting
               const remainingMin = Math.ceil(remainingMs / 60000);
 
               return (
-                <Card key={session.id} className="border-border/50">
+                <Card key={session.id} className={uiV2Class ? "rm-game-panel min-w-0 border-border/50" : "border-border/50"}>
                   <CardContent className="p-3 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">{session.recipe?.name || "Crafting..."}</span>
@@ -61,10 +62,10 @@ export const CraftingProgress = ({ sessions, onCollect, isCollecting }: Crafting
                           Ready!
                         </Badge>
                       ) : (
-                        <span className="text-xs text-muted-foreground">{remainingMin}min left</span>
+                        <span className="text-xs text-muted-foreground">{uiV2Class && !Number.isFinite(remainingMin) ? "Timing unavailable" : `${remainingMin}min left`}</span>
                       )}
                     </div>
-                    <Progress value={progress} className="h-2" />
+                    {(!uiV2Class || (Number.isFinite(totalMs) && totalMs > 0 && Number.isFinite(elapsedMs))) && <Progress value={progress} className="h-2" />}
                     {isReady && (
                       <Button
                         size="sm"
@@ -86,13 +87,13 @@ export const CraftingProgress = ({ sessions, onCollect, isCollecting }: Crafting
       {completedSessions.length > 0 && (
         <div>
           <h3 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
-            <CheckCircle className="w-4 h-4" /> Completed
+            <CheckCircle className="w-4 h-4" /> {uiV2Class ? "Recently collected (up to 10)" : "Completed"}
           </h3>
           <div className="space-y-2">
             {completedSessions.slice(0, 10).map((session) => {
               const quality = session.quality_roll != null ? getQualityLabel(session.quality_roll) : null;
               return (
-                <Card key={session.id} className="border-border/50">
+                <Card key={session.id} className={uiV2Class ? "rm-game-panel min-w-0 border-border/50" : "border-border/50"}>
                   <CardContent className="p-3 flex items-center justify-between">
                     <span className="text-sm">{session.recipe?.name || "Item"}</span>
                     {quality && (
