@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
@@ -49,11 +51,11 @@ export default function DikCok() {
   
   const effectiveBandId = selectedBand?.id || null;
 
-  const { videos, trending, isLoading, incrementViews } = useDikCokVideos(effectiveBandId);
+  const { videos, trending, isLoading, videosError, retryVideos, incrementViews } = useDikCokVideos(effectiveBandId);
   const { challenges, pastChallenges, enterChallenge, enteredChallengeIds } = useDikCokChallenges(effectiveBandId);
 
   const bandGenres = userBands?.map(b => (b.bands as any)?.genre).filter(Boolean) || [];
-  const { forYouVideos, isLoading: forYouLoading } = useDikCokForYouFeed(
+  const { forYouVideos, isLoading: forYouLoading, isError: forYouError, refetch: retryForYou } = useDikCokForYouFeed(
     bandGenres,
     selectedBand?.fame || 0
   );
@@ -79,14 +81,14 @@ export default function DikCok() {
   });
 
   if (!profile || bandsLoading) return (
-    <FMPageScaffold title="DikCok" icon={Video} backTo="/hub/world-social">
+    <FMPageScaffold className={uiV2Class} title="DikCok" icon={Video} backTo="/hub/world-social">
       <div className="flex items-center justify-center min-h-[50vh]"><Loader2 className="h-8 w-8 animate-spin" /></div>
     </FMPageScaffold>
   );
 
   if (!userBands?.length) {
     return (
-      <FMPageScaffold title="DikCok" subtitle="Create viral short-form videos and grow your fanbase" icon={Video} backTo="/hub/world-social">
+      <FMPageScaffold className={uiV2Class} title="DikCok" subtitle="Create viral short-form videos and grow your fanbase" icon={Video} backTo="/hub/world-social">
         <div className="text-center py-12">
           <Video className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
           <h2 className="text-3xl font-bold mb-2">Join the DikCok Revolution</h2>
@@ -115,6 +117,7 @@ export default function DikCok() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="DikCok"
       subtitle="Create viral short-form videos and grow your fanbase"
       icon={Video}
@@ -140,15 +143,15 @@ export default function DikCok() {
         </div>
       }
     >
-      <PhoneFrame label="DikCok app">
+      <PhoneFrame label="DikCok app" workspace={Boolean(uiV2Class)}>
       {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-5">
+      <div className={uiV2Class ? "grid grid-cols-2 gap-2 p-2 lg:grid-cols-5" : "grid gap-4 md:grid-cols-5"}>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
             <Users className="h-8 w-8 text-primary" />
             <div>
-              <p className="text-2xl font-bold">{dikCokFollowers.toLocaleString()}</p>
-              <p className="text-sm text-muted-foreground">Followers</p>
+              <p className="text-2xl font-bold">{uiV2Class && selectedBand?.total_fans == null ? "—" : dikCokFollowers.toLocaleString()}</p>
+              <p className="text-sm text-muted-foreground">{uiV2Class ? "Band fans" : "Followers"}</p>
             </div>
           </CardContent>
         </Card>
@@ -156,8 +159,8 @@ export default function DikCok() {
           <CardContent className="p-4 flex items-center gap-3">
             <Users className="h-8 w-8 text-green-500" />
             <div>
-              <p className="text-2xl font-bold">{totalViews.toLocaleString()}</p>
-              <p className="text-sm text-muted-foreground">Total Views</p>
+              <p className="text-2xl font-bold">{uiV2Class && (isLoading || videosError) ? "—" : totalViews.toLocaleString()}</p>
+              <p className="text-sm text-muted-foreground">{uiV2Class ? "Loaded clip views" : "Total Views"}</p>
             </div>
           </CardContent>
         </Card>
@@ -165,7 +168,7 @@ export default function DikCok() {
           <CardContent className="p-4 flex items-center gap-3">
             <Flame className="h-8 w-8 text-orange-500" />
             <div>
-              <p className="text-2xl font-bold">{totalHype}</p>
+              <p className="text-2xl font-bold">{uiV2Class && (isLoading || videosError) ? "—" : totalHype}</p>
               <p className="text-sm text-muted-foreground">Hype</p>
             </div>
           </CardContent>
@@ -174,8 +177,8 @@ export default function DikCok() {
           <CardContent className="p-4 flex items-center gap-3">
             <DollarSign className="h-8 w-8 text-yellow-500" />
             <div>
-              <p className="text-2xl font-bold">${estimatedRevenue.toFixed(2)}</p>
-              <p className="text-sm text-muted-foreground">Revenue</p>
+              <p className="text-2xl font-bold">{uiV2Class ? "—" : `${estimatedRevenue.toFixed(2)}`}</p>
+              <p className="text-sm text-muted-foreground">{uiV2Class ? "Verified revenue unavailable" : "Revenue"}</p>
             </div>
           </CardContent>
         </Card>
@@ -183,14 +186,15 @@ export default function DikCok() {
           <CardContent className="p-4 flex items-center gap-3">
             <DollarSign className="h-8 w-8 text-pink-500" />
             <div>
-              <p className="text-2xl font-bold">${tipsReceived || 0}</p>
-              <p className="text-sm text-muted-foreground">Tips Received</p>
+              <p className="text-2xl font-bold">{uiV2Class ? "—" : `${tipsReceived || 0}`}</p>
+              <p className="text-sm text-muted-foreground">{uiV2Class ? "Verified tip currency unavailable" : "Tips Received"}</p>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-6">
+      {uiV2Class && videosError && <div role="alert" className="p-2 text-sm">Band clips unavailable. <Button size="sm" variant="outline" onClick={() => void retryVideos?.()}>Retry</Button></div>}
+      <Tabs value={sectionTab} onValueChange={setSectionTab} className={uiV2Class ? "space-y-3 p-2" : "space-y-6"}>
         <SummaryTabsList label="DikCok sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
           <SummaryTab tab="foryou" title="For you" icon={Sparkles} description="Picked for you" />
           <SummaryTab tab="trending" title="Trending" icon={TrendingUp} description="Popular right now" />
@@ -200,7 +204,7 @@ export default function DikCok() {
         </SummaryTabsList>
 
         <TabsContent value="foryou">
-          {forYouLoading ? (
+          {uiV2Class && forYouError ? <div role="alert">Feed unavailable. <Button size="sm" variant="outline" onClick={() => void retryForYou?.()}>Retry</Button></div> : forYouLoading ? (
             <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin" /></div>
           ) : forYouVideos.length === 0 ? (
             <Card>

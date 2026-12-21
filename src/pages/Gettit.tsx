@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CharacterPortrait } from "@/components/game-art/GameArtwork";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useMemo, useState } from "react";
@@ -185,7 +188,7 @@ const GettitPage = () => {
     },
   });
 
-  const { data: posts = [], isLoading: postsLoading } = useQuery({
+  const { data: posts = [], isLoading: postsLoading, isError: postsError, refetch: retryPosts } = useQuery({
     queryKey: ["gettit-posts", selectedSubreddit, sortBy, profile?.id],
     queryFn: async () => {
       let query = supabase.from("gettit_posts").select(`
@@ -464,12 +467,13 @@ const GettitPage = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Gettit"
       subtitle="The front page of RockMundo"
       icon={HandHeart}
       backTo="/hub/world-social"
     >
-      <div className="grid gap-5 xl:grid-cols-[240px_minmax(0,1fr)_300px]">
+      <div className={uiV2Class ? "grid min-w-0 gap-2 xl:grid-cols-[210px_minmax(0,1fr)_260px]" : "grid gap-5 xl:grid-cols-[240px_minmax(0,1fr)_300px]"}>
         <aside className="space-y-4">
           <Card>
             <CardHeader className="pb-3">
@@ -479,7 +483,7 @@ const GettitPage = () => {
               <CardDescription>Pick your corner of the RockMundo scene.</CardDescription>
             </CardHeader>
             <CardContent className="p-2 pt-0">
-              <ScrollArea className="h-[520px] pr-2">
+              <ScrollArea className={uiV2Class ? "h-[180px] pr-2 xl:h-[520px]" : "h-[520px] pr-2"}>
                 <div className="space-y-1">
                   <Button
                     variant={selectedSubreddit === null ? "secondary" : "ghost"}
@@ -592,10 +596,10 @@ const GettitPage = () => {
                 <SummaryTab tab="top" title="Top" icon={TrendingUp} />
               </SummaryTabsList>
             </Tabs>
-            <span className="text-xs text-muted-foreground">{posts.length} posts in this feed</span>
+            <span className="text-xs text-muted-foreground">{uiV2Class && postsError ? "Feed unavailable" : `${posts.length} posts in this feed`}</span>
           </div>
 
-          {postsLoading ? (
+          {uiV2Class && postsError ? <Card role="alert"><CardContent className="p-3">Feed could not be loaded. <Button variant="outline" size="sm" onClick={() => void retryPosts()}>Retry</Button></CardContent></Card> : postsLoading ? (
             <Card><CardContent className="py-10 text-center text-muted-foreground">Loading Gettit...</CardContent></Card>
           ) : sortedPosts.length === 0 ? (
             <Card>
@@ -642,11 +646,11 @@ const GettitPage = () => {
                         </Button>
                       </div>
 
-                      <div className="min-w-0 flex-1 p-4">
+                      <div className={uiV2Class ? "min-w-0 flex-1 p-3" : "min-w-0 flex-1 p-4"}>
                         <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                           {post.subreddit && <span className="font-semibold text-foreground">{post.subreddit.icon} g/{post.subreddit.name}</span>}
                           <span>•</span>
-                          <span>u/{post.author?.username || "anonymous"}</span>
+                          {uiV2Class && <CharacterPortrait id={post.author_id} name={post.author?.display_name ?? post.author?.username ?? "Unknown artist"} src={post.author?.avatar_url} className="h-6 w-6 shrink-0 rounded" />}<span>u/{post.author?.username || "anonymous"}</span>
                           <span>•</span>
                           <span>{formatDistanceToNowStrict(new Date(post.created_at), { addSuffix: true })}</span>
                           {post.flair && <Badge variant="secondary" className="ml-1 text-[10px]">{post.flair}</Badge>}

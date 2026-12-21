@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CharacterPortrait } from "@/components/game-art/GameArtwork";
 import { useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Card } from "@/components/ui/card";
@@ -148,17 +151,18 @@ export const TwaatCardView = ({
 
   return (
     <Card
-      className="p-4 border-[hsl(var(--twaater-border))] hover:bg-[hsl(var(--twaater-hover))] transition-colors"
+      className={uiV2Class ? "min-w-0 rounded-md p-2.5 border-[hsl(var(--twaater-border))] hover:bg-[hsl(var(--twaater-hover))]" : "p-4 border-[hsl(var(--twaater-border))] hover:bg-[hsl(var(--twaater-hover))] transition-colors"}
       style={{ backgroundColor: "hsl(var(--twaater-card))" }}
     >
       <div className="flex items-start gap-3">
+        {uiV2Class && <CharacterPortrait id={account?.id} name={accountDisplayName} src={typeof account?.avatar_url === "string" ? account.avatar_url : null} className="h-9 w-9 shrink-0 rounded-md" />}
         <div className="flex-1 min-w-0">
           {isPromoted && (
             <div className="flex items-center gap-1 text-xs text-amber-500 mb-1">
               <Rocket className="h-3 w-3" /> Promoted
             </div>
           )}
-          <div className="flex items-center gap-2 mb-2">
+          <div className={uiV2Class ? "flex flex-wrap items-center gap-1.5 mb-1" : "flex items-center gap-2 mb-2"}>
             <span
               className={accountHandle ? "font-semibold cursor-pointer hover:underline" : "font-semibold text-muted-foreground"}
               onClick={() => accountHandle && navigate(`/twaater/${accountHandle}${viewerSuffix}`)}

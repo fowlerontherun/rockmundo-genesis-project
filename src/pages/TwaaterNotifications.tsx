@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useGameData } from "@/hooks/useGameData";
@@ -48,7 +50,7 @@ export default function TwaaterNotifications() {
 
   if (!profile || accountLoading || isLoading) {
     return (
-      <FMPageScaffold title="Notifications" icon={Bell} backTo={backTo}>
+      <FMPageScaffold className={uiV2Class} title="Notifications" icon={Bell} backTo={backTo}>
         <div className="flex items-center justify-center py-16"><p>Loading...</p></div>
       </FMPageScaffold>
     );
@@ -56,7 +58,7 @@ export default function TwaaterNotifications() {
 
   if (!account) {
     return (
-      <FMPageScaffold title="Notifications" icon={Bell} backTo={backTo}>
+      <FMPageScaffold className={uiV2Class} title="Notifications" icon={Bell} backTo={backTo}>
         <Card>
           <CardContent className="py-12 text-center">
             <p className="text-muted-foreground">You need a Twaater account to view notifications.</p>
@@ -68,7 +70,7 @@ export default function TwaaterNotifications() {
 
   if (error) {
     return (
-      <FMPageScaffold title="Notifications" icon={Bell} backTo={backTo}>
+      <FMPageScaffold className={uiV2Class} title="Notifications" icon={Bell} backTo={backTo}>
         <Card>
           <CardContent className="py-12 text-center space-y-3">
             <p className="text-muted-foreground">Notifications couldn't load.</p>
@@ -144,6 +146,7 @@ export default function TwaaterNotifications() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Notifications"
       icon={Bell}
       backTo={backTo}

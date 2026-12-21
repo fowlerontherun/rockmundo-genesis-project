@@ -14,7 +14,7 @@ import { differenceInHours } from "date-fns";
 export const useDikCokForYouFeed = (userBandGenres: string[] = [], userFame: number = 0) => {
   const { profileId } = useActiveProfile();
 
-  const { data: forYouVideos = [], isLoading } = useQuery({
+  const { data: forYouVideos = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["dikcok-foryou", profileId, userBandGenres.join(",")],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -72,5 +72,5 @@ export const useDikCokForYouFeed = (userBandGenres: string[] = [], userFame: num
     enabled: !!profileId,
   });
 
-  return { forYouVideos, isLoading };
+  return { forYouVideos, isLoading, isError, refetch };
 };
