@@ -1,0 +1,46 @@
+name: Relationship UI checks
+on:
+  pull_request:
+    paths:
+      - 'src/pages/Relationships.tsx'
+      - 'src/pages/Friends.tsx'
+      - 'src/pages/family/**'
+      - 'src/features/relationships/**'
+      - 'src/features/social-privacy/**'
+      - 'src/features/social-safety/**'
+      - 'src/components/family/**'
+      - 'src/components/friends/**'
+      - 'src/hooks/useCharacterRelationships.ts'
+      - 'src/hooks/useMarriage.ts'
+      - 'src/hooks/useChildPlanning.ts'
+      - '.github/workflows/relationship-ui-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  relationships:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [legacy, enabled]
+    env:
+      VITE_UI_V2_ENABLED: ${{ matrix.mode == 'enabled' && 'true' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm install --global npm@10.9.2
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+      - name: Relationship, privacy and safety tests
+        run: npx vitest run src/features/relationships/utils/relationshipPresentation.test.ts src/features/relationships/__tests__ src/features/social-privacy/__tests__ src/features/social-safety/__tests__ src/integrations/supabase/__tests__/friendSuggestionPrivacy.test.ts src/integrations/supabase/__tests__/friends.test.ts src/integrations/supabase/__tests__/friendsPrivacyBatch.contract.test.ts src/pages/__tests__/Relationships.summary-navigation.test.ts src/hooks/useRelationshipFeed.test.tsx src/lib/relationshipProgression.test.ts
+      - name: Production build
+        run: npm run build
