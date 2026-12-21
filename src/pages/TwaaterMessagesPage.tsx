@@ -1,3 +1,9 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { CharacterPortrait } from "@/components/game-art/GameArtwork";
+import { matchesConversationSearch } from "@/components/media/socialPresentation";
 import { useGameData } from "@/hooks/useGameData";
 import { useTwaaterAccount } from "@/hooks/useTwaaterAccount";
 import { useTwaaterMessages } from "@/hooks/useTwaaterMessages";
@@ -16,7 +22,9 @@ export default function TwaaterMessagesPage() {
   const { account: personaAccount, isLoading: personaLoading } = useTwaaterAccount("persona", profile?.id);
   const { account, isLoading: routeAccountLoading } = useTwaaterRouteAccount(personaAccount, searchParams.get("account"));
   const accountLoading = personaLoading || routeAccountLoading;
-  const { conversations, isLoading } = useTwaaterMessages(account?.id);
+  const { conversations, isLoading, isError, refetch } = useTwaaterMessages(account?.id);
+  const [search,setSearch] = useState("");
+  const visibleConversations = (conversations ?? []).filter((conversation:any) => { const other = conversation.participant_1_id === account?.id ? conversation.participant_2 : conversation.participant_1; return !uiV2Class || matchesConversationSearch(search,[other?.display_name,other?.handle]); });
   const accountSuffix = account?.id ? `&account=${encodeURIComponent(account.id)}` : "";
   const messagesRoot = account?.id ? `/twaater/messages?account=${encodeURIComponent(account.id)}` : "/twaater/messages";
   const backTo = account?.id ? `/twaater?account=${encodeURIComponent(account.id)}` : "/twaater";
@@ -27,7 +35,7 @@ export default function TwaaterMessagesPage() {
 
   if (accountLoading || isLoading) {
     return (
-      <FMPageScaffold title="Direct Messages" icon={MessageCircle} backTo={backTo}>
+      <FMPageScaffold className={uiV2Class} title="Direct Messages" icon={MessageCircle} backTo={backTo}>
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -37,7 +45,7 @@ export default function TwaaterMessagesPage() {
 
   if (!account) {
     return (
-      <FMPageScaffold title="Direct Messages" icon={MessageCircle} backTo={backTo}>
+      <FMPageScaffold className={uiV2Class} title="Direct Messages" icon={MessageCircle} backTo={backTo}>
         <Card>
           <CardContent className="pt-6">
             <p className="text-muted-foreground">No Twaater account found</p>
@@ -53,7 +61,7 @@ export default function TwaaterMessagesPage() {
       : "/twaater/messages";
 
     return (
-      <FMPageScaffold title="Direct Messages" icon={MessageCircle} backTo={backTo}>
+      <FMPageScaffold className={uiV2Class} title="Direct Messages" icon={MessageCircle} backTo={backTo}>
         <Card>
           <CardContent className="py-10 text-center space-y-4">
             <p className="font-medium">Direct messages are available from artist accounts.</p>
@@ -71,9 +79,10 @@ export default function TwaaterMessagesPage() {
     );
   }
 
+  if (uiV2Class && isError) return <FMPageScaffold className={uiV2Class} title="Direct Messages" icon={MessageCircle} backTo={backTo}><Card role="alert"><CardContent className="p-3">Conversations could not be verified. <Button size="sm" variant="outline" onClick={() => void refetch?.()}>Retry</Button></CardContent></Card></FMPageScaffold>;
   if (selectedConversation && !selectedConversationIsOwned) {
     return (
-      <FMPageScaffold title="Messages" icon={MessageCircle} backTo={messagesRoot}>
+      <FMPageScaffold className={uiV2Class} title="Messages" icon={MessageCircle} backTo={messagesRoot}>
         <Card>
           <CardContent className="py-10 text-center space-y-4">
             <p className="font-medium">Conversation unavailable</p>
@@ -92,6 +101,7 @@ export default function TwaaterMessagesPage() {
   if (selectedConversation) {
     return (
       <FMPageScaffold
+        className={uiV2Class}
         title="Messages"
         icon={MessageCircle}
         backTo={messagesRoot}
@@ -107,6 +117,7 @@ export default function TwaaterMessagesPage() {
         }
       >
         <TwaaterConversation
+          key={uiV2Class ? `${account.id}:${selectedConversation}` : undefined}
           conversationId={selectedConversation}
           accountId={account.id}
         />
@@ -115,9 +126,10 @@ export default function TwaaterMessagesPage() {
   }
 
   return (
-    <FMPageScaffold title="Direct Messages" icon={MessageCircle} backTo={backTo} backLabel="Back to Twaater">
+    <FMPageScaffold className={uiV2Class} title="Direct Messages" icon={MessageCircle} backTo={backTo} backLabel="Back to Twaater">
       <Card>
-        <CardContent className="p-4">
+        <CardContent className={uiV2Class ? "space-y-2 p-3" : "p-4"}>
+          {uiV2Class && <><Input aria-label="Search conversations" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search by name or handle" /><p role="status" className="text-xs text-muted-foreground">{visibleConversations.length} matching conversations</p></>}
           {!conversations || conversations.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-muted-foreground">No messages yet</p>
@@ -131,7 +143,7 @@ export default function TwaaterMessagesPage() {
             </div>
           ) : (
             <div className="space-y-2">
-              {conversations.map((conversation: any) => {
+              {visibleConversations.map((conversation: any) => {
                 const otherParticipant = conversation.participant_1_id === account.id
                   ? conversation.participant_2
                   : conversation.participant_1;
@@ -142,13 +154,14 @@ export default function TwaaterMessagesPage() {
                     onClick={() =>
                       navigate(`/twaater/messages?conversation=${conversation.id}${accountSuffix}`, { replace: true })
                     }
-                    className="w-full p-4 border rounded-lg hover:bg-accent transition-colors text-left"
+                    className={uiV2Class ? "w-full rounded-md border p-2 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" : "w-full p-4 border rounded-lg hover:bg-accent transition-colors text-left"}
                   >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-semibold">{otherParticipant.display_name}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {uiV2Class && <CharacterPortrait id={otherParticipant?.id} name={otherParticipant?.display_name ?? "Unavailable account"} className="h-10 w-10 shrink-0 rounded" />}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold">{uiV2Class ? otherParticipant?.display_name ?? "Unavailable account" : otherParticipant.display_name}</p>
                         <p className="text-sm text-muted-foreground">
-                          @{otherParticipant.handle}
+                          {uiV2Class ? otherParticipant?.handle ? `@${otherParticipant.handle}` : "Handle unavailable" : `@${otherParticipant.handle}`}
                         </p>
                       </div>
                       {conversation.last_message_at && (
