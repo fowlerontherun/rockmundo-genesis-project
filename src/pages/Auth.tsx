@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
+import { LogIn, UserPlus, KeyRound } from "lucide-react";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect, type FormEvent } from "react";
@@ -20,6 +24,7 @@ import { Mail, Lock, AlertCircle, Users, Activity, LayoutGrid
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
 import { useTranslation } from "@/hooks/useTranslation";
+import compactLogo from "@/assets/rockmundo-landing-logo.svg";
 import logo from "@/assets/rockmundo-new-logo.png";
 import discordLogo from "@/assets/discord-logo.png";
 import { DISCORD_INVITE_URL } from "@/lib/communityLinks";
@@ -39,6 +44,10 @@ interface StatusMessage {
   variant?: "info" | "success" | "error";
   showResend?: boolean;
 }
+
+const submitClass = uiV2Class
+  ? "min-h-11 w-full bg-primary font-semibold text-primary-foreground"
+  : "w-full h-11 bg-gradient-primary hover:shadow-electric font-oswald text-base tracking-wide transition-all duration-200";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -67,6 +76,7 @@ const Auth = () => {
   } = usePlayerPresenceStats({
     refreshInterval: 45_000,
     publicMode: true,
+    playersOnly: true,
   });
 
   const formatPresenceValue = (value: number | null) => {
@@ -470,34 +480,53 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 py-8 sm:px-6">
+    <div className={cn("min-h-screen bg-background flex flex-col items-center justify-center px-4 py-8 sm:px-6", uiV2Class, uiV2Class && "py-3 sm:py-5")}>
       <div className="w-full max-w-sm sm:max-w-md">
-        <div className="flex justify-end mb-1">
-          <LanguageSwitcher />
-        </div>
-        <div className="text-center mb-6 sm:mb-8">
-          <div className="flex items-center justify-center mb-4">
-            <img
-              src={logo}
-              alt="RockMundo - Live The Dream"
-              className="h-32 w-auto sm:h-40 md:h-48 object-contain drop-shadow-2xl"
-            />
-          </div>
-          <Badge
-            variant="outline"
-            className="bg-warning/10 text-warning border-warning/30 text-sm px-3 py-1 mb-2"
-          >
-            LIVE V1
-          </Badge>
-          <Button
-            variant="link"
-            size="sm"
-            className="text-muted-foreground hover:text-primary"
-            onClick={() => navigate("/about")}
-          >
-            What is RockMundo?
-          </Button>
-        </div>
+        {uiV2Class ? (
+          <header className="relative isolate mb-3 overflow-hidden rounded-lg border bg-card">
+            <ArtworkImage scene="backstage" sizes="(max-width: 480px) 100vw, 448px" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-black/95 via-black/70 to-black/40" />
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+              <div className="flex items-center gap-2">
+                <img src={compactLogo} alt="" width="36" height="47" />
+                <span className="text-xl font-bold text-white">RockMundo</span>
+              </div>
+              <LanguageSwitcher />
+            </div>
+            <Button variant="link" className="min-h-11 text-primary" onClick={() => navigate("/about")}>
+              What is RockMundo?
+            </Button>
+          </header>
+        ) : (
+          <>
+            <div className="flex justify-end mb-1">
+              <LanguageSwitcher />
+            </div>
+            <div className="text-center mb-6 sm:mb-8">
+              <div className="flex items-center justify-center mb-4">
+                <img
+                  src={logo}
+                  alt="RockMundo - Live The Dream"
+                  className="h-32 w-auto sm:h-40 md:h-48 object-contain drop-shadow-2xl"
+                />
+              </div>
+              <Badge
+                variant="outline"
+                className="bg-warning/10 text-warning border-warning/30 text-sm px-3 py-1 mb-2"
+              >
+                LIVE V1
+              </Badge>
+              <Button
+                variant="link"
+                size="sm"
+                className="text-muted-foreground hover:text-primary"
+                onClick={() => navigate("/about")}
+              >
+                What is RockMundo?
+              </Button>
+            </div>
+          </>
+        )}
 
         <HalloweenPublicBanner showLoginLink={false} />
         {announcement?.enabled && (announcement.title || announcement.body) && (
@@ -528,59 +557,77 @@ const Auth = () => {
 
         <Card className="bg-card/90 backdrop-blur-sm border-border/40 shadow-2xl">
           <CardHeader className="pb-4">
-            <CardTitle className="text-center text-xl sm:text-2xl font-bebas tracking-wide">
+            <CardTitle className={uiV2Class ? "text-lg font-semibold" : "text-center text-xl sm:text-2xl font-bebas tracking-wide"}>
               {t("auth.joinTheRevolution")}
             </CardTitle>
-            <CardDescription className="text-center text-sm font-oswald">
+            <CardDescription className={uiV2Class ? "text-sm" : "text-center text-sm font-oswald"}>
               {t("auth.createLegacy")}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-4 sm:px-6">
             <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex items-center gap-3 rounded-xl border border-border/40 bg-muted/20 px-4 py-3">
-                  <div className="rounded-full bg-primary/10 p-2 text-primary">
-                    <Users className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-[0.7rem] text-muted-foreground/80 font-oswald">
-                      {t("auth.registeredPlayers")}
-                    </p>
-                    {presenceLoading ? (
-                      <Skeleton className="mt-1 h-6 w-20" />
-                    ) : (
-                      <p className="text-2xl font-bebas tracking-wide text-foreground">
-                        {formatPresenceValue(totalPlayers)}
+              {uiV2Class ? (
+                <dl className="grid grid-cols-2 gap-2">
+                  {[
+                    { label: t("auth.registeredPlayers"), value: totalPlayers, icon: Users },
+                    { label: t("auth.playersOnline"), value: onlinePlayers, icon: Activity },
+                  ].map(({ label, value, icon: Icon }) => (
+                    <div key={label} className="min-w-0 rounded-md border bg-muted/30 p-2">
+                      <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Icon aria-hidden className="h-4 w-4 shrink-0 text-primary" />{label}
+                      </dt>
+                      <dd className="mt-1 text-lg font-semibold tabular-nums">
+                        {presenceLoading ? <Skeleton className="h-6 w-16" /> : formatPresenceValue(value)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex items-center gap-3 rounded-xl border border-border/40 bg-muted/20 px-4 py-3">
+                    <div className="rounded-full bg-primary/10 p-2 text-primary">
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-[0.7rem] text-muted-foreground/80 font-oswald">
+                        {t("auth.registeredPlayers")}
                       </p>
-                    )}
-                    <p className="text-xs text-muted-foreground/70">
-                      {t("auth.musiciansJoined")}
-                    </p>
+                      {presenceLoading ? (
+                        <Skeleton className="mt-1 h-6 w-20" />
+                      ) : (
+                        <p className="text-2xl font-bebas tracking-wide text-foreground">
+                          {formatPresenceValue(totalPlayers)}
+                        </p>
+                      )}
+                      <p className="text-xs text-muted-foreground/70">
+                        {t("auth.musiciansJoined")}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 rounded-xl border border-border/40 bg-muted/20 px-4 py-3">
+                    <div className="rounded-full bg-primary/10 p-2 text-primary">
+                      <Activity className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-[0.7rem] text-muted-foreground/80 font-oswald">
+                        {t("auth.playersOnline")}
+                      </p>
+                      {presenceLoading ? (
+                        <Skeleton className="mt-1 h-6 w-20" />
+                      ) : (
+                        <p className="text-2xl font-bebas tracking-wide text-foreground">
+                          {formatPresenceValue(onlinePlayers)}
+                        </p>
+                      )}
+                      <p className="text-xs text-muted-foreground/70">
+                        {t("auth.exploringWorld")}
+                      </p>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 rounded-xl border border-border/40 bg-muted/20 px-4 py-3">
-                  <div className="rounded-full bg-primary/10 p-2 text-primary">
-                    <Activity className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-[0.7rem] text-muted-foreground/80 font-oswald">
-                      {t("auth.playersOnline")}
-                    </p>
-                    {presenceLoading ? (
-                      <Skeleton className="mt-1 h-6 w-20" />
-                    ) : (
-                      <p className="text-2xl font-bebas tracking-wide text-foreground">
-                        {formatPresenceValue(onlinePlayers)}
-                      </p>
-                    )}
-                    <p className="text-xs text-muted-foreground/70">
-                      {t("auth.exploringWorld")}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              )}
               {presenceError && (
-                <p className="text-center text-xs font-oswald text-destructive/80">
+                <p className={uiV2Class ? "text-center text-xs text-muted-foreground" : "text-center text-xs font-oswald text-destructive/80"}>
                   {presenceError}
                 </p>
               )}
@@ -677,7 +724,7 @@ const Auth = () => {
 
                   <Button
                     type="submit"
-                    className="w-full h-11 bg-gradient-primary hover:shadow-electric font-oswald text-base tracking-wide transition-all duration-200"
+                    className={submitClass}
                     disabled={passwordUpdateLoading}
                   >
                     {passwordUpdateLoading
@@ -691,10 +738,10 @@ const Auth = () => {
                   onValueChange={(value) => handleTabChange(value as AuthTab)}
                   className="space-y-4"
                 >
-                  <SummaryTabsList label="Auth sections" className="grid-cols-2 md:grid-cols-3">
-                    <SummaryTab tab="login" title={t("auth.signIn")} icon={LayoutGrid} />
-                    <SummaryTab tab="signup" title={t("auth.signUp")} icon={LayoutGrid} />
-                    <SummaryTab tab="forgot" title={t("auth.forgotPassword")} icon={LayoutGrid} />
+                  <SummaryTabsList label="Auth sections" className={uiV2Class ? "grid-cols-3 gap-1 [&_button]:px-1.5 [&_button>span]:flex-col [&_button>span]:gap-1 [&_button>span]:text-center [&_button>span]:text-xs" : "grid-cols-2 md:grid-cols-3"}>
+                    <SummaryTab tab="login" title={t("auth.signIn")} icon={uiV2Class ? LogIn : LayoutGrid} />
+                    <SummaryTab tab="signup" title={t("auth.signUp")} icon={uiV2Class ? UserPlus : LayoutGrid} />
+                    <SummaryTab tab="forgot" title={t("auth.forgotPassword")} icon={uiV2Class ? KeyRound : LayoutGrid} />
                   </SummaryTabsList>
 
                   <TabsContent value="login">
@@ -753,7 +800,7 @@ const Auth = () => {
 
                       <Button
                         type="submit"
-                        className="w-full h-11 bg-gradient-primary hover:shadow-electric font-oswald text-base tracking-wide transition-all duration-200"
+                        className={submitClass}
                         disabled={loading}
                       >
                         {loading ? t("auth.signingIn") : t("auth.signIn")}
@@ -841,7 +888,7 @@ const Auth = () => {
 
                       <Button
                         type="submit"
-                        className="w-full h-11 bg-gradient-primary hover:shadow-electric font-oswald text-base tracking-wide transition-all duration-200 mt-4"
+                        className={cn(submitClass, "mt-4")}
                         disabled={loading || !termsAccepted}
                       >
                         {loading
@@ -882,7 +929,7 @@ const Auth = () => {
 
                       <Button
                         type="submit"
-                        className="w-full h-11 bg-gradient-primary hover:shadow-electric font-oswald text-base tracking-wide transition-all duration-200"
+                        className={submitClass}
                         disabled={resetLinkLoading}
                       >
                         {resetLinkLoading
