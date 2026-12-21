@@ -1,3 +1,5 @@
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -117,14 +119,18 @@ export default function BandRecruitmentManagement() {
   };
 
   return (
-    <main className="container mx-auto max-w-5xl p-4 sm:p-6" aria-labelledby="recruitment-title">
-      <p className="text-sm text-muted-foreground">Band management</p>
+    <main className={uiV2Class ? "rm-ui-v2 container mx-auto max-w-6xl p-3" : "container mx-auto max-w-5xl p-4 sm:p-6"} aria-labelledby="recruitment-title">
+      {uiV2Class ? <div className="relative isolate mb-3 flex flex-wrap items-center gap-4 overflow-hidden rounded-lg bg-black p-4 text-white">
+        <ArtworkImage scene="backstage" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-30"/>
+        <Link to="/band/members" className="text-sm font-bold text-primary">← Members & roles</Link>
+        {!loading && <span className="text-sm">{vacancies.filter(v=>v.status==="open").length} open adverts · {vacancies.filter(v=>v.status==="draft").length} drafts</span>}
+      </div> : <p className="text-sm text-muted-foreground">Band management</p>}
       <h1 id="recruitment-title" className="text-3xl font-bold">Recruit band members</h1>
       <p className="mt-2 text-muted-foreground">Advertise the exact role your band needs. Leaders, co-leaders, managers and recruiters with recruitment permission can manage adverts. {dirty && <span role="status">Unsaved changes</span>}</p>
 
       <section className="mt-6 rounded-xl border bg-card p-4" aria-labelledby="new-vacancy-title">
         <h2 id="new-vacancy-title" className="text-xl font-semibold">Advertise a role</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className={uiV2Class ? "mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" : "mt-4 grid gap-4 sm:grid-cols-2"}>
           <label className="space-y-2"><span>Advert title</span><Input value={form.title ?? ""} onChange={(e) => set({ title: e.target.value })} placeholder="Lead guitarist wanted" maxLength={120} /></label>
           <label className="space-y-2"><span>Band role</span><Select value={form.instrument} onValueChange={(value) => set({ instrument: value })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{roles.map((role) => <SelectItem key={role} value={role}>{role}</SelectItem>)}</SelectContent></Select></label>
           <label className="space-y-2"><span>Commitment level</span><Select value={form.commitment_level} onValueChange={(value) => set({ commitment_level: value })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["casual", "flexible", "regular", "serious", "professional"].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></label>

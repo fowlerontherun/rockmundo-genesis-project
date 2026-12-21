@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const migration = readFileSync(resolve(process.cwd(), "supabase/migrations/20300106170000_repair_band_recruitment_capacity_applications_expiry.sql"), "utf8");
+const migration = readFileSync(resolve(process.cwd(), "supabase/migrations/20261013205418_repair_band_recruitment_capacity_applications_expiry.sql"), "utf8");
 const source = readFileSync(resolve(process.cwd(), "src/features/band-recruitment/services/recruitment.ts"), "utf8");
 
 function rpcSection(name: string) {

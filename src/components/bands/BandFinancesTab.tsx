@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -798,7 +799,7 @@ export function BandFinancesTab({ bandId }: BandFinancesTabProps) {
         </Alert>
       )}
       {/* Key metrics */}
-      <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
+      <div className={uiV2Class ? "grid grid-cols-2 gap-2 xl:grid-cols-4 [&>div]:min-w-0 [&>div>div]:p-3 [&_p]:text-base [&_p]:tabular-nums [overflow-wrap:anywhere]" : "grid gap-3 grid-cols-2 xl:grid-cols-4"}>
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
@@ -851,7 +852,7 @@ export function BandFinancesTab({ bandId }: BandFinancesTabProps) {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={uiV2Class ? "grid gap-2 lg:grid-cols-2" : "grid gap-4 md:grid-cols-2"}>
         <AddMoneyToBand bandId={bandId} onComplete={() => { void fetchTreasuryDashboard(); void fetchFinances(); }} />
         <Card>
           <CardHeader className="pb-3">
@@ -901,7 +902,7 @@ export function BandFinancesTab({ bandId }: BandFinancesTabProps) {
       </div>
 
       {/* Revenue breakdown + Weekly pay settings */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={uiV2Class ? "grid gap-2 lg:grid-cols-2" : "grid gap-4 md:grid-cols-2"}>
         {/* Revenue by source */}
         <Card>
           <CardHeader className="pb-3">

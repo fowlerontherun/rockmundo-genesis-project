@@ -48,8 +48,8 @@ describe("band finance five issue fixes", () => {
     expect(source).not.toContain("pendingAtomicRehearsalSources");
     expect(source).not.toContain("consumeAtomicRehearsalPaymentSource");
     expect(booking).toContain("paymentSource?: BandPaymentSource");
-    expect(booking).toContain('const paymentSource = params.paymentSource ?? "band"');
-    expect(rehearsalPage).toContain("        paymentSource,\n        bandId:");
+    expect(booking).toContain('const paymentSource: BandPaymentSource = params.paymentSource ?? "band"');
+    expect(rehearsalPage).toMatch(/bookRehearsal\(\{\s*bandId: selectedBand\.id,[^}]*\bpaymentSource,\s*skipProfileIds,/);
     expect(rehearsalTab).toContain("        paymentSource: _paymentSource,");
     expect(rehearsalDialog).not.toContain("await payment.prepareFunds");
   });

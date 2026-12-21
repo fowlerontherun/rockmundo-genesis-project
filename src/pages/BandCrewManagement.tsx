@@ -1,3 +1,5 @@
+import { BandLiveWorkflowNav } from "@/components/band/BandLiveWorkflowNav";
+import { uiV2Class } from "@/config/uiV2";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { CrewPassPortrait } from '@/components/game-art/CrewPassPortrait';
@@ -538,12 +540,13 @@ const BandCrewManagement = () => {
   }
 
   return (
-    <FMPageScaffold title={`Crew Management • ${bandName}`} icon={Users} backTo="/hub/band">
-      <div className="space-y-6">
+    <FMPageScaffold className={uiV2Class} title={`Crew Management • ${bandName}`} icon={Users} backTo="/hub/band">
+      {uiV2Class && <BandLiveWorkflowNav current="crew"/>}
+      <div className={uiV2Class ? "space-y-3" : "space-y-6"}>
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-xl">Crew snapshot • {bandName}</CardTitle>
-            <CardDescription>Four quick numbers, then the guide below tells you what to do next.</CardDescription>
+            <CardDescription>{uiV2Class ? "Primary band · Staffing and payroll" : "Four quick numbers, then the guide below tells you what to do next."}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
@@ -653,7 +656,7 @@ const BandCrewManagement = () => {
                           {departmentCrew.length === 0 ? (
                             <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No {config.label.toLowerCase()} hired yet.</p>
                           ) : (
-                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className={uiV2Class ? "grid gap-2 md:grid-cols-2 xl:grid-cols-3" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
                               {departmentCrew.map((crew) => (
                                 <RosterCrewCard
                                   key={crew.id}
@@ -674,7 +677,7 @@ const BandCrewManagement = () => {
                           <h3 id="crew-support" className="font-semibold">Band Support</h3>
                           <p className="text-xs text-muted-foreground">Unclassified support roles. These do not affect Live Setup.</p>
                         </div>
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className={uiV2Class ? "grid gap-2 md:grid-cols-2 xl:grid-cols-3" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
                           {crewByDepartment.support.map((crew) => (
                             <RosterCrewCard
                               key={crew.id}
@@ -753,7 +756,7 @@ const BandCrewManagement = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className={uiV2Class ? "grid gap-2 md:grid-cols-2 xl:grid-cols-3" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
                     {filteredCatalog.map((crew) => {
                       const locked = isLocked(crew);
                       const roleInfo = getCrewRoleInfo(crew.role);

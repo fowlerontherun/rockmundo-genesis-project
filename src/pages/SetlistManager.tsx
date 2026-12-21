@@ -1,3 +1,5 @@
+import { BandLiveWorkflowNav } from "@/components/band/BandLiveWorkflowNav";
+import { uiV2Class } from "@/config/uiV2";
 import "@/components/setlist/stage-sheet.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -177,7 +179,7 @@ const SetlistManager = () => {
   }
 
   return (
-    <FMPageScaffold
+    <FMPageScaffold className={uiV2Class}
       title="Setlist Manager"
       subtitle={`Create and manage setlists for ${band.name}`}
       icon={Music}
@@ -205,6 +207,13 @@ const SetlistManager = () => {
         </div>
       }
     >
+      {uiV2Class && <>
+        <BandLiveWorkflowNav current="setlists"/>
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-xs">
+          <strong className="text-primary">{band.name}</strong>
+          <span>{isLoading ? "Loading…" : setlists ? setlists.filter(item => item.song_count >= 6).length+" lists with at least six songs" : "Lists unavailable"}</span>
+        </div>
+      </>}
       {!canCreateSetlist && (
         <Alert className="mb-6">
           <AlertDescription>
@@ -230,7 +239,7 @@ const SetlistManager = () => {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className={uiV2Class ? "grid gap-2 md:grid-cols-2 xl:grid-cols-3" : "grid gap-4 md:grid-cols-2 lg:grid-cols-3"}>
           {setlists?.map((setlist) => (
             <Card key={setlist.id} className="stage-sheet-card hover:shadow-lg transition-shadow">
               <CardHeader className="stage-sheet-card__header">
@@ -248,6 +257,7 @@ const SetlistManager = () => {
                     {setlist.song_count || 0} songs
                   </Badge>
                 </div>
+                {uiV2Class && <progress className="h-2 w-full accent-[hsl(var(--fm-good))]" aria-label={setlist.name+" six-song minimum"} value={Math.min(6,setlist.song_count || 0)} max={6}/>}
                 {setlist.description && (
                   <p className="text-sm text-muted-foreground mt-2">
                     {setlist.description}

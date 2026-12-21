@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const refetchEligibility = vi.fn(async () => ({ data: { eligible: true, reason: "" } }));
 const mutate = vi.fn();
 const invalidateQueries = vi.fn();
 const toast = vi.fn();
@@ -13,6 +14,7 @@ type MutationOptions = {
 };
 
 vi.mock("@tanstack/react-query", () => ({
+  useQuery: () => ({ data: { eligible: true }, isLoading: false, refetch: refetchEligibility }),
   useQueryClient: () => ({ invalidateQueries }),
   useMutation: (options: MutationOptions) => {
     mutate.mockImplementation(async () => {
@@ -75,6 +77,15 @@ describe("BandApplicationDialog", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Band application messages must be plain text.");
   });
 
+  it("stops submission when eligibility changes while the dialog is open", async () => {
+    refetchEligibility.mockResolvedValueOnce({ data: { eligible: false, reason: "Band is full" } });
+    render(<BandApplicationDialog bandId={bandId} bandName="The Tests" profileId="profile-1" />);
+    fireEvent.click(screen.getByRole("button", { name: /apply to join/i }));
+    fireEvent.click(screen.getByRole("button", { name: /send application/i }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Band is full" })));
+    expect(submitBandApplication).not.toHaveBeenCalled();
+  });
+
   it("disables submit while saving", () => {
     mutationPending = true;
     render(<BandApplicationDialog bandId={bandId} bandName="The Tests" profileId="profile-1" />);
@@ -89,7 +100,7 @@ describe("BandApplicationDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: /send application/i }));
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-      title: "Error",
+      title: "Unable to apply",
       description: "This band is not accepting applications right now.",
       variant: "destructive",
     })));

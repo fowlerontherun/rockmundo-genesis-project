@@ -1,8 +1,13 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { BandSquad } from "@/components/band/BandSquad";
+import { BandHighlights } from "@/components/band/BandHighlights";
+import { rememberBand, restoredBand } from "@/components/band/bandSelection";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { LayoutDashboard, MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   Card,
@@ -85,10 +90,13 @@ export default function BandManager() {
   const [rosterSnapshot, setRosterSnapshot] = useState<{ bandId: string; profileId: typeof profileId; members: any[] } | null>(null);
   const rosterRequest = useRef(0);
   const [rosterVersion, setRosterVersion] = useState(0);
+  const [rosterError,setRosterError] = useState(false);
+  const [bandsError,setBandsError] = useState(false);
   const [loading, setLoading] = useState(true);
   const activeProfileRef = useRef(profileId);
   const selectedBandRef = useRef(selectedBandId);
   const latestBandRequest = useRef(0);
+  const switchingCharacter = activeProfileRef.current !== profileId;
   activeProfileRef.current = profileId;
   selectedBandRef.current = selectedBandId;
 
@@ -100,11 +108,13 @@ export default function BandManager() {
     latestBandRequest.current += 1;
     rosterRequest.current += 1;
     setRosterSnapshot(null);
+    setRosterError(false);
     setUserBands([]);
     setSelectedBandId(null);
     setSelectedBand(null);
     setMembers([]);
     setBandDetailsError(null);
+    setBandsError(false);
     setLoading(Boolean(profileId));
     if (profileId) void loadUserBands();
   }, [profileId]);
@@ -112,6 +122,7 @@ export default function BandManager() {
   useEffect(() => {
     rosterRequest.current += 1;
     setRosterSnapshot(null);
+    setRosterError(false);
     setSelectedBand(null);
     setMembers([]);
     setBandDetailsError(null);
@@ -124,13 +135,14 @@ export default function BandManager() {
     if (!profileId) return;
 
     try {
-      const bands = await getUserBands(profileId);
+      const bands = await getUserBands(profileId, { throwOnError: Boolean(uiV2Class) });
       if (activeProfileRef.current !== profileId) return;
 
       // Filter out disbanded bands
       const activeBands = bands.filter(
-        (b: any) => b.bands.status !== "disbanded",
+        (b: any) => b.bands && b.bands.status !== "disbanded",
       );
+      setBandsError(false);
       setUserBands(activeBands);
 
       // Auto-select first active band, or first hiatus band
@@ -140,13 +152,14 @@ export default function BandManager() {
       const defaultBand = activeFirst || activeBands[0];
 
       if (defaultBand) {
-        setSelectedBandId(current => activeBands.some((band:any) => band.band_id===current) ? current : defaultBand.band_id);
+        setSelectedBandId(current => activeBands.some((band:any) => band.band_id===current) ? current : uiV2Class ? restoredBand(profileId,activeBands,defaultBand.band_id) : defaultBand.band_id);
       } else {
         setSelectedBandId(null);
         setSelectedBand(null);
         setMembers([]);
       }
     } catch (error) {
+      if (activeProfileRef.current === profileId) setBandsError(true);
       console.error("Error loading bands:", error);
     } finally {
       if (activeProfileRef.current === profileId) setLoading(false);
@@ -185,6 +198,7 @@ export default function BandManager() {
     const sourceProfile = activeProfileRef.current;
     const request = ++rosterRequest.current;
     const isCurrent = () => parentIsCurrent() && activeProfileRef.current === sourceProfile && selectedBandRef.current === bandId && rosterRequest.current === request;
+    if (isCurrent()) setRosterError(false);
     // First get all band members (including touring members with null user_id)
     const { data: bandMembersData, error: membersError } = await supabase
       .from("band_members")
@@ -192,7 +206,7 @@ export default function BandManager() {
       .eq("band_id", bandId)
       .order("joined_at", { ascending: true });
 
-    if (membersError) { if (isCurrent()) { setRosterSnapshot(null); toast({ title: "Could not load band members", description: membersError.message, variant: "destructive" }); } return; }
+    if (membersError) { if (isCurrent()) { setRosterSnapshot(null); setRosterError(true); toast({ title: "Could not load band members", description: membersError.message, variant: "destructive" }); } return; }
     if (!bandMembersData) {
       if (isCurrent()) { setMembers([]); setRosterSnapshot({ bandId, profileId: sourceProfile, members: [] }); }
       return;
@@ -208,9 +222,9 @@ export default function BandManager() {
     if (profileIds.length > 0) {
       const { data, error: profilesError } = await supabase
         .from("profiles")
-        .select("id, user_id, display_name, username")
+        .select(uiV2Class ? "id, user_id, display_name, username, avatar_url, level" : "id, user_id, display_name, username")
         .in("id", profileIds);
-      if (profilesError) { if (isCurrent()) { setRosterSnapshot(null); toast({ title: "Could not load member profiles", description: profilesError.message, variant: "destructive" }); } throw profilesError; }
+      if (profilesError) { if (isCurrent()) { setRosterSnapshot(null); setRosterError(true); toast({ title: "Could not load member profiles", description: profilesError.message, variant: "destructive" }); } throw profilesError; }
       profilesData = data || [];
     }
 
@@ -304,17 +318,27 @@ export default function BandManager() {
     if (path.endsWith("/finances")) return "finances";
     if (path.endsWith("/chemistry")) return "chemistry";
     if (path.endsWith("/settings")) return "settings";
+    const tab=searchParams.get("tab");
+    if(uiV2Class && (tab==="chat" || tab==="earnings")) return tab;
     return "overview";
   })();
 
   const selectSection = (section: string) => {
+    if(uiV2Class){
+      const local=section==="chat"||section==="earnings";
+      const params=new URLSearchParams(location.search);
+      if(local) params.set("tab",section);
+      else if(["chat","earnings"].includes(params.get("tab")??"")) params.delete("tab");
+      navigate({pathname:local||section==="overview"?"/band":"/band/"+section,search:params.toString(),hash:location.hash});
+      return;
+    }
     const target = section === "overview" ? "/band" : `/band/${section}`;
     if (location.pathname !== target) navigate(target);
   };
 
-  if (loading || (selectedBandId && !bandDetailsError && selectedBand?.id !== selectedBandId)) {
+  if ((uiV2Class && switchingCharacter) || loading || (selectedBandId && !bandDetailsError && selectedBand?.id !== selectedBandId)) {
     return (
-      <HubLayout
+      <HubLayout className={uiV2Class}
         title="Band"
         description="Manage your band, preparation and live performance workflow."
         icon={Users}
@@ -331,9 +355,11 @@ export default function BandManager() {
 
   if (bandDetailsError && userBands.length > 0) return <div role="alert" className="container mx-auto p-6 text-destructive">Could not load band details: {bandDetailsError} <button type="button" className="underline" onClick={() => selectedBandId && void loadBandDetails(selectedBandId)}>Retry</button></div>;
 
+  if (uiV2Class && bandsError && !userBands.length) return <p role="alert" className="p-4">Band memberships unavailable. <Button onClick={()=>void loadUserBands()}>Retry</Button></p>;
+
   if (!selectedBand || userBands.length === 0) {
     return (
-      <HubLayout
+      <HubLayout className={uiV2Class}
         title="Band"
         description="Create a band, review invitations or find musicians before managing rehearsals and gigs."
         icon={Users}
@@ -404,6 +430,30 @@ export default function BandManager() {
     ? selectedBand.artist_name || selectedBand.name
     : selectedBand.name;
   const metrics = bandOverviewMetrics(selectedBand, rosterSnapshot && rosterSnapshot.bandId === selectedBand.id && rosterSnapshot.profileId === profileId ? rosterSnapshot.members : null);
+  const selector = userBands.length > 1 && (
+            <Select
+              value={selectedBandId || ""}
+              onValueChange={id=>{
+                if(uiV2Class && profileId) rememberBand(profileId,id);
+                setSelectedBandId(id);
+              }}
+            >
+              <SelectTrigger aria-label="Select band" className="w-full sm:w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {userBands.map((band) => (
+                  <SelectItem key={band.band_id} value={band.band_id}>
+                    {band.bands.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          );
+  const squad = uiV2Class && <BandSquad key={profileId+":"+selectedBand.id}
+    bandId={selectedBand.id} profileId={profileId} canRecruit={canInviteMembers}
+    members={rosterSnapshot?.profileId === profileId && rosterSnapshot?.bandId === selectedBand.id ? rosterSnapshot.members : null}
+    loading={!rosterError} retry={()=>void loadBandDetails(selectedBand.id)} />;
   const hubActions = [
     ...(canInviteMembers ? [{
       label: "Invite member",
@@ -426,7 +476,7 @@ export default function BandManager() {
   ];
 
   return (
-    <HubLayout
+    <HubLayout className={uiV2Class}
       title={bandTitle}
       description={`${selectedBand.genre || "Genre unset"} • ${selectedBand.is_solo_artist ? "Solo Artist" : "Band"}`}
       icon={Music}
@@ -434,7 +484,7 @@ export default function BandManager() {
       navigation={bandHubNavigation}
       actions={hubActions}
       breadcrumbs={[{ label: "Band", path: "/band" }, { label: bandTitle }]}
-      status={
+      status={uiV2Class ? <BandHighlights band={selectedBand} title={bandTitle}>{selector}</BandHighlights> :
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 to-card p-4">
           <Avatar className="h-16 w-16 shrink-0 border-2 border-primary/20">
             <AvatarImage src={selectedBand.logo_url} alt={selectedBand.name} />
@@ -449,28 +499,12 @@ export default function BandManager() {
               {selectedBand.status}
             </p>
           </div>
-          {userBands.length > 1 && (
-            <Select
-              value={selectedBandId || ""}
-              onValueChange={setSelectedBandId}
-            >
-              <SelectTrigger className="w-full sm:w-64">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {userBands.map((band) => (
-                  <SelectItem key={band.band_id} value={band.band_id}>
-                    {band.bands.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+          {selector}
         </div>
       }
     >
-      <BandLiveWorkflowNav current="band" />
-      <div className="mb-6 space-y-4">
+      {!uiV2Class && <BandLiveWorkflowNav current="band" />}
+      <div className={uiV2Class ? "space-y-2" : "mb-6 space-y-4"}>
         {creatingBandPromo && (
           <Card className="border-primary/30 bg-primary/5">
             <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Star className="h-4 w-4 text-primary" />Create a band promo</CardTitle></CardHeader>
@@ -499,16 +533,19 @@ export default function BandManager() {
       <Tabs
         value={activeSection}
         onValueChange={selectSection}
-        className="space-y-6"
+        className={uiV2Class ? "space-y-2" : "space-y-6"}
       >
-        <SummaryTabsList label="Band sections" className="grid-cols-2 lg:grid-cols-3">
+        {uiV2Class ? <TabsList aria-label="Band sections" className="flex h-auto flex-wrap justify-start">
+          {["overview","members","chemistry","repertoire","finances","fame","history","chat","earnings","settings"].map(section=>
+            <TabsTrigger className="capitalize" key={section} value={section}>{section}</TabsTrigger>)}
+        </TabsList> : <SummaryTabsList label="Band sections" className="grid-cols-2 lg:grid-cols-3">
           <SummaryTab tab="overview" title="Overview" icon={LayoutDashboard} description="Band at a glance" />
           <SummaryTab tab="chat" title="Chat" icon={MessageSquare} description="Talk to your bandmates" />
           <SummaryTab tab="earnings" title="Earnings" icon={DollarSign} description="Income and payouts" />
-        </SummaryTabsList>
+        </SummaryTabsList>}
 
         <TabsContent value="overview" className="space-y-4">
-          <section aria-label="Band management overview" className="space-y-2">
+          {uiV2Class ? squad : <section aria-label="Band management overview" className="space-y-2">
             <h2 className="text-lg font-semibold">Manage your band</h2>
             <OverviewGrid>
               <OverviewPanel title="Members & roles" icon={Users} onClick={() => selectSection("members")} value={metrics.members} description={metrics.memberDescription} />
@@ -521,7 +558,7 @@ export default function BandManager() {
               <OverviewPanel title="Equipment & crew" icon={Package} to="/stage-equipment" description="Production equipment and stage setup" />
               <OverviewPanel title="Settings & management" icon={Settings} onClick={() => selectSection("settings")} description="Band configuration" />
             </OverviewGrid>
-          </section>
+          </section>}
           <BandOverview
             bandId={selectedBand.id}
             isLeader={isLeader}
@@ -550,6 +587,7 @@ export default function BandManager() {
             />
           )}
 
+          {squad}
           <BandRosterTab key={`${selectedBand.id}:${rosterVersion}`} bandId={selectedBand.id} />
 
           <Card>
@@ -644,6 +682,7 @@ export default function BandManager() {
           />
         </TabsContent>
       </Tabs>
+      {uiV2Class && <BandLiveWorkflowNav current="band" />}
     </HubLayout>
   );
 }

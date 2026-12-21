@@ -7,7 +7,7 @@ const payment = read("src/hooks/useBandPaymentSource.ts");
 const dialog = read("src/components/performance/RehearsalBookingDialog.tsx");
 const page = read("src/pages/Rehearsals.tsx");
 const booking = read("src/hooks/useRehearsalBooking.ts");
-const database = read("supabase/migrations/20300106210000_rehearsal_booking_full_intent_idempotency.sql");
+const database = read("supabase/migrations/20261014121144_rehearsal_booking_full_intent_idempotency.sql");
 const funding = read("src/components/bands/AddMoneyToBand.tsx");
 const finances = read("src/components/bands/BandFinancesTab.tsx");
 
