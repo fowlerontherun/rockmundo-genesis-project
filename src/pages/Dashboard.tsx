@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { DashboardToday } from "@/components/dashboard/DashboardToday";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { fetchFinanceCommandCenter } from "@/lib/api/financeCommandCenter";
 import { formatMoney, fromMinorUnits } from "@/lib/financeFormatting";
@@ -73,7 +75,7 @@ const StatusMetric = ({ label, value, icon: Icon }: { label: string; value: stri
 
 
 
-const GoalsProgressPanel = ({ profile, userId }: { profile: any; userId?: string }) => {
+const GoalsProgressPanel = ({ profile, userId, compact }: { profile: any; userId?: string; compact?: boolean }) => {
   const profileId = profile?.id;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["dashboard-player-goals", profileId, userId],
@@ -147,6 +149,15 @@ const GoalsProgressPanel = ({ profile, userId }: { profile: any; userId?: string
   });
 
   const goals = data ? generatePlayerGoals(data) : [];
+
+  if (compact) {
+    if (error) return <button onClick={() => void refetch()}>Goals unavailable · Retry</button>;
+    if (isLoading) return <>Loading…</>;
+    if (!goals.length) return <Link to="/booking/songwriting">Start songwriting</Link>;
+    return <>{goals.slice(0, 3).map(goal => <Link className="flex justify-between gap-2 hover:underline" key={goal.id} to={goal.href}>
+      <span>{goal.title}</span><strong className="text-primary">{goal.completed ? "Ready" : goal.current + "/" + goal.target}</strong>
+    </Link>)}</>;
+  }
 
   return (
     <Card>
@@ -303,6 +314,14 @@ const NotificationsPanel = ({ userId, profileId }: { userId?: string; profileId?
 
 const DASHBOARD_TABS = ["profile", "goals", "character", "stats", "fame", "behavior", "schedule", "alerts", "activity"] as const;
 
+function PersonalDetails({ children }: { children: React.ReactNode }) {
+  if (!uiV2Class) return <>{children}</>;
+  return <details className="rounded-lg border bg-card p-3">
+    <summary className="cursor-pointer text-sm font-medium">Personalised overview and recommendations</summary>
+    <div className="mt-3 space-y-3">{children}</div>
+  </details>;
+}
+
 const DashboardContent = () => {
   const {
     user
@@ -398,8 +417,10 @@ const DashboardContent = () => {
       <GigLocationWarning />
 
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <SummaryTabsList label="Dashboard sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className={uiV2Class ? "rm-ui-v2 space-y-2" : "space-y-4"}>
+        {uiV2Class ? <TabsList aria-label="Dashboard sections" className="flex flex-wrap h-auto justify-start">
+          {DASHBOARD_TABS.map((tab, index) => <TabsTrigger key={tab} value={tab}>{["Today", "Goals", t("common.profile"), "Stats", t("dashboard.fame"), "Lifestyle", t("nav.schedule"), "Alerts", "Activity"][index]}</TabsTrigger>)}
+        </TabsList> : <SummaryTabsList label="Dashboard sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
           <SummaryTab tab="profile" title="Today" icon={Sparkles} value={profile?.health == null ? "Unavailable" : `${profile.health}% health`} description={profile?.energy == null ? "Energy unavailable" : `${profile.energy}% energy · ${currentCity?.name ?? "Location unavailable"}`} />
           <SummaryTab tab="goals" title="Goals" icon={Target} value={heroData.songCountError ? "Unavailable" : heroData.songCountLoading ? "Loading…" : `${heroData.songCount ?? 0} songs`} description="Your catalogue · open your next milestones" />
           <SummaryTab tab="character" title={t('common.profile')} icon={User} value={profile?.display_name || profile?.username || "Unnamed character"} description={profile?.level == null ? "Career level unavailable" : `Career level ${profile.level}/100`} />
@@ -409,15 +430,22 @@ const DashboardContent = () => {
           <SummaryTab tab="schedule" title={t('nav.schedule')} icon={Calendar} value={panelValue(sectionData.schedule, "activities today")} description={heroData.gigsError ? "Gig count unavailable" : heroData.gigsLoading ? "Loading gigs…" : `${heroData.pendingGigsToday} band gigs today`} />
           <SummaryTab tab="alerts" title="Alerts" icon={Bell} value={heroData.unreadError ? "Unavailable" : heroData.unreadLoading ? "Loading…" : `${heroData.unreadCount} unread alerts`} description={heroData.inboxError ? "Inbox unavailable" : heroData.inboxLoading ? "Loading inbox…" : `${heroData.unreadInbox} unread inbox items`} />
           <SummaryTab tab="activity" title="Activity" icon={ActivityIcon} value={panelValue(sectionData.achievements, "unlocked badges")} description="Earned achievements and recent progress" />
-        </SummaryTabsList>
+        </SummaryTabsList>}
 
         {/* Today — snapshot, briefing and what to do next */}
         <TabsContent value="profile" className="space-y-4">
           <GettingStartedPanel profile={profile} userId={user?.id} accountCreatedAt={user?.created_at} />
+          {uiV2Class && profile?.id && user?.id && <DashboardToday
+            profileId={profile.id} userId={user.id} memberships={heroData.memberships}
+            artist={{ name: profile.display_name || profile.username, city: currentCity?.name,
+              fame: profile.fame, fans: profile.fans, level: profile.level, xp: xpWallet?.skill_xp_balance }}
+            objectives={<GoalsProgressPanel compact profile={profile} userId={user.id} />}
+          />}
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
             <UpcomingSchedulePanel currentDate={new Date()} userId={user?.id} />
             <TodaysBriefing profile={profile} userId={user?.id} />
           </div>
+          <PersonalDetails>
           <PersonalisedOverview key={user?.id ?? "guest"} accountId={user?.id} panels={[
               { id: "wellness", label: "Wellness", content: (<OverviewPanel title="Wellness" icon={Heart} onClick={() => { wellnessTrigger.current = document.activeElement as HTMLElement; setWellnessOpen(true); }} value={profile?.health == null ? "—" : `Health ${profile.health}%`} description={profile?.energy == null ? "View your condition" : `Energy ${profile.energy}%`} />) },
               { id: "music", label: "Music", content: (<OverviewPanel title="Music" icon={Music2} to="/music" value={heroData.projectError ? "Unavailable" : heroData.projectLoading ? "Loading…" : heroData.currentProject?.title ?? "No active project"} description={heroData.songCountError || heroData.songCountLoading || heroData.songCount == null ? "Songs, practice, recording and releases" : `${heroData.songCount} songs in catalogue`} />) },
@@ -430,7 +458,8 @@ const DashboardContent = () => {
               { id: "world", label: "World", content: (<OverviewPanel title="World" icon={Globe} to="/world-map" value={currentCity?.name ?? "—"} description="Location, cities and travel" />) },
           ]} />
           <DashboardHero profile={profile} userId={user?.id} data={heroData} compactOverview />
-          <DashboardQuickActions />
+          </PersonalDetails>
+          {!uiV2Class && <DashboardQuickActions />}
           <details open={sceneOpen} onToggle={(event) => setSceneOpen(event.currentTarget.open)} className="rounded-lg border bg-card p-3"><summary className="cursor-pointer text-sm font-medium">Current activity scene</summary>{sceneOpen && <div className="mt-3"><ActivityScene userId={user?.id} /></div>}</details>
           <details open={extrasOpen} onToggle={(event) => setExtrasOpen(event.currentTarget.open)} className="rounded-lg border bg-card p-4"><summary className="cursor-pointer text-sm font-medium">Community, rewards and extras</summary>{extrasOpen && <div className="mt-4 space-y-4">
           <VipTrialPrompt />
