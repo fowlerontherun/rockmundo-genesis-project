@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { ProductionWorkspaceHeader } from "@/components/music/ProductionWorkspaceHeader";
+import { summarizeRecordingSessions } from "@/components/music/productionPresentation";
+import { uiV2Class } from "@/config/uiV2";
 import { RecordingProgressScene } from '@/components/game-art/RecordingProgressScene';
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
@@ -126,7 +130,7 @@ export default function RecordingStudio() {
       case 'failed':
         return <Badge variant="destructive">Failed</Badge>;
       default:
-        return <Badge variant="outline">{t('gigs.scheduled')}</Badge>;
+        return <Badge variant="outline">{uiV2Class && status !== "scheduled" ? status?.replaceAll("_", " ") || "Status unavailable" : t('gigs.scheduled')}</Badge>;
     }
   };
 
@@ -198,6 +202,7 @@ export default function RecordingStudio() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={t('recording.title')}
       subtitle={t('recording.recordingProgress', 'Record your songs with professional producers and studios')}
       icon={Music}
@@ -211,6 +216,12 @@ export default function RecordingStudio() {
       }
     >
       <MusicWorkflowNav current="record" />
+      {uiV2Class && <ProductionWorkspaceHeader
+        kind="recording"
+        metrics={summarizeRecordingSessions(!profileId || isLoading || sessionsError ? null : sessions ?? null)}
+        context={currentCity?.name ? `Current city: ${currentCity.name}` : "Current city unavailable"}
+        onPrimaryAction={() => setWizardOpen(true)}
+      />}
 
       {profileId && session?.user?.id && <FirstSongRecordingShortcut key={profileId} profileId={profileId} userId={session.user.id} currentCityId={currentCityId} />}
 
@@ -316,8 +327,8 @@ export default function RecordingStudio() {
               ) : (
                 <div className="space-y-3">
                   {matchingSessions.map((recordingSession: any) => (
-                    <Card key={recordingSession.id}>
-                      <CardContent className="p-4">
+                    <Card key={recordingSession.id} className={uiV2Class ? "rm-game-panel min-w-0" : undefined}>
+                      <CardContent className={uiV2Class ? "p-3" : "p-4"}>
                         <div className="flex flex-wrap items-start justify-between gap-4">
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -330,9 +341,9 @@ export default function RecordingStudio() {
                             
                             <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                               <div>{t('recording.selectStudio', 'Studio')}: {recordingSession.city_studios?.name || 'N/A'}</div>
-                              <div>{t('recording.selectSong', 'Producer')}: {recordingSession.recording_producers?.name || 'N/A'}</div>
+                              <div>{uiV2Class ? "Producer" : t('recording.selectSong', 'Producer')}: {recordingSession.recording_producers?.name || 'N/A'}</div>
                               <div>{t('recording.duration')}: {recordingSession.duration_hours} {t('time.hours')}</div>
-                              <div>{t('releases.cost')}: ${Number(recordingSession.total_cost || 0).toLocaleString()}</div>
+                              <div>{t('releases.cost')}: {uiV2Class && recordingSession.total_cost == null ? "Unavailable" : `${Number(recordingSession.total_cost || 0).toLocaleString()}`}</div>
                             </div>
 
                             <RecordingProgressScene status={recordingSession.status} start={recordingSession.scheduled_start} end={recordingSession.scheduled_end} now={progressNow} />
@@ -349,7 +360,7 @@ export default function RecordingStudio() {
                             {recordingSession.status === 'failed' && (
                               <div className="mt-2 text-sm text-red-500">
                                 <AlertCircle className="h-3 w-3 inline mr-1" />
-                                {(recordingSession as any).session_data?.failure_reason || 'Band members were not in the studio city'}
+                                {(recordingSession as any).session_data?.failure_reason || (uiV2Class ? 'Failure reason unavailable' : 'Band members were not in the studio city')}
                               </div>
                             )}
                           </div>
@@ -423,8 +434,8 @@ export default function RecordingStudio() {
               ) : (
                 <div className="space-y-3">
                   {upcomingSessions.map((recordingSession: any) => (
-                    <Card key={recordingSession.id} className="border-primary/30">
-                      <CardContent className="p-4">
+                    <Card key={recordingSession.id} className={uiV2Class ? "rm-game-panel min-w-0 border-primary/30" : "border-primary/30"}>
+                      <CardContent className={uiV2Class ? "p-3" : "p-4"}>
                         <div className="flex items-start justify-between gap-4 flex-wrap">
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -434,9 +445,9 @@ export default function RecordingStudio() {
                             </div>
                             <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                               <div>Studio: {recordingSession.city_studios?.name || 'N/A'}</div>
-                              <div>Producer: {recordingSession.recording_producers?.name || 'Self-produced'}</div>
+                              <div>Producer: {recordingSession.recording_producers?.name || (uiV2Class ? "Not recorded" : "Self-produced")}</div>
                               <div>Duration: {recordingSession.duration_hours}h</div>
-                              <div>Cost: ${Number(recordingSession.total_cost || 0).toLocaleString()}</div>
+                              <div>Cost: {uiV2Class && recordingSession.total_cost == null ? "Unavailable" : `${Number(recordingSession.total_cost || 0).toLocaleString()}`}</div>
                             </div>
                           </div>
                           <div className="text-sm w-full sm:w-auto sm:min-w-[190px] sm:text-right">

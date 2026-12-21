@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -311,14 +312,14 @@ export function RecordedSongsTab({ userId, profileId, bandId }: RecordedSongsTab
         {filteredSongs.length} of {recordedSongs.length} song{recordedSongs.length !== 1 ? "s" : ""} shown
       </div>
 
-      <div className="grid gap-4 max-w-full">
+      <div className={uiV2Class ? "grid gap-2 max-w-full" : "grid gap-4 max-w-full"}>
         {filteredSongs.map((item) => {
           const hasAudio = item.song.audio_url && item.song.audio_generation_status === "completed";
           const artistName = item.song.bands?.artist_name || item.song.bands?.name || "Unknown Artist";
 
           return (
-            <Card key={item.song.id}>
-              <CardContent className="p-4">
+            <Card key={item.song.id} className={uiV2Class ? "rm-game-panel min-w-0" : undefined}>
+              <CardContent className={uiV2Class ? "p-3" : "p-4"}>
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="flex-1 min-w-0 space-y-3">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -342,10 +343,10 @@ export function RecordedSongsTab({ userId, profileId, bandId }: RecordedSongsTab
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+                    <div className={uiV2Class ? "grid grid-cols-2 gap-2 text-xs lg:grid-cols-4" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm"}>
                       <div className="flex items-center gap-1.5 text-muted-foreground">
                         <Star className="h-3.5 w-3.5 text-yellow-500" />
-                        <span>Quality: <span className="font-medium text-foreground">{item.song.quality_score || 0}</span></span>
+                        <span>Quality: <span className="font-medium text-foreground">{uiV2Class ? item.song.quality_score ?? "—" : item.song.quality_score || 0}</span></span>
                       </div>
                       <div className="flex items-center gap-1.5 text-muted-foreground">
                         <Disc3 className="h-3.5 w-3.5" />
@@ -422,7 +423,7 @@ export function RecordedSongsTab({ userId, profileId, bandId }: RecordedSongsTab
 
                   <div className="flex items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3 py-2 lg:min-w-[96px] lg:flex-col lg:items-end lg:justify-start lg:border-0 lg:bg-transparent lg:px-0 lg:py-0">
                     <div className="text-left lg:text-right">
-                      <div className="text-xl sm:text-2xl font-bold text-primary">{item.song.quality_score || 0}</div>
+                      <div className="text-xl sm:text-2xl font-bold text-primary">{uiV2Class ? item.song.quality_score ?? "—" : item.song.quality_score || 0}</div>
                       <div className="text-xs text-muted-foreground">Quality</div>
                     </div>
                     {item.totalQualityGained > 0 && (

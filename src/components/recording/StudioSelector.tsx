@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,7 +77,7 @@ export const StudioSelector = ({ cityId, selectedStudio, onSelect, labelCompanyI
   });
 
   // Fetch studios for selected city
-  const { data: studios, isLoading } = useQuery({
+  const { data: studios, isLoading, isError: studiosError, refetch: retryStudios } = useQuery({
     queryKey: ['city-studios', selectedCityId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -156,6 +157,8 @@ export const StudioSelector = ({ cityId, selectedStudio, onSelect, labelCompanyI
 
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Loading studios...</div>
+      ) : uiV2Class && studiosError ? (
+        <div role="alert" className="rounded-md border p-3 text-sm">Studios could not be loaded. <Button size="sm" variant="outline" onClick={() => void retryStudios()}>Retry studios</Button></div>
       ) : !selectedCityId ? (
         <div className="text-center py-12">
           <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -167,7 +170,7 @@ export const StudioSelector = ({ cityId, selectedStudio, onSelect, labelCompanyI
           <p className="text-muted-foreground">No recording studios available in this city.</p>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className={uiV2Class ? "grid gap-2 sm:grid-cols-2" : "grid gap-4 md:grid-cols-2"}>
           {studios.map((studio) => {
             const isLabelOwned = !!(labelCompanyId && studio.company_id && studio.company_id === labelCompanyId);
 
@@ -177,10 +180,10 @@ export const StudioSelector = ({ cityId, selectedStudio, onSelect, labelCompanyI
                 className={`transition-all hover:shadow-md cursor-pointer ${
                   selectedStudio?.id === studio.id ? 'ring-2 ring-primary' : ''
                 } ${isLabelOwned ? 'border-green-500/50 bg-green-500/5' : ''}`}
-                onClick={() => onSelect({ ...studio, isLabelOwned, city_id: selectedCityId })}
+                onClick={uiV2Class ? undefined : () => onSelect({ ...studio, isLabelOwned, city_id: selectedCityId })}
               >
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
+                <CardHeader className={uiV2Class ? "p-3 pb-2" : undefined}>
+                  <CardTitle className={uiV2Class ? "flex flex-wrap items-center gap-2 text-base [overflow-wrap:anywhere]" : "flex items-center gap-2 text-lg"}>
                     <Building2 className="h-5 w-5 text-primary" />
                     {studio.name}
                     {isLabelOwned && (
@@ -191,7 +194,7 @@ export const StudioSelector = ({ cityId, selectedStudio, onSelect, labelCompanyI
                   </CardTitle>
                 </CardHeader>
                 
-                <CardContent className="space-y-3">
+                <CardContent className={uiV2Class ? "space-y-2 p-3 pt-0" : "space-y-3"}>
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground flex items-center gap-1">
@@ -240,6 +243,7 @@ export const StudioSelector = ({ cityId, selectedStudio, onSelect, labelCompanyI
                   )}
 
                   <Button
+                    onClick={uiV2Class ? () => onSelect({ ...studio, isLabelOwned, city_id: selectedCityId }) : undefined}
                     variant={selectedStudio?.id === studio.id ? 'default' : 'outline'}
                     className="w-full"
                     size="sm"

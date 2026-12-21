@@ -1,3 +1,5 @@
+import { manufacturingWindow } from "@/components/music/productionPresentation";
+import { uiV2Class } from "@/config/uiV2";
 import { Progress } from "@/components/ui/progress";
 import { Clock, CheckCircle2 } from "lucide-react";
 
@@ -16,6 +18,13 @@ export function ManufacturingProgress({
     return null;
   }
 
+  if (uiV2Class) {
+    const window = manufacturingWindow(createdAt, manufacturingCompleteAt, Date.now());
+    return <div className="rounded-md border bg-muted/20 p-2 text-xs space-y-1.5">
+      <div className="flex flex-wrap justify-between gap-2"><strong>Manufacturing schedule</strong><span className="text-muted-foreground">{window.label}</span></div>
+      {window.percent !== null && <><Progress value={window.percent} aria-label="Manufacturing time elapsed" /><p className="text-muted-foreground">{window.percent}% of scheduled time elapsed · status: manufacturing</p></>}
+    </div>;
+  }
   const startTime = new Date(createdAt).getTime();
   const endTime = new Date(manufacturingCompleteAt).getTime();
   const now = Date.now();

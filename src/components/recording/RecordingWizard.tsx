@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -81,7 +83,7 @@ export const RecordingWizard = ({ open, onOpenChange, onBookingComplete, userId,
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent className={uiV2Class ? `${uiV2Class} max-w-5xl max-h-[90dvh] overflow-hidden flex flex-col p-3 sm:p-5` : "max-w-5xl max-h-[90vh] overflow-hidden flex flex-col"}>
         <DialogHeader>
           <DialogTitle className="text-2xl flex items-center gap-2">
             <Music className="h-6 w-6 text-primary" />
@@ -90,37 +92,38 @@ export const RecordingWizard = ({ open, onOpenChange, onBookingComplete, userId,
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
-          <TabsList className={`grid w-full grid-cols-${tabCount}`}>
-            <TabsTrigger value="studio" className="gap-2">
+          {uiV2Class && <p className="text-xs text-muted-foreground" role="status">Choose studio, recording type, song and producer. Review the booking and its actual cost before confirming.</p>}
+          <TabsList className={uiV2Class ? (tabCount === 6 ? "grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-6" : "grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-5") : `grid w-full grid-cols-${tabCount}`}>
+            <TabsTrigger value="studio" className={uiV2Class ? "min-h-10 flex-wrap gap-1 px-1" : "gap-2"}>
               <Music className="h-4 w-4" />
-              <span className="hidden sm:inline">Studio</span>
+              <span className={uiV2Class ? "text-xs" : "hidden sm:inline"}>Studio</span>
               {selectedStudio && <CheckCircle className="h-3 w-3 text-green-500" />}
             </TabsTrigger>
-            <TabsTrigger value="type" disabled={!canProceedToType} className="gap-2">
+            <TabsTrigger value="type" disabled={!canProceedToType} className={uiV2Class ? "min-h-10 flex-wrap gap-1 px-1" : "gap-2"}>
               <Layers className="h-4 w-4" />
-              <span className="hidden sm:inline">Type</span>
+              <span className={uiV2Class ? "text-xs" : "hidden sm:inline"}>Type</span>
               {recordingType && <CheckCircle className="h-3 w-3 text-green-500" />}
             </TabsTrigger>
-            <TabsTrigger value="song" disabled={!canProceedToSong} className="gap-2">
+            <TabsTrigger value="song" disabled={!canProceedToSong} className={uiV2Class ? "min-h-10 flex-wrap gap-1 px-1" : "gap-2"}>
               <Mic2 className="h-4 w-4" />
-              <span className="hidden sm:inline">Song</span>
+              <span className={uiV2Class ? "text-xs" : "hidden sm:inline"}>Song</span>
               {selectedSong && <CheckCircle className="h-3 w-3 text-green-500" />}
             </TabsTrigger>
             {selectedSong?.status === 'recorded' && (
-              <TabsTrigger value="version" disabled={!canProceedToVersion} className="gap-2">
+              <TabsTrigger value="version" disabled={!canProceedToVersion} className={uiV2Class ? "min-h-10 flex-wrap gap-1 px-1" : "gap-2"}>
                 <Disc3 className="h-4 w-4" />
-                <span className="hidden sm:inline">Version</span>
+                <span className={uiV2Class ? "text-xs" : "hidden sm:inline"}>Version</span>
                 {recordingVersion && <CheckCircle className="h-3 w-3 text-green-500" />}
               </TabsTrigger>
             )}
-            <TabsTrigger value="producer" disabled={!canProceedToProducer} className="gap-2">
+            <TabsTrigger value="producer" disabled={!canProceedToProducer} className={uiV2Class ? "min-h-10 flex-wrap gap-1 px-1" : "gap-2"}>
               <Music className="h-4 w-4" />
-              <span className="hidden sm:inline">Producer</span>
+              <span className={uiV2Class ? "text-xs" : "hidden sm:inline"}>Producer</span>
               {selectedProducer && <CheckCircle className="h-3 w-3 text-green-500" />}
             </TabsTrigger>
-            <TabsTrigger value="config" disabled={!canProceedToConfig} className="gap-2">
+            <TabsTrigger value="config" disabled={!canProceedToConfig} className={uiV2Class ? "min-h-10 flex-wrap gap-1 px-1" : "gap-2"}>
               <Settings className="h-4 w-4" />
-              <span className="hidden sm:inline">Configure</span>
+              <span className={uiV2Class ? "text-xs" : "hidden sm:inline"}>Configure</span>
             </TabsTrigger>
           </TabsList>
 

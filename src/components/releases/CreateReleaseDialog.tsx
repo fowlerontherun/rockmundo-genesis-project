@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { createArtworkAttachment, getCreatedReleaseSummary } from './artwork/attachArtwork';
 import { ArtworkRecovery, type ArtworkRecoveryState } from './artwork/ArtworkRecovery';
 import { ReleaseArtworkDesigner, type ArtworkDraft } from './artwork/ReleaseArtworkDesigner';
@@ -378,11 +380,16 @@ export function CreateReleaseDialog({ open, onOpenChange, userId }: CreateReleas
 
   return (
     <Dialog open={open} onOpenChange={next => { if (!artworkBusy && !createRelease.isPending) onOpenChange(next); }}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className={uiV2Class ? `${uiV2Class} max-w-3xl max-h-[90dvh] overflow-y-auto p-3 sm:p-5` : "max-w-3xl max-h-[90vh] overflow-y-auto"}>
         <DialogHeader>
           <DialogTitle>Create New Release - Step {step} of 5</DialogTitle>
         </DialogHeader>
 
+        {uiV2Class && <ol aria-label="Release creation progress" className="grid grid-cols-5 gap-1 text-[10px] sm:text-xs">
+          {["Release", "Songs", "Formats", "Territories", "Distribution"].map((label, index) => <li key={label} aria-current={step === index + 1 ? "step" : undefined} className={`min-w-0 border-b-2 p-1 text-center [overflow-wrap:anywhere] ${step === index + 1 ? "border-primary text-primary font-semibold" : "border-border text-muted-foreground"}`}>
+            <span className="block tabular-nums">{index + 1}</span>{label}
+          </li>)}
+        </ol>}
         {/* Label Contract Banner */}
         {activeContract && (
           <Alert className="border-primary/30 bg-primary/5">
