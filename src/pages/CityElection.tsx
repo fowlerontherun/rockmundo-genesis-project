@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { WorldWorkspaceHeader } from "@/components/world/WorldWorkspaceHeader";
 import { useParams, Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -54,8 +57,8 @@ export default function CityElection() {
   });
 
   // Fetch election data
-  const { data: election, isLoading: electionLoading } = useCityElection(cityId);
-  const { data: candidates, isLoading: candidatesLoading } = useElectionCandidates(election?.id);
+  const { data: election, isLoading: electionLoading, isError: electionError, refetch: retryElection } = useCityElection(cityId);
+  const { data: candidates, isLoading: candidatesLoading, isError: candidatesError } = useElectionCandidates(election?.id);
   const { data: userVote } = useUserVote(election?.id);
   const { data: mayor } = useCityMayor(cityId);
   const { data: endorsements } = useElectionEndorsements(election?.id);
@@ -107,6 +110,7 @@ export default function CityElection() {
     );
   }
 
+  if (uiV2Class && electionError) return <FMPageScaffold className={uiV2Class} title="Mayoral Election" icon={Vote} backTo={`/cities/${cityId}`}><Alert variant="destructive"><AlertDescription>Election data unavailable. <Button size="sm" variant="outline" onClick={() => void retryElection()}>Retry</Button></AlertDescription></Alert></FMPageScaffold>;
   if (!election) {
     return (
       <FMPageScaffold title="Mayoral Election" subtitle={city?.name} icon={Vote} backTo={`/cities/${cityId}`} backLabel="Back to City">
@@ -133,14 +137,15 @@ export default function CityElection() {
       icon={Vote}
       backTo={`/cities/${cityId}`}
       backLabel={`Back to ${city?.name || "City"}`}
-      className="max-w-4xl"
+      className={uiV2Class ? `${uiV2Class} max-w-4xl` : "max-w-4xl"}
       headerActions={
         <Badge variant={isVotingPhase ? "default" : "secondary"} className="text-[10px]">
-          {isVotingPhase ? "Voting Phase" : "Nomination Phase"}
+          {uiV2Class ? election.status.replace(/_/g," ") : isVotingPhase ? "Voting Phase" : "Nomination Phase"}
         </Badge>
       }
     >
 
+      {uiV2Class && <WorldWorkspaceHeader scene="office" title={`${city?.name ?? "City"} · Election`} description="Review the current election phase and candidates. Existing nomination and voting rules apply." links={[{label:"City details",to:`/cities/${cityId}`},{label:"World parliament",to:"/world-parliament"}]} />}
       {/* Election Status Card */}
       <Card>
         <CardHeader>
@@ -155,11 +160,11 @@ export default function CityElection() {
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="p-3 rounded-lg bg-muted/50 text-center">
-              <div className="text-2xl font-bold">{candidates?.length || 0}</div>
+              <div className="text-2xl font-bold">{uiV2Class && (candidatesLoading || candidatesError) ? "—" : candidates?.length || 0}</div>
               <div className="text-xs text-muted-foreground">Candidates</div>
             </div>
             <div className="p-3 rounded-lg bg-muted/50 text-center">
-              <div className="text-2xl font-bold">{election.total_votes || 0}</div>
+              <div className="text-2xl font-bold">{uiV2Class ? election.total_votes ?? "—" : election.total_votes || 0}</div>
               <div className="text-xs text-muted-foreground">Votes Cast</div>
             </div>
             {phaseEndDate && (

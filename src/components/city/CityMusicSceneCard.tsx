@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { Music, Mic2, TrendingUp, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,8 @@ interface CityMusicSceneCardProps {
   localBonus: number | null;
   venueCount: number;
   playerCount: number;
+  venueCountAvailable?: boolean;
+  playerCountAvailable?: boolean;
 }
 
 const getSceneDescription = (score: number) => {
@@ -32,6 +35,8 @@ export const CityMusicSceneCard = ({
   localBonus,
   venueCount,
   playerCount,
+  venueCountAvailable = true,
+  playerCountAvailable = true,
 }: CityMusicSceneCardProps) => {
   return (
     <Card>
@@ -80,15 +85,15 @@ export const CityMusicSceneCard = ({
             <Music className="h-4 w-4 text-muted-foreground" />
             <div>
               <p className="text-xs text-muted-foreground">Venues</p>
-              <p className="text-sm font-medium">{venueCount}</p>
+              <p className="text-sm font-medium">{uiV2Class && !venueCountAvailable ? "—" : venueCount}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 rounded-lg border border-border/60 p-2">
             <Users className="h-4 w-4 text-muted-foreground" />
             <div>
-              <p className="text-xs text-muted-foreground">Players Here</p>
-              <p className="text-sm font-medium">{playerCount}</p>
+              <p className="text-xs text-muted-foreground">{uiV2Class ? "Visible character records" : "Players Here"}</p>
+              <p className="text-sm font-medium">{uiV2Class && !playerCountAvailable ? "—" : playerCount}</p>
             </div>
           </div>
         </div>

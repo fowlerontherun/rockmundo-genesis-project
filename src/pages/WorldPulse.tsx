@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { WorldWorkspaceHeader } from "@/components/world/WorldWorkspaceHeader";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { BarChart3, Landmark, Zap } from "lucide-react";
@@ -167,11 +170,13 @@ const WorldPulse = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="World Pulse"
       subtitle="Live signals from the Rockmundo world — pulled directly from current game data."
       icon={Globe}
       backTo="/hub/world-social"
     >
+      {uiV2Class && <WorldWorkspaceHeader scene="newsroom" title="World activity" description="Browse existing music, city treasury and activity feeds." links={[{label:"News",to:"/todays-news"},{label:"Rankings",to:"/band-rankings"},{label:"World map",to:"/world-map"}]} />}
       <WorldActivitySnapshot />
       <WorldNewsList limit={8} showViewAllLink={false} />
 

@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { WorldWorkspaceHeader } from "@/components/world/WorldWorkspaceHeader";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -173,11 +176,13 @@ export default function CitiesTreasury() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="World Treasuries"
       subtitle="Every city's population, tax rate, and treasury at a glance. Population shifts as players travel and host gigs."
       icon={Landmark}
       backTo="/hub/world-social"
     >
+      {uiV2Class && <WorldWorkspaceHeader scene="office" title="City finances" description="Public recorded treasury figures from the existing city finance feed; not personal or band balances." links={[{label:"Cities",to:"/cities"},{label:"World pulse",to:"/world-pulse"}]} />}
       <div className="space-y-4">
         {(citiesError || historyError) && <div role="alert" className="rounded-md border p-3 text-sm">World treasury data could not be fully loaded. <button className="underline" type="button" onClick={() => { if (citiesError) void retryCities(); if (historyError) void retryHistory(); }}>Retry</button></div>}
         {!citiesError && <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

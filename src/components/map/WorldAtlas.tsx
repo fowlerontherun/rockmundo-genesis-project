@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -75,7 +77,7 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
     onCitySelect?.(id);
   };
   return (
-    <div className="space-y-4">
+    <div className={uiV2Class ? "space-y-3 min-w-0" : "space-y-4"}>
       {fameError && <div role="alert" className="rounded border border-destructive/40 p-3 text-sm">
         City fame and gig history could not be loaded. Played/unplayed filters are suspended.
         <Button size="sm" variant="outline" className="ml-2" onClick={() => void retryFame()}>Retry fame</Button>
@@ -89,6 +91,7 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
           <Button size="sm" disabled={fameUnavailable} variant={playedFilter === "unplayed" ? "default" : "outline"} onClick={() => setPlayedFilter("unplayed")}>Not played</Button>
         </div>}
         <Badge variant="secondary">{filtered.length} cities</Badge>
+        {uiV2Class && search && <Button variant="outline" size="sm" onClick={() => setSearch("")}>Clear search</Button>}
       </div>
       {mode === "tour" && plannedStops.length > 0 && <section className="rounded-lg border p-3 space-y-3" aria-label="Draft tour route">
         <div className="flex items-center justify-between gap-3">
@@ -110,8 +113,8 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
         {routePoints.length !== plannedStops.length && <p role="alert" className="text-sm text-destructive">One or more stops have missing or invalid map coordinates. Remove those stops before continuing.</p>}
         {onPlanRoute && <Button disabled={routePoints.length !== plannedStops.length} onClick={() => onPlanRoute(plannedStops)}>Continue in tour planner</Button>}
       </section>}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="h-[420px] md:h-[600px] min-w-0 overflow-hidden rounded-lg border">
+      <div className={uiV2Class ? "grid gap-2 lg:grid-cols-[minmax(0,1fr)_300px]" : "grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]"}>
+        <div className={uiV2Class ? "h-[340px] md:h-[560px] min-w-0 overflow-hidden rounded-lg border" : "h-[420px] md:h-[600px] min-w-0 overflow-hidden rounded-lg border"}>
           <InteractiveWorldMap cities={filtered} currentCityId={currentCityId}
             routeCityIds={plannedStops} routeCities={cities} onCityClick={choose}
             cityValues={mode === "scene" ? sceneValues : fameUnavailable ? EMPTY_FAME_VALUES : cityFameValues}
@@ -121,6 +124,7 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
           <h3 className="font-semibold">{selected ? selected.name : "Choose a city"}</h3>
           {selected ? <>
             <p className="text-sm text-muted-foreground">{selected.country}</p>
+            {uiV2Class && currentCityId === selected.id && <Badge variant="outline">Current location</Badge>}
             {selected.dominant_genre && <p className="text-sm">Music scene: {selected.dominant_genre}</p>}
             {mode === "scene" && <div className="rounded-lg border border-violet-400/25 bg-violet-500/5 p-3 text-sm space-y-2">
               <p className="font-semibold">City Music Scene</p>
@@ -147,7 +151,7 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
               <Button asChild size="sm" variant="outline"><Link to={`/cities/${encodeURIComponent(selected.id)}`}>City details</Link></Button>
               <Button asChild size="sm" variant="secondary"><Link to={`/gig-booking?cityId=${encodeURIComponent(selected.id)}&city=${encodeURIComponent(selected.name)}&country=${encodeURIComponent(selected.country)}`}>Book show</Link></Button>
               {mode !== "tour" && <Button asChild size="sm"><Link to={`/tour-manager?cityId=${encodeURIComponent(selected.id)}`}>Add tour leg</Link></Button>}
-              <Button asChild size="sm"><Link to="/travel">Plan travel</Link></Button>
+              <Button asChild size="sm"><Link to={uiV2Class ? `/travel?destination=${encodeURIComponent(selected.id)}` : "/travel"}>Plan travel</Link></Button>
               <Button asChild size="sm" variant="outline"><Link to="/tour-manager">Tour manager</Link></Button>
             </div>
           </> : <p className="text-sm text-muted-foreground">
@@ -155,7 +159,7 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
             {mode === "tour" ? " Use Tour Manager to schedule and confirm legs." : ""}
           </p>}
           <div className="max-h-72 overflow-y-auto space-y-1" aria-label="City list">
-            {filtered.map(city => <button key={city.id} type="button" onClick={() => choose(city.id)}
+            {filtered.map(city => <button key={city.id} type="button" aria-pressed={uiV2Class ? selectedId === city.id : undefined} onClick={() => choose(city.id)}
               className={`block w-full rounded px-2 py-1 text-left text-sm hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${selectedId === city.id ? "bg-muted" : ""}`}>
               {city.name} <span className="text-muted-foreground">· {city.country}</span>
               {mode === "scene" && sceneStatusByCity[city.id] && <span className="float-right text-violet-500">{sceneStatusByCity[city.id].confirmed_stage}% revealed</span>}

@@ -1,3 +1,11 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { WorldWorkspaceHeader } from "@/components/world/WorldWorkspaceHeader";
+import { useSearchParams, Link } from "react-router-dom";
+import { Input } from "@/components/ui/input";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
+import { venueScene } from "@/components/game-art/registry";
+import { matchesWorldSearch, worldNumber } from "@/components/world/worldPresentation";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { LayoutGrid } from "lucide-react";
@@ -20,7 +28,12 @@ const VenueManagement = () => {
   const [venues, setVenues] = useState<VenueRow[]>([]);
   const [cities, setCities] = useState<CityRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedCity, setSelectedCity] = useState<string>('all');
+  const [params] = useSearchParams();
+  const routeCity = uiV2Class ? params.get('cityId') : null;
+  const [selectedCity, setSelectedCity] = useState<string>(routeCity || 'all');
+  const [venueSearch, setVenueSearch] = useState('');
+  const [venueError, setVenueError] = useState(false);
+  useEffect(() => { if (uiV2Class) setSelectedCity(routeCity || 'all'); }, [routeCity]);
   const [selectedPrestige, setSelectedPrestige] = useState<string>('all');
   const [venueTab, setVenueTab] = useSectionTab('all', ['all', 'level-1', 'level-2', 'level-3', 'level-4', 'level-5']);
 
@@ -30,6 +43,7 @@ const VenueManagement = () => {
 
   const loadData = async () => {
     setLoading(true);
+    setVenueError(false);
     try {
       const [venuesResult, citiesResult] = await Promise.all([
         supabase.from('venues').select('*').order('prestige_level'),
@@ -42,6 +56,7 @@ const VenueManagement = () => {
       setVenues(venuesResult.data || []);
       setCities(citiesResult.data || []);
     } catch (error: any) {
+      setVenueError(true);
       toast({
         title: 'Error loading venues',
         description: error.message,
@@ -54,6 +69,7 @@ const VenueManagement = () => {
 
   const filteredVenues = venues.filter((venue) => {
     if (selectedCity !== 'all' && venue.city_id !== selectedCity) return false;
+    if (uiV2Class && !matchesWorldSearch(venueSearch,[venue.name,venue.location,venue.venue_type,cities.find(city => city.id === venue.city_id)?.name])) return false;
     if (selectedPrestige !== 'all' && venue.prestige_level !== parseInt(selectedPrestige)) return false;
     return true;
   });
@@ -75,16 +91,20 @@ const VenueManagement = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Music Venues"
       subtitle="Discover performance venues across different cities and prestige levels"
       icon={Building2}
       backTo="/hub/career-business"
     >
 
+      {uiV2Class && <WorldWorkspaceHeader scene="theatre" title="Venue directory" description="Compare capacity and prestige before opening the existing gig booking workflow." links={[{label:"World map",to:"/world-map"},{label:"Gig booking",to:"/gig-booking"}]} />}
+      {uiV2Class && venueError && <div role="alert">Venue directory unavailable. <button className="underline" onClick={() => void loadData()}>Retry</button></div>}
       <div className="flex flex-wrap gap-4">
+        {uiV2Class && <Input aria-label="Search venues" value={venueSearch} onChange={event => setVenueSearch(event.target.value)} placeholder="Name, city or venue type" className="w-full sm:w-64" />}
         <div className="w-full sm:w-64">
           <Select value={selectedCity} onValueChange={setSelectedCity}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Filter venues by city">
               <SelectValue placeholder="Filter by city" />
             </SelectTrigger>
             <SelectContent>
@@ -100,7 +120,7 @@ const VenueManagement = () => {
 
         <div className="w-full sm:w-64">
           <Select value={selectedPrestige} onValueChange={setSelectedPrestige}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Filter venues by prestige">
               <SelectValue placeholder="Filter by prestige" />
             </SelectTrigger>
             <SelectContent>
@@ -115,7 +135,7 @@ const VenueManagement = () => {
         </div>
       </div>
 
-      <Tabs value={venueTab} onValueChange={setVenueTab} className="w-full">
+      {(!uiV2Class || !venueError) && <Tabs value={venueTab} onValueChange={setVenueTab} className="w-full">
         <SummaryTabsList label="VenueManagement sections" className="grid-cols-2">
           <SummaryTab tab="all" title={<>All Venues ({filteredVenues.length})</>} icon={LayoutGrid} />
           {venuesByPrestige.map((group) => (
@@ -150,7 +170,7 @@ const VenueManagement = () => {
             )}
           </TabsContent>
         ))}
-      </Tabs>
+      </Tabs>}
     </FMPageScaffold>
   );
 };
@@ -172,9 +192,10 @@ const VenueCard = ({ venue, cities }: { venue: VenueRow; cities: CityRow[] }) =>
   }[venue.prestige_level] || 'bg-gray-500';
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between">
+    <Card className={uiV2Class ? "rm-game-panel min-w-0" : undefined}>
+      <CardHeader className={uiV2Class ? "p-3 pb-1" : undefined}>
+        {uiV2Class && <ArtworkFrame format="hero" scene={venueScene(venue.venue_type)} className="w-full rounded-md" />}
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <CardTitle className="flex items-center gap-2">
               <Building2 className="h-5 w-5" />
@@ -190,7 +211,7 @@ const VenueCard = ({ venue, cities }: { venue: VenueRow; cities: CityRow[] }) =>
           </Badge>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className={uiV2Class ? "p-3 space-y-2" : "space-y-3"}>
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">{city?.name || 'Unknown City'}</span>
           <span className="capitalize">{venue.venue_type.replace(/_/g, ' ')}</span>
@@ -199,14 +220,15 @@ const VenueCard = ({ venue, cities }: { venue: VenueRow; cities: CityRow[] }) =>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="flex items-center gap-1">
             <Users className="h-4 w-4 text-muted-foreground" />
-            <span>{venue.capacity} capacity</span>
+            <span>{uiV2Class ? worldNumber(venue.capacity) : venue.capacity} capacity</span>
           </div>
           <div className="flex items-center gap-1">
             <DollarSign className="h-4 w-4 text-muted-foreground" />
-            <span>${venue.base_payment.toLocaleString()}</span>
+            <span>{uiV2Class ? `Base payment: ${worldNumber(venue.base_payment)} (game units)` : `${venue.base_payment.toLocaleString()}`}</span>
           </div>
         </div>
 
+        {uiV2Class && city && <Link className="text-xs text-primary underline" to={`/gig-booking?cityId=${encodeURIComponent(city.id)}&city=${encodeURIComponent(city.name)}&country=${encodeURIComponent(city.country)}`}>Browse bookings in {city.name}</Link>}
         {venue.description && (
           <p className="text-sm text-muted-foreground line-clamp-2">{venue.description}</p>
         )}

@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { WorldWorkspaceHeader } from "@/components/world/WorldWorkspaceHeader";
+import { allowedBandId } from "@/components/world/worldPresentation";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
@@ -82,7 +86,7 @@ export default function BandFameMap() {
     enabled: !!profileId,
   });
 
-  const bandId = selectedBandId || bands[0]?.id || null;
+  const bandId = uiV2Class ? allowedBandId(bands, selectedBandId) : selectedBandId || bands[0]?.id || null;
 
   const { data: band } = useQuery({
     queryKey: ["band-fame-map-band", bandId],
@@ -271,6 +275,7 @@ export default function BandFameMap() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Fame Map"
       subtitle={band?.name ? `${band.name} • Global popularity & demographics` : "Global popularity & demographics"}
       icon={Globe}
@@ -294,6 +299,7 @@ export default function BandFameMap() {
       }
     >
 
+      {uiV2Class && <WorldWorkspaceHeader scene="arena" title="Band audience map" description="Existing city fame and fan records for the selected band. The heatmap represents relative recorded fame, not live population." links={[{label:"World map",to:"/world-map"},{label:"City comparison",to:"/cities"}]} />}
       {atlasCities.length > 0 && <WorldAtlas cities={atlasCities} bandId={bandId} mode="fame" />}
 
       {/* Summary */}
