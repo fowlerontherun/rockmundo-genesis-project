@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
+import { validRouteCoordinates, calendarDayLabel, itineraryGapDays } from "@/components/tours/tourPresentation";
 import { gigDisplayStatus } from "@/utils/gigDisplayStatus";
 import { TourSupportInviteShortcut } from '@/components/tours/TourSupportInviteShortcut';
 import { BookedTourSupportDialog } from '@/components/tours/BookedTourSupportDialog';
@@ -685,12 +689,12 @@ const TourManager = () => {
     return (
       <Card
         className={cn(
-          "hover:border-primary/50 transition-colors",
+          uiV2Class ? "rm-game-panel min-w-0 hover:border-primary/50" : "hover:border-primary/50 transition-colors",
           isCancelled &&
             "opacity-70 border-destructive/40 bg-destructive/[0.02]",
         )}
       >
-        <CardHeader className="p-3 pb-4">
+        <CardHeader className={uiV2Class ? "p-2 pb-2" : "p-3 pb-4"}>
           <TourPoster
             id={tour.id}
             name={tour.name}
@@ -706,7 +710,7 @@ const TourManager = () => {
             </Badge></div>
           )}
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className={uiV2Class ? "space-y-2 p-3 pt-0" : "space-y-3"}>
           {isCancelled && (
             <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive flex items-center gap-1.5">
               <XCircle className="h-3.5 w-3.5" />
@@ -796,6 +800,7 @@ const TourManager = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Tour Manager"
       subtitle="Plan and manage your band's tours"
       icon={MapIcon}
@@ -808,6 +813,7 @@ const TourManager = () => {
       }
     >
       <BandLiveWorkflowNav current="tours" />
+      {uiV2Class && <LiveWorkspaceHeader title={primaryBand?.bands?.name ? `${primaryBand.bands.name} · On the road` : "Tour management"} description="Plan routes, manage the road schedule and follow recorded performance results." scene="coach" metrics={[{label:"Current tours",value:currentBandId && !loadingMyTours && !loadingPrimaryBand && !myToursError ? activeTourCount : null},{label:"Upcoming tours",value:currentBandId && !loadingMyTours && !loadingPrimaryBand && !myToursError ? upcomingTourCount : null},{label:"Reported revenue",value:currentBandId && !totalsLoading && !totalsError && totalRevenue != null ? `${totalRevenue.toLocaleString()}` : null}]} actionLabel={currentBandId ? "Plan tour" : undefined} onAction={currentBandId ? () => {setDraftRouteCityIds([]);setWizardOpen(true);} : undefined} secondaryHref="/travel?tab=upcoming" secondaryLabel="Travel plans" />}
       {inviteBandId && (
         <div className="mb-4">
           {loadingPrimaryBand || loadingMyTours ? (
@@ -1080,7 +1086,7 @@ const TourManager = () => {
 
       {/* Tour Details Dialog */}
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-        <DialogContent className="max-w-2xl max-h-[80vh]">
+        <DialogContent className={uiV2Class ? `${uiV2Class} w-[96vw] max-w-5xl max-h-[90dvh] overflow-hidden p-3 sm:p-5` : "max-w-2xl max-h-[80vh]"}>
           <DialogHeader>
             <DialogTitle className="flex min-w-0 flex-wrap items-center gap-2">
               <MapPin className="h-5 w-5" />
@@ -1090,10 +1096,10 @@ const TourManager = () => {
           </DialogHeader>
 
           {selectedTour && (
-            <ScrollArea className="max-h-[60dvh]">
-              <div className="space-y-6 pr-4">
+            <ScrollArea className={uiV2Class ? "max-h-[72dvh] min-w-0" : "max-h-[60dvh]"}>
+              <div className={uiV2Class ? "min-w-0 space-y-3 pr-3" : "space-y-6 pr-4"}>
                 {/* New Detail Panel with real stats */}
-                <TourDetailPanel tour={selectedTour} showSupportManagement={selectedTour.band_id === currentBandId} />
+                {!uiV2Class && <TourDetailPanel tour={selectedTour} showSupportManagement={selectedTour.band_id === currentBandId} />}
                 {venuesError && <div role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">Tour stops, venues or gig details could not be loaded. <button className="underline" type="button" onClick={() => void retryTourVenues()}>Retry details</button></div>}
 
                 {selectedTour.description && (
@@ -1105,7 +1111,11 @@ const TourManager = () => {
 
                 {/* Route Map */}
                 {(() => {
-                  const routePoints: RoutePoint[] = tourVenues
+                  const routePoints: RoutePoint[] = uiV2Class ? tourVenues.flatMap((tv, index) => {
+                    const city = tv.venue?.city;
+                    if (!city || !validRouteCoordinates(city.latitude, city.longitude)) return [];
+                    return [{cityName:city.name,country:city.country,lat:city.latitude!,lng:city.longitude!,index,status:tv.gig_status || tv.status || "unknown",venueName:tv.venue?.name,dateLabel:calendarDayLabel(tv.date),gigId:tv.gig_id ?? undefined}];
+                  }) : tourVenues
                     .filter(
                       (tv) =>
                         tv.venue?.city?.latitude != null &&
@@ -1119,7 +1129,7 @@ const TourManager = () => {
                       index: i,
                       status: tv.gig_status || tv.status || "scheduled",
                     }));
-                  return routePoints.length >= 2 ? (
+                  return (uiV2Class ? routePoints.length >= 1 : routePoints.length >= 2) ? (
                     <Card>
                       <CardHeader className="pb-2">
                         <CardTitle className="text-sm flex items-center gap-2">
@@ -1128,7 +1138,8 @@ const TourManager = () => {
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
-                        <TourRouteMap points={routePoints} />
+                        {uiV2Class && <p className="mb-2 text-xs text-muted-foreground">Booked city sequence; lines illustrate stop order, not transport directions. {tourVenues.length - routePoints.length > 0 ? `${tourVenues.length - routePoints.length} stops have unavailable coordinates.` : ""}</p>}
+                        <TourRouteMap key={uiV2Class ? selectedTour.id : undefined} points={routePoints} />
                       </CardContent>
                     </Card>
                   ) : null;
@@ -1138,7 +1149,7 @@ const TourManager = () => {
                 <div className="space-y-3">
                   <h3 className="font-semibold flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
-                    Tour Dates & Venues ({tourVenues.length} stops)
+                    {uiV2Class ? "Booked itinerary" : "Tour Dates & Venues"} ({tourVenues.length} stops)
                   </h3>
 
                   {loadingVenues ? (
@@ -1159,10 +1170,12 @@ const TourManager = () => {
                         const revenue = tv.gig_revenue;
                         const isCompleted = tv.gig_status === "completed";
 
+                        const gap = index > 0 ? itineraryGapDays(tourVenues[index - 1].date, tv.date) : null;
                         return (
+                          <div key={tv.id} className="space-y-1">
+                            {uiV2Class && gap != null && gap > 0 && <p className="px-2 text-xs text-muted-foreground">{gap} intervening calendar day{gap === 1 ? "" : "s"} without a listed show · see Tour HQ and travel plans for confirmed activities.</p>}
                           <div
-                            key={tv.id}
-                            className="flex min-w-0 flex-col gap-2 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between"
+                            className={uiV2Class ? "rm-game-panel flex min-w-0 flex-col gap-2 rounded-md border bg-card p-2 sm:flex-row sm:items-center sm:justify-between" : "flex min-w-0 flex-col gap-2 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between"}
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium shrink-0">
@@ -1203,7 +1216,7 @@ const TourManager = () => {
                                 <p className="text-xs text-muted-foreground">
                                   {tv.venue?.city?.name},{" "}
                                   {tv.venue?.city?.country} •{" "}
-                                  {format(new Date(tv.date), "MMM d, yyyy")}
+                                  {uiV2Class ? calendarDayLabel(tv.date) : format(new Date(tv.date), "MMM d, yyyy")}
                                 </p>
                                 {tv.setlist_name && (
                                   <p className="text-xs text-primary flex items-center gap-1 mt-0.5">
@@ -1227,15 +1240,19 @@ const TourManager = () => {
                                 </span>
                               </div>
                               <p className="text-sm font-bold tabular-nums text-green-500 [overflow-wrap:anywhere]">
-                                {revenue == null ? "Revenue pending" : "$" + revenue.toLocaleString()}
+                                {revenue == null ? "Revenue pending" : `${uiV2Class ? "Recorded ticket revenue: " : ""}${revenue.toLocaleString()}`}
                               </p>
+                              {uiV2Class && tv.gig_id && selectedTour.band_id === currentBandId && <Button asChild size="sm" variant="outline"><Link to={`/gigs/perform/${tv.gig_id}`}>Gig details</Link></Button>}
                             </div>
+                          </div>
                           </div>
                         );
                       })}
                     </div>
                   )}
                 </div>
+
+                {uiV2Class && <TourDetailPanel tour={selectedTour} showSupportManagement={selectedTour.band_id === currentBandId} />}
 
                 {/* Management actions */}
                 {selectedTour.band_id === currentBandId &&
@@ -1346,7 +1363,7 @@ const TourManager = () => {
 
       {/* Tour Creation Wizard */}
       <Dialog open={wizardOpen} onOpenChange={open => { setWizardOpen(open); if (!open) setDraftRouteCityIds([]); }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className={uiV2Class ? `${uiV2Class} w-[96vw] max-w-4xl max-h-[90dvh] overflow-y-auto p-3 sm:p-5` : "max-w-4xl max-h-[90vh] overflow-y-auto"}>
           <DialogHeader>
             <DialogTitle>
               Create New Tour - {primaryBand?.bands?.name}

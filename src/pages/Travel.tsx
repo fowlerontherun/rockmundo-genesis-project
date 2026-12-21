@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useState, useEffect, useContext } from "react";
 import { MapPin, Plane, Globe, ArrowRight, Calendar } from "lucide-react";
@@ -293,6 +296,7 @@ const Travel = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={t("travel.title")}
       subtitle={t("travel.destination", "Explore the world and travel to new cities for gigs, recording, and more.")}
       icon={Globe}
@@ -300,8 +304,9 @@ const Travel = () => {
       backLabel="Back to World"
     >
       <WorldDiscoveryNav current="travel" />
+      {uiV2Class && <LiveWorkspaceHeader title="Travel and journeys" description="Compare transport, check upcoming departures and manage travel reminders." scene="airport" metrics={[{label:"Current city",value:!loadError ? currentCity?.name ?? null : null},{label:"Character cash",value:!loadError && profile?.cash != null ? `${profile.cash.toLocaleString()}` : null}]} secondaryHref="/tour-manager" secondaryLabel="Tour manager" />}
       {loadError && <Alert role="alert"><AlertTitle>Location and travel balance unavailable</AlertTitle><AlertDescription>We could not verify your character. <Button variant="outline" size="sm" onClick={() => setRetryKey(key => key + 1)}>Retry</Button></AlertDescription></Alert>}
-      <Card className="border-primary/20 bg-gradient-to-r from-primary/5 to-transparent">
+      <Card className={uiV2Class ? "rm-game-panel min-w-0" : "border-primary/20 bg-gradient-to-r from-primary/5 to-transparent"}>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
             <MapPin className="h-5 w-5 text-primary" />
@@ -348,7 +353,7 @@ const Travel = () => {
           <SummaryTab tab="history" title="Past travel" icon={Globe} description="Where you have been" />
         </SummaryTabsList>
 
-        <TabsContent value="book" className="space-y-6">
+        <TabsContent value="book" className={uiV2Class ? "space-y-3" : "space-y-6"}>
           {currentCity ? (
             <TravelDestinationBrowser
               currentCityId={currentCity.id}
@@ -363,19 +368,19 @@ const Travel = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="upcoming" className="space-y-6">
+        <TabsContent value="upcoming" className={uiV2Class ? "space-y-3" : "space-y-6"}>
           {user && <UpcomingTravelList userId={user.id} />}
           <TravelNotificationPreferences />
         </TabsContent>
 
-        <TabsContent value="history" className="space-y-6">
+        <TabsContent value="history" className={uiV2Class ? "space-y-3" : "space-y-6"}>
           {profileId && <PastTravelList profileId={profileId} />}
           {profileId && <TravelTimelineLog profileId={profileId} includeAllMembers={false} />}
         </TabsContent>
       </Tabs>
 
       <Dialog open={!!selectedDestination} onOpenChange={(open) => !open && setSelectedDestination(null)}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className={uiV2Class ? `${uiV2Class} w-[96vw] max-w-2xl max-h-[90dvh] overflow-y-auto p-3 sm:p-5` : "max-w-lg max-h-[90vh] overflow-y-auto"}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Plane className="h-5 w-5" />

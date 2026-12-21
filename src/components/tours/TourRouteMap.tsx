@@ -1,4 +1,6 @@
-import { useMemo } from "react";
+import { uiV2Class } from "@/config/uiV2";
+import { Button } from "@/components/ui/button";
+import { useMemo, useState } from "react";
 import { projectCoordinates } from "@/utils/mapProjection";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -8,6 +10,9 @@ export interface RoutePoint {
   lat: number;
   lng: number;
   index: number;
+  venueName?: string | null;
+  dateLabel?: string;
+  gigId?: string;
   status: "completed" | "scheduled" | "in_progress" | string;
 }
 
@@ -21,6 +26,8 @@ const PADDING = 30;
 const PIN_RADIUS = 10;
 
 export const TourRouteMap = ({ points }: TourRouteMapProps) => {
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const selected = points.find(point => point.index === selectedIndex);
   const projected = useMemo(() => {
     return points.map((p) => {
       const { x, y } = projectCoordinates(
@@ -31,7 +38,7 @@ export const TourRouteMap = ({ points }: TourRouteMapProps) => {
     });
   }, [points]);
 
-  if (projected.length < 2) return null;
+  if (projected.length < (uiV2Class ? 1 : 2)) return null;
 
   // Build polyline segments colored by status
   const segments: { x1: number; y1: number; x2: number; y2: number; completed: boolean }[] = [];
@@ -47,6 +54,7 @@ export const TourRouteMap = ({ points }: TourRouteMapProps) => {
 
   return (
     <TooltipProvider delayDuration={0}>
+      <div className={uiV2Class ? "space-y-2" : undefined}>
       <svg
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
         className="w-full h-auto rounded-lg border border-border bg-muted/40"
@@ -85,7 +93,7 @@ export const TourRouteMap = ({ points }: TourRouteMapProps) => {
           return (
             <Tooltip key={p.index}>
               <TooltipTrigger asChild>
-                <g className="cursor-pointer">
+                <g className="cursor-pointer" role={uiV2Class ? "button" : undefined} tabIndex={uiV2Class ? 0 : undefined} aria-label={uiV2Class ? `Stop ${p.index + 1}: ${p.cityName}` : undefined} aria-pressed={uiV2Class ? selectedIndex === p.index : undefined} onClick={uiV2Class ? () => setSelectedIndex(p.index) : undefined} onKeyDown={uiV2Class ? event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedIndex(p.index); } } : undefined}>
                   {/* Pulse ring for active gig */}
                   {isActive && (
                     <circle
@@ -125,7 +133,7 @@ export const TourRouteMap = ({ points }: TourRouteMapProps) => {
                         ? "fill-primary stroke-primary-foreground"
                         : "fill-muted-foreground/60 stroke-muted-foreground"
                     }
-                    strokeWidth={1.5}
+                    strokeWidth={uiV2Class && selectedIndex === p.index ? 4 : 1.5}
                   />
 
                   {/* Number label */}
@@ -149,6 +157,11 @@ export const TourRouteMap = ({ points }: TourRouteMapProps) => {
           );
         })}
       </svg>
+      {uiV2Class && <>
+        <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto" aria-label="Route stops">{points.map(p => <Button key={p.index} size="sm" variant={selectedIndex === p.index ? "default" : "outline"} aria-pressed={selectedIndex === p.index} onClick={() => setSelectedIndex(p.index)}>{p.index + 1}. {p.cityName}</Button>)}</div>
+        {selected && <div role="status" className="rounded-md border bg-card p-2 text-sm"><p className="font-semibold">{selected.cityName}, {selected.country}</p><p className="text-muted-foreground">{selected.venueName ?? "Venue unavailable"} · {selected.dateLabel ?? "Date unavailable"}</p><p className="capitalize text-xs">{selected.status.replace(/_/g," ")}</p></div>}
+      </>}
+      </div>
     </TooltipProvider>
   );
 };

@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { TourSupportPanel } from './TourSupportPanel';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -52,7 +54,7 @@ const travelIcon = (mode: string | null | undefined) => {
 };
 
 export function TourDetailPanel({ tour, showSupportManagement = false }: TourDetailPanelProps) {
-  const { data: stats, isLoading } = useTourStats(tour.id);
+  const { data: stats, isLoading, isError } = useTourStats(tour.id);
 
   const supportsTourOperations = ["scheduled", "active", "completed", "cancelled"].includes(tour.status);
   const fillPct = stats ? (stats.totalShows > 0 ? (stats.completedShows / stats.totalShows) * 100 : 0) : 0;
@@ -61,7 +63,7 @@ export function TourDetailPanel({ tour, showSupportManagement = false }: TourDet
     : 0;
 
   return (
-    <div className="space-y-4">
+    <div className={uiV2Class ? "space-y-3" : "space-y-4"}>
       {/* Header stats row */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
@@ -107,11 +109,12 @@ export function TourDetailPanel({ tour, showSupportManagement = false }: TourDet
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
-      ) : stats ? (
+      ) : stats && (!uiV2Class || !isError) ? (
         <>
           {/* Revenue headline */}
-          <Card className="border-primary/30 bg-primary/5">
-            <CardContent className="pt-4 pb-3">
+          <Card className={uiV2Class ? "rm-game-panel border-primary/30" : "border-primary/30 bg-primary/5"}>
+            <CardContent className={uiV2Class ? "p-3" : "pt-4 pb-3"}>
+              {uiV2Class && <p className="mb-2 text-xs text-muted-foreground">Recorded gig outcomes · not projected revenue or total tour settlement.</p>}
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-center">
                   <p className="text-xs text-muted-foreground mb-1 flex items-center justify-center gap-1">
@@ -133,7 +136,7 @@ export function TourDetailPanel({ tour, showSupportManagement = false }: TourDet
               <Separator className="my-3" />
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-center">
-                  <p className="text-xs text-muted-foreground mb-1">Net Profit</p>
+                  <p className="text-xs text-muted-foreground mb-1">{uiV2Class ? "Recorded gig net profit" : "Net Profit"}</p>
                   <p className={cn(
                     "text-xl font-extrabold tracking-tight tabular-nums",
                     stats.totalNetProfit >= 0 ? "text-green-500" : "text-destructive"
@@ -246,7 +249,7 @@ export function TourDetailPanel({ tour, showSupportManagement = false }: TourDet
           )}
         </>
       ) : (
-        <p className="text-sm text-muted-foreground text-center py-4">No performance data yet.</p>
+        <p className="text-sm text-muted-foreground text-center py-4">{uiV2Class && isError ? "Tour performance data unavailable." : "No performance data yet."}</p>
       )}
 
       {supportsTourOperations && (

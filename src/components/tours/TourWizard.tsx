@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,9 +46,9 @@ export function TourWizard({ bandId, initialRouteCityIds = EMPTY_ROUTE, onComple
   };
 
   return (
-    <Card className="w-full max-w-4xl mx-auto">
-      <CardHeader>
-        <div className="flex items-center justify-between">
+    <Card className={uiV2Class ? "rm-game-panel mx-auto w-full min-w-0 max-w-4xl" : "w-full max-w-4xl mx-auto"}>
+      <CardHeader className={uiV2Class ? "p-3" : undefined}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <CardTitle>Plan Your Tour</CardTitle>
             <CardDescription>
@@ -55,9 +58,11 @@ export function TourWizard({ bandId, initialRouteCityIds = EMPTY_ROUTE, onComple
           <Badge variant="outline">{wizard.band?.name || 'Loading...'}</Badge>
         </div>
         <Progress value={progress} className="mt-4" />
+        {uiV2Class && <ol aria-label="Tour creation progress" className="grid grid-cols-4 gap-1 text-[10px] sm:grid-cols-8 sm:text-xs">{wizard.stepNames.map((name,index) => index === 7 ? null : <li key={name} aria-current={wizard.currentStep === index ? "step" : undefined} className={`min-w-0 rounded border p-1 text-center [overflow-wrap:anywhere] ${wizard.currentStep === index ? "border-primary font-semibold text-primary" : "text-muted-foreground"}`}>{name}</li>)}</ol>}
       </CardHeader>
       
-      <CardContent className="space-y-6">
+      <CardContent className={uiV2Class ? "space-y-3 p-3 pt-0" : "space-y-6"}>
+        {uiV2Class && wizard.currentStep === 0 && <div className="flex items-center gap-3 rounded-md border p-2"><ArtworkFrame scene="coach" format="tile" sizes="80px" className="w-20 shrink-0" /><p className="text-xs text-muted-foreground">Choose gig dates and the rest pattern first. The existing tour planner checks eligible venues, travel and the booking budget before confirming.</p></div>}
         {initialRouteCityIds.length > 0 && <div className="rounded border p-3 text-sm">
           Imported {initialRouteCityIds.length} ordered map destinations. Country and venue eligibility still apply; unavailable destinations cannot be booked.
         </div>}
@@ -366,7 +371,7 @@ export function TourWizard({ bandId, initialRouteCityIds = EMPTY_ROUTE, onComple
         )}
 
         {/* Navigation */}
-        <div className="flex justify-between pt-4 border-t">
+        <div className={uiV2Class ? "flex flex-wrap justify-between gap-2 border-t pt-3" : "flex justify-between pt-4 border-t"}>
           <Button variant="outline" onClick={wizard.currentStep === 0 ? onCancel : wizard.prevStep}>
             {wizard.currentStep === 0 ? 'Cancel' : 'Previous'}
           </Button>
