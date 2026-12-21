@@ -13,3 +13,6 @@ Phase 16 main CI passed configured typecheck/lint; 201 unit failures / 6705 pass
 
 ## Remaining verification
 Full repository dependencies and authenticated staging are not available in the editing environment. Verify both flag builds/typechecks and tests, compare actual failures to baseline; real organiser, artist, attendee, public/denied access and character switching; invitations/version locks, date/timezone including DST and midnight, stage allocation/canonical publication, capacity/purchases/check-in/return paths, runtime/stage viewer/settlement and company finance reconciliation. Desktop 1280/1440/1920 and mobile 390 screenshots, keyboard/overflow and design review. Dedicated detailed operational staffing/security/equipment drilldowns, attendee shell and performance viewer visuals and awards/history detail review still outstanding; no new mechanics or new photo assets. Keep draft and issues open until verified; no production database or feature flag changes.
+
+## Standalone check
+Copied committed festivalV2Presentation.ts compiled with strict TypeScript targeting ES2021. All 8 Node assertions passed (day/stage grouping, preserving timestamps and frozen inputs, empty/missing values, active/inactive/unknown stage labels). Not a full app typecheck or Vitest run.
