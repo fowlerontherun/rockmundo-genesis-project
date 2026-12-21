@@ -50,3 +50,7 @@
   .rm-hud #player-details { flex-basis: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
   .rm-hud-stat { min-height: 2.75rem; padding: 0.25rem; }
 }
+
+.rm-mobile.rm-ui-v2 .rm-hud[data-mobile="true"] > .rm-hud-stat { flex: 1 1 0; min-width: 0; padding: 0.25rem; min-height: 44px; }
+.rm-mobile.rm-ui-v2 .rm-hud[data-mobile="true"] > .rm-hud-stat:nth-child(3) svg, .rm-mobile.rm-ui-v2 .rm-hud[data-mobile="true"] > .rm-hud-stat:nth-child(4) svg { color: hsl(var(--fm-skill)); }
+@container (max-width: 370px) { .rm-mobile.rm-ui-v2 .rm-hud[data-mobile="true"] > .rm-hud-stat { flex-direction: column; align-items: center; gap: 2px; text-align: center; } .rm-mobile.rm-ui-v2 .rm-hud[data-mobile="true"] > .rm-hud-stat svg { width: 12px; height: 12px; } }

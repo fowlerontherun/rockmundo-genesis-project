@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import PublicFestivalPage from "@/features/festival-company/ui/PublicFestivalPage";
@@ -36,7 +37,7 @@ export default function MobileFestivals() {
     query: search, filter: onSaleOnly ? "on_sale" : "all", myFestivalIds: new Set<string>(), now,
   }), [editions, search, onSaleOnly, now]);
   return (
-    <section className="min-w-0 space-y-4" aria-label="Festival guide">
+    <section className={uiV2Class ? "min-w-0 space-y-3" : "min-w-0 space-y-4"} aria-label="Festival guide">
       <MobileSectionHeader eyebrow="Mobile Companion" title="Festivals" description="Discover festivals and published stage times. Booking is available on desktop." />
       {isPending && <p role="status">Loading festivals…</p>}
       {isError && <div role="alert" className="rounded-xl border border-destructive/40 p-3 text-sm">
@@ -64,7 +65,7 @@ export default function MobileFestivals() {
         const sales = edition.soldOut && edition.launchStatus === "tickets_on_sale" && phase !== "dates_ended"
           ? "Sold out" : festivalVisitorSalesLabel(phase, edition.launchStatus);
         return <Link to={`/mobile/festivals/${encodeURIComponent(edition.slug)}`} key={edition.id} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-          <Card className="overflow-hidden">
+          <Card className={uiV2Class ? "rm-game-panel min-w-0 overflow-hidden" : "overflow-hidden"}>
             <FestivalBrandArtwork festival={edition} />
             <CardContent className="space-y-3 p-4">
               <div className="flex flex-wrap items-center gap-2"><h2 className="min-w-0 break-words text-lg font-semibold">{edition.name}</h2><Badge variant="secondary">{festivalVisitorEventLabel(phase, edition.launchStatus)}</Badge></div>

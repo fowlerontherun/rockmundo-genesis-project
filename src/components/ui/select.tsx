@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import "@/components/fm/ui-v2.css";
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
@@ -70,6 +72,7 @@ const SelectContent = React.forwardRef<
         position === "popper" &&
           "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
         className,
+        uiV2Class && "rm-v2-select",
       )}
       position={position}
       {...props}

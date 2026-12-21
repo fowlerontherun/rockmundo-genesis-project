@@ -3,7 +3,7 @@ import { MobilePlayerHud } from "@/components/fm/PlayerHud";
 import { CareerLevelIndicator } from "@/features/progression/CareerLevelIndicator";
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Bell, Inbox as InboxIcon, LogOut, Menu } from "lucide-react";
+import { Bell, Inbox as InboxIcon, LogOut, Menu, Monitor } from "lucide-react";
 import { CharacterSwitcher } from "@/components/character/CharacterSwitcher";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { FestiveToggle } from "@/features/seasonal/FestiveToggle";
@@ -63,7 +63,7 @@ export const TopAppBar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur" style={{ paddingTop: "var(--m-safe-t)" }}>
+    <header className="rm-mobile-header sticky top-0 z-30 shrink-0 border-b border-border bg-background/95 backdrop-blur" style={{ paddingTop: "var(--m-safe-t)" }}>
       <div className="flex min-w-0 items-center gap-1.5 px-2 sm:px-3" style={{ height: "var(--m-appbar-h)" }}>
         <CharacterSwitcher mobile />
         <div className="min-w-0 flex-1">
@@ -89,6 +89,7 @@ export const TopAppBar = () => {
             <DropdownMenuItem onSelect={() => navigate("/mobile/alerts")} className="min-h-11 cursor-pointer">
               <Bell className="mr-2 h-4 w-4" />Notifications
             </DropdownMenuItem>
+            {uiV2Class && <DropdownMenuItem asChild className="min-h-11 cursor-pointer"><a href="/home?mobile=0&desktop=off"><Monitor className="mr-2 h-4 w-4" />{t("playerControls.fullGame")}</a></DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={signingOut} onSelect={() => void handleLogout()} className="min-h-11 cursor-pointer">
               <LogOut className="mr-2 h-4 w-4" />{signingOut ? "Signing out..." : "Sign out"}

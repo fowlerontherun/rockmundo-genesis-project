@@ -1,3 +1,4 @@
+import { useResponsiveViewport } from "@/mobile/hooks/useResponsiveViewport";
 import { CareerContext, useCareerDisplay } from "@/features/progression/useCareerDisplay";
 import { usePrimaryBand } from "@/hooks/usePrimaryBand";
 import { uiV2Class } from "@/config/uiV2";
@@ -34,7 +35,8 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
   const mainRef = useRef<HTMLElement>(null);
 
   useNavigationScroll(mainRef);
-  const { language } = useTranslation();
+  useResponsiveViewport(Boolean(uiV2Class));
+  const { language, t } = useTranslation();
   const mod = findModuleForPath(pathname);
 
   // Persist the most recent path inside each module so ModuleTabs and
@@ -61,12 +63,13 @@ export const FMShell = ({ children }: { children: ReactNode }) => {
           {uiV2Class && <FMCommandPalette userRole={role.userRole} />}
         </TopStatusBar>
         {uiV2Class && (
-          <div className="flex shrink-0 flex-wrap items-center border-b border-fm-border bg-fm-panel pr-2">
+          <div className="rm-full-navigation flex shrink-0 min-w-0 flex-wrap items-center border-b border-fm-border bg-fm-panel pr-2">
             <ModuleTabs mayorOffice={mayor} profileId={profile?.id} />
             <FMQuickActions profileId={profile?.id} />
+            <a className="rm-companion-link flex min-h-11 shrink-0 items-center px-2 text-xs font-semibold text-fm-accent" href="/mobile?mobile=1">{t("playerControls.companionMode")}</a>
           </div>
         )}
-        <div className="flex-1 flex min-h-0">
+        <div className="rm-full-body relative flex-1 flex min-h-0 min-w-0">
           <FMSidebar role={role} mayor={mayor} profile={profile} band={band.isError ? undefined : band.data} />
           <div className="flex min-w-0 flex-1 flex-col min-h-0">
             {!uiV2Class && (

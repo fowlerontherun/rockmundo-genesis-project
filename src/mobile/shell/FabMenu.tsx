@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Menu, CalendarDays, CalendarPlus, Inbox, MessageSquare, Share2, Sparkles, GraduationCap, Music2, Award, MessageCircleHeart, Bell, Guitar, Users, CalendarClock, Disc3, Wallet, BarChart3, Headphones, HeartPulse, MapPin } from "lucide-react";
@@ -58,7 +59,7 @@ export const FabMenu = ({ active = false }: { active?: boolean }) => {
         <SheetDescription className="mb-3 text-xs text-muted-foreground">{t("playerControls.companionHint")}</SheetDescription>
         <label htmlFor="mobile-companion-search" className="mb-1 block text-xs font-semibold">{t("playerControls.findAction")}</label>
         <Input id="mobile-companion-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("playerControls.findActionPlaceholder")} className="mb-4 min-h-11" />
-        <p className="mb-4 text-xs text-muted-foreground">RockMundo Mobile Companion — full career management is available on desktop at <a href="https://rockmundo.uk" className="font-semibold text-primary underline">rockmundo.uk</a>.</p>
+        {uiV2Class ? <Button asChild variant="outline" className="mb-3 min-h-11 w-full whitespace-normal"><a href="/home?mobile=0&desktop=off">{t("playerControls.fullGame")}</a></Button> : <p className="mb-4 text-xs text-muted-foreground">RockMundo Mobile Companion — full career management is available on desktop at <a href="https://rockmundo.uk" className="font-semibold text-primary underline">rockmundo.uk</a>.</p>}
         <div className="space-y-4" aria-label={t("playerControls.quickActions")}>
           {groups.map((group) => {
             const actions = filtered.filter((action) => action.group === group.key);

@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkImage, CharacterPortrait } from "@/components/game-art/GameArtwork";
 import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { HeartPulse, Battery, Trophy, MapPin, Wallet, BarChart3, Headphones } from "lucide-react";
 import { formatCompanionMoney } from "../money/mobileMoney";
@@ -90,7 +92,7 @@ export default function MobileHome() {
   if (mode === "book") return <MobileBook key={`${profileId ?? "no-character"}:${recoveryOnly}`} profileId={profileId} recoveryOnly={recoveryOnly} onBack={() => setParams({}, { replace: true })} />;
 
   return <div className="space-y-4">
-    <MobileSectionHeader eyebrow="Mobile Companion" title="Today" description={format(todayStart, "EEEE, d MMMM")} />
+    {uiV2Class ? <section className="rm-game-panel relative isolate overflow-hidden rounded-lg border bg-card p-3 text-white"><ArtworkImage scene="backstage" className="absolute inset-0 -z-20 h-full w-full object-cover" sizes="480px" /><span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/85 to-black/60" /><div className="flex items-center gap-3">{hasActiveGameData && <CharacterPortrait id={profileId ?? undefined} name={profile?.display_name || profile?.username} src={profile?.avatar_url} className="h-14 w-14 shrink-0 rounded-md border border-white/30" />}<div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-amber-200">Companion / Schedule</p><h1 className="text-xl font-bold">Today</h1><p className="text-xs text-slate-200">{format(todayStart,"EEEE, d MMMM")}</p>{hasActiveGameData && <p className="text-sm font-medium [overflow-wrap:anywhere]">{profile?.display_name || profile?.username}</p>}</div></div></section> : <MobileSectionHeader eyebrow="Mobile Companion" title="Today" description={format(todayStart, "EEEE, d MMMM")} />}
     <div className="grid grid-cols-2 gap-2">
       <Button variant="outline" className="min-h-14 h-auto whitespace-normal justify-start gap-2 px-2" onClick={showTodaySchedule}><CalendarDays className="h-5 w-5" />My Schedule</Button>
       <Button className="min-h-14 justify-start gap-2" onClick={() => setParams({ view: "book" })}><CalendarPlus className="h-5 w-5" />Book Activity</Button>
@@ -106,7 +108,8 @@ export default function MobileHome() {
       <div className="grid grid-cols-2 gap-2">
         <OverviewPanel title="Health" icon={HeartPulse} value={loading || !hasActiveGameData ? "Loading…" : recordedVital(profile?.health) === null ? "Unavailable" : `${profile?.health}/100`} to="/mobile/health" />
         <OverviewPanel title="Energy" icon={Battery} value={loading || !hasActiveGameData ? "Loading…" : recordedVital(profile?.energy) === null ? "Unavailable" : `${profile?.energy}/100`} to="/mobile/health" />
-        <OverviewPanel title="Skill XP" icon={GraduationCap} value={loading || !hasActiveGameData ? "Loading…" : xpWallet?.skill_xp_balance == null ? "Unavailable" : xpWallet.skill_xp_balance.toLocaleString()} to="/mobile/progression" />
+        <OverviewPanel title="Skill XP" icon={GraduationCap} value={loading || !hasActiveGameData ? "Loading…" : (uiV2Class && xpWallet?.profile_id !== profileId) || xpWallet?.skill_xp_balance == null ? "Unavailable" : xpWallet.skill_xp_balance.toLocaleString()} to="/mobile/progression" />
+        {uiV2Class && <OverviewPanel title="Attribute points" icon={Sparkles} value={loading || !hasActiveGameData ? "Loading…" : xpWallet?.profile_id !== profileId || xpWallet?.attribute_points_balance == null ? "Unavailable" : xpWallet.attribute_points_balance.toLocaleString()} to="/mobile/progression" />}
         <OverviewPanel title="Career level" icon={Trophy} value={loading || !hasActiveGameData ? "Loading…" : profile?.level == null ? "Unavailable" : `${profile.level}/100`} to="/mobile/progression" />
         <OverviewPanel title="Cash" icon={Wallet} value={cashValue} description="Available to spend" to="/mobile/money" />
         <OverviewPanel title="Chart positions" icon={BarChart3} description="Your band's songs in the latest charts" to="/mobile/charts" />
@@ -118,7 +121,7 @@ export default function MobileHome() {
     {hasActiveGameData && xpWallet ? <DailyStipendCard lastClaimDate={xpWallet.last_stipend_claim_date ?? dailyXpGrant?.created_at} streak={xpWallet.stipend_claim_streak ?? 0} lifetimeSxp={xpWallet.skill_xp_lifetime ?? xpWallet.lifetime_xp ?? 0} onClaimed={async () => { await refetch(); }} /> : null}
     <div id="mobile-week-schedule" className="scroll-mt-2"><MobileSectionCard title="Upcoming week" subtitle="Your character's gigs, travel, learning and other activities." action={<Button size="sm" onClick={() => setParams({ view: "book" })}>Book</Button>}>
       <div className="space-y-3">
-        <div className="grid grid-cols-7 gap-1" role="group" aria-label="Choose schedule day">
+        <div className={uiV2Class ? "grid grid-cols-[repeat(7,minmax(44px,1fr))] gap-1 overflow-x-auto pb-1" : "grid grid-cols-7 gap-1"} role="group" aria-label="Choose schedule day">
           {days.map((day, offset) => <button type="button" key={format(day, "yyyy-MM-dd")}
             className={`flex min-w-0 min-h-12 flex-col items-center justify-center rounded-lg border text-xs ${dayOffset === offset ? "border-primary bg-primary/10 font-bold text-primary" : "border-border text-muted-foreground"}`}
             aria-pressed={dayOffset === offset}

@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import "@/components/fm/ui-v2.css";
+import { useResponsiveViewport } from "@/mobile/hooks/useResponsiveViewport";
 import { CareerLevelIndicator } from "@/features/progression/CareerLevelIndicator";
 import { type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -66,6 +69,7 @@ const SupportLinks = ({ pathname, compact = false }: { pathname: string; compact
 );
 
 export const FestivalModeShell = ({ attendance, children, supportContent, isMobile }: { attendance: FestivalPlayerAttendance; children: ReactNode; supportContent?: ReactNode; isMobile: boolean }) => {
+  useResponsiveViewport(Boolean(uiV2Class));
   const leaveEarly = useLeaveFestivalEarly();
   const location = useLocation();
   const navigate = useNavigate();
@@ -100,9 +104,9 @@ export const FestivalModeShell = ({ attendance, children, supportContent, isMobi
 
   if (isMobile) {
     return (
-      <div data-festival-mode="true" data-festival-mode-device="mobile" className="rm-mobile min-h-[100dvh] bg-background text-foreground">
+      <div data-festival-mode="true" data-festival-mode-device="mobile" className={uiV2Class ? `${uiV2Class} rm-festival-mobile flex min-h-0 min-w-0 flex-col bg-background text-foreground` : "rm-mobile min-h-[100dvh] bg-background text-foreground"}>
         <FestivalHeader attendance={attendance} leavePending={leaveEarly.isPending} onLeave={confirmLeave} />
-        <main id="festival-main-content" className="mx-auto max-w-3xl space-y-3 px-3 pb-32 pt-3">
+        <main id="festival-main-content" tabIndex={uiV2Class ? -1 : undefined} className={uiV2Class ? "mx-auto w-full max-w-3xl min-h-0 min-w-0 flex-1 overflow-y-auto space-y-3 p-3" : "mx-auto max-w-3xl space-y-3 px-3 pb-32 pt-3"}>
           <div className="rounded-xl border bg-card p-3">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Account & support</p>
             <SupportLinks pathname={location.pathname} compact />
@@ -110,13 +114,13 @@ export const FestivalModeShell = ({ attendance, children, supportContent, isMobi
           {leaveEarly.isError && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{leaveEarly.error.message.replaceAll("_", " ")}</p>}
           {content}
         </main>
-        <nav aria-label="Festival navigation" className="fixed inset-x-0 bottom-0 z-50 overflow-x-auto border-t bg-background/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
+        <nav aria-label="Festival navigation" className={uiV2Class ? "rm-festival-nav shrink-0 min-w-0 overflow-x-auto border-t bg-card px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2" : "fixed inset-x-0 bottom-0 z-50 overflow-x-auto border-t bg-background/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur"}>
           <div className="mx-auto flex min-w-max max-w-3xl gap-1">
             {festivalSections.map((section) => {
               const isCurrent = !supportRoute && section.id === activeSection;
-              return <button key={section.id} type="button" aria-current={isCurrent ? "page" : undefined} onClick={() => selectFestivalSection(section.id)} className={["min-w-[62px] rounded-lg px-2 py-2 text-center text-[11px] font-medium transition", isCurrent ? "bg-primary text-primary-foreground" : "hover:bg-muted"].join(" ")}>{section.mobileLabel}</button>;
+              return <button key={section.id} type="button" aria-current={isCurrent ? "page" : undefined} onClick={() => selectFestivalSection(section.id)} className={[uiV2Class ? "min-h-11 min-w-[62px] rounded-md px-2 py-2 text-center text-xs font-medium" : "min-w-[62px] rounded-lg px-2 py-2 text-center text-[11px] font-medium transition", isCurrent ? "bg-primary text-primary-foreground" : "hover:bg-muted"].join(" ")}>{section.mobileLabel}</button>;
             })}
-            <Link to="/inbox" aria-current={location.pathname === "/inbox" ? "page" : undefined} className={["min-w-[62px] rounded-lg px-2 py-2 text-center text-[11px] font-medium transition", location.pathname === "/inbox" ? "bg-primary text-primary-foreground" : "hover:bg-muted"].join(" ")}>Inbox</Link>
+            <Link to="/inbox" aria-current={location.pathname === "/inbox" ? "page" : undefined} className={[uiV2Class ? "min-h-11 min-w-[62px] rounded-md px-2 py-2 text-center text-xs font-medium" : "min-w-[62px] rounded-lg px-2 py-2 text-center text-[11px] font-medium transition", location.pathname === "/inbox" ? "bg-primary text-primary-foreground" : "hover:bg-muted"].join(" ")}>Inbox</Link>
           </div>
         </nav>
         <BugReportButton />
@@ -125,7 +129,7 @@ export const FestivalModeShell = ({ attendance, children, supportContent, isMobi
   }
 
   return (
-    <div data-festival-mode="true" data-festival-mode-device="desktop" className="min-h-[100dvh] bg-background text-foreground">
+    <div data-festival-mode="true" data-festival-mode-device="desktop" className={uiV2Class ? `${uiV2Class} min-h-[100dvh] min-w-0 bg-background text-foreground` : "min-h-[100dvh] bg-background text-foreground"}>
       <FestivalHeader attendance={attendance} leavePending={leaveEarly.isPending} onLeave={confirmLeave} />
       <div className="mx-auto grid max-w-7xl gap-4 p-5 md:grid-cols-[230px_minmax(0,1fr)]">
         <nav aria-label="Festival navigation" className="self-start rounded-xl border bg-card p-2">

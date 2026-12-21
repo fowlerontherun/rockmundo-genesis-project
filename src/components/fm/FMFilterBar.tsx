@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -56,6 +57,7 @@ export function FMFilterBar<V extends string = string>({
     <div
       className={cn(
         "flex items-center gap-2 min-h-10 p-1.5 bg-fm-panel border border-fm-border rounded-[10px] text-[12px] flex-wrap",
+        uiV2Class && "min-w-0 max-w-full",
         className,
       )}
     >
@@ -77,6 +79,7 @@ export function FMFilterBar<V extends string = string>({
             className={cn(
               "min-h-10 w-full pl-8 pr-10 bg-fm-panel-2 border border-fm-border rounded-[7px]",
               "text-[12px] text-fm-fg placeholder:text-fm-fg-muted",
+              uiV2Class && "min-h-11 min-w-0 text-base md:text-xs",
               "focus:outline-none focus:border-fm-accent",
             )}
           />
@@ -84,7 +87,7 @@ export function FMFilterBar<V extends string = string>({
             <button
               type="button"
               onClick={() => onSearchChange!("")}
-              className="absolute right-1 grid h-8 w-8 place-items-center rounded-md text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2 focus-visible:ring-fm-accent"
+              className={cn("absolute right-1 grid h-8 w-8 place-items-center rounded-md text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2 focus-visible:ring-fm-accent", uiV2Class && "min-h-11 min-w-11")}
               aria-label={`${t('common.clear', 'Clear')} ${t('common.search', 'search')}`}
             >
               <X className="h-3 w-3" />
@@ -105,6 +108,7 @@ export function FMFilterBar<V extends string = string>({
                 onClick={() => onPillChange?.(p.value)}
                 className={cn(
                   "min-h-9 px-3 inline-flex items-center gap-1.5 rounded-[7px] text-[12px] font-medium tracking-tight transition-colors",
+                  uiV2Class && "min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere]",
                   active
                     ? "bg-fm-accent/15 text-fm-accent"
                     : "text-fm-fg-muted hover:text-fm-fg hover:bg-fm-panel-2",

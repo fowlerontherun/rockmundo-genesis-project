@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Building2, MapPin, Plane, RefreshCw, Ticket } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -72,7 +73,7 @@ export default function MobileTravel() {
   if (city?.timezone) { try { localTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", weekday: "short", timeZone: city.timezone }).format(now); } catch { localTime = null; } }
 
   return <MobilePageShell>
-    <div className="flex items-center gap-2">
+    <div className={uiV2Class ? "flex min-w-0 items-start gap-2" : "flex items-center gap-2"}>
       <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Back to mobile home" onClick={() => navigate("/mobile")}><ArrowLeft className="h-4 w-4" /></Button>
       <div className="min-w-0 flex-1"><MobileSectionHeader eyebrow="Mobile Companion" title="Travel & city" description="Where you are, where you're heading and what's on nearby." /></div>
       <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label="Refresh travel" disabled={!profileId || trips.isFetching} onClick={() => { void refetch(); void trips.refetch(); void gigs.refetch(); }}><RefreshCw className="h-4 w-4" /></Button>

@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
 import { ChatOnlinePlayers, useChatPresenceHeartbeat } from "@/components/chat/ChatOnlinePlayers";
 import { useEffect, useMemo, useState } from "react";
@@ -51,7 +52,7 @@ export function MobileInstantChat() {
   const RoomIcon = selectedRoom.icon;
 
   return (
-    <div className="flex h-[max(320px,calc(100dvh-13rem))] min-h-0 flex-col overflow-hidden rounded-xl border border-fm-border bg-fm-panel shadow-sm">
+    <div className={uiV2Class ? "rm-mobile-conversation rm-game-panel flex min-w-0 min-h-[260px] flex-col overflow-hidden rounded-lg border bg-card" : "flex h-[max(320px,calc(100dvh-13rem))] min-h-0 flex-col overflow-hidden rounded-xl border border-fm-border bg-fm-panel shadow-sm"}>
       <div className="grid shrink-0 grid-cols-5 gap-1 border-b border-fm-border bg-fm-panel-2/60 p-1.5">
         {rooms.map((room) => {
           const Icon = room.icon;
@@ -79,7 +80,7 @@ export function MobileInstantChat() {
         })}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-b border-fm-border px-3 py-2 text-sm font-semibold text-fm-fg"><RoomIcon className="h-4 w-4 text-fm-accent" />{showOnline ? "Online players" : activeRoom === "band" ? bandName : selectedRoom.label}<button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="ml-auto min-h-11 rounded border px-2 text-xs font-medium">{showOnline?"Back to chat":"Online players"}</button></div>
+      <div className={uiV2Class ? "flex flex-wrap shrink-0 min-w-0 items-center gap-2 border-b px-2 py-1 text-sm font-semibold [overflow-wrap:anywhere]" : "flex shrink-0 items-center gap-2 border-b border-fm-border px-3 py-2 text-sm font-semibold text-fm-fg"}><RoomIcon className="h-4 w-4 text-fm-accent" />{showOnline ? "Online players" : activeRoom === "band" ? bandName : selectedRoom.label}<button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="ml-auto min-h-11 rounded border px-2 text-xs font-medium">{showOnline?"Back to chat":"Online players"}</button></div>
       <div className="flex min-h-0 flex-1 flex-col">
         {showOnline && profileId && <ChatOnlinePlayers key={profileId} profileId={profileId} onMessage={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
         {!showOnline && activeRoom === "world" && (
