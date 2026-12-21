@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
@@ -182,6 +185,7 @@ export default function LabelManagement() {
   return (
     <VipGate feature="Record Label" description="Sign artists and oversee releases.">
       <FMPageScaffold
+        className={uiV2Class}
         title={label.name}
         subtitle={`${label.genre_focus?.length ? label.genre_focus.join(', ') : 'Record label'}${city?.name ? ` • ${city.name}, ${city.country}` : ''}`}
         icon={Disc}
@@ -198,6 +202,7 @@ export default function LabelManagement() {
           </>
         }
       >
+        {uiV2Class && <CareerFinanceHeader eyebrow="Business / Record label" scene="label" title={label.name} description="Manage your artist roster, demos, contracts, releases, marketing and staff." /> }
         {(demoCountError || contractCountError) && <div role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">Pending demo or contract totals could not be verified. Refresh to retry.</div>}
         <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
           {label.genre_focus?.length > 0 && (

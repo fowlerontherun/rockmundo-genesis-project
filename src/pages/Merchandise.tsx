@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
@@ -129,8 +132,9 @@ const Merchandise = () => {
 
   if (merchError) return <FMPageScaffold title="Merchandise Operations" icon={Shirt} backTo="/band"><Card role="alert"><CardContent className="space-y-2 p-4"><p>Merchandise inventory unavailable.</p><Button variant="outline" onClick={() => void retryMerch()}>Retry</Button></CardContent></Card></FMPageScaffold>;
 
-  return <FMPageScaffold title="Merchandise Operations" subtitle={`Run ${bandName}'s merchandise business: design products, order manufacturing, manage sellable stock and track sales.`} backTo="/band" backLabel="Back to Band" icon={Shirt}>
-    <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+  return <FMPageScaffold className={uiV2Class} title="Merchandise Operations" subtitle={`Run ${bandName}'s merchandise business: design products, order manufacturing, manage sellable stock and track sales.`} backTo="/band" backLabel="Back to Band" icon={Shirt}>
+    {uiV2Class && <CareerFinanceHeader eyebrow="Band / Merchandise" scene="merch" title={`${bandName} · Merchandise`} description="Separate sellable inventory from manufacturing orders and actual sales. Stock estimates are not posted revenue." metrics={[{label:"Product records",value:merchandise.length},{label:"Sellable units",value:summary.sellable},{label:"Units in production",value:summary.pending},{label:"Low-stock products",value:summary.low}]} />}
+    <Tabs value={activeTab} onValueChange={setActiveTab} className={uiV2Class ? "space-y-3" : "space-y-6"}>
       <SummaryTabsList label="Merchandise sections" className="grid-cols-2 lg:grid-cols-4">
         <SummaryTab tab="overview" title="Products" icon={Shirt} value={number.format(merchandise.length)} description={`${number.format(summary.sellable)} sellable units`} />
         <SummaryTab tab="manage-product" title="Stock & production" icon={ClipboardList} value={number.format(summary.pending)} description={`Units in production · ${summary.low} low-stock products`} />
@@ -144,7 +148,7 @@ const Merchandise = () => {
 
       <TabsContent value="overview" className="space-y-6">
 
-        <Card><CardHeader><CardTitle>Current merchandise</CardTitle><CardDescription>Sellable inventory is separate from stock still being manufactured.</CardDescription></CardHeader><CardContent className="space-y-3">{merchandise.length === 0 ? <p className="text-sm text-muted-foreground">No merchandise yet. Use Add Product or Merch Studio to create your first run.</p> : merchandise.map((item) => { const stock = Number(item.stock_quantity ?? 0); const pending = Number(item.pending_quantity ?? 0); return <button key={item.id} onClick={() => { setSelectedProductId(item.id); setActiveTab("manage-product"); }} className="flex w-full flex-col gap-2 rounded-lg border p-3 text-left transition hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{item.design_name}</p><p className="text-xs text-muted-foreground">{item.item_type} · {currency.format(Number(item.selling_price ?? 0))}</p></div><div className="flex flex-wrap gap-2"><Badge variant="outline">{stock} sellable</Badge>{pending > 0 ? <Badge>{pending} in production</Badge> : null}{stock < 10 ? <Badge variant="destructive">Low stock</Badge> : null}</div></button>; })}</CardContent></Card>
+        <Card><CardHeader><CardTitle>Current merchandise</CardTitle><CardDescription>Sellable inventory is separate from stock still being manufactured.</CardDescription></CardHeader><CardContent className="space-y-3">{merchandise.length === 0 ? <p className="text-sm text-muted-foreground">No merchandise yet. Use Add Product or Merch Studio to create your first run.</p> : merchandise.map((item) => { const stock = Number(item.stock_quantity ?? 0); const pending = Number(item.pending_quantity ?? 0); return <button key={item.id} onClick={() => { setSelectedProductId(item.id); setActiveTab("manage-product"); }} className={uiV2Class ? "flex w-full flex-col gap-2 rounded-md border p-2 text-left hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between" : "flex w-full flex-col gap-2 rounded-lg border p-3 text-left transition hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"}><div><p className="font-medium">{item.design_name}</p><p className="text-xs text-muted-foreground">{item.item_type} · {currency.format(Number(item.selling_price ?? 0))}</p></div><div className="flex flex-wrap gap-2"><Badge variant="outline">{stock} sellable</Badge>{pending > 0 ? <Badge>{pending} in production</Badge> : null}{stock < 10 ? <Badge variant="destructive">Low stock</Badge> : null}</div></button>; })}</CardContent></Card>
       </TabsContent>
 
       <TabsContent value="sales"><SalesAnalyticsTab bandId={bandId} /></TabsContent>

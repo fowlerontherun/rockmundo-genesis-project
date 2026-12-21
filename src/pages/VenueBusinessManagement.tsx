@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -88,6 +91,7 @@ export default function VenueBusinessManagement() {
   return (
     <VipGate feature="Venue Business Management" description="Manage your venue, staff, bookings, and upgrades.">
       <FMPageScaffold
+        className={uiV2Class}
         title={venue.name}
         subtitle={`${venue.city?.name}, ${venue.city?.country}`}
         icon={Building2}
@@ -95,6 +99,7 @@ export default function VenueBusinessManagement() {
         backLabel="Back to Companies"
         headerActions={<Badge variant="outline" className="capitalize">{venue.venue_type}</Badge>}
       >
+        {uiV2Class && <CareerFinanceHeader eyebrow="Business / Venue" scene="theatre" title={venue.name} description="Review bookings, venue staff, facilities and the recorded ledger." metrics={[{label:"Capacity",value:venue.capacity ?? "—"},{label:"Prestige",value:venue.prestige_level ?? "—"},{label:"Confirmed bookings",value:bookingsError || bookingsLoading || !bookings ? "—" : confirmedBookings}]} /> }
         <p className="text-sm text-muted-foreground">Capacity: {venue.capacity?.toLocaleString() ?? "Unavailable"} · Prestige: {venue.prestige_level ?? "Unavailable"}</p>
         <Tabs value={tab} onValueChange={setTab} className="space-y-3">
           <SummaryTabsList label="Management sections" className="grid-cols-2 lg:grid-cols-4">

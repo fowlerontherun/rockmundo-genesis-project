@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +41,7 @@ export const MaterialInventory = ({
   mode = "inventory",
 }: MaterialInventoryProps) => {
   const categories = Array.from(new Set(materialsCatalog.map(material => material.category))).sort();
+  const [search, setSearch] = useState("");
   const [tierFilter, setTierFilter] = useState<number | "all">("all");
   const [purchaseQuantities, setPurchaseQuantities] = useState<Record<string, number>>({});
 
@@ -46,7 +49,7 @@ export const MaterialInventory = ({
     ? materialsCatalog.filter((m) => playerMaterials.some((pm) => pm.material_id === m.id && pm.quantity > 0))
     : materialsCatalog;
   const displayMaterials = availableMaterials.filter((material) =>
-    tierFilter === "all" || material.quality_tier === tierFilter
+    (tierFilter === "all" || material.quality_tier === tierFilter) && (!uiV2Class || [material.name, material.category.replace(/_/g, " "), material.rarity].some(value => value.toLowerCase().includes(search.trim().toLowerCase())))
   );
 
   if (mode === "inventory" && availableMaterials.length === 0) {
@@ -59,7 +62,8 @@ export const MaterialInventory = ({
   }
 
   return (
-    <div className="space-y-4">
+    <div className={uiV2Class ? "min-w-0 space-y-2" : "space-y-4"}>
+      {uiV2Class && <div className="flex flex-wrap items-end gap-2"><div className="min-w-0 flex-1"><label htmlFor="material-search" className="text-xs font-medium">Find materials</label><Input id="material-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, category or rarity" /></div><Button size="sm" variant="outline" onClick={() => {setSearch("");setTierFilter("all");}}>Clear filters</Button><p className="w-full text-xs text-muted-foreground">{displayMaterials.length} matching materials</p></div>}
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 p-3">
         <div className="mr-2">
           <p className="text-xs font-medium">Material tier</p>
@@ -81,7 +85,7 @@ export const MaterialInventory = ({
 
       {displayMaterials.length === 0 && (
         <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-          No materials match this tier.
+          {uiV2Class ? "No materials match these filters." : "No materials match this tier."}
         </div>
       )}
 
@@ -94,17 +98,17 @@ export const MaterialInventory = ({
             <h3 className="text-sm font-semibold mb-2 capitalize flex items-center gap-1.5">
               {CATEGORY_EMOJI[cat]} {cat.replace(/_/g, " ")}
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className={uiV2Class ? "grid grid-cols-1 gap-1" : "grid grid-cols-1 sm:grid-cols-2 gap-2"}>
               {catMaterials.map((mat) => {
                 const owned = playerMaterials.find((pm) => pm.material_id === mat.id);
                 const qty = owned?.quantity || 0;
 
                 return (
-                  <Card key={mat.id} className="border-border/50">
-                    <CardContent className="p-3 flex items-center justify-between gap-2">
+                  <Card key={mat.id} className={uiV2Class ? "rm-game-panel min-w-0 border-border/50" : "border-border/50"}>
+                    <CardContent className={uiV2Class ? "flex flex-wrap items-center justify-between gap-2 p-2" : "p-3 flex items-center justify-between gap-2"}>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium truncate">{mat.name}</span>
+                        <div className={uiV2Class ? "flex flex-wrap items-center gap-1" : "flex items-center gap-2"}>
+                          <span className={uiV2Class ? "text-sm font-medium break-words" : "text-sm font-medium truncate"}>{mat.name}</span>
                           <Badge className={RARITY_COLORS[mat.rarity] || RARITY_COLORS.common} variant="outline">
                             {mat.rarity}
                           </Badge>
@@ -127,6 +131,7 @@ export const MaterialInventory = ({
                               variant="outline"
                               disabled={isPurchasing || !Number.isSafeInteger(purchaseQuantities[mat.id] ?? 1) || (purchaseQuantities[mat.id] ?? 1) < 1 || (purchaseQuantities[mat.id] ?? 1) > 99}
                               onClick={() => onPurchase(mat.id, purchaseQuantities[mat.id] ?? 1)}
+                              aria-label={uiV2Class ? `Purchase ${mat.name}` : undefined}
                               className="h-7 px-2"
                             >
                               <ShoppingCart className="w-3 h-3" />

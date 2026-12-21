@@ -3,8 +3,8 @@ import { ArtworkImage } from "@/components/game-art/GameArtwork";
 import type { SceneId } from "@/components/game-art/registry";
 import { Button } from "@/components/ui/button";
 
-export function CareerFinanceHeader({title,scene,description,metrics,links}: {
-  title: string; scene: SceneId; description: string;
+export function CareerFinanceHeader({title,scene,description,metrics,links,eyebrow = "Career / Management"}: {
+  title: string; scene: SceneId; description: string; eyebrow?: string;
   metrics?: readonly {label:string;value:number|string}[];
   links?: readonly {label:string;to:string}[];
 }) {
@@ -13,7 +13,7 @@ export function CareerFinanceHeader({title,scene,description,metrics,links}: {
     <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/85 to-black/55" />
     <div className="grid gap-3 p-4 text-white">
       <div className="min-w-0 space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">Career / Management</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">{eyebrow}</p>
         <h2 className="break-words text-xl font-bold">{title}</h2>
         <p className="text-sm text-slate-200">{description}</p>
         {links?.length ? <div className="flex flex-wrap gap-2">{links.map(link => <Button key={link.to} asChild size="sm" variant="secondary"><Link to={link.to}>{link.label}</Link></Button>)}</div> : null}

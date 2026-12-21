@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -102,6 +105,7 @@ export default function RecordingStudioBusinessManagement() {
   return (
     <VipGate feature="Recording Studio Business" description="Run a recording studio.">
       <FMPageScaffold
+        className={uiV2Class}
         title={studio.name}
         subtitle={`${studio.cities?.name}, ${studio.cities?.country}`}
         icon={Mic}
@@ -110,6 +114,7 @@ export default function RecordingStudioBusinessManagement() {
         headerActions={<Badge variant="outline">Quality: {studio.quality_rating}/100</Badge>}
       >
 
+        {uiV2Class && <CareerFinanceHeader eyebrow="Business / Recording studio" scene="studio" title={studio.name} description="Manage engineers, equipment, upgrades and studio finances." metrics={[{label:"Quality",value:studio.quality_rating == null ? "—" : `${studio.quality_rating}/100`},{label:"Completed sessions",value:studio.total_sessions ?? "—"},{label:"Engineers",value:staffError || staffLoading ? "—" : staff?.length ?? "—"}]} /> }
         {/* Stats Overview */}
         <p className="text-sm text-muted-foreground">Hourly rate: {studio.hourly_rate == null ? "Unavailable" : "$" + studio.hourly_rate} · Completed sessions: {studio.total_sessions ?? "Unavailable"}</p>
         <Tabs value={tab} onValueChange={setTab} className="space-y-3">

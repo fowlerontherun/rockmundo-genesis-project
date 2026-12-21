@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
+import { companyScene, recordedCompanyMoney } from "@/components/company/businessPresentation";
 import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
@@ -169,6 +173,7 @@ const CompanyDetailContent = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={company.name}
       subtitle={typeInfo.label}
       icon={Building2}
@@ -195,6 +200,7 @@ const CompanyDetailContent = () => {
     >
 
 
+      {uiV2Class && <CareerFinanceHeader eyebrow="Business / Operations" scene={companyScene(company.company_type)} title={company.name} description={`${typeInfo.label} · ${company.headquarters_city?.name ?? "Headquarters not set"} · ${company.status}`} metrics={[{label:"Recorded company balance",value:recordedCompanyMoney(company.balance)},{label:"Base weekly overhead",value:recordedCompanyMoney(company.weekly_operating_costs)},{label:"Roster",value:employeeValue},{label:"Ownership network",value:networkValue}]} />}
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={changeTab} className="space-y-4">
         <SummaryTabsList label="Company detail sections" className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
