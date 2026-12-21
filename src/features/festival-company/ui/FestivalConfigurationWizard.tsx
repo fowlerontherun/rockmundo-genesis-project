@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarDays, MapPin, Sparkles, Tent } from "lucide-react";
@@ -151,7 +153,7 @@ export function FestivalConfigurationWizard({
   };
 
   return (
-    <section className="space-y-5" aria-labelledby="festival-founding-heading">
+    <section className={uiV2Class ? "rm-game-panel min-w-0 space-y-3" : "space-y-5"} aria-labelledby="festival-founding-heading">
       <Card className="border-primary/20 bg-primary/5">
         <CardHeader>
           <CardTitle id="festival-founding-heading" className="flex items-center gap-2">

@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { FestivalWorkspaceBanner } from "@/features/festivals/ui/FestivalWorkspaceBanner";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,8 +33,9 @@ import { FestivalOwnerNextStep } from "../guidance/FestivalOwnerNextStep";
 
 export function FestivalFoundingPage() {
   return (
-    <main className="mx-auto max-w-3xl space-y-5 p-6">
-      <h1 className="text-3xl font-bold">Found a Festival company</h1>
+    <main className={uiV2Class ? `${uiV2Class} mx-auto max-w-3xl min-w-0 space-y-3 p-3` : "mx-auto max-w-3xl space-y-5 p-6"}>
+      {uiV2Class && <FestivalWorkspaceBanner eyebrow="Founding" title="Build your festival brand" description="Create a company-owned annual event. Existing eligibility and funding checks apply." />}
+      <h1 className={uiV2Class ? "text-xl font-bold" : "text-3xl font-bold"}>Found a Festival company</h1>
       <p>
         Start a company-owned annual Festival brand. Eligibility, limits,
         authority, funds and price are verified by the server.
@@ -99,7 +103,8 @@ function FestivalCompanySummaryHome({
 
   const festival = setupQuery.data;
   if (!festival.setupCompleted) {
-    return <main className="mx-auto max-w-4xl space-y-5 p-4 md:p-6">
+    return <main className={uiV2Class ? `${uiV2Class} mx-auto max-w-4xl min-w-0 space-y-3 p-3` : "mx-auto max-w-4xl space-y-5 p-4 md:p-6"}>
+      {uiV2Class && <FestivalWorkspaceBanner eyebrow="Founding" title="First annual edition" description="Configure the site and prepare your first festival. Sales stay closed until the existing checks are met." />}
       <Link className="text-sm underline" to={festivalRoutes.editions(festivalCompanyId)}>Annual Festivals</Link>
       <h1 className="text-3xl font-bold">Set up your Festival</h1>
       <p className="text-sm text-muted-foreground">Follow each step to create your first edition. Ticket sales stay closed until you are ready.</p>
@@ -121,8 +126,9 @@ function FestivalCompanySummaryHome({
     : licence?.name ?? "No active licence";
 
   return (
-    <main className="mx-auto max-w-6xl space-y-5 p-6">
-      <header className="space-y-2">
+    <main className={uiV2Class ? `${uiV2Class} mx-auto max-w-6xl min-w-0 space-y-3 p-3` : "mx-auto max-w-6xl space-y-5 p-6"}>
+      {uiV2Class && <FestivalWorkspaceBanner eyebrow="Company / Management" title={festival.publicName} description="Manage your annual event, licence and company operations." metrics={[{label:"Reputation",value:reputation},{label:"Licence",value:licenceName},{label:"Setup",value:festival.setupCompleted ? "Ready" : "Action required"}]} />}
+      <header className={uiV2Class ? "sr-only" : "space-y-2"}>
         <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
           Company-owned Festival
         </p>
@@ -147,11 +153,11 @@ function FestivalCompanySummaryHome({
         />
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className={uiV2Class ? "grid grid-cols-2 gap-2 lg:grid-cols-5" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-5"}>
         <Summary title="Company" value={festival.legalCompanyName} />
         <Summary
           title="Company balance"
-          value={new Intl.NumberFormat("en-GB", {
+          value={uiV2Class && !upgradeState?.currencyCode ? "Unavailable" : new Intl.NumberFormat("en-GB", {
             style: "currency",
             currency: currencyCode,
           }).format(festival.companyBalance)}
@@ -426,7 +432,7 @@ export function FestivalEditionShell() {
     : editionNavigation.filter(item => item.section === "history");
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
+    <main className={uiV2Class ? `${uiV2Class} mx-auto max-w-7xl min-w-0 space-y-3 p-3 md:p-4` : "mx-auto max-w-7xl space-y-5 p-4 md:p-6"}>
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
         <Link className="underline" to={festivalRoutes.company(festivalCompanyId!)}>
           Festival company
@@ -438,7 +444,8 @@ export function FestivalEditionShell() {
         / <span>{query.data.editionYear ?? "Current Festival"}</span>
       </nav>
 
-      <header className="space-y-1">
+      {uiV2Class && <FestivalWorkspaceBanner eyebrow="Annual edition" title={edition.name} description={edition.editable ? "Manage the annual plan, artist programme, ticket budget and festival operations." : "Archived edition · existing results are read-only."} metrics={[{label:"Edition status",value:edition.status.replaceAll("_"," ")},{label:"Planning",value:edition.planningStatus.replaceAll("_"," ")},{label:"Readiness",value:typeof edition.readinessScore === "number" ? `${edition.readinessScore}%` : "Unavailable"}]} />}
+      <header className={uiV2Class ? "sr-only" : "space-y-1"}>
         <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
           Annual company event
         </p>
@@ -453,7 +460,7 @@ export function FestivalEditionShell() {
       />
 
       <nav
-        className="-mx-1 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={uiV2Class ? "grid grid-cols-2 gap-1 rounded-lg border bg-card p-1 sm:grid-cols-3 lg:grid-cols-5" : "-mx-1 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}
         aria-label="Annual Festival navigation"
       >
         {visibleNavigation.map(({ section, label }, index) => {

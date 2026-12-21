@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -249,7 +252,8 @@ function FestivalDay({ runtime, availability, onUpdate }: {
 
   return (
     <section className="space-y-4" aria-label="Festival Day">
-      <header className="overflow-hidden rounded-2xl bg-gradient-to-r from-violet-950 via-slate-950 to-fuchsia-950 p-6 text-white">
+      <header className={uiV2Class ? "relative isolate overflow-hidden rounded-lg border bg-slate-950 p-4 text-white" : "overflow-hidden rounded-2xl bg-gradient-to-r from-violet-950 via-slate-950 to-fuchsia-950 p-6 text-white"}>
+        {uiV2Class && <><ArtworkImage scene="festival" className="absolute inset-0 -z-20 h-full w-full object-cover" /><span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/85 to-black/55" /></>}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -279,11 +283,11 @@ function FestivalDay({ runtime, availability, onUpdate }: {
         </div>
       ))}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric icon={Users} label="On site now" value={runtime.attendance.onsite.toLocaleString("en-GB")} detail={`${occupancy}% of capacity`} />
-        <Metric icon={Users} label="Through the gates" value={runtime.attendance.admitted.toLocaleString("en-GB")} detail={`${admittedPct}% of expected crowd`} />
+      <div className={uiV2Class ? "grid grid-cols-2 gap-2 lg:grid-cols-4" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4"}>
+        <Metric icon={Users} label={uiV2Class ? "Simulated on-site count" : "On site now"} value={runtime.attendance.onsite.toLocaleString("en-GB")} detail={`${occupancy}% of capacity`} />
+        <Metric icon={Users} label={uiV2Class ? "Recorded simulation admissions" : "Through the gates"} value={runtime.attendance.admitted.toLocaleString("en-GB")} detail={`${admittedPct}% of expected crowd`} />
         <Metric icon={Sparkles} label="Crowd mood" value={`${Math.round(runtime.satisfaction.audience)}/100`} detail="Audience satisfaction" />
-        <Metric icon={WalletCards} label="Extra sales" value={money(runtime.sales.foodAndDrinkMinor + runtime.sales.merchandiseMinor, runtime.currencyCode)} detail="Food, drink & merch" />
+        <Metric icon={WalletCards} label={uiV2Class ? "Recorded simulation extras" : "Extra sales"} value={money(runtime.sales.foodAndDrinkMinor + runtime.sales.merchandiseMinor, runtime.currencyCode)} detail="Food, drink & merch" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">

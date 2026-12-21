@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -40,7 +42,7 @@ const SectionShell = ({
   description: string;
   children: React.ReactNode;
 }) => (
-  <section className="space-y-4" aria-label={title}>
+  <section className={uiV2Class ? "min-w-0 space-y-3" : "space-y-4"} aria-label={title}>
     <header className="space-y-1">
       <h2 className="text-xl font-semibold">{title}</h2>
       <p className="text-sm text-muted-foreground">{description}</p>
@@ -444,7 +446,7 @@ export function FestivalEditionHistory({ editionId }: { editionId: string }) {
                     <Banknote className="h-5 w-5" /> Festival finances
                   </CardTitle>
                   <CardDescription>
-                    Final revenue and operating costs from this annual Festival.
+                    {uiV2Class && !result.financials.ledgerReconciled ? "Recorded result awaiting ledger reconciliation. Amounts are not confirmed cash receipts." : "Final revenue and operating costs from this annual Festival."}
                   </CardDescription>
                 </div>
                 <Badge variant={result.financials.ledgerReconciled ? "secondary" : "outline"}>
@@ -452,7 +454,7 @@ export function FestivalEditionHistory({ editionId }: { editionId: string }) {
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <CardContent className={uiV2Class ? "grid grid-cols-2 gap-2 p-3 lg:grid-cols-4" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4"}>
               <ResultValue label="Ticket revenue" value={formatMoney(result.financials.ticketRevenueMinor, result.currencyCode)} />
               <ResultValue label="Sponsorship" value={formatMoney(result.financials.sponsorshipRevenueMinor, result.currencyCode)} />
               <ResultValue label="Food & drink" value={formatMoney(result.financials.foodAndDrinkRevenueMinor, result.currencyCode)} />

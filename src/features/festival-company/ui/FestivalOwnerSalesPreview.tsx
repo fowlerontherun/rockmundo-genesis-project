@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export function FestivalOwnerSalesPreview({
   const owner = sales.data as OwnerSales | undefined;
   const players = playerSales.data as PlayerSalesBreakdown | undefined;
   const grossMinor = owner?.grossMinor ?? owner?.grossSalesMinor;
-  const gross = typeof grossMinor === "number" && Number.isFinite(grossMinor)
+  const gross = typeof grossMinor === "number" && Number.isFinite(grossMinor) && (!uiV2Class || Boolean(owner?.currency))
     ? new Intl.NumberFormat("en-GB", {
         style: "currency",
         currency: owner?.currency || "GBP",
@@ -75,7 +76,7 @@ export function FestivalOwnerSalesPreview({
   const confirmed = current.lineup?.length ?? 0;
 
   return (
-    <Card aria-label="Current Festival ticket sales and confirmed line-up">
+    <Card aria-label="Current Festival ticket sales and confirmed line-up" className={uiV2Class ? "rm-game-panel min-w-0" : undefined}>
       <CardHeader>
         <CardTitle>Live ticket sales &amp; confirmed line-up</CardTitle>
         <CardDescription>
@@ -83,9 +84,9 @@ export function FestivalOwnerSalesPreview({
           actual purchases, not the demand forecast or simulated attendance.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className={uiV2Class ? "space-y-3 p-3" : "space-y-4"}>
         {counts ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className={uiV2Class ? "grid grid-cols-2 gap-2 xl:grid-cols-4" : "grid gap-3 sm:grid-cols-2 xl:grid-cols-4"}>
             <div>
               <p className="text-sm text-muted-foreground">Paid admissions sold</p>
               <p className="text-2xl font-bold">
@@ -121,13 +122,13 @@ export function FestivalOwnerSalesPreview({
         ) : gross !== null ? (
           <div className="flex flex-wrap gap-6 rounded-lg bg-muted/40 p-3 text-sm">
             <p><span className="text-muted-foreground">Completed ticket orders: </span>
-              <strong>{(owner?.orders ?? 0).toLocaleString("en-GB")}</strong>
+              <strong>{uiV2Class && owner?.orders == null ? "Unavailable" : (owner?.orders ?? 0).toLocaleString("en-GB")}</strong>
             </p>
             <p><span className="text-muted-foreground">Gross ticket receipts: </span>
               <strong>{gross}</strong>
             </p>
           </div>
-        ) : null}
+        ) : uiV2Class ? <p className="text-xs text-muted-foreground">Gross receipts or their currency are unavailable.</p> : null}
         {playerSales.isError ? (
           <p role="status" className="text-sm text-muted-foreground">Player purchase breakdown is temporarily unavailable.</p>
         ) : players ? (
