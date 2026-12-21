@@ -61,7 +61,7 @@ export const DesktopOnlyGate = ({
             <strong>1440&nbsp;×&nbsp;900</strong> pixels wide.
           </p>
           <p className="text-xs text-fm-fg-muted/70">
-            Current width: {width}px · Required: {MIN_WIDTH}px
+            Current width: {width}px · {uiV2Class ? "Recommended" : "Required"}: {MIN_WIDTH}px
           </p>
           <div className="flex justify-center">
             <Button asChild className="min-h-11">

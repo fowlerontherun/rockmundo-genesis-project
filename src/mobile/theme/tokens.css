@@ -100,3 +100,9 @@ html.rm-mobile-root body {
 }
 html[data-rm-keyboard="open"] .rm-mobile.rm-ui-v2 > footer { display: none; }
 html[data-rm-keyboard="open"] .rm-mobile.rm-ui-v2 .rm-mobile-scroll { flex: 1 0 120px; }
+
+/* Legacy purple alone fails AA for 11px labels on the dark navigation bar.
+   Keep the existing icon background and the V2 gold accent. */
+.rm-mobile:not(.rm-ui-v2) nav [aria-current].text-primary {
+  color: color-mix(in srgb, hsl(var(--primary)) 75%, hsl(var(--foreground)));
+}

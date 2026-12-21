@@ -60,14 +60,12 @@ export default function MobileSocialCheckin() {
       <MobileErrorState message="Your active character could not be loaded. Try again from the mobile home screen." /> : !profileId ?
       <MobileSectionCard title="Choose a character"><EmptyState title="No active character" message="Select a character in the desktop game to see your social updates." /></MobileSectionCard> : <>
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Social summary">
-        <OverviewPanel title="Friends" icon={Users} value={friendsLoading ? "Loading…" : friendsError ? "Unavailable" : friends.length} description="Accepted contacts" onClick={() => setSection("friends")} />
-        <OverviewPanel title="Friend requests" icon={Check} value={friendsLoading ? "Loading…" : friendsError ? "Unavailable" : requests.length} description="Awaiting your response" tone={!friendsLoading && !friendsError && requests.length > 0 ? "attention" : "default"} onClick={() => setSection("requests")} />
-        <OverviewPanel title="Invitations" icon={Gift} value={invites.isLoading ? "Loading…" : invites.isError ? "Unavailable" : pendingInvites.length} description="Pending invitations" tone={!invites.isLoading && !invites.isError && pendingInvites.length > 0 ? "attention" : "default"} onClick={() => setSection("invites")} />
-        <OverviewPanel title="Direct messages" icon={MessageCircle} value={unread.isLoading ? "Loading…" : unread.isError ? "Unavailable" : unread.data ?? 0} description="Unread messages" to="/mobile/chat?room=friends" />
+        <OverviewPanel title="Friends" icon={Users} value={friendsLoading ? "Loading…" : friendsError ? "Unavailable" : friends.length} description="Accepted contacts" expanded={section === "friends"} onClick={() => setSection("friends")} />
+        <OverviewPanel title="Friend requests" icon={Check} value={friendsLoading ? "Loading…" : friendsError ? "Unavailable" : requests.length} description="Awaiting your response" tone={!friendsLoading && !friendsError && requests.length > 0 ? "attention" : "default"} expanded={section === "requests"} onClick={() => setSection("requests")} />
+        <OverviewPanel title="Invitations" icon={Gift} value={invites.isLoading ? "Loading…" : invites.isError ? "Unavailable" : pendingInvites.length} description="Pending invitations" tone={!invites.isLoading && !invites.isError && pendingInvites.length > 0 ? "attention" : "default"} expanded={section === "invites"} onClick={() => setSection("invites")} />
+        <OverviewPanel title="Direct messages" icon={MessageCircle} value={unread.isLoading ? "Loading…" : unread.isError ? "Unavailable" : `${unread.data ?? 0} unread`} description="Open conversations" to="/mobile/chat?room=friends" />
       </div>
-      <div role="group" aria-label="Social details" className="flex flex-wrap gap-2">
-        {([{ id: "requests", label: "Requests" }, { id: "friends", label: "Friends" }, { id: "invites", label: "Invitations" }, { id: "activity", label: "Activity" }] as const).map(item => <Button key={item.id} type="button" size="sm" className="min-h-11" variant={section === item.id ? "default" : "outline"} aria-pressed={section === item.id} onClick={() => setSection(item.id)}>{item.label}</Button>)}
-      </div>
+      <Button type="button" variant={section === "activity" ? "default" : "outline"} className="min-h-11 w-full" aria-pressed={section === "activity"} onClick={() => setSection("activity")}>Activity</Button>
 
       {section === "requests" && <MobileSectionCard title="Friend requests" subtitle="A quick way to welcome someone into your music circle.">
         {friendsLoading ? <SkeletonCard /> : friendsError ? <MobileErrorState message="Friend requests could not be loaded." onRetry={() => void refresh()} /> : !requests.length ?
