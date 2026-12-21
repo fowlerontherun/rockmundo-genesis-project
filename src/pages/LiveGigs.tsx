@@ -17,6 +17,9 @@ import { GigAudiencePolls } from "@/components/gig/GigAudiencePolls";
 
 type LiveGig = { id: string; status: string; scheduled_date: string; scheduled_end?: string | null; result_ready_at?: string | null; band: { id: string; name: string } | null; venue: { name: string } | null };
 const db = supabase as any;
+const legacySharedStatuses = ["scheduled", "in_progress", "completed", "cancelled"];
+// V2 shows one continuous shared link while the backend finalizes the result.
+const v2SharedStatuses = [...legacySharedStatuses, "ready_for_completion", "processing_outcome"];
 const liveSelect = `id,status,scheduled_date,${uiV2Class ? "scheduled_end,result_ready_at," : ""}band:bands!gigs_band_id_fkey(id,name),venue:venues!gigs_venue_id_fkey(name)`;
 
 export default function LiveGigs() {
@@ -42,7 +45,7 @@ export default function LiveGigs() {
     queryKey: ["shared-gig", profileId, sharedId], enabled: !!profileId && !!sharedId,
     refetchInterval: 30000,
     queryFn: async () => {
-      const { data, error } = await db.from("gigs").select(liveSelect).eq("id", sharedId).in("status", ["scheduled","in_progress","completed","cancelled"]).maybeSingle();
+      const { data, error } = await db.from("gigs").select(liveSelect).eq("id", sharedId).in("status", uiV2Class ? v2SharedStatuses : legacySharedStatuses).maybeSingle();
       if (error) throw error;
       return data as LiveGig | null;
     }
