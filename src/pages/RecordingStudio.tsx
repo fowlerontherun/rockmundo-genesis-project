@@ -343,7 +343,7 @@ export default function RecordingStudio() {
                               <div>{t('recording.selectStudio', 'Studio')}: {recordingSession.city_studios?.name || 'N/A'}</div>
                               <div>{uiV2Class ? "Producer" : t('recording.selectSong', 'Producer')}: {recordingSession.recording_producers?.name || 'N/A'}</div>
                               <div>{t('recording.duration')}: {recordingSession.duration_hours} {t('time.hours')}</div>
-                              <div>{t('releases.cost')}: {uiV2Class && recordingSession.total_cost == null ? "Unavailable" : `${Number(recordingSession.total_cost || 0).toLocaleString()}`}</div>
+                              <div>{t('releases.cost')}: {uiV2Class && recordingSession.total_cost == null ? "Unavailable" : "$" + Number(recordingSession.total_cost || 0).toLocaleString()}</div>
                             </div>
 
                             <RecordingProgressScene status={recordingSession.status} start={recordingSession.scheduled_start} end={recordingSession.scheduled_end} now={progressNow} />
@@ -447,7 +447,7 @@ export default function RecordingStudio() {
                               <div>Studio: {recordingSession.city_studios?.name || 'N/A'}</div>
                               <div>Producer: {recordingSession.recording_producers?.name || (uiV2Class ? "Not recorded" : "Self-produced")}</div>
                               <div>Duration: {recordingSession.duration_hours}h</div>
-                              <div>Cost: {uiV2Class && recordingSession.total_cost == null ? "Unavailable" : `${Number(recordingSession.total_cost || 0).toLocaleString()}`}</div>
+                              <div>Cost: {uiV2Class && recordingSession.total_cost == null ? "Unavailable" : "$" + Number(recordingSession.total_cost || 0).toLocaleString()}</div>
                             </div>
                           </div>
                           <div className="text-sm w-full sm:w-auto sm:min-w-[190px] sm:text-right">
