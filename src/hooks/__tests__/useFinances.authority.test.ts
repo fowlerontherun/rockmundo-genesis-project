@@ -33,7 +33,7 @@ const migratedUiSources = [
 
 describe("canonical Financial Command Center UI", () => {
   it("loads the active-character command center instead of compatibility tables", () => {
-    expect(hookSource).toContain("fetchFinanceCommandCenter(250)");
+    expect(hookSource).toContain("fetchFinanceCommandCenter(250, profileId ?? undefined)");
     expect(hookSource).toContain('["finance-command-center", profileId]');
     expect(hookSource).not.toContain('.from("profiles")');
     expect(hookSource).not.toContain("band_earnings");
