@@ -307,7 +307,7 @@ export function useUnreadDirectMessageCount(myProfileId?: string | null) {
   });
 
   useEffect(() => {
-    if (!myProfileId) return;
+    if (!myProfileId || activeProfileId !== myProfileId) return;
     const channel = supabase
       .channel(`dm-unread-${myProfileId}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, (payload) => {
@@ -319,19 +319,17 @@ export function useUnreadDirectMessageCount(myProfileId?: string | null) {
       .subscribe((status) => {
         if (status === "SUBSCRIBED") void queryClient.invalidateQueries({ queryKey: ["dm-unread", myProfileId] });
       });
-    const timer = window.setInterval(() => {
-      void queryClient.invalidateQueries({ queryKey: ["dm-unread", myProfileId] });
-    }, 15000);
     const onVisible = () => {
       if (document.visibilityState === "visible") void queryClient.invalidateQueries({ queryKey: ["dm-unread", myProfileId] });
     };
+    const timer = window.setInterval(onVisible, 15000);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       void supabase.removeChannel(channel);
     };
-  }, [myProfileId, queryClient]);
+  }, [activeProfileId, myProfileId, queryClient]);
 
   return query;
 }

@@ -7,8 +7,11 @@ const panel = readFileSync("src/components/chat/RealtimeChatPanel.tsx", "utf8");
 
 describe("social chat layout contracts", () => {
   it("hydrates portraits and links only explicit character identities", () => {
-    expect(hook).toContain('select("id, display_name, username, avatar_url")');
-    expect(hook).toContain("avatarUrl: row.profile_id ?");
+    for (const loader of [hook, panel]) {
+      expect(loader).toContain('select("id,display_name,username,avatar_url")');
+      expect(loader).not.toMatch(/\.in\(["']user_id["']/);
+      expect(loader).toContain('row.profile_id ? getChatIdentity(cache, "p:" + row.profile_id) : undefined');
+    }
     for (const view of [room, panel]) {
       expect(view).toContain("AvatarImage");
       expect(view).toContain("AvatarFallback");

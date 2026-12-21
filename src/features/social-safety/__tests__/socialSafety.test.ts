@@ -4,7 +4,14 @@ vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
 vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "test-key");
 
 const rpc = vi.fn();
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
+const blocks = {
+  select: vi.fn().mockReturnThis(),
+  eq: vi.fn().mockReturnThis(),
+  is: vi.fn().mockReturnThis(),
+  limit: vi.fn(),
+};
+const from = vi.fn().mockReturnValue(blocks);
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc, from } }));
 
 const {
   blockProfile,
@@ -20,13 +27,14 @@ const targetProfileId = "22222222-2222-4222-8222-222222222222";
 beforeEach(() => vi.clearAllMocks());
 
 describe("social safety service", () => {
-  it("loads blocked and muted status through shared RPC guards", async () => {
-    rpc
-      .mockResolvedValueOnce({ data: true, error: null })
-      .mockResolvedValueOnce({ data: false, error: null });
-
-    await expect(fetchSocialSafetyStatus(viewerProfileId, targetProfileId)).resolves.toEqual({ isBlocked: true, isMuted: false });
-    expect(rpc).toHaveBeenCalledWith("are_profiles_blocked", { first_profile_id: viewerProfileId, second_profile_id: targetProfileId });
+  it.each([true, false])("shows Unblock only for an active viewer-owned block (%s)", async (owned) => {
+    blocks.limit.mockResolvedValueOnce({ data: owned ? [{ id: "block" }] : [], error: null });
+    rpc.mockResolvedValueOnce({ data: false, error: null });
+    await expect(fetchSocialSafetyStatus(viewerProfileId, targetProfileId)).resolves.toEqual({ isBlocked: owned, isMuted: false });
+    expect(from).toHaveBeenCalledWith("player_blocks");
+    expect(blocks.eq).toHaveBeenCalledWith("blocker_id", viewerProfileId);
+    expect(blocks.eq).toHaveBeenCalledWith("blocked_id", targetProfileId);
+    expect(blocks.is).toHaveBeenCalledWith("removed_at", null);
     expect(rpc).toHaveBeenCalledWith("is_profile_muted", { viewer_profile_id: viewerProfileId, target_profile_id: targetProfileId });
   });
 

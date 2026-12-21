@@ -122,20 +122,15 @@ const ScopedRealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
       if(requestId!==requestIdRef.current)return;
       const expires=Date.now()+CHAT_IDENTITY_TTL;
       const profileIds=Array.from(new Set(typedMessageData.map(row=>row.profile_id).filter((id):id is string=>!!id))).filter(id=>!getChatIdentity(cache,"p:"+id));
-      const userIds=Array.from(new Set(typedMessageData.filter(row=>!row.profile_id).map(row=>row.user_id))).filter(id=>!getChatIdentity(cache,"u:"+id));
       if(profileIds.length){
         const {data,error}=await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id",profileIds);
         if(requestId!==requestIdRef.current)return;
         if(!error)for(const p of data??[])cache.set("p:"+p.id,{name:p.display_name?.trim()||p.username?.trim()||"Player",avatar:p.avatar_url??null,expires});
       }
-      if(userIds.length){
-        const {data,error}=await supabase.from("profiles").select("user_id,display_name,username").in("user_id",userIds);
-        if(requestId!==requestIdRef.current)return;
-        if(!error)for(const p of data??[])if(p.user_id)cache.set("u:"+p.user_id,{name:p.display_name?.trim()||p.username?.trim()||"Player",avatar:null,expires});
-      }
       if(requestId!==requestIdRef.current)return;
       const hydratedMessages:Message[]=typedMessageData.map(row=>{
-        const identity=getChatIdentity(cache,row.profile_id?"p:"+row.profile_id:"u:"+row.user_id);
+        // Account-only history cannot identify which character spoke.
+        const identity = row.profile_id ? getChatIdentity(cache, "p:" + row.profile_id) : undefined;
         return {...row,displayName:identity?.name??"Player",avatarUrl:identity?.avatar??null};
       });
       setMessages(previous=>stableChatHistory(previous,hydratedMessages));
@@ -336,7 +331,7 @@ const ScopedRealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
                     {grouped ? <div className="w-8 shrink-0" /> : <Avatar className="h-8 w-8 shrink-0"><AvatarImage src={msg.avatarUrl ?? undefined} alt="" /><AvatarFallback>{msg.displayName.slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>}
                     <div className="min-w-0 flex-1">
                       {!grouped && <div className="flex flex-wrap items-baseline gap-2">
-                        {msg.profile_id ? <Link to={`/players/${msg.profile_id}`} className="break-words text-xs font-semibold text-primary hover:underline">{msg.displayName}</Link> : <span className="text-xs font-semibold">{msg.displayName}</span>}
+                        {msg.profile_id ? <Link to={`/player/${msg.profile_id}`} className="break-words text-xs font-semibold text-primary hover:underline">{msg.displayName}</Link> : <span className="text-xs font-semibold">{msg.displayName}</span>}
                         <time dateTime={msg.created_at} className="text-[10px] text-muted-foreground">{date.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}</time>
                       </div>}
                       {msg.reply_to_id && (() => {
