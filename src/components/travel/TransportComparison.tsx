@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { Clock, DollarSign, Sparkles, AlertCircle, Plane, Train, Bus, Ship, Check, Crown } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -59,7 +61,7 @@ export function TransportComparison({
   );
 
   return (
-    <div className="space-y-4">
+    <div className={uiV2Class ? "space-y-2" : "space-y-4"}>
       <div className="text-sm text-muted-foreground">
         {availableOptions.length} transport options available
       </div>
@@ -90,8 +92,8 @@ export function TransportComparison({
               } ${isPrivateJet ? "bg-gradient-to-r from-amber-500/5 to-yellow-500/5 border-amber-500/30" : ""}`}
               onClick={() => canAfford && onSelectMode(option.mode)}
             >
-              <CardContent className="p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+              <CardContent className={uiV2Class ? "p-2.5" : "p-4"}>
+                <div className={uiV2Class ? "flex min-w-0 flex-wrap items-start justify-between gap-2" : "flex flex-wrap items-start justify-between gap-4"}>
                   {/* Left: Icon and Info */}
                   <div className="flex min-w-0 flex-1 gap-3">
                     <div

@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -304,8 +306,8 @@ export function LiveTourHQPanel({ tourId, tourStatus }: LiveTourHQPanelProps) {
     : 0;
 
   return (
-    <Card className="border-primary/30">
-      <CardHeader className="space-y-3">
+    <Card className={uiV2Class ? "rm-game-panel min-w-0 border-primary/30" : "border-primary/30"}>
+      <CardHeader className={uiV2Class ? "space-y-2 p-3" : "space-y-3"}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
@@ -403,9 +405,9 @@ export function LiveTourHQPanel({ tourId, tourStatus }: LiveTourHQPanelProps) {
             <div className="grid gap-4 lg:grid-cols-2">
               <Card>
                 <CardHeader><CardTitle className="text-base"><CalendarDays className="mr-2 inline h-4 w-4" />Live itinerary</CardTitle></CardHeader>
-                <CardContent className="max-h-80 space-y-2 overflow-y-auto">
+                <CardContent className={uiV2Class ? "max-h-80 space-y-1 overflow-y-auto p-2" : "max-h-80 space-y-2 overflow-y-auto"}>
                   {workspace.live.stops.map((stop) => (
-                    <div key={stop.id} className="flex items-center justify-between gap-3 rounded-md border p-3">
+                    <div key={stop.id} className={uiV2Class ? "flex flex-wrap items-center justify-between gap-2 rounded-md border p-2" : "flex items-center justify-between gap-3 rounded-md border p-3"}>
                       <div className="min-w-0">
                         <p className="truncate font-medium">{stop.city_name}</p>
                         <p className="truncate text-xs text-muted-foreground">{stop.venue_name} · {formatDate(stop.date)}</p>

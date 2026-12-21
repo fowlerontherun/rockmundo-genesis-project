@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -28,16 +30,16 @@ export function TourBudgetSummary({
   const tier = STAGE_SETUP_TIERS[stageSetupTier];
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className={uiV2Class ? "grid gap-2 md:grid-cols-2" : "grid gap-4 md:grid-cols-2"}>
       {/* Expenses Card */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center gap-2">
             <TrendingDown className="h-5 w-5 text-red-500" />
-            Expenses
+            {uiV2Class ? "Estimated expenses" : "Expenses"}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className={uiV2Class ? "space-y-2 p-3 pt-0" : "space-y-3"}>
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Booking Fees</span>
             <span>${estimate.bookingFees.toLocaleString()}</span>
@@ -121,7 +123,7 @@ export function TourBudgetSummary({
             Projected Revenue
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className={uiV2Class ? "space-y-2 p-3 pt-0" : "space-y-3"}>
           <div className="flex justify-between text-sm">
             <span className="flex items-center gap-1 text-muted-foreground">
               <Ticket className="h-3 w-3" />
