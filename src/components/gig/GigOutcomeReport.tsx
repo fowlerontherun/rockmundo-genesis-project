@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { renderMetricValue } from "@/features/gig-experience/reportMetric";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -101,7 +104,7 @@ export const GigOutcomeReport = ({ isOpen, onClose, outcome, venueName, venueCap
   const cancelled = ["cancelled", "canceled", "abandoned"].includes(report.gig.status);
 
   return <><Dialog open={isOpen} onOpenChange={onClose}>
-    <DialogContent className="w-[96vw] max-w-6xl max-h-[92vh] overflow-y-auto p-0 sm:p-6" aria-describedby="gig-report-summary">
+    <DialogContent className={uiV2Class ? `${uiV2Class} w-[96vw] max-w-6xl max-h-[92dvh] overflow-y-auto p-0 sm:p-4` : "w-[96vw] max-w-6xl max-h-[92vh] overflow-y-auto p-0 sm:p-6"} aria-describedby="gig-report-summary">
       <DialogHeader className="sr-only"><DialogTitle>Gig Performance Report</DialogTitle></DialogHeader>
       <main className="space-y-4 p-3 sm:p-0">
         <HeadlineResult experience={report} onClose={onClose} processing={processing} cancelled={cancelled} shareInvite={shareInvite} onShareMoment={setShareMoment} />
@@ -121,17 +124,18 @@ export const GigOutcomeReport = ({ isOpen, onClose, outcome, venueName, venueCap
 function HeadlineResult({ experience, onClose, processing, cancelled, shareInvite, onShareMoment }: { experience: GigExperienceDTO; onClose: () => void; processing: boolean; cancelled: boolean; shareInvite: { url: string; text: string } | null; onShareMoment: (moment: CharacterProfileShareMoment) => void }) {
   const h = headlineFromExperience(experience); const best = bestSong(experience.songs); const weak = weakestSong(experience.songs);
   const verdict = cancelled ? "Gig cancelled" : processing ? "Outcome processing" : experience.headline.verdict;
-  return <section className="sticky top-0 z-10 -mx-3 rounded-b-2xl border bg-background/95 p-4 shadow-sm backdrop-blur sm:static sm:mx-0 sm:rounded-2xl" aria-labelledby="headline-result-heading">
+  return <section className={uiV2Class ? "rm-game-panel rounded-lg border bg-card p-3" : "sticky top-0 z-10 -mx-3 rounded-b-2xl border bg-background/95 p-4 shadow-sm backdrop-blur sm:static sm:mx-0 sm:rounded-2xl"} aria-labelledby="headline-result-heading">
     <div className="grid gap-4 lg:grid-cols-[1.15fr_2fr]">
-      <div><p className="text-sm text-muted-foreground">Headline result</p><h1 id="headline-result-heading" className="text-5xl font-black tracking-tight sm:text-7xl">{h.grade}</h1><p className="text-lg font-semibold">{verdict}</p><p className="text-sm text-muted-foreground">{experience.gig.venue.name}</p></div>
+      <div><p className="text-sm text-muted-foreground">Headline result</p><h1 id="headline-result-heading" className={uiV2Class ? "text-4xl font-black tracking-tight text-primary" : "text-5xl font-black tracking-tight sm:text-7xl"}>{uiV2Class && experience.headline.overallRating.status !== "available" && experience.headline.performanceGrade.status !== "available" ? "—" : h.grade}</h1><p className="text-lg font-semibold">{verdict}</p><p className="text-sm text-muted-foreground">{experience.gig.venue.name}</p></div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Metric icon={<Users />} label="Attendance" value={`${numberFormat.format(h.attendance)} / ${numberFormat.format(h.capacity)}`} detail={pct(h.attendancePercent)} />
+        <Metric icon={<Users />} label="Attendance" value={uiV2Class ? `${renderMetricValue(experience.headline.attendance, v => numberFormat.format(v))} / ${renderMetricValue(experience.headline.capacity, v => numberFormat.format(v))}` : `${numberFormat.format(h.attendance)} / ${numberFormat.format(h.capacity)}`} detail={uiV2Class && (experience.headline.attendance.status !== "available" || experience.headline.capacity.status !== "available" || h.capacity <= 0) ? "Occupancy unavailable" : pct(h.attendancePercent)} />
         <Metric icon={<CircleDot />} label="Crowd verdict" value={experience.headline.verdict || "Not available"} detail={experience.songs.length ? `${experience.songs.length} songs performed` : "No song data"} />
-        <Metric icon={<DollarSign />} label="Profit" value={money(metricValue(experience.headline.netProfit, 0))} detail="Net result" good={metricValue(experience.headline.netProfit, 0) >= 0} />
-        <Metric icon={<TrendingUp />} label="Growth" value={`+${numberFormat.format(metricValue(experience.headline.fansGained, 0))} fans`} detail={`+${numberFormat.format(metricValue(experience.headline.fameGained, 0))} fame`} />
+        <Metric icon={<DollarSign />} label="Profit" value={uiV2Class ? renderMetricValue(experience.headline.netProfit, money) : money(metricValue(experience.headline.netProfit, 0))} detail="Net result" good={uiV2Class && experience.headline.netProfit.status !== "available" ? undefined : metricValue(experience.headline.netProfit, 0) >= 0} />
+        <Metric icon={<TrendingUp />} label="Growth" value={uiV2Class ? renderMetricValue(experience.headline.fansGained, v => `${numberFormat.format(v)} fans`) : `+${numberFormat.format(metricValue(experience.headline.fansGained, 0))} fans`} detail={uiV2Class ? renderMetricValue(experience.headline.fameGained, v => `${numberFormat.format(v)} fame`) : `+${numberFormat.format(metricValue(experience.headline.fameGained, 0))} fame`} />
+        {uiV2Class && <Metric icon={<Star />} label="XP awarded" value={renderMetricValue(experience.progression.totalXpAwarded, v => numberFormat.format(v))} detail="Recorded progression" />}
         <Metric icon={<Music />} label="Best song" value={best?.title ?? metricValue(experience.headline.bestSongTitle, "Unknown")} detail={best ? score(songScore(best)) : "Missing songs"} />
         <Metric icon={<Sparkles />} label="Weakest moment" value={weak ? `${weak.title} struggled` : "None recorded"} detail={weak ? score(songScore(weak)) : "Evidence from setlist scores"} />
-        <div className="col-span-2 flex flex-wrap gap-2 md:col-span-2"><Button onClick={onClose}>Continue</Button><Button variant="secondary" asChild><a href="#performance-story">Performance Story</a></Button><Button variant="outline" asChild><a href="#detailed-analysis">Detailed Analysis</a></Button><Button variant="outline" disabled={!experience.viewer.replayAvailable}>Replay (placeholder)</Button>{shareInvite ? <Button variant="outline" onClick={async () => {
+        <div className="col-span-2 flex flex-wrap gap-2 md:col-span-2"><Button onClick={onClose}>Continue</Button><Button variant="secondary" asChild><a href="#performance-story">Performance Story</a></Button><Button variant="outline" asChild><a href="#detailed-analysis">Detailed Analysis</a></Button>{!uiV2Class && <Button variant="outline" disabled={!experience.viewer.replayAvailable}>Replay (placeholder)</Button>}{shareInvite ? <Button variant="outline" onClick={async () => {
           const key = "rockmundo_gig_referral_share_at";
           if (referralShareOnCooldown(key)) {
             toast.info("You shared a gig recently. Try again later.");

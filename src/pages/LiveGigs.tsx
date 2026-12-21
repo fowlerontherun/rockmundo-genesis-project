@@ -1,3 +1,8 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
+import { gigDisplayStatus } from "@/utils/gigDisplayStatus";
+import { Link } from "react-router-dom";
 import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,8 +15,9 @@ import { Badge } from "@/components/ui/badge";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { GigAudiencePolls } from "@/components/gig/GigAudiencePolls";
 
-type LiveGig = { id: string; status: string; scheduled_date: string; band: { id: string; name: string } | null; venue: { name: string } | null };
+type LiveGig = { id: string; status: string; scheduled_date: string; scheduled_end?: string | null; band: { id: string; name: string } | null; venue: { name: string } | null };
 const db = supabase as any;
+const liveSelect = `id,status,scheduled_date,${uiV2Class ? "scheduled_end," : ""}band:bands!gigs_band_id_fkey(id,name),venue:venues!gigs_venue_id_fkey(name)`;
 
 export default function LiveGigs() {
   const { profileId } = useActiveProfile() as { profileId?: string | null };
@@ -26,7 +32,7 @@ export default function LiveGigs() {
     refetchInterval: 30_000,
     queryFn: async () => {
       const { data, error } = await db.from("gigs")
-        .select("id,status,scheduled_date,band:bands!gigs_band_id_fkey(id,name),venue:venues!gigs_venue_id_fkey(name)")
+        .select(liveSelect)
         .eq("status", "in_progress").order("scheduled_date", { ascending: false }).limit(30);
       if (error) throw error;
       return (data ?? []) as LiveGig[];
@@ -36,7 +42,7 @@ export default function LiveGigs() {
     queryKey: ["shared-gig", profileId, sharedId], enabled: !!profileId && !!sharedId,
     refetchInterval: 30000,
     queryFn: async () => {
-      const { data, error } = await db.from("gigs").select("id,status,scheduled_date,band:bands!gigs_band_id_fkey(id,name),venue:venues!gigs_venue_id_fkey(name)").eq("id", sharedId).in("status", ["scheduled","in_progress","completed","cancelled"]).maybeSingle();
+      const { data, error } = await db.from("gigs").select(liveSelect).eq("id", sharedId).in("status", ["scheduled","in_progress","completed","cancelled"]).maybeSingle();
       if (error) throw error;
       return data as LiveGig | null;
     }
@@ -61,23 +67,26 @@ export default function LiveGigs() {
     await qc.invalidateQueries({ queryKey: ["live-gigs-mine", profileId] });
   };
 
-  const liveList = [...(gigs.data ?? [])];
-  if (shared.data?.status === "in_progress" && !liveList.some(g => g.id === shared.data?.id)) liveList.unshift(shared.data);
+  const isLive = (gig: LiveGig) => uiV2Class ? gigDisplayStatus(gig) === "in_progress" : gig.status === "in_progress";
+  const liveList = [...(gigs.data ?? [])].filter(isLive);
+  if (shared.data && isLive(shared.data) && !liveList.some(g => g.id === shared.data?.id)) liveList.unshift(shared.data);
   const current = liveList.find((g) => g.id === (selected ?? sharedId));
   const isBand = !!current?.band && !!mine.data?.bands.has(current.band.id);
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className={uiV2Class ? `${uiV2Class} min-w-0 space-y-3 p-3` : "space-y-4 p-4 md:p-6"}>
+      {uiV2Class && <LiveWorkspaceHeader title="On stage" description="Discover live shows and join the crowd." scene="club" metrics={[{label:"Listed live shows",value:gigs.isLoading || gigs.isError ? null : liveList.length}]} secondaryHref="/gigs" secondaryLabel="Gig management" />}
       <div>
         <h1 className="flex items-center gap-2 text-xl font-semibold"><Radio className="h-5 w-5 text-primary" /> Live gigs</h1>
         <p className="text-xs text-muted-foreground">Join the crowd at a show happening now and vote in crowd polls to shape the night.</p>
       </div>
-      {sharedId && <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Shared gig</CardTitle></CardHeader><CardContent className="space-y-1 text-sm">{shared.isLoading ? <p>Loading event…</p> : shared.data ? <><p className="font-semibold">{shared.data.band?.name ?? "Band"} · {shared.data.venue?.name ?? "Venue"}</p><p>{new Date(shared.data.scheduled_date).toLocaleString()}</p><Badge variant="secondary">{shared.data.status === "in_progress" ? "Live now" : shared.data.status}</Badge></> : <p>Event unavailable.</p>}</CardContent></Card>}
+      {sharedId && <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Shared gig</CardTitle></CardHeader><CardContent className="space-y-1 text-sm">{shared.isLoading ? <p>Loading event…</p> : shared.data ? <><p className="font-semibold">{shared.data.band?.name ?? "Band"} · {shared.data.venue?.name ?? "Venue"}</p><p>{new Date(shared.data.scheduled_date).toLocaleString()}</p><Badge variant="secondary">{isLive(shared.data) ? "Live now" : uiV2Class ? gigDisplayStatus(shared.data).replace(/_/g, " ") : shared.data.status}</Badge></> : <p>Event unavailable.</p>}</CardContent></Card>}
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-sm">On stage now</CardTitle></CardHeader>
         <CardContent className="space-y-1 text-xs">
           {gigs.isLoading && <p className="text-muted-foreground">Loading…</p>}
-          {!gigs.isLoading && liveList.length === 0 && <p className="text-muted-foreground">No gigs are live right now. Check back later.</p>}
+          {uiV2Class && gigs.isError && <div role="alert" className="flex flex-wrap items-center gap-2">Live listings unavailable.<Button size="sm" variant="outline" onClick={() => void gigs.refetch()}>Retry</Button></div>}
+          {!gigs.isLoading && (!uiV2Class || !gigs.isError) && liveList.length === 0 && <p className="text-muted-foreground">No gigs are live right now. Check back later.</p>}
           {liveList.map((g) => {
             const inCrowd = mine.data?.checkedIn.has(g.id);
             const ownBand = !!g.band && !!mine.data?.bands.has(g.band.id);
@@ -86,7 +95,8 @@ export default function LiveGigs() {
                 <span className="font-medium">{g.band?.name ?? "Unknown band"}</span>
                 <span className="text-muted-foreground">@ {g.venue?.name ?? "venue"}</span>
                 {ownBand && <Badge variant="secondary" className="text-[10px]">Your band</Badge>}
-                <span className="ml-auto flex gap-1">
+                <span className="ml-auto flex flex-wrap gap-1">
+                  {uiV2Class && ownBand && <Button asChild size="sm" variant="secondary"><Link to={`/gigs/perform/${g.id}`}>Open gig</Link></Button>}
                   {inCrowd || ownBand ? (
                     <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setSelected(g.id)}>Polls</Button>
                   ) : (

@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
 import React, { useMemo, useState, useEffect } from "react";
 import { useBandPaymentSource } from "@/hooks/useBandPaymentSource";
 import { BandPaymentSourceSelector } from "@/components/bands/BandPaymentSourceSelector";
@@ -336,7 +339,7 @@ export const GigBookingDialog = ({ venue, band, setlists, onConfirm, onClose, is
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[700px]">
+      <DialogContent className={uiV2Class ? `${uiV2Class} max-h-[90dvh] overflow-y-auto p-3 sm:max-w-[700px] sm:p-5` : "max-h-[90dvh] overflow-y-auto sm:max-w-[700px]"}>
         <DialogHeader>
           <DialogTitle>Book Gig at {venue.name}</DialogTitle>
           <DialogDescription>
@@ -344,6 +347,7 @@ export const GigBookingDialog = ({ venue, band, setlists, onConfirm, onClose, is
           </DialogDescription>
         </DialogHeader>
 
+        {uiV2Class && <div className="flex items-center gap-3 rounded-lg border bg-card p-2"><ArtworkFrame scene="soundcheck" format="tile" sizes="96px" className="w-24 shrink-0" /><div className="min-w-0"><p className="text-sm font-semibold break-words">{venue.name}</p><p className="text-xs text-muted-foreground">Venue capacity: {venue.capacity ?? "Unavailable"}</p><p className="text-xs text-muted-foreground">Review the booking and server-validated costs below.</p></div></div>}
         {bandLockout.isLocked && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
