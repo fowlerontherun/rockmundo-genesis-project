@@ -1,0 +1,46 @@
+name: Career finance UI checks
+on:
+  pull_request:
+    paths:
+      - 'src/pages/dashboard/career.tsx'
+      - 'src/pages/Finances.tsx'
+      - 'src/pages/Banking.tsx'
+      - 'src/pages/Employment.tsx'
+      - 'src/pages/Awards.tsx'
+      - 'src/pages/Sponsorships.tsx'
+      - 'src/components/finance/**'
+      - '.github/workflows/career-finance-ui-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  career-finance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [legacy, enabled]
+    env:
+      VITE_UI_V2_ENABLED: ${{ matrix.mode == 'enabled' && 'true' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm install --global npm@10.9.2
+      - name: Install dependencies
+        id: install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+      - name: Targeted presentation, finance and banking tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx vitest run src/components/finance/careerFinancePresentation.test.ts src/pages/__tests__/Finance.summary-navigation.test.ts src/pages/__tests__/Banking.authority.test.ts src/pages/__tests__/Banking.personalTransfers.authority.test.ts src/pages/__tests__/sponsorshipCredentialCutover4082.contract.test.ts
+      - name: Production build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build

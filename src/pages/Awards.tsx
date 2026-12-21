@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
@@ -187,6 +190,7 @@ export default function Awards() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Music Awards"
       subtitle="Compete for glory at the world's biggest music ceremonies"
       icon={Trophy}
@@ -195,6 +199,7 @@ export default function Awards() {
     >
 
 
+      {uiV2Class && <CareerFinanceHeader title="Awards & honours" scene="award" description="Browse ceremonies, review published wins and follow your musical achievements." metrics={[{label:"Active shows",value:activeShows.length},{label:"Revealed wins",value:revealedWins.length},{label:"Past shows",value:completedShows.length}]} links={[{label:"Achievements",to:"/career/achievements"},{label:"Career history",to:"/career/history"}]} />}
       {/* Player wins summary */}
       {invites.length > 0 && (
         <Card className="border-primary/20 bg-primary/5">
@@ -259,7 +264,7 @@ export default function Awards() {
         </SummaryTabsList>
 
         {/* Active Shows */}
-        <TabsContent value="active" className="space-y-6 mt-6">
+        <TabsContent value="active" className={uiV2Class ? "space-y-3 mt-3" : "space-y-6 mt-6"}>
           {activeShows.length === 0 ? (
             <Card className="bg-muted/50">
               <CardContent className="p-8 text-center text-muted-foreground">
@@ -314,7 +319,7 @@ export default function Awards() {
                 const show = shows.find(s => s.id === win.award_show_id);
                 return (
                   <Card key={win.id} className="bg-gradient-to-br from-amber-500/5 to-yellow-500/5 border-amber-500/20">
-                    <CardContent className="p-4 space-y-2">
+                    <CardContent className={uiV2Class ? "p-3 space-y-1" : "p-4 space-y-2"}>
                       <div className="flex items-center gap-2">
                         <Trophy className="h-5 w-5 text-amber-500" />
                         <span className="font-semibold">{win.category_name}</span>

@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,17 +18,17 @@ export function PlayerFinanceHub({
   const recent = transactions.slice(0, 12);
 
   return (
-    <div className="space-y-6" aria-label="Personal finance hub">
-      <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
+    <div className={uiV2Class ? "space-y-3 min-w-0" : "space-y-6"} aria-label="Personal finance hub">
+      <div className={uiV2Class ? "grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" : "grid gap-4 md:grid-cols-3 xl:grid-cols-6"}>
         <FinanceMetric label="Wallet cash" value={money(summary.cash)} />
-        <FinanceMetric label="Personal accounts" value={money(summary.personalAccounts)} />
+        <FinanceMetric label={uiV2Class ? "Accounts incl. wallet" : "Personal accounts"} value={money(summary.personalAccounts)} />
         <FinanceMetric label="Average monthly income" value={money(summary.monthlyIncome)} tone="good" />
         <FinanceMetric label="Average monthly expenses" value={money(summary.monthlyExpenses)} tone="bad" />
         <FinanceMetric label="Average monthly net" value={money(netMonthly)} tone={netMonthly >= 0 ? "good" : "bad"} />
         <FinanceMetric label="Canonical liabilities" value={money(summary.totalLoans)} tone={summary.totalLoans > 0 ? "bad" : undefined} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className={uiV2Class ? "grid gap-3 lg:grid-cols-2" : "grid gap-6 lg:grid-cols-2"}>
         <Card>
           <CardHeader><CardTitle>All-time external cash flow</CardTitle><CardDescription>Internal account transfers are excluded.</CardDescription></CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
@@ -71,5 +72,5 @@ export function PlayerFinanceHub({
 }
 
 function FinanceMetric({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" }) {
-  return <Card><CardHeader className="pb-2"><CardDescription>{label}</CardDescription><CardTitle className={tone === "good" ? "text-fm-good" : tone === "bad" ? "text-fm-bad" : undefined}>{value}</CardTitle></CardHeader></Card>;
+  return <Card className={uiV2Class ? "rm-game-panel min-w-0" : undefined}><CardHeader className={uiV2Class ? "p-2.5" : "pb-2"}><CardDescription>{label}</CardDescription><CardTitle className={`${uiV2Class ? "text-lg tabular-nums [overflow-wrap:anywhere] " : ""}${tone === "good" ? "text-fm-good" : tone === "bad" ? "text-fm-bad" : ""}`}>{value}</CardTitle></CardHeader></Card>;
 }

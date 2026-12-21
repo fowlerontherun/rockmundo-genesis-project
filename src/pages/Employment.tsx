@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { CompanyIdentity } from '@/components/game-art/CompanyIdentity';
@@ -518,6 +521,7 @@ export default function Employment() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Employment"
       subtitle={currentCityName ? `Find jobs to earn money while pursuing your music career • Currently in: ${currentCityName}` : "Find jobs to earn money while pursuing your music career"}
       backTo="/career"
@@ -526,6 +530,7 @@ export default function Employment() {
     >
 
 
+        {uiV2Class && <CareerFinanceHeader title="Employment & opportunities" scene="office" description={currentCityName ? `Find work and manage shifts in ${currentCityName}.` : "Find jobs, review applications and manage shifts."} links={[{label:"Career",to:"/career"},{label:"Income history",to:"/finances?tab=transactions"}]} />}
         {activityStatus && (
           <Alert>
             <Clock className="h-4 w-4" />
@@ -624,7 +629,7 @@ export default function Employment() {
                   {companyVacancies.map((vacancy: any) => {
                     const mine = (vacancy.company_job_applications ?? []).find((app: any) => app.applicant_profile_id === profile?.id);
                     const score = mine?.suitability_score ?? 60;
-                    const rating = score >= 85 ? "Excellent match" : score >= 70 ? "Good match" : score >= 45 ? "Partial match" : "Poor match";
+                    const rating = uiV2Class && mine?.suitability_score == null ? "Not assessed" : score >= 85 ? "Excellent match" : score >= 70 ? "Good match" : score >= 45 ? "Partial match" : "Poor match";
                     const isAdvertised = vacancy.advertised_until && new Date(vacancy.advertised_until).getTime() > Date.now();
                     return (
                       <Card key={vacancy.id} className={`flex flex-col ${isAdvertised ? "border-primary/60 shadow-md shadow-primary/10" : ""}`}>
@@ -635,7 +640,7 @@ export default function Employment() {
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
-                                <CardTitle className="text-lg break-words">{vacancy.job_title}</CardTitle>
+                                <CardTitle className={uiV2Class ? "text-base break-words" : "text-lg break-words"}>{vacancy.job_title}</CardTitle>
                                 {isAdvertised && <Badge className="text-[10px] gap-1"><Megaphone className="h-3 w-3" />Featured</Badge>}
                               </div>
 
@@ -647,7 +652,7 @@ export default function Employment() {
                         <CardContent className="flex-1 space-y-3">
                           <p className="text-sm text-muted-foreground line-clamp-2">{vacancy.description || "No description supplied."}</p>
                           <div className="grid grid-cols-2 gap-2 text-sm"><span className="font-semibold">${vacancy.weekly_wage}/week</span><span>{vacancy.positions_available - vacancy.positions_filled} open</span><span>{vacancy.staff_category?.split("_").join(" ")}</span><span>{vacancy.employment_type?.split("_").join(" ")}</span></div>
-                          <div className="text-xs text-muted-foreground">Suitability: {rating}. Reasons consider location, listed skill requirements, reputation, and employment conflicts.</div>
+                          <div className="text-xs text-muted-foreground">Suitability: {rating}. {uiV2Class && mine?.suitability_score == null ? "No recorded suitability score yet." : "Reasons consider location, listed skill requirements, reputation, and employment conflicts."}</div>
                           <Button className="w-full" size="sm" onClick={() => applyToCompanyVacancyMutation.mutate(vacancy.id)} disabled={!profile || !!mine || applyToCompanyVacancyMutation.isPending}>
                             <Send className="h-4 w-4 mr-2" />{mine ? "Already applied" : "Apply to company"}
                           </Button>
@@ -683,11 +688,11 @@ export default function Employment() {
             ) : (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {filteredJobs.map((job) => (
-                  <Card key={job.id} className="flex flex-col">
+                  <Card key={job.id} className={uiV2Class ? "rm-game-panel flex min-w-0 flex-col" : "flex flex-col"}>
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between">
                         <div>
-                          <CardTitle className="text-lg break-words">{job.title}</CardTitle>
+                          <CardTitle className={uiV2Class ? "text-base break-words" : "text-lg break-words"}>{job.title}</CardTitle>
                           <CardDescription className="text-xs">{job.company_name}</CardDescription>
                         </div>
                         <StandardStatusBadge tone="muted">

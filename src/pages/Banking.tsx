@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
+import { FinanceScopeNav } from "@/components/finance/FinanceScopeNav";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -206,12 +210,14 @@ export default function Banking() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Banking"
       subtitle="Personal accounts, savings, fixed deposits, goals and band funding."
       icon={Landmark}
       backTo="/finances"
     >
-      <div className="space-y-6">
+      {uiV2Class && <><CareerFinanceHeader title="Personal banking" scene="bank" description="Manage your own accounts and savings. Transfers to band funds are separate from personal spending." metrics={[{label:"Wallet cash",value:money(summary?.cashMinor)},{label:"Savings",value:money(summary?.savingsMinor)},{label:"Locked deposits",value:money(summary?.lockedDepositsMinor)}]} links={[{label:"Personal finances",to:"/finances?tab=personal"}]} /><FinanceScopeNav current="banking" /></>}
+      <div className={uiV2Class ? "min-w-0 space-y-3" : "space-y-6"}>
         <Tabs value={tab} onValueChange={switchTab}>
           <SummaryTabsList label="Banking sections" className="grid-cols-2 lg:grid-cols-4">
             <SummaryTab tab="accounts" title="Accounts" icon={WalletCards} value={data ? accounts.length : "Unavailable"} description="Current, savings and fixed deposits" />
@@ -222,7 +228,7 @@ export default function Banking() {
 
           <TabsContent value="accounts" className="space-y-4">
             <div className="grid grid-cols-2 gap-2 xl:grid-cols-4" aria-label="Banking balances">
-              <StatCard icon={<WalletCards className="h-4 w-4" />} label="Net worth" value={money(summary?.netWorthMinor)} hint="Wallet + bank + goals" />
+              <StatCard icon={<WalletCards className="h-4 w-4" />} label={uiV2Class ? "Banking snapshot" : "Net worth"} value={money(summary?.netWorthMinor)} hint="Wallet + bank + goals" />
               <StatCard icon={<TrendingUp className="h-4 w-4" />} label="Wallet cash" value={money(summary?.cashMinor)} hint="Available now" />
               <StatCard icon={<PiggyBank className="h-4 w-4" />} label="Savings" value={money(summary?.savingsMinor)} hint="Accounts and goals" />
               <StatCard icon={<CalendarClock className="h-4 w-4" />} label="Locked deposits" value={money(summary?.lockedDepositsMinor)} hint="Fixed term" />
@@ -237,7 +243,7 @@ export default function Banking() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className={uiV2Class ? "grid gap-2 md:grid-cols-2" : "grid gap-4 md:grid-cols-2"}>
                 {accounts.map((account) => (
                   <AccountCard key={account.id} account={account} accounts={accounts} onDone={invalidate} />
                 ))}
@@ -342,14 +348,14 @@ function AccountCard({
   );
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
+    <Card className={uiV2Class ? "rm-game-panel min-w-0" : undefined}>
+      <CardHeader className={uiV2Class ? "p-3 pb-1" : "pb-2"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <CardTitle className="text-base">{account.nickname || account.providerName}</CardTitle>
             <CardDescription className="capitalize">
               {account.accountType.replace("_", " ")} · {account.currencyCode} ·{" "}
-              {((account.annualRateBps ?? 0) / 100).toFixed(2)}% APR
+              {uiV2Class && account.annualRateBps == null ? "APR unavailable" : `${((account.annualRateBps ?? 0) / 100).toFixed(2)}% APR`}
             </CardDescription>
           </div>
           <Badge variant={account.accountType === "fixed_deposit" ? "secondary" : "outline"}>
@@ -357,8 +363,8 @@ function AccountCard({
           </Badge>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="text-3xl font-bold">
+      <CardContent className={uiV2Class ? "space-y-2 p-3 pt-1" : "space-y-3"}>
+        <div className={uiV2Class ? "text-xl font-semibold tabular-nums [overflow-wrap:anywhere]" : "text-3xl font-bold"}>
           {formatCurrencyMinor({ amountMinor: account.balanceMinor, currencyCode: account.currencyCode })}
         </div>
         {account.restrictionSummary && (
