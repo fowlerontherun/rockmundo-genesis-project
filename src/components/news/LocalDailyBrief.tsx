@@ -233,7 +233,7 @@ export function LocalDailyBrief() {
               <p className="text-xs text-muted-foreground">+70% attendance XP · Visiting {new Date(v.starts_at).toLocaleDateString()}–{new Date(v.ends_at).toLocaleDateString()}</p>
             </article>
           )) : <p className="text-sm text-muted-foreground">No visiting professors are active right now.</p>}
-        <Link to="/career/education" className="mt-2 inline-block text-sm text-primary underline">Find professor courses at universities</Link>
+        <Link to="/education?tab=find&method=university" className="mt-2 inline-block text-sm text-primary underline">Find professor courses at universities</Link>
       </details>}
       {festivalUpgrades.length > 0 && (
         <details className="group border border-foreground/40 bg-card/60 p-4">

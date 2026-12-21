@@ -563,9 +563,9 @@ function mapPostConsequences(processing: { status: string; processing_version: s
 }
 function buildPostGigNextActions(consequences: GigPostConsequencesDTO["consequences"]): GigPostConsequencesDTO["nextActions"] {
   const actions: GigPostConsequencesDTO["nextActions"] = [];
-  if (consequences.some((c) => c.category === "equipment" && c.status === "negative")) actions.push({ key: "repair_equipment", label: "Inspect and repair damaged equipment", href: "/equipment", priority: "high" });
-  if (consequences.some((c) => c.key === "health.fatigue" && (c.deltaValue ?? 0) >= 18)) actions.push({ key: "schedule_recovery", label: "Schedule recovery", href: "/calendar", priority: "medium" });
-  if (consequences.some((c) => c.category === "media" && (c.newValue != null || c.deltaValue != null))) actions.push({ key: "review_press", label: "Review press coverage", href: "/news", priority: "medium" });
+  if (consequences.some((c) => c.category === "equipment" && c.status === "negative")) actions.push({ key: "repair_equipment", label: "Inspect and repair damaged equipment", href: "/stage-equipment", priority: "high" });
+  if (consequences.some((c) => c.key === "health.fatigue" && (c.deltaValue ?? 0) >= 18)) actions.push({ key: "schedule_recovery", label: "Schedule recovery", href: "/schedule/calendar", priority: "medium" });
+  if (consequences.some((c) => c.category === "media" && (c.newValue != null || c.deltaValue != null))) actions.push({ key: "review_press", label: "Review press coverage", href: "/todays-news", priority: "medium" });
   actions.push({ key: "review_feedback", label: "Review audience feedback", href: "/gigs", priority: "low" });
   return actions;
 }
