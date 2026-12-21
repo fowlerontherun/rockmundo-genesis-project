@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { useMemo, useState } from "react";
@@ -379,7 +381,8 @@ export default function Gear() {
                 return (
                   <Card key={item.id} className={cn("overflow-hidden", soldOut && "opacity-60")}>
                     <div className="h-36 overflow-hidden bg-muted/30">
-                      <img src={getGearImage(item.category, item.subcategory)} alt={item.name} loading="lazy" className="h-full w-full object-contain" />
+                      {uiV2Class ? <ArtworkFrame format="tile" fit="contain" className="h-full w-full" alt={item.name}
+                        src={getGearImage(item.category, item.subcategory)} /> : <img src={getGearImage(item.category, item.subcategory)} alt={item.name} loading="lazy" className="h-full w-full object-contain" />}
                     </div>
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between gap-2">

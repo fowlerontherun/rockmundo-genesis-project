@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { transportScene } from "@/components/game-art/registry";
 import { ArrowRight, Bus, Compass, MapPin, Plane, Ship, Train } from 'lucide-react';
 import { format } from 'date-fns';
 import { ArtworkImage, artworkPalette } from './GameArtwork';
@@ -9,7 +11,7 @@ const transportIcons = { plane: Plane, train: Train, bus: Bus, tour_bus: Bus, sh
 export function TravelRouteArtwork({ from, to, transport }: { from?: string | null; to: string; transport: string }) {
   const Icon = transportIcons[transport.toLowerCase() as keyof typeof transportIcons] || Compass;
   return <div className="relative overflow-hidden rounded-lg border bg-slate-950 text-white">
-    <ArtworkImage src="/hub-tiles/travel.png" className="absolute inset-0 h-full w-full object-cover opacity-20" />
+    <ArtworkImage scene={uiV2Class ? transportScene(transport) : undefined} fallback="/hub-tiles/travel.png" className="absolute inset-0 h-full w-full object-cover opacity-20" />
     <div className="relative bg-gradient-to-r from-slate-950/80 to-slate-950/40 p-4">
       <div className="mb-3 flex items-center gap-2 text-[10px] uppercase tracking-widest text-slate-300"><Icon className="h-4 w-4" aria-hidden="true" />{transport.replaceAll('_', ' ') || 'Travel'}</div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">

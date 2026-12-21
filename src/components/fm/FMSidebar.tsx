@@ -1,7 +1,7 @@
 import type { PrimaryBandRecord } from "@/hooks/usePrimaryBand";
 import { CareerSummary } from "./CareerSummary";
 import { uiV2Class } from "@/config/uiV2";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { CharacterPortrait } from "@/components/game-art/GameArtwork";
 import type { PlayerProfile } from "@/hooks/useGameData";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -212,10 +212,8 @@ export const FMSidebar = ({ role, mayor, profile, band }: {
         <button type="button" onClick={() => navigate("/character")}
           aria-label={translateFMLabel(language, "My Life")}
           className="rm-player flex w-full items-center gap-2 p-2 text-left hover:bg-fm-panel-2">
-          <Avatar key={profile?.id} className={cn("rounded-md border border-fm-accent/50", collapsed ? "h-10 w-10" : "h-14 w-14")}>
-            <AvatarImage src={profile?.avatar_url || undefined} alt="" className="object-cover" />
-            <AvatarFallback>{name?.[0]?.toUpperCase() ?? "?"}</AvatarFallback>
-          </Avatar>
+          <CharacterPortrait id={profile?.id} name={name} src={profile?.avatar_url}
+            className={cn("shrink-0 rounded-md border border-fm-accent/50", collapsed ? "h-10 w-10" : "h-14 w-14")} />
           {!collapsed && <span className="min-w-0">
             <span className="block truncate text-sm font-semibold">{name || "—"}</span>
             <span className="block truncate text-xs text-fm-fg-muted">{!profile || band === undefined ? "—" : band?.bands?.name || (band ? "—" : t("playerControls.noBand"))}</span>

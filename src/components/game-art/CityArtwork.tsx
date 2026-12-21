@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { usePageGraphics } from '@/hooks/usePageGraphics';
 import { ArtworkImage } from './GameArtwork';
 
@@ -11,6 +12,6 @@ export function CityArtwork({ cityId }: { cityId: string }) {
   };
   const src = imageFor(`city:${cityId}`) || imageFor('current-city') || imageFor('city');
   return <div className="city-art" aria-hidden="true">
-    <ArtworkImage src={src} fallback="/hub-tiles/current-city.png" />
+    <ArtworkImage src={src} scene={uiV2Class ? 'city' : undefined} fallback="/hub-tiles/current-city.png" />
   </div>;
 }

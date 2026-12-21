@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import type { ReactNode } from 'react';
 import { ArtworkImage, artworkPalette } from './GameArtwork';
 import './rehearsal-art.css';
@@ -12,7 +13,7 @@ export function RehearsalSessionHeading({ seed, title, location, status, band }:
 }) {
   return <div className="rehearsal-heading" style={artworkPalette(seed)}>
     <div className="rehearsal-heading__art" aria-hidden="true">
-      <ArtworkImage src="/hub-tiles/rehearsals.png" className="rehearsal-heading__image" />
+      <ArtworkImage scene={uiV2Class ? 'rehearsal' : undefined} fallback="/hub-tiles/rehearsals.png" className="rehearsal-heading__image" />
       <div className="rehearsal-heading__shade" />
       <svg className="rehearsal-heading__speaker" viewBox="0 0 80 120" focusable="false">
         <rect x="4" y="4" width="72" height="112" rx="6" fill="var(--art-bg)" stroke="var(--art-accent)" strokeWidth="2" />

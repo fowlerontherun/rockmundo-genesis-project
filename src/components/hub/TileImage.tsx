@@ -5,7 +5,20 @@ import { cn } from "@/lib/utils";
 import { tileKeyFor, type HubTile } from "./types";
 import { useState } from 'react';
 
-export const TileImage = ({
+import { uiV2Class } from "@/config/uiV2";
+import { tileScene } from "@/components/game-art/registry";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
+
+export function TileImage(props: { tile: HubTile; className?: string }) {
+  const scene = uiV2Class && tileScene(tileKeyFor(props.tile));
+  const Icon = props.tile.icon;
+  return scene ? (
+    <ArtworkFrame format="background" scene={scene} sizes="(max-width: 600px) 48vw, 300px"
+      className={props.className} placeholder={<Icon className="size-8" aria-hidden />} />
+  ) : <LegacyImage {...props} />;
+}
+
+const LegacyImage = ({
   tile,
   className,
 }: {

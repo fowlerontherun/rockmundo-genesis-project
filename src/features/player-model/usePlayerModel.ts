@@ -1,3 +1,4 @@
+import { appearanceKey } from './appearanceKey';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useActiveProfile } from '@/hooks/useActiveProfile';
@@ -205,7 +206,7 @@ export function useEquippedRichClothing(profileId: string | null | undefined) {
 export function useGigPlayerModels(profileIds: string[], requireCompleteVisuals = false) {
   const ids = [...new Set(profileIds.filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))].sort();
   return useQuery({
-    queryKey: [requireCompleteVisuals ? 'portrait-player-appearances' : 'gig-player-appearances', ...ids],
+    queryKey: appearanceKey(ids, requireCompleteVisuals),
     enabled: ids.length > 0,
     staleTime: 60_000,
     queryFn: async (): Promise<GigPlayerModelsData> => {
