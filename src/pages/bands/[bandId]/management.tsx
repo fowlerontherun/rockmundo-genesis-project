@@ -1,6 +1,7 @@
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { CalendarClock, ClipboardList, DollarSign, ShieldCheck, Target, Users } from "lucide-react";
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { uiV2Class } from "@/config/uiV2";
 import { useParams, Navigate, useLocation } from "react-router-dom";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { BandRosterTab } from "@/components/bands/BandRosterTab";
@@ -28,8 +29,15 @@ export default function BandManagementPage() {
   const location = useLocation();
 
   const defaultTab = location.pathname.endsWith("/manage/roles") ? "roles" : "roster";
-  const [selection, setSelection] = useState<{ path: string; tab: string } | null>(null);
-  const activeTab = selection?.path === location.pathname ? selection.tab : defaultTab;
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.search);
+  const activeTab = tabConfig.find(tab => tab.value === params.get("tab"))?.value ?? defaultTab;
+  const selectTab = (tab: string) => {
+    if (!tabConfig.some(item => item.value === tab)) return;
+    if (tab === defaultTab) params.delete("tab");
+    else params.set("tab", tab);
+    navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash });
+  };
   const activeDescription = tabConfig.find(tab => tab.value === activeTab)?.description;
 
   if (!bandId) {
@@ -37,10 +45,10 @@ export default function BandManagementPage() {
   }
 
   return (
-    <PageLayout>
+    <PageLayout className={uiV2Class}>
       <PageHeader title="Band management" subtitle="Manage your members, rehearsals, lineups and finances." />
 
-      <Tabs value={activeTab} onValueChange={(tab) => setSelection({ path: location.pathname, tab })} className="space-y-4">
+      <Tabs value={activeTab} onValueChange={selectTab} className="space-y-4">
         <SummaryTabsList label="Band management sections" className="grid-cols-2 lg:grid-cols-3">
           {tabConfig.map((tab) => (
             <SummaryTab key={tab.value} tab={tab.value} title={tab.label} icon={tabIcons[tab.value]} />

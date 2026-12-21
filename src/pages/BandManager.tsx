@@ -7,7 +7,9 @@ import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { LayoutDashboard, MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { activeBandSection, bandSectionLocation } from "@/components/bands/bandSections";
+import { BandSectionTabs } from "@/components/bands/BandSectionTabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   Card,
@@ -309,31 +311,9 @@ export default function BandManager() {
     },
   });
 
-  const activeSection = (() => {
-    const path = location.pathname;
-    if (path.endsWith("/members")) return "members";
-    if (path.endsWith("/fame")) return "fame";
-    if (path.endsWith("/repertoire")) return "repertoire";
-    if (path.endsWith("/history")) return "history";
-    if (path.endsWith("/finances")) return "finances";
-    if (path.endsWith("/chemistry")) return "chemistry";
-    if (path.endsWith("/settings")) return "settings";
-    const tab=searchParams.get("tab");
-    if(uiV2Class && (tab==="chat" || tab==="earnings")) return tab;
-    return "overview";
-  })();
-
+  const activeSection = activeBandSection(location.pathname, searchParams);
   const selectSection = (section: string) => {
-    if(uiV2Class){
-      const local=section==="chat"||section==="earnings";
-      const params=new URLSearchParams(location.search);
-      if(local) params.set("tab",section);
-      else if(["chat","earnings"].includes(params.get("tab")??"")) params.delete("tab");
-      navigate({pathname:local||section==="overview"?"/band":"/band/"+section,search:params.toString(),hash:location.hash});
-      return;
-    }
-    const target = section === "overview" ? "/band" : `/band/${section}`;
-    if (location.pathname !== target) navigate(target);
+    if (section !== activeSection) navigate(bandSectionLocation(section, location));
   };
 
   if ((uiV2Class && switchingCharacter) || loading || (selectedBandId && !bandDetailsError && selectedBand?.id !== selectedBandId)) {
@@ -535,10 +515,7 @@ export default function BandManager() {
         onValueChange={selectSection}
         className={uiV2Class ? "space-y-2" : "space-y-6"}
       >
-        {uiV2Class ? <TabsList aria-label="Band sections" className="flex h-auto flex-wrap justify-start">
-          {["overview","members","chemistry","repertoire","finances","fame","history","chat","earnings","settings"].map(section=>
-            <TabsTrigger className="capitalize" key={section} value={section}>{section}</TabsTrigger>)}
-        </TabsList> : <SummaryTabsList label="Band sections" className="grid-cols-2 lg:grid-cols-3">
+        {uiV2Class ? <BandSectionTabs /> : <SummaryTabsList label="Band sections" className="grid-cols-2 lg:grid-cols-3">
           <SummaryTab tab="overview" title="Overview" icon={LayoutDashboard} description="Band at a glance" />
           <SummaryTab tab="chat" title="Chat" icon={MessageSquare} description="Talk to your bandmates" />
           <SummaryTab tab="earnings" title="Earnings" icon={DollarSign} description="Income and payouts" />
