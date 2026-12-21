@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
+import { matchesVenue, sortVenueCapacity, liveWorkspaceCounts } from "@/components/gig/livePresentation";
+import { Input } from "@/components/ui/input";
 import { uiV2Class } from "@/config/uiV2";
 import { ArtworkFrame } from "@/components/game-art/GameArtwork";
 import { venueScene } from "@/components/game-art/registry";
@@ -126,6 +130,8 @@ const GigBooking = () => {
   const [selectedCountry, setSelectedCountry] = useState<string>('all');
   const [selectedCity, setSelectedCity] = useState<string>('all');
   const [selectedVenueSize, setSelectedVenueSize] = useState<string>('all');
+  const [venueSearch, setVenueSearch] = useState('');
+  const [venueOrder, setVenueOrder] = useState('default');
   const [countries, setCountries] = useState<string[]>([]);
   const [playerCountry, setPlayerCountry] = useState<string | null>(null);
   const [playerCity, setPlayerCity] = useState<string | null>(null);
@@ -220,7 +226,8 @@ const GigBooking = () => {
 
   // Filter venues based on selected country, city and size
   const filteredVenues = useMemo(() => {
-    return venues.filter(venue => {
+    const matching = venues.filter(venue => {
+      if (uiV2Class && !matchesVenue(venue, venueSearch)) return false;
       // Country filter
       if (selectedCountry !== 'all') {
         const venueCountry = venue.cities?.country;
@@ -243,7 +250,8 @@ const GigBooking = () => {
 
       return true;
     });
-  }, [venues, selectedCountry, selectedCity, selectedVenueSize]);
+    return uiV2Class && venueOrder !== "default" ? sortVenueCapacity(matching, venueOrder === "capacity-asc") : matching;
+  }, [venues, selectedCountry, selectedCity, selectedVenueSize, venueSearch, venueOrder]);
 
   const resolveBand = useCallback(async (): Promise<BandRow | null> => {
     if (!profileId) {
@@ -645,6 +653,7 @@ const GigBooking = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={t('gigs.title')}
       subtitle={t('gigs.bookGig', 'Book performances, grow your fanbase, and earn rewards.')}
       backTo="/hub/band-live"
@@ -667,6 +676,7 @@ const GigBooking = () => {
     >
 
       <BandLiveWorkflowNav current="gigs" />
+      {uiV2Class && <LiveWorkspaceHeader title={band ? `${band.name} · Live performances` : "Live performances"} description="Plan the next show, prepare your band and review performance results." scene="arena" metrics={liveWorkspaceCounts(band && !upcomingGigsError && !isActiveProfileLoading ? upcomingGigs : null)} actionLabel="Browse venues" onAction={() => changeBookingTab("book")} secondaryHref="/gigs/live" secondaryLabel="Live gigs" />}
       <Tabs value={bookingTab} onValueChange={changeBookingTab} className="space-y-3">
         <SummaryTabsList label="Gig management sections" className="xl:grid-cols-4">
           <SummaryTab tab="book" title="Book a gig" icon={MapPin}
@@ -699,7 +709,7 @@ const GigBooking = () => {
           </TabsContent>
         )}
 
-        <TabsContent value="book" className="space-y-4">
+        <TabsContent value="book" className={uiV2Class ? "space-y-3" : "space-y-4"}>
           {/* Performance potential Card */}
           <Card>
             <CardHeader className="space-y-1">
@@ -804,6 +814,11 @@ const GigBooking = () => {
                   </Select>
                 </div>
               </div>
+              {uiV2Class && <div className="mt-3 flex flex-wrap items-end gap-2">
+                <div className="min-w-[min(100%,180px)] flex-1"><label htmlFor="venue-search" className="text-xs font-medium">Find a venue</label><Input id="venue-search" value={venueSearch} onChange={e => setVenueSearch(e.target.value)} placeholder="Venue, location or type" /></div>
+                <div className="min-w-[140px]"><label htmlFor="venue-order" className="text-xs font-medium">Capacity order</label><Select value={venueOrder} onValueChange={setVenueOrder}><SelectTrigger id="venue-order"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Default</SelectItem><SelectItem value="capacity-asc">Smallest first</SelectItem><SelectItem value="capacity-desc">Largest first</SelectItem></SelectContent></Select></div>
+                <Button variant="outline" size="sm" onClick={() => { setVenueSearch(""); setVenueOrder("default"); setSelectedCountry("all"); setSelectedCity("all"); setSelectedVenueSize("all"); }}>Clear filters</Button>
+              </div>}
               <p className="text-xs text-muted-foreground mt-2">
                 Showing {filteredVenues.length} of {venues.length} venues
               </p>
@@ -834,7 +849,7 @@ const GigBooking = () => {
                 </Alert>
               )}
               {filteredVenues.length ? (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className={uiV2Class ? "grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3" : "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"}>
                   {filteredVenues.map((venue) => {
                     const nextSlotDate = getNextAvailableDateForVenue(venue.id);
                     const cooldownLabel = bandLockout.isLocked && bandLockout.lockedUntil
@@ -844,12 +859,12 @@ const GigBooking = () => {
                     const isVenueOnCooldown = venueCooldown?.isOnCooldown ?? false;
 
                     return (
-                      <Card key={venue.id} className={`flex flex-col rounded-xl border-border/70 ${isVenueOnCooldown ? 'opacity-75' : ''}`}>
-                        <CardHeader className="space-y-2">
+                      <Card key={venue.id} className={`flex flex-col border-border/70 ${uiV2Class ? "rm-game-panel rounded-lg min-w-0" : "rounded-xl"} ${isVenueOnCooldown ? 'opacity-75' : ''}`}>
+                        <CardHeader className={uiV2Class ? "space-y-2 p-3" : "space-y-2"}>
                           <div className="flex items-start justify-between gap-2">
                             {uiV2Class && <ArtworkFrame format="tile" scene={venueScene(venue.venue_type)} sizes="66px" className="w-[66px] shrink-0 rounded-sm" />}
                             <div className="min-w-0">
-                              <CardTitle className="text-lg break-words">{venue.name}</CardTitle>
+                              <CardTitle className={uiV2Class ? "text-base break-words" : "text-lg break-words"}>{venue.name}</CardTitle>
                               {(venue.location || venue.cities?.name) ? (
                                 <CardDescription className="flex items-center gap-1">
                                   <MapPin className="h-3 w-3" />
@@ -868,7 +883,7 @@ const GigBooking = () => {
                             </div>
                             <div className="flex items-center gap-1">
                               <DollarSign className="h-3 w-3" />
-                              Base pay {venue.base_payment ? `$${venue.base_payment.toLocaleString()}` : 'TBD'}
+                              Base pay {(uiV2Class ? venue.base_payment != null : !!venue.base_payment) ? `${venue.base_payment?.toLocaleString()}` : 'TBD'}
                             </div>
                             <div className="flex items-center gap-1">
                               <Music className="h-3 w-3" />
@@ -893,7 +908,7 @@ const GigBooking = () => {
                           )}
                           {renderRequirements(venue.requirements)}
                         </CardHeader>
-                        <CardContent className="mt-auto">
+                        <CardContent className={uiV2Class ? "mt-auto p-3 pt-0" : "mt-auto"}>
                           <Button
                             className="w-full min-h-11"
                             size="sm"
@@ -926,6 +941,8 @@ const GigBooking = () => {
               <OverviewPanel title="Rehearsals" icon={Users} to="/rehearsals" description="Review practice and attendance" />
               <OverviewPanel title="Equipment & crew" icon={Ticket} to="/band-crew" description="Review production requirements" />
               <OverviewPanel title="Travel" icon={MapPin} to="/travel" description="Review your travel plans" />
+              {uiV2Class && <OverviewPanel title="Band availability" icon={Users} to="/band" description="Review line-up and member availability" />}
+              {uiV2Class && <OverviewPanel title="Stage equipment" icon={Music} to="/stage-equipment" description="Review instruments and stage gear" />}
             </OverviewGrid>
           </section>
           <Card>
@@ -1015,8 +1032,9 @@ const GigBooking = () => {
                       return (
                         <div
                           key={gig.id}
-                          className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-4 sm:flex-row sm:items-start sm:justify-between"
+                          className={uiV2Class ? "rm-game-panel flex min-w-0 flex-wrap items-start gap-3 rounded-lg border bg-card p-3" : "flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-4 sm:flex-row sm:items-start sm:justify-between"}
                         >
+                          {uiV2Class && <ArtworkFrame format="tile" scene={venueScene(venue?.venue_type)} sizes="96px" className="w-24 shrink-0 rounded-sm" />}
                           <div className="space-y-2 min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2 text-sm font-semibold break-words">
                               <Music className="h-4 w-4 text-primary" />
@@ -1046,11 +1064,11 @@ const GigBooking = () => {
                             
                             {/* Ticket Sales Display - Prominent */}
                             {(gig.status === 'scheduled' || gig.status === 'confirmed') && gig.tickets_sold != null && gig.predicted_tickets != null && !!venue?.capacity && (
-                              <div className="mt-3 p-3 bg-card rounded-lg border">
-                                <div className="flex items-center gap-2 text-sm font-medium mb-2">
+                              <div className={uiV2Class ? "mt-2" : "mt-3 p-3 bg-card rounded-lg border"}>
+                                {!uiV2Class && <div className="flex items-center gap-2 text-sm font-medium mb-2">
                                   <Ticket className="h-4 w-4 text-primary" />
                                   Ticket Sales
-                                </div>
+                                </div>}
                                 <TicketSalesDisplay
                                   ticketsSold={gig.tickets_sold ?? 0}
                                   predictedTickets={gig.predicted_tickets}

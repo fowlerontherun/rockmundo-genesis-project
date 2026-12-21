@@ -1,3 +1,8 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
+import { venueScene } from "@/components/game-art/registry";
+import { gigDisplayStatus } from "@/utils/gigDisplayStatus";
 import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -312,6 +317,7 @@ export default function PerformGig() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={venueName}
       subtitle={venueLocation}
       icon={Music}
@@ -319,9 +325,10 @@ export default function PerformGig() {
       backLabel="Back to Gig Booking"
     >
 
+      {uiV2Class && (!shouldShowLiveViewer || viewerDismissed) && <LiveWorkspaceHeader title={venueName} description={`${venueLocation} · ${awaitingResults ? "Processing results" : gigDisplayStatus(gig, clock).replace(/_/g, " ")}`} scene={venueScene(gig.venues?.venue_type)} metrics={[{label:"Capacity",value:gig.venues?.capacity ?? null},{label:"Tickets sold",value:gig.tickets_sold ?? null},{label:"Ticket price",value:gig.ticket_price == null ? null : `${gig.ticket_price.toLocaleString()}`}]} actionLabel={shouldShowLiveViewer && viewerDismissed ? "Reopen stage viewer" : undefined} onAction={shouldShowLiveViewer && viewerDismissed ? () => setViewerDismissed(false) : undefined} />}
       {/* Playback is the primary surface once the gig is about to start. */}
       {shouldShowLiveViewer && !showOutcome && !viewerDismissed && (
-        <section className="space-y-4" aria-labelledby="gig-viewer-heading">
+        <section className={uiV2Class ? "min-w-0 space-y-2" : "space-y-4"} aria-labelledby="gig-viewer-heading">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 id="gig-viewer-heading" className="text-xl font-semibold">Gig Viewer</h2>
@@ -376,11 +383,11 @@ export default function PerformGig() {
               </div>
               <div className="flex items-center gap-2">
                 <Users className="h-4 w-4 text-muted-foreground" />
-                <div><p className="text-xs text-muted-foreground">Capacity</p><p className="font-medium">{capacity.toLocaleString()}</p></div>
+                <div><p className="text-xs text-muted-foreground">Capacity</p><p className="font-medium">{uiV2Class && gig.venues?.capacity == null ? "Unavailable" : capacity.toLocaleString()}</p></div>
               </div>
               <div className="flex items-center gap-2">
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
-                <div><p className="text-xs text-muted-foreground">Ticket</p><p className="font-medium">${gig.ticket_price || 0}</p></div>
+                <div><p className="text-xs text-muted-foreground">Ticket</p><p className="font-medium">{uiV2Class && gig.ticket_price == null ? "Unavailable" : `${gig.ticket_price || 0}`}</p></div>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -450,6 +457,7 @@ export default function PerformGig() {
       )}
 
       {/* Finalize Gig CTA */}
+      {uiV2Class && (gig.status === "cancelled" || String(gig.status) === "failed") && <Card className="rm-game-panel"><CardContent className="p-3"><p className="font-semibold">Performance {gig.status}</p><p className="text-sm text-muted-foreground">This show is not live. Return to the schedule for other bookings.</p><Button className="mt-2" variant="outline" size="sm" onClick={() => navigate("/gigs?tab=upcoming")}>Back to bookings</Button></CardContent></Card>}
       {awaitingResults && gig.status !== 'completed' && (
         <Card>
           <CardHeader>

@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
+import { knownGigNumber, summarizeGigRatings } from "@/components/gig/livePresentation";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -209,11 +213,12 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
     return sum + rating;
   }, 0);
   const averageGigScore = gigHistory.length > 0 ? totalGigScore / gigHistory.length : 0;
+  const recordedRatings = uiV2Class ? summarizeGigRatings(gigHistory.map(outcome => outcome.overall_rating)) : null;
 
   return (
     <>
-      <div className="space-y-4">
-        <Card className="border-dashed">
+      <div className={uiV2Class ? "space-y-2" : "space-y-4"}>
+        <Card className={uiV2Class ? "rm-game-panel" : "border-dashed"}>
           <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm text-muted-foreground">Completed Gigs</p>
@@ -221,11 +226,11 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Total Gig Score</p>
-              <p className="text-2xl font-semibold">{totalGigScore.toFixed(1)}</p>
+              <p className="text-2xl font-semibold">{recordedRatings ? recordedRatings.total?.toFixed(1) ?? "—" : totalGigScore.toFixed(1)}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Average Score</p>
-              <p className="text-2xl font-semibold">{averageGigScore.toFixed(1)}</p>
+              <p className="text-2xl font-semibold">{recordedRatings ? recordedRatings.average?.toFixed(1) ?? "—" : averageGigScore.toFixed(1)}</p>
             </div>
           </CardContent>
         </Card>
@@ -244,14 +249,17 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
             : null;
 
           return (
-            <Card key={outcome.id} className="hover:bg-accent/50 transition-colors">
-              <CardHeader>
+            <Card key={outcome.id} className={uiV2Class ? "rm-game-panel min-w-0" : "hover:bg-accent/50 transition-colors"}>
+              <CardHeader className={uiV2Class ? "p-3" : undefined}>
                 <div className="flex items-start justify-between">
-                  <div className="space-y-1">
-                    <CardTitle className="text-lg">{venue?.name || 'Unknown Venue'}</CardTitle>
+                  <div className="flex min-w-0 items-center gap-2">
+                    {uiV2Class && <ArtworkFrame scene="arena" format="tile" sizes="64px" className="w-16 shrink-0" />}
+                    <div className="min-w-0 space-y-1">
+                    <CardTitle className={uiV2Class ? "text-base break-words" : "text-lg"}>{venue?.name || 'Unknown Venue'}</CardTitle>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Calendar className="h-3 w-3" />
                       {gig?.scheduled_date ? format(new Date(gig.scheduled_date), 'PPP') : 'Unknown Date'}
+                    </div>
                     </div>
                   </div>
                   <Badge variant={
@@ -262,14 +270,14 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
                   </Badge>
                 </div>
               </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
+              <CardContent className={uiV2Class ? "p-3 pt-0" : undefined}>
+                <div className={uiV2Class ? "grid grid-cols-2 gap-2 mb-3 md:grid-cols-5" : "grid grid-cols-2 md:grid-cols-5 gap-4 mb-4"}>
                   <div className="space-y-1">
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                       <Star className="h-3 w-3" />
                       Rating
                     </div>
-                    <div className="font-semibold">{outcome.overall_rating?.toFixed(1)}/25</div>
+                    <div className="font-semibold">{uiV2Class ? (knownGigNumber(outcome.overall_rating) ? `${outcome.overall_rating.toFixed(1)}/25` : "—") : `${outcome.overall_rating?.toFixed(1)}/25`}</div>
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -277,7 +285,7 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
                       Attendance
                     </div>
                     <div className="font-semibold">
-                      {outcome.actual_attendance} ({outcome.attendance_percentage?.toFixed(0)}%)
+                      {uiV2Class ? `${knownGigNumber(outcome.actual_attendance) ? outcome.actual_attendance.toLocaleString() : "—"} (${knownGigNumber(outcome.attendance_percentage) ? `${outcome.attendance_percentage.toFixed(0)}%` : "—"})` : `${outcome.actual_attendance} (${outcome.attendance_percentage?.toFixed(0)}%)`}
                     </div>
                   </div>
                   <div className="space-y-1">
@@ -286,7 +294,7 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
                       Net Profit
                     </div>
                     <div className={`font-semibold ${outcome.net_profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      ${outcome.net_profit?.toLocaleString()}
+                      {uiV2Class && !knownGigNumber(outcome.net_profit) ? "—" : `${outcome.net_profit?.toLocaleString()}`}
                     </div>
                   </div>
                   <div className="space-y-1">
@@ -295,7 +303,7 @@ export const GigHistoryTab = ({ bandId }: GigHistoryTabProps) => {
                       Fame Gained
                     </div>
                     <div className="font-semibold text-primary">
-                      +{outcome.fame_gained}
+                      {uiV2Class ? (knownGigNumber(outcome.fame_gained) ? `${outcome.fame_gained >= 0 ? "+" : ""}${outcome.fame_gained}` : "—") : `+${outcome.fame_gained}`}
                     </div>
                   </div>
                   <div className="space-y-1">
