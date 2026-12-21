@@ -1,3 +1,9 @@
+import { prizeLabel } from "@/components/lottery/prizeLabel";
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -65,26 +71,28 @@ const PRIZE_TABLE = [
   { match: "5 + Bonus", prize: "$5,000 + 500 XP" },
   { match: "5", prize: "$1,000 + 200 XP" },
   { match: "4", prize: "$500 + 100 XP" },
-  { match: "3", prize: `Ticket refund (${TICKET_COST})` },
+  { match: "3", prize: `Ticket refund ($${TICKET_COST})` },
 ];
 
 const Lottery = () => {
   const [sectionTab, setSectionTab] = useSectionTab("play", ["play", "results", "history"]);
   const { profile } = useGameData();
-  const { data: currentDraw, isLoading: drawLoading } = useCurrentDraw();
-  const { data: myDrawTickets } = useMyTicketsForDraw(currentDraw?.id);
+  const { profileId, isLoading: profileLoading, error: profileError } = useActiveProfile();
+  const { data: currentDraw, isLoading: drawLoading, isError: drawFailed, refetch: retryDraw } = useCurrentDraw();
+  const { data: myDrawTickets, isLoading: ticketsLoading, isError: ticketsFailed, refetch: retryTickets } = useMyTicketsForDraw(currentDraw?.id);
   const { data: myTickets } = useMyTickets();
   const { data: drawHistory } = useDrawHistory();
   const buyTicket = useBuyTicket();
   const claimPrize = useClaimPrize();
 
-  const cash = (profile as any)?.cash || 0;
+  const verified = !!profileId && profile?.id === profileId && !profileLoading && !profileError;
+  const cash = verified && typeof profile.cash === "number" ? profile.cash : null;
   const ticketCount = myDrawTickets?.length || 0;
   const maxReached = ticketCount >= MAX_TICKETS_PER_DRAW;
-  const jackpotAmount = currentDraw?.jackpot_amount || 1000000;
+  const jackpotAmount = currentDraw?.jackpot_amount;
 
   const handleBuyTicket = (numbers: number[], bonus: number) => {
-    if (!currentDraw?.id) return;
+    if (!currentDraw?.id || !verified) throw new Error("Draw or character unavailable");
     return buyTicket.mutateAsync({
       drawId: currentDraw.id,
       selectedNumbers: numbers,
@@ -93,12 +101,13 @@ const Lottery = () => {
   };
 
   // Get tickets for the latest drawn draw
-  const drawnTickets = (myTickets || []).filter(
+  const visibleTickets = verified ? (myTickets ?? []).filter(ticket => ticket.profile_id === profileId) : [];
+  const drawnTickets = visibleTickets.filter(
     (t: any) => t.lottery_draws && t.lottery_draws.status !== "pending"
   );
 
   const latestDrawnDraw = (drawHistory || [])[0];
-  const ticketsForLatestDraw = (myTickets || []).filter(
+  const ticketsForLatestDraw = visibleTickets.filter(
     (t: any) => latestDrawnDraw && t.draw_id === latestDrawnDraw.id
   );
 
@@ -109,14 +118,14 @@ const Lottery = () => {
       backTo="/hub/world-social"
       backLabel="Back to World & Social"
       icon={Ticket}
-      className="max-w-3xl"
+      className={cn("max-w-3xl", uiV2Class)}
       headerActions={
         <div className="flex items-center gap-1.5">
           <Badge className="bg-primary/10 text-primary text-[10px] font-bold">
-            🏆 ${jackpotAmount.toLocaleString()}
+            <Trophy aria-hidden className="mr-1 h-3 w-3" /> Jackpot {jackpotAmount == null ? "—" : `$${jackpotAmount.toLocaleString()}`}
           </Badge>
           <Badge variant="outline" className="text-[10px]">
-            ${cash.toLocaleString()}
+            Cash {cash == null ? "—" : `$${cash.toLocaleString()}`}
           </Badge>
         </div>
       }
@@ -128,14 +137,23 @@ const Lottery = () => {
         <SummaryTabsList label="Lottery sections" className="grid-cols-2 lg:grid-cols-3">
           <SummaryTab tab="play" title="Play" icon={Ticket} description="Pick your numbers" />
           <SummaryTab tab="results" title="Results" icon={Trophy} description="Latest draws" />
-          <SummaryTab tab="history" title="History" icon={History} description="Your past tickets" />
+          <SummaryTab tab="history" title="History" icon={History} description="Past draws" />
         </SummaryTabsList>
 
         <TabsContent value="play" className="space-y-4">
-          {drawLoading ? (
+          {drawLoading || profileLoading || ticketsLoading ? (
             <Card>
               <CardContent className="py-8 text-center text-muted-foreground">Loading...</CardContent>
             </Card>
+          ) : drawFailed || !currentDraw || ticketsFailed ? (
+            <Card role="alert">
+              <CardContent className="flex flex-wrap items-center justify-between gap-2 py-4">
+                Lottery details could not be loaded.
+                <Button variant="outline" onClick={() => void (drawFailed || !currentDraw ? retryDraw() : retryTickets())}>Retry</Button>
+              </CardContent>
+            </Card>
+          ) : !verified || cash == null ? (
+            <p role="status">Waiting for a verified character and balance.</p>
           ) : (
             <>
               {/* Show existing tickets */}
@@ -150,7 +168,7 @@ const Lottery = () => {
                     {(myDrawTickets || []).map((ticket: any, idx: number) => (
                       <div key={ticket.id} className="flex flex-wrap gap-1.5 items-center border rounded-lg p-2">
                         <span className="text-xs text-muted-foreground mr-1">#{idx + 1}</span>
-                        {(ticket.selected_numbers || []).sort((a: number, b: number) => a - b).map((n: number, i: number) => (
+                        {[...(ticket.selected_numbers || [])].sort((a: number, b: number) => a - b).map((n: number, i: number) => (
                           <span key={i} className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground text-xs font-bold">
                             {n}
                           </span>
@@ -161,7 +179,7 @@ const Lottery = () => {
                         </span>
                       </div>
                     ))}
-                    {!maxReached && (
+                    {!maxReached && currentDraw.status === "pending" && (
                       <p className="text-xs text-muted-foreground text-center pt-1">
                         You can buy {MAX_TICKETS_PER_DRAW - ticketCount} more ticket{MAX_TICKETS_PER_DRAW - ticketCount !== 1 ? "s" : ""} this week
                       </p>
@@ -170,8 +188,8 @@ const Lottery = () => {
                 </Card>
               )}
 
-              {/* Number picker if not maxed out */}
-              {!maxReached && (
+              {currentDraw.status !== "pending" && <p role="status">Ticket sales for this draw have closed.</p>}
+              {!maxReached && currentDraw.status === "pending" && (
                 <>
                   {cash < TICKET_COST && (
                     <Card>
@@ -181,6 +199,7 @@ const Lottery = () => {
                     </Card>
                   )}
                   <NumberPicker
+                    key={`${profileId}:${currentDraw.id}`}
                     onSubmit={handleBuyTicket}
                     disabled={cash < TICKET_COST || buyTicket.isPending}
                     isLoading={buyTicket.isPending}
@@ -228,19 +247,19 @@ const Lottery = () => {
                 {drawnTickets.slice(0, 20).map((ticket: any) => {
                   const draw = ticket.lottery_draws;
                   const drawDate = draw?.draw_date ? new Date(draw.draw_date).toLocaleDateString() : "Unknown";
-                  const hasWon = ticket.prize_amount > 0;
+                  const award = prizeLabel(ticket);
                   return (
-                    <div key={ticket.id} className={`border rounded-lg p-3 ${hasWon ? 'border-primary/50 bg-primary/5' : ''}`}>
+                    <div key={ticket.id} className={`border rounded-lg p-3 ${award ? 'border-primary/50 bg-primary/5' : ''}`}>
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs text-muted-foreground">Draw: {drawDate}</span>
-                        {hasWon ? (
-                          <Badge className="bg-primary/10 text-primary text-xs">Won ${ticket.prize_amount?.toLocaleString()}</Badge>
+                        {award ? (
+                          <Badge className="bg-primary/10 text-primary text-xs">Won {award}</Badge>
                         ) : (
-                          <Badge variant="outline" className="text-xs">No win</Badge>
+                          <Badge variant="outline" className="text-xs">{ticket.matches == null ? "Awaiting result" : "No win"}</Badge>
                         )}
                       </div>
                       <div className="flex flex-wrap gap-1.5 items-center">
-                        {(ticket.selected_numbers || []).sort((a: number, b: number) => a - b).map((n: number, i: number) => {
+                        {[...(ticket.selected_numbers || [])].sort((a: number, b: number) => a - b).map((n: number, i: number) => {
                           const isMatch = draw?.winning_numbers?.includes(n);
                           return (
                             <span key={i} className={`inline-flex items-center justify-center h-7 w-7 rounded-full text-xs font-bold ${

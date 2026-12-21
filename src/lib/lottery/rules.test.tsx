@@ -75,7 +75,7 @@ describe("weekly lottery shared contract (#4223)", () => {
     expect(screen.getByText("7/7")).toBeInTheDocument();
   });
 
-  it("locks down the SQL and Edge Function award contract against drift", () => {
+  it("checks scheduled SQL awards and rejects a second Edge draw authority", () => {
     const migration = readFileSync("supabase/migrations/20261019063411_lottery_7_of_49_purchase_draw_contract.sql", "utf8");
     const edge = readFileSync("supabase/functions/lottery-draw/index.ts", "utf8");
     expect(migration).toMatch(/cardinality\(p_selected_numbers\) IS DISTINCT FROM 7/);
@@ -85,8 +85,12 @@ describe("weekly lottery shared contract (#4223)", () => {
     expect(migration).toMatch(/cash=cash-2 WHERE id=p_profile_id AND cash>=2/);
     expect(migration).toMatch(/elsif matches=3 then cash:=2/);
     expect(migration).toMatch(/cash:=d.jackpot_amount/);
-    expect(edge).toMatch(/generateUniqueNumbers\(7, 49\)/);
-    expect(edge).toMatch(/cash: 2, xp: 0/);
-    expect(edge).toMatch(/prize.cash = draw.jackpot_amount/);
+    expect(migration).toContain("array_length(nums,1)<7 loop");
+    expect(migration).toContain("n:=floor(random()*49)::integer+1");
+    expect(migration).toContain("if not n=any(nums)");
+    expect(migration).toContain("revoke all on function public.process_weekly_lottery_draw() from public,anon,authenticated");
+    expect(edge).toContain("lottery_draw_scheduler_only");
+    expect(edge).toContain("status: 410");
+    expect(edge).not.toContain(".rpc(");
   });
 });

@@ -1,3 +1,4 @@
+import { prizeLabel } from "./prizeLabel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export const DrawResults = ({ draw, tickets, onClaim, claimLoading }: DrawResult
           <CardContent className="space-y-3">
             {tickets.map((ticket: any) => {
               const ticketNumbers: number[] = ticket.selected_numbers || [];
-              const hasPrize = ticket.prize_cash > 0 || ticket.prize_xp > 0 || ticket.prize_fame > 0;
+              const award = prizeLabel(ticket);
 
               return (
                 <div key={ticket.id} className="border rounded-lg p-3 space-y-2">
@@ -94,16 +95,14 @@ export const DrawResults = ({ draw, tickets, onClaim, claimLoading }: DrawResult
                           {ticket.bonus_matched ? " + Bonus" : ""}
                         </Badge>
                       )}
-                      {hasPrize && (
+                      {award && (
                         <Badge className="bg-primary/10 text-primary">
                           <Gift className="h-3 w-3 mr-1" />
-                          {ticket.prize_cash > 0 && `$${ticket.prize_cash.toLocaleString()}`}
-                          {ticket.prize_xp > 0 && ` +${ticket.prize_xp} XP`}
-                          {ticket.prize_fame > 0 && ` +${ticket.prize_fame} Fame`}
+                          {award}
                         </Badge>
                       )}
                     </div>
-                    {hasPrize && !ticket.claimed && (
+                    {award && !ticket.claimed && (
                       <Button
                         size="sm"
                         onClick={() => onClaim(ticket.id)}
