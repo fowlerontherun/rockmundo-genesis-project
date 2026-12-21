@@ -35,11 +35,12 @@ export function useCurrentDraw() {
 
       if (createError) {
         // Another user might have created it concurrently
-        const { data: retry } = await supabase
+        const { data: retry, error: retryError } = await supabase
           .from("lottery_draws")
           .select("*")
           .eq("week_start", weekStart)
           .single();
+        if (retryError || !retry) throw retryError ?? createError;
         return retry;
       }
       return newDraw;
@@ -102,7 +103,7 @@ export function useBuyTicket() {
       selectedNumbers: number[];
       bonusNumber: number;
     }) => {
-      if (!profileId || !profile?.id) throw new Error("Not authenticated");
+      if (!profileId || profile?.id !== profileId) throw new Error("Verify the selected character before buying a ticket.");
       if ((profile as any).cash < TICKET_COST) throw new Error("Not enough cash");
       const selectionError = lotterySelectionError(selectedNumbers, bonusNumber);
       if (selectionError) throw new Error(selectionError);

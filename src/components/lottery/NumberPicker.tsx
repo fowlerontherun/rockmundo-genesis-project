@@ -56,7 +56,7 @@ export const NumberPicker = ({ onSubmit, disabled, isLoading }: NumberPickerProp
     <div className="space-y-4">
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-base">Pick {LOTTERY_NUMBERS_TO_PICK} Numbers (1-{LOTTERY_MAX_NUMBER})</CardTitle>
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="text-xs">
@@ -120,7 +120,7 @@ export const NumberPicker = ({ onSubmit, disabled, isLoading }: NumberPickerProp
         </CardContent>
       </Card>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-sm text-muted-foreground">
           {selectedNumbers.length === LOTTERY_NUMBERS_TO_PICK && selectedBonus !== null ? (
             <span>
@@ -133,7 +133,7 @@ export const NumberPicker = ({ onSubmit, disabled, isLoading }: NumberPickerProp
           )}
         </div>
         <Button onClick={handleSubmit} disabled={!canSubmit}>
-          {isLoading || isSubmitting ? "Buying..." : `Buy Ticket (${LOTTERY_TICKET_COST})`}
+          {isLoading || isSubmitting ? "Buying..." : `Buy Ticket ($${LOTTERY_TICKET_COST})`}
         </Button>
       </div>
     </div>
