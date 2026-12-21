@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useState } from "react";
 import { Monitor, Smartphone } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -51,13 +52,12 @@ export const DesktopOnlyGate = ({
   if (!bypass && width < MIN_WIDTH) {
     const companionPath = getMobileBridgeHref(location, false);
     return (
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-fm-bg text-fm-fg p-8">
-        <div className="max-w-md text-center space-y-5">
+      <div className={uiV2Class ? "fixed inset-0 z-[9999] overflow-y-auto bg-fm-bg text-fm-fg p-4 flex flex-col items-center" : "fixed inset-0 z-[9999] flex items-center justify-center bg-fm-bg text-fm-fg p-8"}>
+        <div className={uiV2Class ? "my-auto w-full max-w-md space-y-4 text-center" : "max-w-md text-center space-y-5"}>
           <Monitor className="h-16 w-16 mx-auto text-fm-accent" />
-          <h1 className="font-bebas text-3xl">Desktop Only</h1>
+          <h1 className="font-bebas text-3xl">{uiV2Class ? "Choose your game view" : "Desktop Only"}</h1>
           <p className="text-sm text-fm-fg-muted leading-relaxed">
-            RockMundo is built for the full desktop experience. Please open this
-            site on a computer with a browser window at least{" "}
+            {uiV2Class ? "Use the companion for quick activities, or open the full management game. For the best experience we recommend " : "RockMundo is built for the full desktop experience. Please open this site on a computer with a browser window at least " }{" "}
             <strong>1440&nbsp;×&nbsp;900</strong> pixels wide.
           </p>
           <p className="text-xs text-fm-fg-muted/70">
@@ -73,9 +73,9 @@ export const DesktopOnlyGate = ({
           </div>
           <button
             onClick={enableBypass}
-            className="text-[10px] text-fm-accent border border-fm-border px-3 py-1.5 rounded-sm hover:bg-fm-panel"
+            className={uiV2Class ? "min-h-11 w-full rounded-md border border-fm-border px-3 py-2 text-sm text-fm-accent hover:bg-fm-panel" : "text-[10px] text-fm-accent border border-fm-border px-3 py-1.5 rounded-sm hover:bg-fm-panel"}
           >
-            Preview anyway (dev)
+            {uiV2Class ? "Open full game" : "Preview anyway (dev)"}
           </button>
         </div>
       </div>

@@ -85,3 +85,18 @@ html.rm-mobile-root body {
   .rm-mobile .rm-skeleton { animation: none; }
   .rm-mobile .rm-tap { transition: none; }
 }
+
+/* Phase 19: companion tokens inherit the existing V2 palette. */
+.rm-mobile.rm-ui-v2 { --m-radius-sm: 6px; --m-radius: 8px; --m-radius-lg: 12px; --m-shadow: var(--rm-panel-edge); --m-appbar-h: 56px; --m-nav-h: 60px; gap: 0; height: var(--rm-visible-height, 100dvh); min-height: 0; padding-inline: env(safe-area-inset-left,0px) env(safe-area-inset-right,0px); }
+.rm-mobile.rm-ui-v2 .rm-mcard { min-width: 0; overflow-wrap: anywhere; }
+.rm-mobile.rm-ui-v2 .rm-mobile-header { background: hsl(var(--fm-panel)); box-shadow: var(--rm-panel-edge); }
+.rm-mobile.rm-ui-v2 footer nav a[aria-current], .rm-mobile.rm-ui-v2 footer nav button[aria-current] { box-shadow: inset 0 3px hsl(var(--fm-accent)); }
+.rm-mobile.rm-ui-v2 .rm-mobile-scroll { scroll-padding-block: 12px; }
+@media (max-height: 520px) and (orientation: landscape) {
+ .rm-mobile.rm-ui-v2 { overflow-y: auto; --m-nav-h: 48px; --m-appbar-h: 48px; }
+ .rm-mobile.rm-ui-v2 .rm-mobile-header { position: static; }
+ .rm-mobile.rm-ui-v2 .rm-mobile-scroll { flex: 1 0 180px; }
+ .rm-mobile.rm-ui-v2 footer nav ul { min-height: 48px; }
+}
+html[data-rm-keyboard="open"] .rm-mobile.rm-ui-v2 > footer { display: none; }
+html[data-rm-keyboard="open"] .rm-mobile.rm-ui-v2 .rm-mobile-scroll { flex: 1 0 120px; }

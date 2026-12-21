@@ -56,3 +56,16 @@
 @media (max-width: 600px) {
   .fm-shell.rm-ui-v2 aside.w-60 { width: min(45vw, 12rem); }
 }
+
+/* Keep full game available on small displays without hiding navigation. */
+.fm-shell.rm-ui-v2 { width: 100%; max-width: 100%; min-width: 0; height: var(--rm-visible-height, 100dvh); }
+.fm-shell.rm-ui-v2 .rm-full-navigation { max-width: 100%; }
+.fm-shell.rm-ui-v2 .rm-companion-link { display: none; }
+@media (max-width: 1439px) { .fm-shell.rm-ui-v2 .rm-companion-link { display: flex; } }
+@media (max-width: 767px) {
+ .fm-shell.rm-ui-v2 .rm-full-navigation { gap: 0; padding-inline: 2px; }
+ .fm-shell.rm-ui-v2 .rm-module-tabs { flex-basis: 100%; }
+ .fm-shell.rm-ui-v2 .rm-module-tabs > button { min-height: 44px; }
+ .fm-shell.rm-ui-v2 main > div:first-child { padding: 0.5rem; }
+}
+@media (max-height: 520px) { .fm-shell.rm-ui-v2 { overflow-y: auto; } .fm-shell.rm-ui-v2 > .flex-1 { flex: 1 0 200px; } }

@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import "@/components/fm/ui-v2.css";
+import { useResponsiveViewport } from "@/mobile/hooks/useResponsiveViewport";
 import { useEffect, useRef, ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -18,6 +21,7 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLElement>(null);
+  useResponsiveViewport(Boolean(uiV2Class));
   // Today and booking share a path but replace the whole content panel.
   const params = new URLSearchParams(location.search);
   const isHome = location.pathname.replace(/\/+$/, "") === "/mobile";
@@ -72,16 +76,17 @@ export const MobileShell = ({ children }: { children?: ReactNode }) => {
   }, [queryClient]);
 
   return (
-    <div className="rm-mobile h-[100dvh] min-h-0 overflow-hidden flex flex-col">
+    <div className={`rm-mobile h-[100dvh] min-h-0 overflow-hidden flex flex-col ${uiV2Class ?? ""}`}>
+      {uiV2Class && <a href="#mobile-main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-card focus:p-3">{t("playerControls.skipToContent")}</a>}
       <TopAppBar />
       <MobileRadioStrip />
       {!online && <div role="status" className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">{t("playerControls.offlineNotice")}</div>}
       <MobileAlertWatcher />
       <main
         ref={scrollRef}
-        id="mobile-main-content" aria-label="Companion page" className="rm-mobile-scroll min-h-0 flex-1 overflow-x-hidden"
+        id="mobile-main-content" tabIndex={uiV2Class ? -1 : undefined} aria-label="Companion page" className="rm-mobile-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden"
       >
-        <div className="px-3 py-3 space-y-3">
+        <div className={uiV2Class ? "rm-companion-content min-w-0 mx-auto w-full max-w-4xl px-3 py-3 space-y-3" : "px-3 py-3 space-y-3"}>
           {children ?? <Outlet />}
         </div>
       </main>
