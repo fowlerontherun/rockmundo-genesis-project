@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
 import { Sparkles, Music } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +13,14 @@ interface WelcomeStepProps {
 export const WelcomeStep = ({ data, updateData }: WelcomeStepProps) => {
   return (
     <div className="space-y-8">
-      {/* Hero section */}
+      {uiV2Class ? (
+        <div className="relative isolate mx-auto max-w-md overflow-hidden rounded-lg border bg-black p-4 pt-16">
+          <ArtworkImage scene="backstage" sizes="(max-width: 500px) 100vw, 448px" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/70 to-transparent" />
+          <h2 className="text-lg font-semibold text-white">Create your artist</h2>
+          <p className="text-sm text-slate-200">Choose a name for your character and an optional stage name.</p>
+        </div>
+      ) : (
       <div className="text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
           <Sparkles className="h-8 w-8 text-primary" />
@@ -23,6 +32,8 @@ export const WelcomeStep = ({ data, updateData }: WelcomeStepProps) => {
           Every legend has a beginning. Let's create yours.
         </p>
       </div>
+
+      )}
 
       {/* Name inputs */}
       <div className="mx-auto max-w-md space-y-6">
@@ -39,7 +50,7 @@ export const WelcomeStep = ({ data, updateData }: WelcomeStepProps) => {
             autoFocus
           />
           <p className="text-sm text-muted-foreground">
-            This is how you'll be known behind the scenes.
+            {uiV2Class ? "Use at least two characters. A nickname is fine." : "This is how you'll be known behind the scenes."}
           </p>
         </div>
 
@@ -61,7 +72,7 @@ export const WelcomeStep = ({ data, updateData }: WelcomeStepProps) => {
         </div>
       </div>
 
-      {/* Inspirational quote */}
+      {!uiV2Class && (
       <div className="mx-auto max-w-lg rounded-lg border border-border/50 bg-card/50 p-6 text-center">
         <blockquote className="italic text-muted-foreground">
           "Every artist was first an amateur."
@@ -70,6 +81,7 @@ export const WelcomeStep = ({ data, updateData }: WelcomeStepProps) => {
           — Ralph Waldo Emerson
         </cite>
       </div>
+      )}
     </div>
   );
 };
