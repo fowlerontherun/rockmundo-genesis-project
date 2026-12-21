@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
 import { useState } from "react";
 import type { FestivalPublicConfirmedAct, FestivalPublicEdition } from "../domain/festivalLaunch";
 import { festivalVisualIdentity } from "../domain/festivalVisualIdentity";
@@ -30,6 +32,7 @@ export function FestivalBrandArtwork({ festival, variant = "card" }: FestivalBra
         <div className="absolute -bottom-28 right-2 h-56 w-56 rotate-45 border-[22px] opacity-50" style={{ borderColor: palette.accent, borderRadius: motif === 2 ? "12%" : "50%" }} />
         <div className="absolute inset-0 opacity-40" style={{ backgroundImage: `repeating-linear-gradient(${motif === 0 ? 120 : 50}deg, transparent 0px, transparent 27px, ${palette.light}33 28px, transparent 30px)` }} />
       </>}
+      {uiV2Class && !branding.theme && (!imageUrl || imageUrl === failedUrl) && <ArtworkImage scene="festival" className="absolute inset-0 h-full w-full object-cover" sizes={backdrop ? "100vw" : "360px"} />}
       {imageUrl && imageUrl !== failedUrl && <img
         src={imageUrl}
         alt=""

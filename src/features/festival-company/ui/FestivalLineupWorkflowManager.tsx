@@ -1,3 +1,4 @@
+import { provisionalStageLabel } from "@/features/festivals/ui/festivalV2Presentation";
 import "@/components/fm/ui-v2.css";
 import { uiV2Class } from "@/config/uiV2";
 import { Music2, Star, Users } from "lucide-react";
@@ -121,6 +122,7 @@ export function FestivalLineupWorkflowManager({
         </CardContent>
       </Card>
 
+      {uiV2Class && <Card className="rm-game-panel min-w-0"><CardHeader className="p-3 pb-1"><CardTitle className="text-base">Artist allocation board</CardTitle><CardDescription>Confirmed bookings with recorded provisional dates and stage assignments. These are not published performance times.</CardDescription></CardHeader><CardContent className="p-3">{confirmed.length ? <div role="region" aria-label="Artist stage allocations" tabIndex={0} className="overflow-x-auto rounded border"><table className="w-full min-w-[580px] text-left text-xs"><thead className="bg-muted text-muted-foreground"><tr>{["Artist","Provisional date","Provisional stage","Set length","Booking status"].map(label => <th scope="col" key={label} className="p-2">{label}</th>)}</tr></thead><tbody className="divide-y">{[...confirmed].sort((a,b) => (a.provisionalDate ?? "9999").localeCompare(b.provisionalDate ?? "9999") || a.id.localeCompare(b.id)).map(booking => <tr key={booking.id}><th scope="row" className="p-2 font-medium">{displayArtist(booking.identity)}</th><td className="p-2">{booking.provisionalDate ?? "Not assigned"}</td><td className="p-2">{provisionalStageLabel(data.stages,booking.provisionalStageId)}</td><td className="p-2 tabular-nums">{booking.setMinutes} min</td><td className="p-2 capitalize">{booking.status.replaceAll("_"," ")}</td></tr>)}</tbody></table></div> : <p className="text-sm text-muted-foreground">No confirmed bookings to allocate.</p>}{data.issues.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{data.issues.filter(issue=>issue.blocking).length} blocking programme issues · review the existing application and booking controls below.</p>}</CardContent></Card>}
       {requiresConfirmedAct ? (
         <Card className="border-amber-500/40 bg-amber-500/5">
           <CardHeader>

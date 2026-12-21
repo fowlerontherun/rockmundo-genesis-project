@@ -1,0 +1,41 @@
+name: Festival UI V2 checks
+on:
+  pull_request:
+    paths:
+      - 'src/features/festivals/**'
+      - 'src/features/festival-company/**'
+      - '.github/workflows/festival-ui-v2-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  festivals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [legacy, enabled]
+    env:
+      VITE_UI_V2_ENABLED: ${{ matrix.mode == 'enabled' && 'true' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm install --global npm@10.9.2
+      - name: Install dependencies
+        id: install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size:6144
+      - name: Festival presentation and canonical workflow tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx vitest run src/features/festivals/ui/festivalV2Presentation.test.ts src/features/festival-company/ui/FestivalPublishedTimetable.test.tsx src/features/festival-company/ui/FestivalSetupSteps.test.tsx src/features/festival-company/ui/FestivalBookingPreparation.test.tsx src/features/festival-company/ui/FestivalInvitationWithdrawal.test.tsx src/features/festival-company/ui/PublicFestivalPage.recovery.test.tsx src/features/festival-company/ui/FestivalOwnerSalesPreview.behavior.test.tsx src/features/festivals/ui/FestivalOwnerNavigation.contract.test.ts src/features/festivals/ui/canonicalFestivalPlayerEntry.test.ts src/features/festivals/runtime/FestivalLiveControlRoom.test.tsx
+      - name: Production build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build

@@ -11,3 +11,10 @@ export function groupFestivalSlots<T extends {festivalDate?: string|null; stageN
   }
   return [...days].map(([day,stages]) => ({day,stages:[...stages].map(([stage,slots]) => ({stage,slots}))}));
 }
+
+/** A removed or missing provisional stage must not be labelled as a real stage. */
+export function provisionalStageLabel(stages: readonly {id:string;name:string;active:boolean}[], stageId: string|null): string {
+  if (!stageId) return "Not assigned";
+  const stage = stages.find(item => item.id === stageId);
+  return stage ? stage.name + (stage.active ? "" : " (inactive)") : "Stage unavailable";
+}
