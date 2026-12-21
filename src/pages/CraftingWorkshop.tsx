@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
+import { craftingSessionCounts } from "@/components/company/businessPresentation";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
@@ -82,6 +86,7 @@ const CraftingWorkshopInner = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Crafting Workshop"
       subtitle="Build custom instruments from raw materials"
       icon={Hammer}
@@ -89,11 +94,12 @@ const CraftingWorkshopInner = () => {
       headerActions={
         <div className="flex gap-2">
           <Badge variant="secondary" className="text-xs">{blueprints.length} Blueprints</Badge>
-          <Badge variant="secondary" className="text-xs">{activeSessions.length} Active</Badge>
+          <Badge variant="secondary" className="text-xs">{activeSessions.length} {uiV2Class ? "Builds / collections" : "Active"}</Badge>
         </div>
       }
     >
 
+      {uiV2Class && <CareerFinanceHeader eyebrow="Crafting / Luthiery" scene="workshop" title="Instrument workshop" description="Design, build and finish instruments with existing materials, blueprints and workbench controls." metrics={craftingSessionCounts(sessions)} links={[{label:"Luthier career",to:"/luthier"}]} />}
       <Tabs value={sectionTab} onValueChange={setSectionTab}>
         <SummaryTabsList label="Workshop sections" className="grid-cols-2 md:grid-cols-4">
           <SummaryTab tab="workbench" title="Workbench" icon={Guitar} />
@@ -101,7 +107,7 @@ const CraftingWorkshopInner = () => {
           <SummaryTab tab="materials" title="Materials" icon={Package} />
           <SummaryTab tab="shop" title="Materials shop" icon={ShoppingCart} />
           <SummaryTab tab="instrument-shop" title="Instrument shop" icon={Store} />
-          <SummaryTab tab="progress" title="Active builds" icon={Hammer} value={activeSessions.length > 0 ? activeSessions.length : undefined} />
+          <SummaryTab tab="progress" title={uiV2Class ? "Builds & collection" : "Active builds"} icon={Hammer} value={activeSessions.length > 0 ? activeSessions.length : undefined} />
           <SummaryTab tab="salvage" title="Salvage" icon={Recycle} />
           <SummaryTab tab="enchant" title="Enchant" icon={Sparkles} />
         </SummaryTabsList>

@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState, useEffect } from "react";
@@ -147,12 +150,14 @@ export default function PublicRelations() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Public Relations"
       subtitle="Manage media appearances and boost your fame"
       icon={Megaphone}
       backTo="/hub/career"
     >
-      <div className="space-y-6">
+      {uiV2Class && <CareerFinanceHeader eyebrow="Career / Promotion" scene="advertising" title="Public relations" description="Manage appearances, self-promotion and existing PR offers. Band and company finances remain separate." links={[{label:"Career",to:"/career"},{label:"Business",to:"/business"}]} />}
+      <div className={uiV2Class ? "space-y-3" : "space-y-6"}>
         {/* Stats Cards */}
         <MetricCardGrid
           items={[

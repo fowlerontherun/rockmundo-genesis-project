@@ -1,3 +1,9 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { matchesCompany, recordedCompanyMoney } from "@/components/company/businessPresentation";
 import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FinanceScopeNav } from "@/components/finance/FinanceScopeNav";
@@ -47,6 +53,7 @@ import { cn } from "@/lib/utils";
 const formatCurrency = formatCompanyMoney;
 
 export const CompanyDashboardContent = () => {
+  const [companySearch, setCompanySearch] = useState("");
   const { loading: authLoading } = useAuth();
   const { isLoading: profileLoading } = useActiveProfile();
   const {
@@ -118,7 +125,8 @@ export const CompanyDashboardContent = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={uiV2Class ? `${uiV2Class} min-w-0 space-y-3` : "space-y-6"}>
+      {uiV2Class && <CareerFinanceHeader eyebrow="Business / Portfolio" scene="office" title="Your company portfolio" description="Recorded company balances and operating reports. Funds remain within their respective companies." metrics={[{label:"Company records",value:companiesError || festivalCompaniesError ? "—" : totalCompanyCount},{label:"Recorded balances",value:summaryUnavailable ? "—" : recordedCompanyMoney(financialSummary?.total_balance)},{label:"30-day operating profit/loss",value:summaryUnavailable ? "—" : recordedCompanyMoney(financialSummary?.monthly_net)}]} links={[{label:"Business headquarters",to:"/business"},{label:"Reports",to:"/my-companies?tab=reports"}]} />}
       <FinanceScopeNav current="company" />
       {companiesError ? (
         <Card className="border-destructive/50">
@@ -211,7 +219,7 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.total_balance ?? 0)
+                    summaryUnavailable ? "Unavailable" : uiV2Class ? recordedCompanyMoney(financialSummary?.total_balance) : formatCurrency(financialSummary?.total_balance ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -232,7 +240,7 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.monthly_income ?? 0)
+                    summaryUnavailable ? "Unavailable" : uiV2Class ? recordedCompanyMoney(financialSummary?.monthly_income) : formatCurrency(financialSummary?.monthly_income ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -253,7 +261,7 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.monthly_expenses ?? 0)
+                    summaryUnavailable ? "Unavailable" : uiV2Class ? recordedCompanyMoney(financialSummary?.monthly_expenses) : formatCurrency(financialSummary?.monthly_expenses ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -287,11 +295,11 @@ export const CompanyDashboardContent = () => {
                   {summaryLoading ? (
                     <Skeleton className="h-8 w-24" />
                   ) : (
-                    summaryUnavailable ? "Unavailable" : formatCurrency(financialSummary?.monthly_net ?? 0)
+                    summaryUnavailable ? "Unavailable" : uiV2Class ? recordedCompanyMoney(financialSummary?.monthly_net) : formatCurrency(financialSummary?.monthly_net ?? 0)
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {summaryLoading || summaryUnavailable ? "Summary not verified" : (financialSummary?.monthly_net || 0) === 0 ? "Break-even" : (financialSummary?.monthly_net || 0) > 0
+                  {summaryLoading || summaryUnavailable || (uiV2Class && financialSummary?.monthly_net == null) ? "Summary not verified" : (financialSummary?.monthly_net || 0) === 0 ? "Break-even" : (financialSummary?.monthly_net || 0) > 0
                     ? "Profitable"
                     : "Losing money"}
                 </p>
@@ -361,7 +369,7 @@ export const CompanyDashboardContent = () => {
               </CardHeader>
               <CardContent>
                 {(() => {
-                  if (summaryLoading || summaryUnavailable) return <p className="text-sm text-muted-foreground">Runway unavailable</p>;
+                  if (summaryLoading || summaryUnavailable || (uiV2Class && (financialSummary?.monthly_expenses == null || financialSummary?.total_balance == null))) return <p className="text-sm text-muted-foreground">Runway unavailable</p>;
                   const dailyBurn =
                     (financialSummary?.monthly_expenses || 0) / 30;
                   const daysOfRunway =
@@ -402,8 +410,9 @@ export const CompanyDashboardContent = () => {
         ))}
         {hasCompanies || hasFestivalCompanies ? (
           <TabsContent value="all" className="space-y-4">
-            <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-              {companies?.map((company) => (
+            {uiV2Class && <div className="flex flex-wrap items-end gap-2 rounded-md border bg-card p-2"><div className="min-w-[min(100%,180px)] flex-1"><label htmlFor="company-search" className="text-xs font-medium">Find a company</label><Input id="company-search" value={companySearch} onChange={event => setCompanySearch(event.target.value)} placeholder="Name, industry or headquarters" /></div><Button size="sm" variant="outline" onClick={() => setCompanySearch("")}>Clear search</Button><p className="w-full text-xs text-muted-foreground" role="status">{companies?.filter(company => matchesCompany(company, companySearch)).length ?? 0} matching company records. Standalone Festival companies shown separately.</p></div>}
+            <div className={uiV2Class ? "grid gap-2 lg:grid-cols-2 2xl:grid-cols-3" : "grid gap-4 lg:grid-cols-2 2xl:grid-cols-3"}>
+              {companies?.filter(company => !uiV2Class || matchesCompany(company, companySearch)).map((company) => (
                 <CompanyCard key={company.id} company={company} />
               ))}
               {standaloneFestivals.map((festival) => (
@@ -549,6 +558,7 @@ export const CompanyDashboardContent = () => {
 
 const MyCompanies = () => (
   <FMPageScaffold
+    className={uiV2Class}
     title="My Companies"
     subtitle="Manage your businesses and Festival companies in one place"
     icon={Building2}

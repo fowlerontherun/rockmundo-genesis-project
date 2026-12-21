@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -52,6 +55,7 @@ export default function RehearsalStudioBusinessManagement() {
   return (
     <VipGate feature="Rehearsal Studio Business" description="Run a rehearsal studio.">
       <FMPageScaffold
+        className={uiV2Class}
         title={studio.name}
         subtitle={`${studio.cities?.name}, ${studio.cities?.country} • $${studio.hourly_rate}/hr`}
         icon={Music}
@@ -59,6 +63,7 @@ export default function RehearsalStudioBusinessManagement() {
       >
 
         {/* Stats Overview */}
+{uiV2Class && <CareerFinanceHeader eyebrow="Business / Rehearsal studio" scene="rehearsal" title={studio.name} description="Manage rental equipment, employees, facilities and the recorded ledger." />}
 <Tabs value={tab} onValueChange={setTab} className="space-y-3">
           <SummaryTabsList label="Management sections" className="grid-cols-2 lg:grid-cols-4">
             <SummaryTab tab="staff" title="Staff" icon={Users} value={staffError ? "Unavailable" : staffLoading ? "Loading…" : staff?.length ?? "Unavailable"} description="Employees" />

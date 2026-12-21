@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -66,8 +67,8 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
   const wageBill = active.reduce((sum, r) => sum + Number(r.salary ?? 0), 0);
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className={uiV2Class ? "rm-game-panel" : undefined}>
+      <CardHeader className={uiV2Class ? "p-3" : undefined}>
         <CardTitle className="flex items-center gap-2 text-base">
           <Users className="h-4 w-4" /> Employees ({isLoading || isError ? "—" : active.length})
         </CardTitle>
@@ -88,7 +89,7 @@ export function CompanyEmployeeRoster({ companyId, isOwner }: { companyId: strin
           </div>
         ) : (
           roster.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+            <div key={r.id} className={uiV2Class ? "flex flex-wrap items-center justify-between gap-2 rounded-md border p-2" : "flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"}>
               <div className="min-w-0">
                 <p className="text-sm font-medium break-words">{r.display_name || r.username || "Unknown"}</p>
                 <p className="text-xs text-muted-foreground break-words">

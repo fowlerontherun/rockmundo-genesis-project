@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -47,6 +50,7 @@ export default function MerchFactoryManagement() {
   return (
     <VipGate feature="Merchandise Factory" description="Produce merch and fulfill orders.">
       <FMPageScaffold
+        className={uiV2Class}
         title={factory.name}
         subtitle={`${factory.city?.name}, ${factory.city?.country}`}
         icon={Factory}
@@ -54,6 +58,7 @@ export default function MerchFactoryManagement() {
         backLabel="Back to Companies"
       >
         
+        {uiV2Class && <CareerFinanceHeader eyebrow="Business / Manufacturing" scene="merch" title={factory.name} description="Manage catalogue pricing, production queues, workers and supplier orders." />}
         <div className="grid gap-4 xl:grid-cols-3">
           <div className="xl:col-span-1">
             <FactoryCard factory={factory} />

@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CareerFinanceHeader } from "@/components/finance/CareerFinanceHeader";
 import { Link } from "react-router-dom";
 import { BookOpen, GraduationCap, Hammer, Lock, PlayCircle, Sparkles, Store, Wrench } from "lucide-react";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
@@ -31,13 +34,15 @@ function LuthierCareerInner() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Luthier"
       subtitle="Build a specialist career crafting, improving and selling player-made guitars and basses."
       icon={Hammer}
       backTo="/hub/career"
       backLabel="Back to Career"
     >
-      <div className="space-y-6">
+      {uiV2Class && <CareerFinanceHeader eyebrow="Crafting / Career" scene="workshop" title="Luthier career" description="Learn the craft, develop specialist skills and create player-made guitars and basses." links={[{label:"Education",to:"/education?skill=luthiery"}]} />}
+      <div className={uiV2Class ? "space-y-3" : "space-y-6"}>
         <Card className={unlocked ? "border-primary/30" : "border-amber-500/30"}>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">

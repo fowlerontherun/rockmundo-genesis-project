@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
+import { companyScene, recordedCompanyMoney } from "@/components/company/businessPresentation";
 import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -91,17 +94,17 @@ export const CompanyCard = ({ company, showActions = true, onClick }: CompanyCar
 
   return (
     <Card 
-      className={`group transition-all duration-200 hover:border-primary/50 ${onClick ? 'cursor-pointer' : ''} ${company.is_bankrupt ? 'opacity-75 border-destructive/30' : ''}`}
+      className={`group ${uiV2Class ? "rm-game-panel min-w-0" : ""} transition-all duration-200 hover:border-primary/50 ${onClick ? 'cursor-pointer' : ''} ${company.is_bankrupt ? 'opacity-75 border-destructive/30' : ''}`}
       onClick={onClick}
     >
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg bg-muted ${typeInfo.color}`}>
+      <CardHeader className={uiV2Class ? "p-3 pb-2" : "pb-3"}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            {uiV2Class ? <ArtworkFrame scene={companyScene(company.company_type)} format="tile" sizes="96px" className="w-20 shrink-0" /> : <div className={`p-2 rounded-lg bg-muted ${typeInfo.color}`}>
               <CompanyTypeIcon type={company.company_type} />
-            </div>
-            <div>
-              <CardTitle className="text-lg flex items-center gap-2">
+            </div>}
+            <div className="min-w-0">
+              <CardTitle className={uiV2Class ? "text-base break-words [overflow-wrap:anywhere]" : "text-lg flex items-center gap-2"}>
                 {company.name}
                 {company.is_bankrupt && (
                   <AlertTriangle className="h-4 w-4 text-destructive" />
@@ -114,18 +117,18 @@ export const CompanyCard = ({ company, showActions = true, onClick }: CompanyCar
         </div>
       </CardHeader>
       
-      <CardContent className="space-y-4">
+      <CardContent className={uiV2Class ? "p-3 pt-0 space-y-2" : "space-y-4"}>
         {company.description && (
           <p className="text-sm text-muted-foreground line-clamp-2">
             {company.description}
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-4 text-sm">
+        <div className={uiV2Class ? "grid grid-cols-2 gap-2 text-sm" : "grid grid-cols-2 gap-4 text-sm"}>
           <div className="flex items-center gap-2">
             <DollarSign className="h-4 w-4 text-emerald-500" />
             <span className={company.balance < 0 ? 'text-destructive' : 'text-foreground'}>
-              {formatCurrency(company.balance)}
+              {uiV2Class ? recordedCompanyMoney(company.balance) : formatCurrency(company.balance)}
             </span>
           </div>
           
