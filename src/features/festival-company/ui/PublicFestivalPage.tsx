@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useState } from "react";
 import { attendanceForPublicFestival, wristbandForPublicFestival } from "../domain/festivalPublicIdentity";
 import { Share2 } from "lucide-react";
@@ -203,9 +205,9 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   };
 
   return (
-    <main>
+    <main className={uiV2Class}>
       {festivalDataError && <div role="alert" className="mx-auto max-w-6xl rounded-md border border-destructive/40 p-3 text-sm">Your festival wallet, attendance, keepsakes or check-in status could not be verified. Unverified information is hidden. <button type="button" className="underline" onClick={() => { if (walletError) void retryWallet(); if (eligibilityError) void retryEligibility(); if (attendanceError) void retryAttendance(); if (memorabiliaError) void retryMemorabilia(); }}>Retry verification</button></div>}
-      <header className="relative isolate overflow-hidden bg-gradient-to-br from-violet-950 to-fuchsia-900 p-4 text-white sm:p-6 xl:p-10">
+      <header className={uiV2Class ? "relative isolate overflow-hidden border-b bg-slate-950 p-3 text-white sm:p-5" : "relative isolate overflow-hidden bg-gradient-to-br from-violet-950 to-fuchsia-900 p-4 text-white sm:p-6 xl:p-10"}>
         <FestivalBrandArtwork festival={f} variant="backdrop" />
         <div className="relative mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-center">
           <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-3 shadow-xl backdrop-blur md:h-36 md:w-36">
@@ -220,7 +222,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
                 Ticket sales: {salesStatus}
               </Badge>
             </div>
-            <h1 className="mt-4 break-words text-3xl font-bold sm:text-5xl xl:text-6xl">{f.name}</h1>
+            <h1 className={uiV2Class ? "mt-2 break-words text-2xl font-bold sm:text-4xl" : "mt-4 break-words text-3xl font-bold sm:text-5xl xl:text-6xl"}>{f.name}</h1>
             <p className="mt-3 max-w-3xl text-lg">{f.tagline}</p>
             <p className="mt-5">
               {f.city}, {f.country} · {formatFestivalEditionDate(f.startsAt, f.timezone)}–
@@ -267,9 +269,9 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl p-4 md:p-8">
+      <div className={uiV2Class ? "mx-auto max-w-6xl min-w-0 p-3 md:p-4" : "mx-auto max-w-6xl p-4 md:p-8"}>
         {f.ticketSales && (
-          <section aria-label="Festival ticket sales" className="mb-5 rounded-xl border bg-card p-4">
+          <section aria-label="Festival ticket sales" className={uiV2Class ? "rm-game-panel mb-3 rounded-lg border bg-card p-3" : "mb-5 rounded-xl border bg-card p-4"}>
             <h2 className="mb-3 text-lg font-semibold">Ticket sales so far</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div>
@@ -349,7 +351,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
           </Card>
         )}
 
-        <section aria-label="Festival experience hub" className="mb-6 space-y-4 rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/10 via-background to-fuchsia-950/10 p-5">
+        <section aria-label="Festival experience hub" className={uiV2Class ? "rm-game-panel mb-3 space-y-3 rounded-lg border bg-card p-3" : "mb-6 space-y-4 rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/10 via-background to-fuchsia-950/10 p-5"}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-primary">Explore the festival</p>
@@ -390,7 +392,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
         </section>
 
         <Tabs value={activeFestivalTab} onValueChange={setActiveFestivalTab}>
-          <TabsList aria-label="Festival sections" className="h-auto max-w-full flex-wrap justify-start gap-1">
+          <TabsList aria-label="Festival sections" className={uiV2Class ? "grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6" : "h-auto max-w-full flex-wrap justify-start gap-1"}>
             <TabsTrigger data-festival-tab="overview" value="overview">Overview</TabsTrigger>
             <TabsTrigger data-festival-tab="grounds" value="grounds">Stages & grounds</TabsTrigger>
             <TabsTrigger data-festival-tab="lineup" value="lineup">Line-up</TabsTrigger>

@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, Ticket, WandSparkles } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -290,7 +292,7 @@ export function FestivalTicketPlanner({
   };
 
   return (
-    <section className="space-y-5" aria-labelledby="simple-ticket-title">
+    <section className={uiV2Class ? "min-w-0 space-y-3" : "space-y-5"} aria-labelledby="simple-ticket-title">
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -309,7 +311,7 @@ export function FestivalTicketPlanner({
             </span>
           </div>
         </CardHeader>
-        <CardContent className="grid gap-5 md:grid-cols-2">
+        <CardContent className={uiV2Class ? "grid gap-3 p-3 md:grid-cols-2" : "grid gap-5 md:grid-cols-2"}>
           <div className="space-y-2">
             <Label htmlFor="festival-ticket-price">
               Standard ticket price ({currency})

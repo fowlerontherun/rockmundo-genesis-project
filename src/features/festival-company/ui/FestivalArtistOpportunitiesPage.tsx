@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { FestivalWorkspaceBanner } from "@/features/festivals/ui/FestivalWorkspaceBanner";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -304,7 +307,8 @@ export default function FestivalArtistOpportunitiesPage() {
   };
 
   return (
-    <main className="mx-auto max-w-5xl space-y-5 p-4">
+    <main className={uiV2Class ? `${uiV2Class} mx-auto max-w-5xl min-w-0 space-y-3 p-3` : "mx-auto max-w-5xl space-y-5 p-4"}>
+      {uiV2Class && <FestivalWorkspaceBanner eyebrow="Artist / Opportunities" title="Festival bookings" description="Review applications, invitations, offers and confirmed bookings for your existing artist identities." />}
       <header>
         <h1 className="text-3xl font-bold">Festival opportunities</h1>
         <p className="text-muted-foreground">

@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { Music2, Star, Users } from "lucide-react";
 import {
   Card,
@@ -68,13 +70,13 @@ export function FestivalLineupWorkflowManager({
   const headliners = confirmed.filter((booking) => booking.billingPosition === "headliner");
 
   return (
-    <div className="space-y-4">
-      <Card className="overflow-hidden border-primary/30 bg-primary/5">
+    <div className={uiV2Class ? "space-y-3 min-w-0" : "space-y-4"}>
+      <Card className={uiV2Class ? "rm-game-panel overflow-hidden border-primary/30" : "overflow-hidden border-primary/30 bg-primary/5"}>
         <CardHeader className="text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">
             Annual Festival bill
           </p>
-          <CardTitle className="text-3xl">{data.festivalName}</CardTitle>
+          <CardTitle className={uiV2Class ? "text-xl" : "text-3xl"}>{data.festivalName}</CardTitle>
           <CardDescription>
             {data.festivalDates.join(" · ") || "Dates to be confirmed"}
           </CardDescription>
@@ -100,7 +102,7 @@ export function FestivalLineupWorkflowManager({
               <div key={booking.id} className="rounded-md border bg-background/70 p-3 text-left">
                 <p className="font-semibold">{displayArtist(booking.identity)}</p>
                 <p className="text-xs capitalize text-muted-foreground">
-                  {billingLabel(booking)} · {booking.setMinutes} min set
+                  {billingLabel(booking)} · {booking.setMinutes} min set{uiV2Class ? ` · ${booking.status.replaceAll("_"," ")}` : ""}
                 </p>
               </div>
             ))}

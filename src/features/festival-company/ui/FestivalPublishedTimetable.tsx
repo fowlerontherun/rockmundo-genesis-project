@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { groupFestivalSlots } from "@/features/festivals/ui/festivalV2Presentation";
 import { useState } from "react";
 import type { FestivalPublicConfirmedAct } from "../domain/festivalLaunch";
 import {
@@ -75,7 +78,7 @@ export function FestivalPublishedTimetable({ performances, timezone, now, cancel
             </div>
           ) : (
             <>
-              <div className="space-y-2">
+              {uiV2Class ? <div className="space-y-3">{groupFestivalSlots(visible).map(day => <section key={day.day} className="space-y-2" aria-label={day.day || "Date pending"}><h3 className="font-semibold">{day.day ? dayLabel(day.day) : "Date pending"}</h3><div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">{day.stages.map(stage => <section key={stage.stage} className="rm-game-panel min-w-0 rounded-lg border bg-card p-2"><h4 className="border-b pb-2 text-sm font-semibold">{stage.stage || "Stage pending"}</h4><ol className="space-y-2 pt-2">{stage.slots.map(entry => { const current = !cancelled && Date.parse(entry.startsAt!) <= now && now < Date.parse(entry.endsAt!); const next = !cancelled && firstUpcoming?.id === entry.id; const overlaps = conflicts.has(entry.id); return <li key={entry.id} className={`rounded border border-l-4 p-2 ${overlaps ? "border-l-amber-400" : current ? "border-l-violet-400" : "border-l-primary"}`}><div className="text-xs tabular-nums text-muted-foreground"><time dateTime={entry.startsAt!}>{formatFestivalEditionTime(entry.startsAt!,timezone)}</time> – <time dateTime={entry.endsAt!}>{formatFestivalEditionTime(entry.endsAt!,timezone)}</time></div><strong className="break-words text-sm">{entry.artistName}</strong>{cancelled ? <p className="text-xs">Cancelled edition · archived programme</p> : current ? <p className="text-xs">Scheduled now · not live confirmed</p> : next ? <p className="text-xs">Next scheduled set</p> : null}{overlaps && <p role="note" className="mt-1 text-xs text-amber-700 dark:text-amber-300">Published times overlap with another act on this stage. The organiser may update the timetable.</p>}</li>; })}</ol></section>)}</div></section>)}</div> : <div className="space-y-2">
                 {visible.map((entry) => {
                   const current = !cancelled && Date.parse(entry.startsAt!) <= now && now < Date.parse(entry.endsAt!);
                   const next = !cancelled && firstUpcoming?.id === entry.id;
@@ -105,7 +108,7 @@ export function FestivalPublishedTimetable({ performances, timezone, now, cancel
                     </article>
                   );
                 })}
-              </div>
+              </div>}
               {filtered.length > limit && (
                 <button type="button" className="rounded-lg border px-4 py-2 text-sm font-semibold hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => setLimit((value) => value + 12)}>
                   Show more sets ({filtered.length - limit} remaining)

@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
+import { formatFestivalEditionDate } from "./festivalPublicDisplay";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BadgeCheck, CalendarDays, MapPin, Music2, Search, Sparkles, Ticket } from "lucide-react";
@@ -90,10 +94,11 @@ export default function PublicFestivalDirectory() {
   const storyAttendance = activeAttendance.find((item) => item.id === storyAttendanceId) ?? null;
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
-      <header className="rounded-3xl bg-gradient-to-br from-violet-950 via-slate-950 to-fuchsia-950 p-6 text-white md:p-8">
+    <main className={uiV2Class ? `${uiV2Class} mx-auto max-w-7xl min-w-0 space-y-3 p-3 md:p-4` : "mx-auto max-w-7xl space-y-6 p-4 md:p-8"}>
+      <header className={uiV2Class ? "relative isolate overflow-hidden rounded-lg border bg-slate-950 p-4 text-white md:p-5" : "rounded-3xl bg-gradient-to-br from-violet-950 via-slate-950 to-fuchsia-950 p-6 text-white md:p-8"}>
+        {uiV2Class && <><ArtworkImage scene="festival" className="absolute inset-0 -z-20 h-full w-full object-cover" sizes="100vw" /><span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/85 to-black/50" /></>}
         <Badge className="mb-3">World festivals</Badge>
-        <h1 className="text-4xl font-black tracking-tight md:text-6xl">Find your next Festival</h1>
+        <h1 className={uiV2Class ? "text-2xl font-bold" : "text-4xl font-black tracking-tight md:text-6xl"}>Find your next Festival</h1>
         <p className="mt-3 max-w-2xl text-violet-100">
           Browse real company-run Festivals, see the line-up, buy an admission ticket and turn up as your active character.
         </p>
@@ -228,7 +233,7 @@ export default function PublicFestivalDirectory() {
         </Card>
       ) : null}
 
-      <section aria-label="Festival directory" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section aria-label="Festival directory" className={uiV2Class ? "grid gap-2 sm:grid-cols-2 xl:grid-cols-3" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"}>
         {!isLoading && !isError && visibleFestivals.map((festival) => {
           const availableAdmission = festival.ticketProducts.filter((product) => product.productClass === "admission" && product.availableQuantity > 0 && product.saleStatus === "tickets_on_sale" && festival.launchStatus === "tickets_on_sale");
           const admissionCurrencies = new Set(availableAdmission.map((product) => product.currency));
@@ -259,9 +264,9 @@ export default function PublicFestivalDirectory() {
               to={festivalRoutes.publicCompany(festival.slug)}
               className="group rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
             >
-              <Card className="h-full overflow-hidden transition group-hover:-translate-y-1 group-hover:border-primary">
+              <Card className={uiV2Class ? "rm-game-panel h-full min-w-0 overflow-hidden group-hover:border-primary" : "h-full overflow-hidden transition group-hover:-translate-y-1 group-hover:border-primary"}>
                 <FestivalBrandArtwork festival={festival} />
-                <CardHeader className="pb-3">
+                <CardHeader className={uiV2Class ? "p-3 pb-1" : "pb-3"}>
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <CardTitle>{festival.name}</CardTitle>
@@ -274,7 +279,7 @@ export default function PublicFestivalDirectory() {
                     </Badge>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-2 text-sm">
+                <CardContent className={uiV2Class ? "space-y-2 p-3 pt-0 text-sm" : "space-y-2 text-sm"}>
                   {myAttendance ? (
                     <div className="mb-3 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2">
                       <span className="font-medium">{attendanceLabel(myAttendance.status)}</span>
@@ -290,7 +295,7 @@ export default function PublicFestivalDirectory() {
                   </p>
                   <p className="flex items-center gap-2">
                     <CalendarDays size={16} />
-                    {new Date(festival.startsAt).toLocaleDateString("en-GB", {
+                    {uiV2Class ? formatFestivalEditionDate(festival.startsAt, festival.timezone, {day:"numeric",month:"short",year:"numeric"}) : new Date(festival.startsAt).toLocaleDateString("en-GB", {
                       day: "numeric",
                       month: "short",
                       year: "numeric",
