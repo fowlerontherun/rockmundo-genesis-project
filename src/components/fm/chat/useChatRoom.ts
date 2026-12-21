@@ -82,20 +82,15 @@ export function useChatRoom(channelKey: string | null) {
       if (requestId !== requestIdRef.current) return;
       const expires=Date.now()+CHAT_IDENTITY_TTL;
       const profileIds=Array.from(new Set<string>(rows.map(row=>row.profile_id).filter((id):id is string=>typeof id==="string"))).filter(id=>!getChatIdentity(cache,"p:"+id));
-      const userIds=Array.from(new Set<string>(rows.filter(row=>!row.profile_id).map(row=>row.user_id))).filter(id=>!getChatIdentity(cache,"u:"+id));
       if(profileIds.length){
         const {data,error}=await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id",profileIds);
         if(requestId!==requestIdRef.current)return;
         if(!error)for(const p of data??[])cache.set("p:"+p.id,{name:p.display_name?.trim()||p.username?.trim()||"Player",avatar:p.avatar_url??null,expires});
       }
-      if(userIds.length){
-        const {data,error}=await supabase.from("profiles").select("user_id,display_name,username").in("user_id",userIds);
-        if(requestId!==requestIdRef.current)return;
-        if(!error)for(const p of data??[])if(p.user_id)cache.set("u:"+p.user_id,{name:p.display_name?.trim()||p.username?.trim()||"Player",avatar:null,expires});
-      }
       if(requestId!==requestIdRef.current)return;
       setMessages(previous=>stableChatHistory(previous,rows.map(row=>{
-        const identity=getChatIdentity(cache,row.profile_id?"p:"+row.profile_id:"u:"+row.user_id);
+        // Account-only history cannot identify which character spoke.
+        const identity = row.profile_id ? getChatIdentity(cache, "p:" + row.profile_id) : undefined;
         return {...row,displayName:identity?.name??"Player",avatarUrl:identity?.avatar??null} as ChatRoomMessage;
       })));
       setError(null);

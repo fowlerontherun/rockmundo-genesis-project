@@ -1,3 +1,4 @@
+import { directMessageHistoryFilter } from "@/features/direct-messages/services/directMessageKeyset";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -8,8 +9,10 @@ const inbox = readFileSync(resolve(process.cwd(), "src/hooks/useUnifiedInbox.ts"
 
 describe("character-scoped messaging and inbox source contracts", () => {
   it("includes viewer identity in message queries and all invalidations", () => {
-    expect(hook).not.toContain('["direct-messages", conversationId ?? channelId]');
-    expect(hook.match(/\["direct-messages", myProfileId, conversationId \?\? channelId\]/g)).toHaveLength(6);
+    expect(hook).toContain('queryKey: ["direct-messages", myProfileId, conversationId ?? channelId, activeProfileId]');
+    const keys = hook.match(/invalidateQueries\(\{ queryKey: \["direct-messages"[^\]]*\]/g) ?? [];
+    expect(keys.length).toBeGreaterThan(0);
+    for (const key of keys) expect(key).toContain('["direct-messages", myProfileId');
   });
 
   it("does not fetch or cache a different character's unread count", () => {
@@ -20,7 +23,10 @@ describe("character-scoped messaging and inbox source contracts", () => {
   });
 
   it("keeps direct-channel fallback history visible after a conversation exists", () => {
-    expect(hook).toContain("conversation_id.eq.${conversationId},and(conversation_id.is.null,channel_id.eq.${directChannelId})");
+    expect(hook).toContain("query.or(directMessageHistoryFilter(conversationId, directChannelId, pageParam))");
+    expect(directMessageHistoryFilter("thread", "pair", null)).toBe(
+      "or(conversation_id.eq.thread,and(conversation_id.is.null,channel_id.eq.pair))",
+    );
     expect(hook).toContain('.is("conversation_id", null)');
   });
 
