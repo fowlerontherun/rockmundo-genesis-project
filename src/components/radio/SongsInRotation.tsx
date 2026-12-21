@@ -1,3 +1,4 @@
+import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,12 +33,18 @@ interface SongsInRotationProps {
 }
 
 export function SongsInRotation({ userId }: SongsInRotationProps) {
+  const { profileId, userId: activeUserId, isLoading, error } = useActiveProfile();
+  if (!profileId || userId !== activeUserId || isLoading || error) return null;
+  return <CharacterRotation key={profileId} profileId={profileId} />;
+}
+
+function CharacterRotation({ profileId }: { profileId: string }) {
   const [selectedSong, setSelectedSong] = useState<SongRotationData | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   // Fetch songs in rotation with aggregated play data
   const { data: songsInRotation = [], isLoading } = useQuery({
-    queryKey: ["songs-in-rotation", userId],
+    queryKey: ["songs-in-rotation", profileId],
     queryFn: async () => {
       // Get accepted submissions to find songs in rotation
       const { data: acceptedSubmissions, error: subError } = await supabase
@@ -46,7 +53,7 @@ export function SongsInRotation({ userId }: SongsInRotationProps) {
           song_id,
           songs!inner(id, title, genre, audio_url, audio_generation_status)
         `)
-        .eq("user_id", userId)
+        .eq("profile_id", profileId)
         .eq("status", "accepted");
 
       if (subError) throw subError;
@@ -103,7 +110,7 @@ export function SongsInRotation({ userId }: SongsInRotationProps) {
       // Sort by total plays
       return results.sort((a, b) => b.total_plays - a.total_plays);
     },
-    enabled: !!userId,
+    enabled: !!profileId,
     staleTime: 5 * 60 * 1000,
   });
 

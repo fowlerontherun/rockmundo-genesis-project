@@ -37,12 +37,13 @@ export interface RadioSubmission {
   reviewed_at: string | null;
   rejection_reason: string | null;
   station?: RadioStation;
-  song?: any;
-  band?: any;
+  song?: { id: string; title: string; genre: string } | null;
+  band?: { id: string; name: string } | null;
 }
 
 export const useRadioStations = () => {
-  const { profileId, userId } = useActiveProfile();
+  const { profileId, userId, isLoading: checkingProfile, error: profileError } = useActiveProfile();
+  const verified = !!profileId && !!userId && !checkingProfile && !profileError;
   const queryClient = useQueryClient();
 
   // Fetch all stations with city info
@@ -63,54 +64,23 @@ export const useRadioStations = () => {
   const { data: mySubmissions = [], isLoading: submissionsLoading, isError: submissionsError, refetch: retrySubmissions } = useQuery({
     queryKey: ["my-radio-submissions", userId, profileId],
     queryFn: async () => {
-      if (!userId && !profileId) return [];
+      if (!verified) return [];
 
-      let query = supabase
+      const { data, error } = await supabase
         .from("radio_submissions")
         .select(`
           *,
           station:radio_stations!inner(id, name, station_type, quality_level),
           song:songs!inner(id, title, genre)
         `)
+        .eq("profile_id", profileId)
         .order("submitted_at", { ascending: false });
 
-      if (userId && profileId) {
-        query = query.or(`user_id.eq.${userId},profile_id.eq.${profileId}`);
-      } else if (userId) {
-        query = query.eq("user_id", userId);
-      } else if (profileId) {
-        query = query.eq("profile_id", profileId);
-      }
-
-      const { data, error } = await query;
-
       if (error) throw error;
-      return data as any[];
+      return data ?? [];
     },
-    enabled: !!userId || !!profileId,
+    enabled: verified,
   });
-
-  // Fetch submissions for specific station
-  const getStationSubmissions = (stationId: string) =>
-    useQuery({
-      queryKey: ["station-submissions", stationId],
-      queryFn: async () => {
-        const { data, error } = await supabase
-          .from("radio_submissions")
-          .select(`
-            *,
-            song:songs!inner(id, title, genre),
-            band:bands(id, name)
-          `)
-          .eq("station_id", stationId)
-          .eq("status", "accepted")
-          .order("submitted_at", { ascending: false });
-
-        if (error) throw error;
-        return data as any[];
-      },
-      enabled: !!stationId,
-    });
 
   // Submit song to radio station
   const submitToStation = useMutation({
@@ -123,7 +93,7 @@ export const useRadioStations = () => {
       songId: string;
       bandId?: string;
     }) => {
-      if (!profileId || !userId) throw new Error("No active profile");
+      if (!verified) throw new Error("No active profile");
 
       // Check if already submitted
       const { data: existing } = await supabase
@@ -158,7 +128,7 @@ export const useRadioStations = () => {
       queryClient.invalidateQueries({ queryKey: ["my-radio-submissions"] });
       toast.success("Song submitted for review");
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast.error("Failed to submit song", { description: error.message });
     },
   });
@@ -166,15 +136,36 @@ export const useRadioStations = () => {
 
   return {
     stations,
-    mySubmissions,
-    isLoading: stationsLoading || submissionsLoading,
+    mySubmissions: verified ? mySubmissions : [],
+    isLoading: checkingProfile || stationsLoading || submissionsLoading,
     stationsError,
-    submissionsError,
+    submissionsError: !!profileError || submissionsError,
     retryStations,
     retrySubmissions,
-    getStationSubmissions,
     submitToStation: submitToStation.mutate,
     submitToStationAsync: submitToStation.mutateAsync,
     isSubmitting: submitToStation.isPending,
   };
 };
+
+// Fetch submissions for specific station
+export const useStationSubmissions = (stationId: string) =>
+  useQuery({
+    queryKey: ["station-submissions", stationId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("radio_submissions")
+        .select(`
+          *,
+          song:songs!inner(id, title, genre),
+          band:bands(id, name)
+        `)
+        .eq("station_id", stationId)
+        .eq("status", "accepted")
+        .order("submitted_at", { ascending: false });
+
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: !!stationId,
+  });

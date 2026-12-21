@@ -190,27 +190,22 @@ export function RadioSubmissionWizard({ bandId, onComplete }: RadioSubmissionWiz
 
 
   const { data: existingSubmissions = [] } = useQuery({
-    queryKey: ["existing-submissions", selectedSong?.id],
+    queryKey: ["existing-submissions", selectedSong?.id, userId, profileId],
     queryFn: async () => {
-      if (!selectedSong || (!profileId && !userId)) return [];
+      if (!selectedSong || !profileId || !userId) return [];
       let query = supabase
         .from("radio_submissions")
         .select("station_id")
         .eq("song_id", selectedSong.id);
 
-      if (profileId && userId) {
-        query = query.or(`profile_id.eq.${profileId},user_id.eq.${userId}`);
-      } else if (profileId) {
-        query = query.eq("profile_id", profileId);
-      } else if (userId) {
-        query = query.eq("user_id", userId);
-      }
+      // Eligibility retains the existing duplicate check across the account.
+      query = query.or(`profile_id.eq.${profileId},user_id.eq.${userId}`);
 
       const { data, error } = await query;
       if (error) throw error;
       return data.map(s => s.station_id);
     },
-    enabled: !!selectedSong && (!!profileId || !!userId),
+    enabled: !!selectedSong && !!profileId && !!userId,
   });
 
   const { data: currentCityId } = useQuery({
@@ -345,7 +340,7 @@ export function RadioSubmissionWizard({ bandId, onComplete }: RadioSubmissionWiz
       setSubmissionResults(results);
       setStep(4);
       queryClient.invalidateQueries({ queryKey: ["my-radio-submissions"] });
-      queryClient.invalidateQueries({ queryKey: ["existing-submissions", selectedSong?.id] });
+      queryClient.invalidateQueries({ queryKey: ["existing-submissions", selectedSong?.id, userId, profileId] });
       
       if (results.pending.length > 0) {
         toast.info(`${results.pending.length} submissions pending review`);
