@@ -5,6 +5,7 @@ import { useRealtimePresence } from "./useRealtimePresence";
 import { usePublicPresence } from "./usePublicPresence";
 
 interface UsePlayerPresenceStatsOptions {
+  playersOnly?: boolean;
   refreshInterval?: number | null;
   /** Use public presence (doesn't require auth) - for login/landing pages */
   publicMode?: boolean;
@@ -49,6 +50,7 @@ const isMissingRelationError = (error: unknown): boolean => {
 export const usePlayerPresenceStats = (
   options: UsePlayerPresenceStatsOptions = {},
 ): PlayerPresenceStats => {
+  const playersOnly = options.playersOnly ?? false;
   const refreshInterval = options.refreshInterval ?? DEFAULT_REFRESH_INTERVAL;
   const publicMode = options.publicMode ?? false;
   const mountedRef = useRef(true);
@@ -88,10 +90,10 @@ export const usePlayerPresenceStats = (
           .from("profiles")
           .select("id", { count: "exact", head: true })
           .is("deleted_at", null),
-        supabase
+        playersOnly ? null : supabase
           .from("bands")
           .select("id", { count: "exact", head: true }),
-        supabase
+        playersOnly ? null : supabase
           .from("profiles")
           .select("id", { count: "exact", head: true })
           .is("deleted_at", null)
@@ -99,7 +101,7 @@ export const usePlayerPresenceStats = (
       ]);
 
       for (const result of [playersResult, bandsResult, newPlayersResult]) {
-        if (result.error && !isMissingRelationError(result.error)) {
+        if (result?.error && !isMissingRelationError(result.error)) {
           throw result.error;
         }
       }
@@ -109,8 +111,8 @@ export const usePlayerPresenceStats = (
       }
 
       setTotalPlayers(playersResult.error ? 0 : playersResult.count ?? 0);
-      setTotalBands(bandsResult.error ? 0 : bandsResult.count ?? 0);
-      setNewPlayersThisWeek(newPlayersResult.error ? 0 : newPlayersResult.count ?? 0);
+      setTotalBands(!bandsResult ? null : bandsResult.error ? 0 : bandsResult.count ?? 0);
+      setNewPlayersThisWeek(!newPlayersResult ? null : newPlayersResult.error ? 0 : newPlayersResult.count ?? 0);
       setLastUpdated(new Date());
       setError(null);
     } catch (err) {
@@ -126,7 +128,7 @@ export const usePlayerPresenceStats = (
         setLoading(false);
       }
     }
-  }, []);
+  }, [playersOnly]);
 
   useEffect(() => {
     void fetchStats();
@@ -136,7 +138,7 @@ export const usePlayerPresenceStats = (
     }
 
     const intervalId = window.setInterval(() => {
-      void fetchStats();
+      if (document.visibilityState === "visible") void fetchStats();
     }, refreshInterval);
 
     return () => {
