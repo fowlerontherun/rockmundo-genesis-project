@@ -13,7 +13,7 @@ function PortraitImage({ src, alt }: { src: string; alt: string }) {
   return <img src={src} alt={alt} className="aspect-square w-full object-contain" onError={() => setFailedUrl(src)} />;
 }
 
-export default function PortraitLineup({ members }: { members: PortraitMember[] }) {
+export default function PortraitLineup({ members, solo = false }: { members: PortraitMember[]; solo?: boolean }) {
   const models = useGigPlayerModels(members.flatMap(m => m.profileId ? [m.profileId] : []), true);
   const [attempt, setAttempt] = useState(0);
   const data = models.data;
@@ -54,26 +54,26 @@ export default function PortraitLineup({ members }: { members: PortraitMember[] 
   const missingStage = !models.isError && !!current?.done && members.some(m => m.profileId && !data?.appearances[m.profileId]);
   return <div className="space-y-3">
     {loading && <p role="status" className="text-sm text-white/80">Preparing your saved avatars…</p>}
-    <div className="flex snap-x gap-3 overflow-x-auto pb-2">
+    <div className={solo ? "flex justify-center" : "flex snap-x gap-3 overflow-x-auto pb-2"}>
       {members.map(member => {
         const savedStage = !!member.profileId && !!data?.appearances[member.profileId] && !models.isError;
         const capturedAvatar = savedStage ? current?.images[member.id] : null;
         const photoUrl = member.photoUrl && /^https:\/\//i.test(member.photoUrl) ? member.photoUrl : null;
         const displayUrl = capturedAvatar || photoUrl;
         const usingPhoto = !capturedAvatar && !!photoUrl;
-        return <figure key={member.id} className="w-32 shrink-0 snap-start rounded-lg border border-white/15 bg-black/20 p-2 sm:w-40">
+        return <figure key={member.id} className={solo ? "w-full max-w-xs" : "w-32 shrink-0 snap-start rounded-lg border border-white/15 bg-black/20 p-2 sm:w-40"}>
           {displayUrl ? <PortraitImage src={displayUrl}
             alt={usingPhoto ? `${member.name} profile photo (saved 3D avatar unavailable)` : `${member.name} in their saved outfit`}
           /> : <div className="flex aspect-[2/3] items-center justify-center p-3 text-center text-xs text-white/60">{member.profileId && loading ? 'Loading avatar' : 'No portrait available'}</div>}
           <figcaption className="mt-2 break-words text-center text-sm font-semibold">{member.name}
-            <span className="block text-xs font-normal text-white/70">{member.instrument || 'Band member'}</span>
+            <span className="block text-xs font-normal text-white/70">{solo ? 'Stage look' : member.instrument || 'Band member'}</span>
             {usingPhoto && <span className="block text-[10px] font-normal text-amber-100">Profile photo · saved 3D avatar unavailable</span>}
           </figcaption>
         </figure>;
       })}
     </div>
     {missingStage && <p role="status" className="text-xs text-amber-100/90">
-      Some members have not saved an Avatar V1 appearance. Their existing profile photo is shown when available; otherwise ask them to save a character in the Avatar Editor.
+      {solo ? "Save a stage look in the Avatar Creator to see it here." : "Some members have not saved an Avatar V1 appearance. Their existing profile photo is shown when available; otherwise ask them to save a character in the Avatar Editor."}
     </p>}
     {failed && <div className="flex flex-wrap items-center gap-3"><p className="text-sm text-white/80">Some saved visuals could not load.</p><Button variant="secondary" size="sm" onClick={() => { setAttempt(a => a + 1); void models.refetch(); }}>Retry portraits</Button></div>}
   </div>;

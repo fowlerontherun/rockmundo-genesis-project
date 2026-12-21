@@ -1,3 +1,6 @@
+import { GearArtwork } from "@/components/character/GearArtwork";
+import { uiV2Class } from "@/config/uiV2";
+import { LifeNavigation } from "@/components/character/LifeNavigation";
 import { LearningArtwork, artworkPalette } from '@/components/game-art/GameArtwork';
 import { HousingArtwork } from '@/components/game-art/HousingArtwork';
 import { useState, useEffect, useMemo } from "react";
@@ -197,12 +200,14 @@ const InventoryManager = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Inventory Manager"
       subtitle="Manage your items, memorabilia, books, equipment, and property keys."
       icon={Store}
       backTo="/character"
       backLabel="Back to Character"
     >
+      {uiV2Class && <LifeNavigation current="Inventory" />}
       <CharacterDevelopmentNav current="inventory" />
 
 
@@ -250,6 +255,7 @@ const InventoryManager = () => {
                   {personalGear.map((g: any) => {
                     return (
                       <Card key={g.id} className="border-2">
+                        {uiV2Class && <GearArtwork category={g.gear_type} subcategory={g.gear_type}/>}
                         <CardHeader className="pb-2">
                           <div className="flex items-start justify-between gap-2">
                             <CardTitle className="min-w-0 text-base leading-tight [overflow-wrap:anywhere]">{g.gear_name}</CardTitle>

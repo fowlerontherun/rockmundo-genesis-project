@@ -48,25 +48,8 @@ export interface PlayerEquipment {
   equipment: EquipmentItem;
 }
 
-/** Equipment is owned by a character profile, not the account. */
-export const useEquipmentStore = (_profileId?: string) => {
-  const { userId, profileId } = useActiveProfile();
-  const queryClient = useQueryClient();
-
-  const { data: catalog = [], isLoading: catalogLoading, isError: catalogError, refetch: retryCatalog } = useQuery({
-    queryKey: ["equipment-catalog"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("equipment_catalog")
-        .select("*")
-        .eq("is_available", true)
-        .order("rarity", { ascending: false });
-      if (error) throw error;
-      return data as EquipmentItem[];
-    },
-  });
-
-  const { data: inventory = [], isLoading: inventoryLoading, isError: inventoryError, refetch: retryInventory } = useQuery({
+export function useCharacterEquipment(profileId?: string | null) {
+  return useQuery({
     queryKey: ["player-equipment", profileId],
     queryFn: async () => {
       if (!profileId) return [];
@@ -133,6 +116,27 @@ export const useEquipmentStore = (_profileId?: string) => {
     },
     enabled: !!profileId,
   });
+}
+
+/** Equipment is owned by a character profile, not the account. */
+export const useEquipmentStore = (_profileId?: string) => {
+  const { userId, profileId } = useActiveProfile();
+  const queryClient = useQueryClient();
+
+  const { data: catalog = [], isLoading: catalogLoading, isError: catalogError, refetch: retryCatalog } = useQuery({
+    queryKey: ["equipment-catalog"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("equipment_catalog")
+        .select("*")
+        .eq("is_available", true)
+        .order("rarity", { ascending: false });
+      if (error) throw error;
+      return data as EquipmentItem[];
+    },
+  });
+
+  const { data: inventory = [], isLoading: inventoryLoading, isError: inventoryError, refetch: retryInventory } = useCharacterEquipment(profileId);
 
   const purchaseEquipment = useMutation({
     mutationFn: async (equipmentId: string) => {

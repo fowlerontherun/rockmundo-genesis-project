@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -57,21 +58,21 @@ export const WellnessVitalsPanel = ({ vitals, fame = 0 }: { vitals: Vitals | nul
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      <div className={uiV2Class ? "grid gap-2 md:grid-cols-2" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5"}>
         {statMeta.map((meta) => {
           const unlocked = isWellnessStatUnlocked(meta.key, fame);
           const value = meta.key === "overall_wellness" ? overall : core[meta.key as keyof WellnessCoreValues];
           const tier = WELLNESS_BALANCE.tiers.find((t) => t.stats.includes(meta.key));
           return (
             <Card key={meta.key} className={!unlocked ? "border-dashed opacity-80" : undefined}>
-              <CardContent className="space-y-3 p-4">
+              <CardContent className={uiV2Class ? "grid grid-cols-[1fr_auto] items-center gap-2 p-3 [&>p]:col-span-2 [&>[role=progressbar]]:col-span-2" : "space-y-3 p-4"}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-semibold">{meta.icon}{meta.label}</span>
                   {!unlocked ? <Lock className="h-4 w-4 text-muted-foreground" /> : <Badge variant="outline">{labelForValue(value, meta.invert)}</Badge>}
                 </div>
                 {unlocked ? (
                   <>
-                    <div className="text-2xl font-bold tabular-nums">{value}<span className="text-xs text-muted-foreground">/100</span></div>
+                    <div className={uiV2Class ? "text-sm font-bold tabular-nums" : "text-2xl font-bold tabular-nums"}>{value}<span className="text-xs text-muted-foreground">/100</span></div>
                     <Progress value={meta.invert ? 100 - value : value} aria-label={`${meta.label} ${value} out of 100`} />
                     <p className="text-xs text-muted-foreground">{meta.impact}</p>
                   </>

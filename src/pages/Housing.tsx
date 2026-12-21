@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { LifeNavigation } from "@/components/character/LifeNavigation";
 import { HousingArtwork } from '@/components/game-art/HousingArtwork';
 import { useState, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -138,6 +140,7 @@ const Housing = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Housing"
       subtitle="Manage your accommodation, owned properties and housing costs."
       backTo="/hub/world-social"
@@ -145,6 +148,7 @@ const Housing = () => {
       icon={Home}
     >
 
+      {uiV2Class && <LifeNavigation current="Housing" />}
       {!roleLoading && isAdmin() && <PetCataloguePreview housing={assessPetHousingPreview({
         country: currentCity?.country ?? null,
         properties: playerProperties,
@@ -264,7 +268,7 @@ const Housing = () => {
           ) : loadingHousing ? (
             <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={uiV2Class ? "grid gap-2 md:grid-cols-2 2xl:grid-cols-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
               {housingTypes?.map((ht) => {
                 const owned = ownedIds.has(ht.id);
                 const mult = marketPrice ? Number(marketPrice.price_multiplier) : 1;
@@ -360,7 +364,7 @@ const Housing = () => {
                   Prices based on {effectiveCity.name} cost of living ({costOfLiving})
                 </p>
               )}
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className={uiV2Class ? "grid gap-2 md:grid-cols-2 2xl:grid-cols-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
                 {rentalTypes?.map((rt) => {
                   const weeklyCost = calculateWeeklyRent(rt.base_weekly_cost, costOfLiving);
                   const isCurrentRental = activeRental?.rental_type_id === rt.id && activeRental?.country === activeCountry;
@@ -441,7 +445,7 @@ const Housing = () => {
                 );
               })()}
 
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className={uiV2Class ? "grid gap-2 md:grid-cols-2 2xl:grid-cols-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
                 {playerProperties.map((pp) => {
                   const countryMarket = allMarketPrices.find(m => m.country === pp.country);
                   const mult = countryMarket ? Number(countryMarket.price_multiplier) : 1;
@@ -452,7 +456,7 @@ const Housing = () => {
                   const netDaily = rentalIncome - upkeep;
 
                   return (
-                    <Card key={pp.id}>
+                    <Card key={pp.id} className={uiV2Class && "rm-game-panel border-t-2 border-t-primary"}>
                       <CardHeader>
                         <div className="flex items-center justify-between">
                           <Badge variant="outline" className="text-xs">{pp.country}</Badge>

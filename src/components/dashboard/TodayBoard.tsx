@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   CalendarDays,
-  ChevronRight,
   Disc3,
   Guitar,
   Heart,
@@ -12,7 +11,7 @@ import {
   Target,
   Trophy,
 } from "lucide-react";
-import PanelCard from "@/components/fm/PanelCard";
+import { LinkedPanel as Panel } from "@/components/fm/LinkedPanel";
 import { ArtworkImage } from "@/components/game-art/GameArtwork";
 import { actionScene } from "@/components/game-art/registry";
 import { DASHBOARD_QUICK_ACTIONS } from "./DashboardQuickActions";
@@ -45,34 +44,6 @@ export interface BoardProps {
   skills?: { skill_slug: string; current_level: number | null }[];
   contacts?: { entity_b_name: string; trust_score: number }[];
   news?: { title: string; href?: string | null }[];
-}
-
-function Panel({
-  title,
-  icon: Icon,
-  to,
-  children,
-}: {
-  title: string;
-  icon: typeof Heart;
-  to: string;
-  children: ReactNode;
-}) {
-  return (
-    <PanelCard
-      className="min-w-0"
-      bodyClassName="grid gap-1.5 text-xs text-muted-foreground [overflow-wrap:anywhere]"
-      title={
-        <Link to={to} className="flex items-center gap-2 hover:text-primary">
-          <Icon size={15} className="text-primary" />
-          {title}
-          <ChevronRight size={14} />
-        </Link>
-      }
-    >
-      {children}
-    </PanelCard>
-  );
 }
 
 const when = (iso: string) =>

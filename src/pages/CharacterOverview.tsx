@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { CharacterLife } from "@/components/character/CharacterLife";
+import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
 import { Home, GraduationCap, History, ChevronDown, Star, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -18,16 +22,30 @@ import { PinnedBadgesPanel } from "@/components/achievements/PinnedBadgesPanel";
 
 
 export default function CharacterOverview() {
+  return uiV2Class ? <ActiveCharacter /> : <Overview />;
+}
+
+function ActiveCharacter() {
+  const active = useActiveProfile();
+  const {profile,loading,error} = useGameData();
+  if (active.userId && !active.isLoading && !active.profileId && !active.error) return <Link to="/characters">Manage characters</Link>;
+  if (active.error) return <p role="alert">Character unavailable</p>;
+  if (active.isLoading || (!loading && !error && profile && profile.id !== active.profileId)) return <p role="status">Loading character…</p>;
+  return <Overview key={active.profileId} />;
+}
+
+function Overview() {
   const { user, loading: authLoading } = useAuth();
-  const { profile, skillProgress, activityStatus, activities, xpWallet, loading, error, refetch } = useGameData();
+  const { profile, attributes, skillProgress, activityStatus, activities, xpWallet, loading, error, refetch } = useGameData();
   const { data: calendar } = useGameCalendar();
 
   const hubProps = {
-    title: "Character",
+    className: uiV2Class,
+    title: uiV2Class ? "My Life" : "Character",
     description: "Manage your artist identity, progression, wellness and possessions.",
     icon: Users,
     overviewPath: "/character",
-    navigation: characterHubNavigation,
+    navigation: uiV2Class ? characterHubNavigation.map(item => item.id === "wardrobe" ? { ...item, label: "Clothing shop" } : item) : characterHubNavigation,
     actions: [{ label: "Edit character", path: "/my-character", variant: "outline" as const }, { label: "Open Wellness", path: "/wellness", variant: "default" as const }],
   };
 
@@ -106,6 +124,11 @@ export default function CharacterOverview() {
   return (
     <HubLayout {...hubProps}>
     <div className="space-y-4 sm:space-y-5">
+      {uiV2Class ? <CharacterLife profile={profile} name={displayName}
+        birthday={`Age ${characterAge} · Birthday ${birthdayLabel}${isBirthday ? " · Birthday today" : ""}`}
+        attributes={attributes} skills={topSkills.filter(skill => skill.profile_id === profile.id)}
+        xp={xpWallet?.profile_id === profile.id ? xpWallet.skill_xp_balance ?? xpWallet.xp_balance : null}
+        activity={activityStatus?.status ?? "View schedule"} /> : <>
       <section className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 to-card p-3 sm:p-4">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <Avatar className="h-16 w-16 shrink-0 border-2 border-primary/30 sm:h-20 sm:w-20">
@@ -147,6 +170,7 @@ export default function CharacterOverview() {
           <OverviewPanel title="Legacy" icon={History} to="/legacy" description="Career history and milestones" />
         </OverviewGrid>
       </section>
+      </>}
       <details key={profile.id} className="group rounded-xl border bg-card p-3 sm:p-4">
         <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           <span>Skills, achievements and recent events</span><ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />

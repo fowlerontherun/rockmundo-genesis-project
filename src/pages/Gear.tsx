@@ -1,3 +1,5 @@
+import { GearArtwork } from "@/components/character/GearArtwork";
+import { LifeNavigation } from "@/components/character/LifeNavigation";
 import { uiV2Class } from "@/config/uiV2";
 import { ArtworkFrame } from "@/components/game-art/GameArtwork";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
@@ -287,6 +289,7 @@ export default function Gear() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Personal Gear"
       subtitle="Your instruments and personal rig improve your musician role. Band Equipment and Show Crew are handled separately in Live Setup."
       icon={Guitar}
@@ -298,6 +301,7 @@ export default function Gear() {
         </div>
       }
     >
+      {uiV2Class && <LifeNavigation current="Gear" />}
       <Card className="mb-4 border-primary/30 bg-primary/5">
         <CardContent className="grid gap-3 p-4 md:grid-cols-[1.2fr_1fr_1fr] md:items-center">
           <div>
@@ -433,6 +437,7 @@ export default function Gear() {
                 <Card key={item.id} className={cn(item.is_equipped && "border-primary/50")}>
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-2">
+                      {uiV2Class && <GearArtwork {...item.equipment}/>}
                       <div><CardTitle className="text-lg break-words">{item.equipment.name}</CardTitle><CardDescription className="capitalize">{item.equipment.category}</CardDescription></div>
                       {item.is_equipped && <Badge>Equipped</Badge>}
                     </div>
@@ -470,6 +475,7 @@ export default function Gear() {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {equippedItems.map((item) => (
                 <Card key={item.id} className={cn(personalGearMatchesRole(item.equipment.category, (item.equipment as any).subcategory, bandRole) ? "border-primary/50" : "border-muted")}>
+                  {uiV2Class && <GearArtwork {...item.equipment}/>}
                   <CardHeader className="pb-2"><CardTitle className="text-lg">{item.equipment.name}</CardTitle><CardDescription className="capitalize">{item.equipment.category}</CardDescription></CardHeader>
                   <CardContent className="space-y-3">
                     <RoleFit item={item.equipment} role={bandRole} />
