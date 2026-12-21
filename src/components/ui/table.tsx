@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -7,7 +8,7 @@ import { cn } from "@/lib/utils";
  */
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="relative min-w-0 max-w-full w-full overflow-auto border border-fm-border rounded-lg bg-fm-panel">
+    <div className={cn("relative min-w-0 max-w-full w-full overflow-auto border border-fm-border rounded-lg bg-fm-panel", uiV2Class && "rm-table-scroll")} role={uiV2Class ? "region" : undefined} aria-label={uiV2Class ? props["aria-label"] ?? "Scrollable table" : undefined} tabIndex={uiV2Class ? 0 : undefined}>
       <table
         ref={ref}
         className={cn("w-full caption-bottom text-xs text-fm-fg", className)}

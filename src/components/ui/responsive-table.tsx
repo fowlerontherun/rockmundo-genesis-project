@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,9 @@ export function ResponsiveTable({
 }) {
   return (
     <div
+      role={uiV2Class ? "region" : undefined}
+      aria-label={uiV2Class ? "Scrollable table" : undefined}
+      tabIndex={uiV2Class ? 0 : undefined}
       className={cn(
         "min-w-0 max-w-full w-full overflow-x-auto",
         "[&_table]:min-w-[480px] [&_table]:text-xs md:[&_table]:text-sm",

@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { ReactNode, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -60,8 +61,8 @@ export function DataTable<T extends Record<string, any>>({
   };
 
   return (
-    <div className={cn("border border-fm-border rounded-sm overflow-hidden bg-fm-panel", className)}>
-      <div className="overflow-auto">
+    <div className={cn("border border-fm-border rounded-sm overflow-hidden bg-fm-panel", uiV2Class && "min-w-0 max-w-full", className)}>
+      <div className={cn("overflow-auto", uiV2Class && "min-w-0 max-w-full rm-table-scroll")} role={uiV2Class ? "region" : undefined} aria-label={uiV2Class ? "Scrollable data table" : undefined} tabIndex={uiV2Class ? 0 : undefined}>
         <table className="w-full text-xs">
           <thead className="sticky top-0 bg-fm-panel-2 border-b border-fm-border">
             <tr>
@@ -72,21 +73,23 @@ export function DataTable<T extends Record<string, any>>({
                   <th
                     key={col.key}
                     style={{ width: col.width }}
-                    onClick={() => handleHeader(col)}
+                    scope={uiV2Class ? "col" : undefined}
+                    aria-sort={uiV2Class && isSorted ? sort.dir === "asc" ? "ascending" : "descending" : undefined}
+                    onClick={uiV2Class ? undefined : () => handleHeader(col)}
                     className={cn(
                       "px-2.5 py-1.5 text-[10px] tracking-tight font-medium text-fm-fg-muted",
                       alignCls,
                       col.sortable !== false && "cursor-pointer select-none hover:text-fm-fg"
                     )}
                   >
-                    <span className="inline-flex items-center gap-1">
+                    {uiV2Class && col.sortable !== false ? <button type="button" className="inline-flex min-h-9 items-center gap-1 text-start [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring" onClick={() => handleHeader(col)}>{col.header}{isSorted ? sort.dir === "asc" ? <ChevronUp className="h-3 w-3 shrink-0" aria-hidden /> : <ChevronDown className="h-3 w-3 shrink-0" aria-hidden /> : <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-40" aria-hidden />}</button> : <span className="inline-flex items-center gap-1">
                       {col.header}
                       {col.sortable !== false && (
                         isSorted
                           ? (sort.dir === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)
                           : <ChevronsUpDown className="h-3 w-3 opacity-40" />
                       )}
-                    </span>
+                    </span>}
                   </th>
                 );
               })}
@@ -98,6 +101,8 @@ export function DataTable<T extends Record<string, any>>({
             ) : sorted.map((row, i) => (
               <tr
                 key={rowKey(row, i)}
+                tabIndex={uiV2Class && onRowClick ? 0 : undefined}
+                onKeyDown={uiV2Class && onRowClick ? event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onRowClick(row); } } : undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={cn(
                   "border-b border-fm-border/60 h-7 transition-colors",
