@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -67,7 +68,7 @@ export const EducationOverviewTab = () => {
   if (loading) return <p className="py-12 text-center text-sm text-muted-foreground">Loading your learning dashboard...</p>;
 
   return (
-    <div className="space-y-6">
+    <div className={uiV2Class ? "space-y-3" : "space-y-6"}>
       {incomplete && (
         <Alert variant="destructive" role="alert">
           <AlertCircle className="h-4 w-4" />
@@ -103,7 +104,7 @@ export const EducationOverviewTab = () => {
           const targetDays = Math.max(1, book.skill_books?.base_reading_days ?? 1);
           const progress = percentComplete(book.days_read, targetDays);
           return (
-            <Card key={book.id}><CardContent className="p-4 space-y-3">
+            <Card key={book.id}><CardContent className={uiV2Class ? "space-y-2 p-3" : "p-4 space-y-3"}>
               <div className="flex flex-wrap items-start gap-3">
                 <BookOpen className="h-5 w-5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
@@ -138,7 +139,7 @@ export const EducationOverviewTab = () => {
             : Math.max(1, enrollment.university_courses?.base_duration_days ?? 1);
           const progress = percentComplete(enrollment.days_attended, scheduledDays);
           return (
-            <Card key={enrollment.id}><CardContent className="p-4 space-y-3">
+            <Card key={enrollment.id}><CardContent className={uiV2Class ? "space-y-2 p-3" : "p-4 space-y-3"}>
               <div className="flex flex-wrap items-start gap-3">
                 <GraduationCap className="h-5 w-5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">

@@ -4,16 +4,17 @@ import type { SceneId } from "@/components/game-art/registry";
 import { Button } from "@/components/ui/button";
 import type { LiveMetric } from "./livePresentation";
 
-export function LiveWorkspaceHeader({title, description, scene, metrics, actionLabel, onAction, secondaryHref, secondaryLabel}: {
+export function LiveWorkspaceHeader({title, description, scene, metrics, actionLabel, onAction, secondaryHref, secondaryLabel, eyebrow = "Band / Live", ariaLabel = "Live performance overview"}: {
   title: string; description: string; scene: SceneId; metrics?: readonly LiveMetric[];
   actionLabel?: string; onAction?: () => void; secondaryHref?: string; secondaryLabel?: string;
+  eyebrow?: string; ariaLabel?: string;
 }) {
-  return <section aria-label="Live performance overview" className="rm-game-panel relative isolate overflow-hidden rounded-lg border bg-card">
+  return <section aria-label={ariaLabel} className="rm-game-panel relative isolate overflow-hidden rounded-lg border bg-card">
     <ArtworkImage scene={scene} className="absolute inset-0 -z-20 h-full w-full object-cover" sizes="(max-width: 640px) 100vw, 720px" />
     <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/80 to-black/50" />
     <div className="grid gap-3 p-4 text-white sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
       <div className="min-w-0 space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">Band / Live</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">{eyebrow}</p>
         <h2 className="break-words text-xl font-bold">{title}</h2>
         <p className="text-sm text-slate-200">{description}</p>
         <div className="flex flex-wrap gap-2">

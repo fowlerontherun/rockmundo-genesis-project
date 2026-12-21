@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { learningProgressLabel, learningProgressPercent } from "@/features/education/utils/developmentPresentation";
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Search, ArrowRight, CheckCircle2 } from "lucide-react";
@@ -90,7 +92,7 @@ export const EducationMySkillsTab = () => {
           <Button variant="outline" size="sm" className="mt-3" onClick={() => { setSearch(""); setFilter("all"); setLimit(40); }}>Clear search and show available skills</Button>
         </CardContent></Card>
       )}
-      <div className="grid gap-3 md:grid-cols-2">
+      {uiV2Class ? <div className="min-w-0 overflow-x-auto rounded-lg border bg-card" role="region" aria-label="Learning skill table" tabIndex={0}><table className="w-full min-w-[440px] text-left text-sm"><caption className="sr-only">Visible skills and eligible learning options</caption><thead className="bg-muted/30 text-xs text-muted-foreground"><tr>{["Skill","Level","XP progress","Learning"].map(label => <th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead><tbody className="divide-y">{filtered.slice(0,limit).map(skill => { const percent = learningProgressPercent(skill.progress); return <tr key={skill.slug} className="align-top"><th scope="row" className="p-2 font-normal"><p className="font-semibold [overflow-wrap:anywhere]">{skill.name}</p><p className="text-xs capitalize text-muted-foreground">{skill.tier} tier</p></th><td className="p-2 tabular-nums">{skill.progress.is_unlocked ? skill.progress.current_level : "Not learned"}</td><td className="min-w-[115px] space-y-1 p-2 text-xs">{learningProgressLabel(skill.progress)}{percent !== null && <Progress value={percent} aria-label={skill.name+" level progress"} />}</td><td className="p-2"><Button asChild size="sm" variant="outline"><Link to={educationBase+"?tab=find&skill="+encodeURIComponent(skill.slug)}>{skill.progress.is_unlocked ? "Improve" : "Learn"}</Link></Button></td></tr>;})}</tbody></table></div> : <div className="grid gap-3 md:grid-cols-2">
         {filtered.slice(0, limit).map((skill) => (
           <Card key={skill.slug}><CardContent className="p-4 space-y-3">
             <div className="flex flex-wrap items-start gap-3 justify-between">
@@ -119,7 +121,7 @@ export const EducationMySkillsTab = () => {
             </Button>
           </CardContent></Card>
         ))}
-      </div>
+      </div>}
       {filtered.length > limit && <Button variant="outline" className="w-full" onClick={() => setLimit((current) => current + 40)}>Show more skills</Button>}
     </div>
   );

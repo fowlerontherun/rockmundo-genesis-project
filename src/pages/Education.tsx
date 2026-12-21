@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import "@/components/fm/ui-v2.css";
+import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
 import { useSearchParams } from "react-router-dom";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -35,6 +38,7 @@ const Education = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Education"
       subtitle="See what you know, track your progress and discover what to learn next."
       icon={GraduationCap}
@@ -42,6 +46,7 @@ const Education = () => {
       backLabel="Back to Character Hub"
     >
       <CharacterDevelopmentNav current="education" />
+      {uiV2Class && <LiveWorkspaceHeader eyebrow="My Life / Development" ariaLabel="Player development overview" title="Learning and development" description="Follow current study, explore eligible courses and develop your musical skills." scene="classroom" actionLabel="Find learning" onAction={() => switchTab("find")} /> }
       {luthieryFocus && (
         <Alert className="mt-6 border-primary/30 bg-primary/5">
           <AlertTitle>Learning Luthiery</AlertTitle>
@@ -56,13 +61,13 @@ const Education = () => {
           <SummaryTab tab="find" title="Find learning" icon={Search} description="Books, courses, videos and mentors" />
         </SummaryTabsList>
 
-        <TabsContent value="overview" className="min-w-0 space-y-4 sm:space-y-6">
+        <TabsContent value="overview" className={uiV2Class ? "min-w-0 space-y-3" : "min-w-0 space-y-4 sm:space-y-6"}>
           <EducationOverviewTab />
         </TabsContent>
-        <TabsContent value="skills" className="min-w-0 space-y-4 sm:space-y-6">
+        <TabsContent value="skills" className={uiV2Class ? "min-w-0 space-y-3" : "min-w-0 space-y-4 sm:space-y-6"}>
           <EducationMySkillsTab />
         </TabsContent>
-        <TabsContent value="find" className="min-w-0 space-y-4 sm:space-y-6">
+        <TabsContent value="find" className={uiV2Class ? "min-w-0 space-y-3" : "min-w-0 space-y-4 sm:space-y-6"}>
           <EducationExploreTab />
         </TabsContent>
       </Tabs>

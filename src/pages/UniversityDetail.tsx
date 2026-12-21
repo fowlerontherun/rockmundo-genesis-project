@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import "@/components/fm/ui-v2.css";
+import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
 import { useMemo, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -624,11 +627,11 @@ export default function UniversityDetail() {
       : `Level ${course.required_skill_level}+ required`;
 
     return (
-      <Card key={course.id} className={atCapacity ? "border-destructive/40" : undefined}>
-        <CardHeader>
+      <Card key={course.id} className={uiV2Class ? `rm-game-panel min-w-0 ${atCapacity ? "border-destructive/40" : ""}` : atCapacity ? "border-destructive/40" : undefined}>
+        <CardHeader className={uiV2Class ? "p-3" : undefined}>
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
-              <CardTitle>{course.name}</CardTitle>
+              <CardTitle className={uiV2Class ? "text-base break-words" : undefined}>{course.name}</CardTitle>
               {course.description && <CardDescription>{course.description}</CardDescription>}
             </div>
             {atCapacity && (
@@ -643,8 +646,8 @@ export default function UniversityDetail() {
             {avgXp !== null && <Badge variant="outline">Avg {avgXp} XP (7d)</Badge>}
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 sm:gap-4">
+        <CardContent className={uiV2Class ? "space-y-2 p-3 pt-0" : "space-y-4"}>
+          <div className={uiV2Class ? "grid grid-cols-1 gap-2 text-sm sm:grid-cols-2" : "grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 sm:gap-4"}>
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-muted-foreground" />
               <span>{duration} days</span>
@@ -818,13 +821,15 @@ export default function UniversityDetail() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={university.name}
       subtitle={university.city || undefined}
       icon={GraduationCap}
       backTo={educationReturnPath}
     >
-      <div className="space-y-6">
-        <VisitingProfessors universityId={university.id} />
+      <div className={uiV2Class ? "space-y-3" : "space-y-6"}>
+        {uiV2Class && <LiveWorkspaceHeader eyebrow="Education / University" ariaLabel="University overview" title={university.name} description={university.city || "Location unavailable"} scene="campus" />}
+        <VisitingProfessors universityId={university.id} locationName={university.city} />
 
         {completionReceipts.length > 0 && (
           <section aria-label="Completed courses" className="space-y-2">
