@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { learningProgressLabel, learningProgressPercent, residencyDateLabel } from "./developmentPresentation";
+import { learningProgressLabel, learningProgressPercent, residencyDateLabel, classWindowUtcLabel, recordedStudyProgress } from "./developmentPresentation";
 const base = {is_unlocked:true,is_max_level:false,current_level:2,xp_into_level:0,xp_required_for_next_level:100,progress_percent:0};
 describe("development presentation", () => {
+  it("matches the UTC attendance window including midnight", () => {
+    expect(classWindowUtcLabel(10,14)).toBe("10:00–14:00 UTC");
+    expect(classWindowUtcLabel(23,24)).toBe("23:00–24:00 UTC");
+    expect(classWindowUtcLabel(NaN,14)).toBe("Class time unavailable");
+  });
+  it("does not fabricate study completion from missing duration", () => {
+    expect(recordedStudyProgress(0,10)).toBe(0);
+    expect(recordedStudyProgress(3,10)).toBe(30);
+    expect(recordedStudyProgress(12,10)).toBe(100);
+    expect(recordedStudyProgress(3,null)).toBeNull();
+    expect(recordedStudyProgress(null,10)).toBeNull();
+    expect(recordedStudyProgress(3,0)).toBeNull();
+  });
   it("preserves zero and does not show XP for unlearned skills", () => {
     expect(learningProgressLabel(base,10)).toBe("0 / 100 XP");
     expect(learningProgressPercent(base,10)).toBe(0);

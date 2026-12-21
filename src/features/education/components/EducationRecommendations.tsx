@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -37,7 +38,7 @@ const validGoal = (value: unknown): value is LearningGoal =>
 export const EducationRecommendations = ({ activeSkills }: { activeSkills?: string[] }) => {
   const educationBase = useLocation().pathname.startsWith("/mobile") ? "/mobile/education" : "/education";
   const { profile, profileId, userId, isLoading: profileLoading } = useActiveProfile();
-  const { skillProgress } = useGameData();
+  const { skillProgress, loading: progressLoading, error: progressError } = useGameData();
   const queryClient = useQueryClient();
   const [selectedGoal, setSelectedGoal] = useState<LearningGoal | null>(null);
   const savedGoal = validGoal(profile?.learning_goal) ? profile.learning_goal : "all";
@@ -90,8 +91,8 @@ export const EducationRecommendations = ({ activeSkills }: { activeSkills?: stri
     limit: 3,
   }), [catalogue.data, skillProgress, roleLinks, access.data, goal, activeSkills]);
 
-  const isLoading = catalogue.isLoading || access.isLoading || profileLoading;
-  const hasError = catalogue.isError || access.isError;
+  const isLoading = catalogue.isLoading || access.isLoading || profileLoading || Boolean(uiV2Class && progressLoading);
+  const hasError = catalogue.isError || access.isError || Boolean(uiV2Class && (progressError || (!profileLoading && !profileId)));
 
   return (
     <section className="space-y-3" aria-label="My learning plan">

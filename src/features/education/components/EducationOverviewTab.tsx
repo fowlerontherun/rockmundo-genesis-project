@@ -1,3 +1,4 @@
+import { recordedStudyProgress } from "../utils/developmentPresentation";
 import { uiV2Class } from "@/config/uiV2";
 import { OverviewPanel } from "@/components/hub/OverviewPanel";
 import { useMemo, useState } from "react";
@@ -102,22 +103,22 @@ export const EducationOverviewTab = () => {
         {visibleBooks.map((book) => {
           const recordedToday = todayAttendance.bookSessionIds.includes(book.id);
           const targetDays = Math.max(1, book.skill_books?.base_reading_days ?? 1);
-          const progress = percentComplete(book.days_read, targetDays);
+          const progress = uiV2Class ? recordedStudyProgress(book.days_read, book.skill_books?.base_reading_days) : percentComplete(book.days_read, targetDays);
           return (
             <Card key={book.id}><CardContent className={uiV2Class ? "space-y-2 p-3" : "p-4 space-y-3"}>
               <div className="flex flex-wrap items-start gap-3">
                 <BookOpen className="h-5 w-5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium [overflow-wrap:anywhere]">{book.skill_books?.title ?? "Current book"}</p>
-                  <p className="text-xs text-muted-foreground">Book · {formatEducationSkillName(book.skill_books?.skill_slug)} · Day {book.days_read} of {targetDays}</p>
+                  <p className="text-xs text-muted-foreground">Book · {formatEducationSkillName(book.skill_books?.skill_slug)} · Day {book.days_read} of {uiV2Class && recordedStudyProgress(0, book.skill_books?.base_reading_days) === null ? "unknown" : targetDays}</p>
                 </div>
                 <Badge variant={recordedToday ? "default" : "secondary"}>
                   {!todayAttendanceVerified ? "Attendance unverified" : recordedToday ? "Recorded today" : book.auto_read ? "Auto-reading scheduled" : "Ready to read"}
                 </Badge>
               </div>
-              <Progress value={progress} aria-label={"Book reading " + progress + "% complete"} />
+              {progress === null ? <p role="status" className="text-xs text-muted-foreground">Reading progress unavailable.</p> : <Progress value={progress} aria-label={"Book reading " + progress + "% complete"} />}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="tabular-nums">{progress}% complete · +{Number(book.total_skill_xp_earned ?? 0).toLocaleString()} skill XP earned</span>
+                <span className="tabular-nums">{progress === null ? "Progress unavailable" : `${progress}% complete`} · {uiV2Class && book.total_skill_xp_earned == null ? "XP earned unavailable" : `+${Number(book.total_skill_xp_earned ?? 0).toLocaleString()} skill XP earned`}</span>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {!book.auto_read && (
                     <Button size="sm" onClick={() => recordReading()} disabled={!todayAttendanceVerified || recordedToday || recordingReading} aria-label={"Record today's reading: " + (book.skill_books?.title ?? "Book")}>
@@ -137,22 +138,23 @@ export const EducationOverviewTab = () => {
           const scheduledDays = Number.isFinite(start) && Number.isFinite(end) && end > start
             ? Math.max(1, Math.ceil((end - start) / 86400000))
             : Math.max(1, enrollment.university_courses?.base_duration_days ?? 1);
-          const progress = percentComplete(enrollment.days_attended, scheduledDays);
+          const actualDuration = Number.isFinite(start) && Number.isFinite(end) && end > start ? scheduledDays : null;
+          const progress = uiV2Class ? recordedStudyProgress(enrollment.days_attended, actualDuration) : percentComplete(enrollment.days_attended, scheduledDays);
           return (
             <Card key={enrollment.id}><CardContent className={uiV2Class ? "space-y-2 p-3" : "p-4 space-y-3"}>
               <div className="flex flex-wrap items-start gap-3">
                 <GraduationCap className="h-5 w-5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium [overflow-wrap:anywhere]">{enrollment.university_courses?.name ?? "Current course"}</p>
-                  <p className="text-xs text-muted-foreground">{enrollment.universities?.name ?? "University"} · Day {enrollment.days_attended} of {scheduledDays}</p>
+                  <p className="text-xs text-muted-foreground">{enrollment.universities?.name ?? "University"} · Day {enrollment.days_attended} of {uiV2Class ? actualDuration ?? "unknown" : scheduledDays}</p>
                 </div>
                 <Badge variant={attendedToday ? "default" : "secondary"}>
                   {!todayAttendanceVerified ? "Attendance unverified" : attendedToday ? "Attended today" : enrollment.auto_attend ? "Auto-attend scheduled" : "Class not yet attended"}
                 </Badge>
               </div>
-              <Progress value={progress} aria-label={"University course " + progress + "% complete"} />
+              {progress === null ? <p role="status" className="text-xs text-muted-foreground">Scheduled course duration or progress unavailable.</p> : <Progress value={progress} aria-label={"University course " + progress + "% complete"} />}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="tabular-nums">{progress}% complete · +{Number(enrollment.total_xp_earned ?? 0).toLocaleString()} skill XP earned</span>
+                <span className="tabular-nums">{progress === null ? "Progress unavailable" : `${progress}% complete`} · {uiV2Class && enrollment.total_xp_earned == null ? "XP earned unavailable" : `+${Number(enrollment.total_xp_earned ?? 0).toLocaleString()} skill XP earned`}</span>
                 <Button size="sm" asChild><Link to={universityBase + enrollment.university_id}>Manage course</Link></Button>
               </div>
             </CardContent></Card>

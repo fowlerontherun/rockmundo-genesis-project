@@ -19,3 +19,16 @@ export function residencyDateLabel(start?: string | null, end?: string | null): 
   const from = date(start), to = date(end);
   return from && to ? `${from} – ${to} (UTC, end exclusive)` : to ? `Until ${to} (UTC)` : "Residency end unavailable";
 }
+
+/** Same sanitized UTC window used by the existing attendance controls. */
+export function classWindowUtcLabel(startHour: number, endHour: number): string {
+  if (!Number.isFinite(startHour) || !Number.isFinite(endHour)) return "Class time unavailable";
+  const start = Math.min(Math.max(Math.floor(startHour),0),23);
+  const end = Math.min(Math.max(Math.floor(endHour),start+1),24);
+  return `${String(start).padStart(2,"0")}:00–${String(end).padStart(2,"0")}:00 UTC`;
+}
+export function recordedStudyProgress(days: unknown, target: unknown): number | null {
+  if (typeof days !== "number" || !Number.isFinite(days) || days < 0 ||
+      typeof target !== "number" || !Number.isFinite(target) || target <= 0) return null;
+  return Math.min(100,Math.round(days/target*100));
+}

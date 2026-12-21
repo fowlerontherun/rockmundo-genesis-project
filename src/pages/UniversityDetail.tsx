@@ -1,3 +1,4 @@
+import { classWindowUtcLabel } from "@/features/education/utils/developmentPresentation";
 import { uiV2Class } from "@/config/uiV2";
 import "@/components/fm/ui-v2.css";
 import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
@@ -35,6 +36,7 @@ import { getEquivalentSkillLevel } from "@/lib/skillSlugAliases";
 import { isEducationSkillVisible, useSkillTierAccess } from "@/features/education/hooks/useSkillTierAccess";
 
 const formatClassWindowLabel = (startHour: number, endHour: number) => {
+  if (uiV2Class) return classWindowUtcLabel(startHour, endHour);
   const sanitizedStart = Math.min(Math.max(Math.floor(startHour), 0), 23);
   const sanitizedEnd = Math.min(Math.max(Math.floor(endHour), sanitizedStart + 1), 24);
   const startDate = new Date();
