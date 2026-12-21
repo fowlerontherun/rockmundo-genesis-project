@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,8 +35,8 @@ const ELECTION_PHASE_INFO = {
 };
 
 export function CityGovernanceSection({ cityId, cityName }: CityGovernanceSectionProps) {
-  const { data: mayor, isLoading: mayorLoading } = useCityMayor(cityId);
-  const { data: election, isLoading: electionLoading } = useCityElection(cityId);
+  const { data: mayor, isLoading: mayorLoading, isError: mayorError } = useCityMayor(cityId);
+  const { data: election, isLoading: electionLoading, isError: electionError } = useCityElection(cityId);
   const { data: laws } = useCityLaws(cityId);
   const { data: isMayor } = useIsCurrentMayor(cityId);
 
@@ -64,7 +65,7 @@ export function CityGovernanceSection({ cityId, cityName }: CityGovernanceSectio
                 <div className="h-3 w-24 bg-muted rounded" />
               </div>
             </div>
-          ) : mayor ? (
+          ) : uiV2Class && mayorError ? <p role="alert" className="text-sm text-muted-foreground">Mayor information unavailable.</p> : mayor ? (
             <>
               <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border">
                 <div className="flex items-center gap-3">
@@ -85,7 +86,7 @@ export function CityGovernanceSection({ cityId, cityName }: CityGovernanceSectio
                   </div>
                 </div>
                 <Badge variant="outline" className="bg-primary/5">
-                  {mayor.approval_rating || 50}% Approval
+                  {uiV2Class ? mayor.approval_rating == null ? "Approval unavailable" : `${mayor.approval_rating}% Approval` : `${mayor.approval_rating || 50}% Approval`}
                 </Badge>
               </div>
               {isMayor && (
@@ -112,7 +113,7 @@ export function CityGovernanceSection({ cityId, cityName }: CityGovernanceSectio
             Election Status
           </h4>
 
-          {election ? (
+          {uiV2Class && electionError ? <p role="alert" className="text-sm text-muted-foreground">Election information unavailable.</p> : uiV2Class && electionLoading ? <p role="status">Loading election…</p> : election ? (
             <div className="p-4 rounded-lg border bg-primary/5 border-primary/20">
               <div className="flex items-start justify-between mb-3">
                 <div>
@@ -143,7 +144,7 @@ export function CityGovernanceSection({ cityId, cityName }: CityGovernanceSectio
                 )}
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Users className="h-4 w-4" />
-                  <span>{election.total_votes || 0} votes cast</span>
+                  <span>{uiV2Class ? election.total_votes ?? "—" : election.total_votes || 0} votes cast</span>
                 </div>
               </div>
 
@@ -183,7 +184,7 @@ export function CityGovernanceSection({ cityId, cityName }: CityGovernanceSectio
               </div>
               <div className="p-2 rounded-lg bg-muted/50 text-center">
                 <div className="text-lg font-bold">
-                  {laws.noise_curfew_hour ? `${laws.noise_curfew_hour}:00` : "None"}
+                  {(uiV2Class ? laws.noise_curfew_hour != null : !!laws.noise_curfew_hour) ? `${laws.noise_curfew_hour}:00` : "None"}
                 </div>
                 <div className="text-xs text-muted-foreground">Curfew</div>
               </div>

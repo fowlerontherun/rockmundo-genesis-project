@@ -1,6 +1,9 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { worldNumber } from "@/components/world/worldPresentation";
 import { WorldDiscoveryNav } from "@/components/world/WorldDiscoveryNav";
 import { CityArtwork } from "@/components/game-art/CityArtwork";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -67,6 +70,7 @@ interface CityContentProps {
   nightClubs: CityNightClub[];
   transportRoutes: TransportRoute[];
   venueCount: number;
+  unavailableSections?: readonly string[];
 }
 
 export interface CityPageLoadResult {
@@ -126,6 +130,7 @@ export const CityContent = ({
   transportRoutes,
   venueCount,
   rehearsalRooms = [],
+  unavailableSections = [],
 }: CityContentProps & { rehearsalRooms?: any[] }) => {
   const culturalEvents = useMemo(
     () =>
@@ -150,6 +155,7 @@ export const CityContent = ({
       return city.description;
     }
 
+    if (uiV2Class) return `${city?.name ?? "City"} · ${city?.country ?? "Country unavailable"}`;
     return `Welcome to ${city?.name ?? "this city"} - a vibrant destination for musicians with ${city?.music_scene ?? 0}% music scene rating.`;
   }, [
     metadata?.summary,
@@ -214,6 +220,7 @@ export const CityContent = ({
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={city.name}
       subtitle={summary}
       icon={MapPin}
@@ -226,7 +233,7 @@ export const CityContent = ({
       }
     >
       <WorldDiscoveryNav current="cities" />
-      <header className="dark text-foreground relative rounded-xl border border-border/60 p-6 overflow-hidden">
+      <header className={uiV2Class ? "dark text-foreground relative rounded-lg border border-border/60 p-4 overflow-hidden" : "dark text-foreground relative rounded-xl border border-border/60 p-6 overflow-hidden"}>
         <CityArtwork cityId={city.id} />
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between relative z-10">
           <div className="space-y-4">
@@ -251,13 +258,13 @@ export const CityContent = ({
                 <Globe className="h-3 w-3" />
                 {city.country}
               </Badge>
-              {playerCount > 0 && (
+              {playerCount > 0 && (!uiV2Class || (!detailsLoading && !unavailableSections.includes("players"))) && (
                 <Badge
                   variant="outline"
                   className="bg-primary/10 text-primary flex items-center gap-1"
                 >
                   <Users className="h-3 w-3" />
-                  {playerCount} {playerCount === 1 ? "player" : "players"} here
+                  {playerCount} {uiV2Class ? "visible character records" : playerCount === 1 ? "player" : "players"}{!uiV2Class ? " here" : ""}
                 </Badge>
               )}
               {signatureSound && (
@@ -305,7 +312,7 @@ export const CityContent = ({
                     Population
                   </div>
                   <div className="font-semibold">
-                    {(city.population / 1_000_000).toFixed(1)}M
+                    {uiV2Class ? worldNumber(city.population) : `${(city.population / 1_000_000).toFixed(1)}M`}
                   </div>
                 </div>
                 <div>
@@ -313,14 +320,14 @@ export const CityContent = ({
                     Music Scene
                   </div>
                   <div className="font-semibold text-primary">
-                    {city.music_scene}%
+                    {uiV2Class ? worldNumber(city.music_scene,"%") : `${city.music_scene}%`}
                   </div>
                 </div>
                 <div>
                   <div className="text-xs tracking-wide text-muted-foreground">
                     Cost of Living
                   </div>
-                  <div className="font-semibold">{city.cost_of_living}%</div>
+                  <div className="font-semibold">{uiV2Class ? worldNumber(city.cost_of_living,"%") : `${city.cost_of_living}%`}</div>
                 </div>
                 <div>
                   <div className="text-xs tracking-wide text-muted-foreground">
@@ -338,7 +345,10 @@ export const CityContent = ({
         </div>
       </header>
 
+      {uiV2Class && <nav aria-label="City services and world directories" className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[{label:"Venues in this city",to:`/venues?cityId=${encodeURIComponent(city.id)}`},{label:"Companies in this city",to:`/world-companies?cityId=${encodeURIComponent(city.id)}`},{label:"Plan travel here",to:`/travel?destination=${encodeURIComponent(city.id)}`},{label:"Housing",to:"/housing"},{label:"Education",to:"/education"},{label:"Shop",to:"/shop"},{label:"City Scene",to:`/cities/${city.id}/scene-challenges`},{label:"World news",to:"/todays-news"},{label:"Festival directory",to:"/world/festivals"},{label:"World leaderboards",to:"/band-rankings"},{label:"City election",to:`/cities/${city.id}/election`},{label:"World treasuries",to:"/cities/treasury"}].map(link => <Link key={link.to} to={link.to} className="rounded-md border bg-card p-2 text-sm font-medium hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">{link.label} ›</Link>)}</nav>}
       <PresenceDirectoryPanel cityId={city.id} title={`${city.name} live population`} />
+      {uiV2Class && detailsLoading && <p role="status" className="rounded border bg-card p-3 text-sm">Loading local directories and recorded counts…</p>}
+      {uiV2Class && !detailsLoading && unavailableSections.length > 0 && <div role="alert" className="flex flex-wrap items-center gap-2 rounded border p-3 text-sm">Some city information is unavailable: {unavailableSections.join(", ")}. <Button size="sm" variant="outline" onClick={onRetry}>Retry city information</Button></div>}
 
       {/* Music Scene & Cost Cards */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -348,30 +358,33 @@ export const CityContent = ({
           localBonus={city.local_bonus}
           venueCount={venueCount}
           playerCount={playerCount}
+          venueCountAvailable={!detailsLoading && !unavailableSections.includes("venues")}
+          playerCountAvailable={!detailsLoading && !unavailableSections.includes("players")}
         />
         <CityCostBreakdown
           costOfLiving={city.cost_of_living}
           cityName={city.name}
         />
-        <CityTransportSection routes={transportRoutes} cityName={city.name} />
+        {(!uiV2Class || (!detailsLoading && !unavailableSections.includes("transport"))) ? <CityTransportSection routes={transportRoutes} cityName={city.name} /> : <Card><CardContent className="p-3 text-sm text-muted-foreground">Transport routes {detailsLoading ? "loading…" : "unavailable"}</CardContent></Card>}
       </div>
 
       {/* City Governance - Mayor & Elections */}
       <CityGovernanceSection cityId={city.id} cityName={city.name} />
 
       {/* Districts */}
-      <CityDistrictsSection districts={districts} />
+      {(!uiV2Class || (!detailsLoading && !unavailableSections.includes("districts"))) && <CityDistrictsSection districts={districts} />}
 
       {/* Studios, Night Clubs, Festivals */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <CityStudiosSection studios={studios} />
-        <CityNightClubsSection nightClubs={nightClubs} />
+        {(!uiV2Class || (!detailsLoading && !unavailableSections.includes("studios"))) && <CityStudiosSection studios={studios} />}
+        {(!uiV2Class || (!detailsLoading && !unavailableSections.includes("nightclubs"))) && <CityNightClubsSection nightClubs={nightClubs} />}
 
+        {uiV2Class && !detailsLoading && !unavailableSections.includes("rehearsals") && <Card><CardHeader className="p-3 pb-1"><CardTitle className="text-base">Rehearsal rooms</CardTitle></CardHeader><CardContent className="p-3"><ul className="divide-y text-sm">{rehearsalRooms.map(room => <li key={room.id} className="flex flex-wrap justify-between gap-2 py-2"><span>{room.name}</span><span>Quality: {worldNumber(room.quality_rating,"/100")}</span></li>)}</ul>{!rehearsalRooms.length && <p className="text-sm text-muted-foreground">No rooms returned for this city.</p>}<Button asChild variant="outline" size="sm" className="mt-2"><Link to="/rehearsals">Open rehearsal booking</Link></Button></CardContent></Card>}
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
-              Festival Circuit & Cultural Events
+              {uiV2Class ? "Catalogued festivals & cultural events" : "Festival Circuit & Cultural Events"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -392,8 +405,7 @@ export const CityContent = ({
                       </p>
                     </div>
                     <div className="pt-4 text-xs text-muted-foreground">
-                      Opportunity index: {city.music_scene}% | Local bonus +
-                      {city.local_bonus}%
+                      {uiV2Class ? "Catalogued event · check the festival directory for confirmed dates" : <>Opportunity index: {city.music_scene}% | Local bonus +{city.local_bonus}%</>}
                     </div>
                   </div>
                 ))}
@@ -426,6 +438,8 @@ export default function City() {
   const [rehearsalRooms, setRehearsalRooms] = useState<any[]>([]);
   const [transportRoutes, setTransportRoutes] = useState<TransportRoute[]>([]);
   const [venueCount, setVenueCount] = useState<number>(0);
+  const [unavailableSections, setUnavailableSections] = useState<string[]>([]);
+  const requestGeneration = useRef(0);
 
   const loadCity = useCallback(
     async (options: { signal?: { cancelled: boolean } } = {}) => {
@@ -433,6 +447,9 @@ export default function City() {
         return;
       }
 
+      const generation = ++requestGeneration.current;
+      const isCancelled = () => !!options.signal?.cancelled || (Boolean(uiV2Class) && generation !== requestGeneration.current);
+      if (uiV2Class) { setDistricts([]); setStudios([]); setRehearsalRooms([]); setPlayerCount(0); setVenueCount(0); setUnavailableSections([]); }
       setLoading(true);
       setCity(null);
       setDetails(null);
@@ -444,7 +461,7 @@ export default function City() {
 
       try {
         const snapshot = await fetchWorldEnvironmentSnapshot();
-        if (options.signal?.cancelled) {
+        if (isCancelled()) {
           return;
         }
 
@@ -452,7 +469,7 @@ export default function City() {
           (entry) => entry.id === cityId,
         );
         if (!matchedCity) {
-          if (!options.signal?.cancelled) {
+          if (!isCancelled()) {
             setError("We couldn't find that city.");
             setLoading(false);
             setDetailsLoading(false);
@@ -460,7 +477,7 @@ export default function City() {
           return;
         }
 
-        if (options.signal?.cancelled) {
+        if (isCancelled()) {
           return;
         }
 
@@ -520,7 +537,11 @@ export default function City() {
           }),
         ]);
 
-        if (!options.signal?.cancelled) {
+        if (!isCancelled()) {
+          if (uiV2Class) {
+            const failed = (result: PromiseSettledResult<{error?: unknown; data?: unknown; count?: number | null}>, count = false) => result.status === "rejected" || !!result.value.error || (count ? typeof result.value.count !== "number" : result.value.data == null);
+            setUnavailableSections([["districts",failed(districtsResult)],["studios",failed(studiosResult)],["nightclubs",failed(nightClubsResult)],["rehearsals",failed(rehearsalRoomsResult)],["players",failed(playerCountResult,true)],["transport",failed(transportResult)],["venues",failed(venueCountResult,true)]].filter(([,bad]) => bad).map(([name]) => String(name)));
+          }
           if (
             districtsResult.status === "fulfilled" &&
             districtsResult.value.data
@@ -600,7 +621,7 @@ export default function City() {
           setDetailsLoading(false);
         }
       } catch (snapshotError) {
-        if (!options.signal?.cancelled) {
+        if (!isCancelled()) {
           console.error("Failed to load city information", snapshotError);
           setError("Unable to load this city right now. Please try again.");
           setLoading(false);
@@ -621,6 +642,7 @@ export default function City() {
 
     return () => {
       signal.cancelled = true;
+      if (uiV2Class) requestGeneration.current += 1;
     };
   }, [cityId, loadCity]);
 
@@ -633,7 +655,7 @@ export default function City() {
       city={city}
       details={details}
       detailsLoading={detailsLoading}
-      loading={loading}
+      loading={loading || Boolean(uiV2Class && city && city.id !== cityId)}
       error={error}
       detailsError={detailsError}
       onRetry={loadCity}
@@ -644,6 +666,7 @@ export default function City() {
       rehearsalRooms={rehearsalRooms}
       transportRoutes={transportRoutes}
       venueCount={venueCount}
+      unavailableSections={unavailableSections}
     />
   );
 }

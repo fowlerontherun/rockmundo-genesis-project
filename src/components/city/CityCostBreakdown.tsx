@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import {
   DollarSign,
   Home,
@@ -76,7 +77,7 @@ export const CityCostBreakdown = ({
           </p>
         </div>
 
-        <div className="space-y-3">
+        {uiV2Class ? <p className="text-xs text-muted-foreground">Recorded game cost index only. Check housing, shops and travel for actual prices.</p> : <div className="space-y-3">
           <p className="text-xs font-medium text-muted-foreground tracking-wide">
             Estimated Monthly Costs
           </p>
@@ -125,7 +126,7 @@ export const CityCostBreakdown = ({
               /mo
             </span>
           </div>
-        </div>
+        </div>}
       </CardContent>
     </Card>
   );

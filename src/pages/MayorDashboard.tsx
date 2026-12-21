@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { WorldWorkspaceHeader } from "@/components/world/WorldWorkspaceHeader";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Crown, Landmark, TrendingUp } from "lucide-react";
@@ -97,7 +100,7 @@ export default function MayorDashboard() {
       icon={Crown}
       backTo={`/cities/${cityId}`}
       backLabel={`Public ${city.name} page`}
-      className="max-w-[1500px]"
+      className={uiV2Class ? `${uiV2Class} max-w-[1500px]` : "max-w-[1500px]"}
       headerActions={
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">
@@ -112,6 +115,7 @@ export default function MayorDashboard() {
         </div>
       }
     >
+      {uiV2Class && <WorldWorkspaceHeader scene="office" title={`${city.name} · City Hall`} description="Manage existing city services, local laws, budgets and projects under the current mayor permissions." links={[{label:"Public city",to:`/cities/${cityId}`},{label:"Treasury",to:`/cities/${cityId}/mayor-dashboard?section=treasury`},{label:"Laws & taxes",to:`/cities/${cityId}/mayor-dashboard?section=laws`}]} />}
       <div className="mb-5 rounded-xl border border-border/60 bg-card px-4 py-4">
         <div className="text-lg font-semibold">{MAYOR_OFFICE_SECTION_TITLES[section]}</div>
         <div className="mt-0.5 text-sm text-muted-foreground">{MAYOR_OFFICE_SECTION_DESCRIPTIONS[section]}</div>
