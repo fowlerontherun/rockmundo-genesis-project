@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { LearningArtwork } from "@/components/game-art/GameArtwork";
 import { useMemo, useRef, useState } from "react";
 import { Loader2, Lock, Search, X } from "lucide-react";
@@ -237,7 +238,7 @@ export const BooksTab = () => {
           <CardHeader>
             <CardTitle className="text-base">Currently Reading</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className={uiV2Class ? "space-y-2 p-3" : "space-y-3"}>
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
                 <p className="font-semibold">{activeSession.skill_books?.title}</p>
@@ -303,10 +304,14 @@ export const BooksTab = () => {
                   <Card
                     key={book.id}
                     className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md"
+                    role={uiV2Class ? "button" : undefined}
+                    tabIndex={uiV2Class ? 0 : undefined}
+                    aria-label={uiV2Class ? `View book: ${book.title}` : undefined}
+                    onKeyDown={uiV2Class ? event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedBook(book); } } : undefined}
                     onClick={() => setSelectedBook(book)}
                   >
                     <LearningArtwork kind="book" id={book.id} title={book.title} subject={book.skill_display_name || book.skill_slug} />
-                    <CardHeader className="pb-3">
+                    <CardHeader className={uiV2Class ? "p-3 pb-1" : "pb-3"}>
                       <CardTitle className="line-clamp-2 text-base leading-snug">{book.title}</CardTitle>
                       <CardDescription className="text-sm">by {book.author}</CardDescription>
                     </CardHeader>

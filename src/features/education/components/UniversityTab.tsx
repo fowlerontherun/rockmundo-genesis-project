@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
@@ -170,7 +171,7 @@ export const UniversityTab = () => {
   });
 
   const currentEnrollment = currentEnrollments[0] ?? null;
-  const { data: professorVisits = [] } = useQuery({
+  const { data: professorVisits = [], isError: professorVisitsError } = useQuery({
     queryKey: ["active_professor_residencies"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -404,6 +405,7 @@ export const UniversityTab = () => {
         </p>
       </div>
 
+      {uiV2Class && professorVisitsError && <p role="status" className="text-sm text-muted-foreground">Super Professor residency information is unavailable.</p>}
       {tierAccess.isError && <Alert role="alert"><AlertDescription>Could not verify skill unlocks. Higher-tier courses are hidden until verification succeeds.</AlertDescription></Alert>}
       {currentEnrollments.length > 1 && <Alert role="alert"><AlertDescription>You have {currentEnrollments.length} active university enrollments. Review every course before enrolling again.</AlertDescription></Alert>}
       {currentEnrollment && (
@@ -569,7 +571,7 @@ export const UniversityTab = () => {
                     const qualityBand = getUniversityQualityBand(qualityRating);
 
                     return (
-                      <Card key={uni.id} className="transition-all hover:border-primary/50 hover:shadow-md">
+                      <Card key={uni.id} className={uiV2Class ? "rm-game-panel min-w-0 hover:border-primary/50" : "transition-all hover:border-primary/50 hover:shadow-md"}>
                         <CardHeader className="pb-3">
                           <CardTitle className="text-base leading-snug">{uni.name}</CardTitle>
                           {professorByUniversity.has(uni.id) && (
@@ -679,7 +681,7 @@ export const UniversityTab = () => {
                   );
 
                   return (
-                    <Card key={course.id} className="transition-all hover:border-primary/50">
+                    <Card key={course.id} className={uiV2Class ? "rm-game-panel min-w-0 hover:border-primary/50" : "transition-all hover:border-primary/50"}>
                       <CardContent className="p-4">
                         <div className="space-y-2">
                           <h4 className="font-medium leading-tight">{course.name}</h4>

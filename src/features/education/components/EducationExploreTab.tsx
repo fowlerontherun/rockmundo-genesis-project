@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkFrame } from "@/components/game-art/GameArtwork";
+import type { SceneId } from "@/components/game-art/registry";
 import { useSearchParams, useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
 import { BookOpen, GraduationCap, PlaySquare, Users, UserRoundSearch, Search } from "lucide-react";
@@ -14,6 +17,7 @@ import { useSkillTierAccess } from "../hooks/useSkillTierAccess";
 import { useLearningMethodCounts } from "../hooks/useLearningMethodCounts";
 import { chooseEducationMethod, hasNoListedEducationResources, type EducationMethod } from "../utils/educationMethodChoice";
 
+const methodScenes: Record<EducationMethod, SceneId> = {books:"library", university:"campus", videos:"lesson", mentors:"training", players:"classroom"};
 const methods = [
   { value: "books", label: "Books", icon: BookOpen },
   { value: "university", label: "University", icon: GraduationCap },
@@ -89,7 +93,7 @@ export const EducationExploreTab = () => {
               aria-current={method === item.value ? "page" : undefined}
               className="min-h-11 h-auto min-w-0 justify-start gap-2 whitespace-normal px-2 py-2 text-left"
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.label}</span>
+              {uiV2Class ? <ArtworkFrame scene={methodScenes[item.value]} format="tile" sizes="48px" className="w-12 shrink-0" /> : <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}<span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.label}</span>
               {skillVisible && counts.data && item.value !== "players" && counts.data[item.value] !== null && (
                 <span className="shrink-0 text-xs tabular-nums opacity-80">({counts.data[item.value]})</span>
               )}

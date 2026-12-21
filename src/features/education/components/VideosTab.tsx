@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { LearningArtwork } from "@/components/game-art/GameArtwork";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -488,7 +489,7 @@ export const VideosTab = () => {
             const watchingThis = watchVideo.isPending && watchVideo.variables?.videoId === video.id;
             const locked = !isEducationSkillVisible(video.skillSlug, accessBySkill);
             return (
-              <Card key={video.id} className="flex h-full flex-col transition-all hover:border-primary/50 hover:shadow-md">
+              <Card key={video.id} className={uiV2Class ? "rm-game-panel flex h-full min-w-0 flex-col hover:border-primary/50" : "flex h-full flex-col transition-all hover:border-primary/50 hover:shadow-md"}>
                     <LearningArtwork kind="video" id={video.id} title={video.name} subject={video.skillName} />
                 <CardHeader className="space-y-3 pb-3">
                   <div className="flex items-start justify-between gap-3">
@@ -525,7 +526,7 @@ export const VideosTab = () => {
                     {video.durationMinutes != null && <span>{video.durationMinutes} min</span>}
                   </div>
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col gap-4">
+                <CardContent className={uiV2Class ? "flex flex-1 flex-col gap-2 p-3 pt-0" : "flex flex-1 flex-col gap-4"}>
                   <p className="text-sm leading-relaxed text-muted-foreground">{video.summary}</p>
                   {video.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">

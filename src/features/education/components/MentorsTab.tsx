@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { LearningArtwork } from "@/components/game-art/GameArtwork";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -128,9 +129,9 @@ export const MentorsTab = () => {
               const availableDay = isAvailableToday(mentor.available_day, mentor.city?.timezone);
 
               return (
-                <Card key={mentor.id} className="flex flex-col">
+                <Card key={mentor.id} className={uiV2Class ? "rm-game-panel flex min-w-0 flex-col" : "flex flex-col"}>
                     <LearningArtwork kind="mentor" id={mentor.id} title={mentor.name} subject={mentor.specialty} />
-                  <CardHeader className="space-y-2">
+                  <CardHeader className={uiV2Class ? "space-y-1 p-3" : "space-y-2"}>
                     <div className="flex items-start justify-between gap-2">
                       <CardTitle className="text-lg">{mentor.name}</CardTitle>
                       <div className="flex gap-1 flex-wrap justify-end">
@@ -144,7 +145,7 @@ export const MentorsTab = () => {
                     </div>
                     <CardDescription>{mentor.specialty}</CardDescription>
                   </CardHeader>
-                  <CardContent className="flex-1 space-y-4">
+                  <CardContent className={uiV2Class ? "flex-1 space-y-2 p-3 pt-0" : "flex-1 space-y-4"}>
                     {mentor.lore_biography && (
                       <p className="text-xs text-muted-foreground italic border-l-2 border-primary/30 pl-2">
                         {mentor.lore_biography}
