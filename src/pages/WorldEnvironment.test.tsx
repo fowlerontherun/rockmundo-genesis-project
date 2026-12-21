@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   profile: { id: "character-1", current_city_id: "london", is_traveling: false } as
     | { id: string; current_city_id: string | null; is_traveling: boolean }
     | null,
+  selectedId: null as string | null,
   profileLoading: false,
   profileError: null as Error | null,
   userId: "account-1" as string | null,
@@ -16,11 +18,14 @@ const mocks = vi.hoisted(() => ({
   order: vi.fn(),
 }));
 
-vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navigate }));
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...await importOriginal<typeof import("react-router-dom")>(),
+  useNavigate: () => mocks.navigate,
+}));
 vi.mock("@/hooks/useActiveProfile", () => ({
   useActiveProfile: () => ({
     profile: mocks.profile,
-    profileId: mocks.profile?.id ?? null,
+    profileId: mocks.selectedId ?? mocks.profile?.id ?? null,
     userId: mocks.userId,
     isLoading: mocks.profileLoading,
     error: mocks.profileError,
@@ -55,13 +60,14 @@ describe("Global Cities selected-character travel safety (#4231)", () => {
     vi.clearAllMocks();
     mocks.profile = { id: "character-1", current_city_id: "london", is_traveling: false };
     mocks.userId = "account-1";
+    mocks.selectedId = null;
     mocks.profileLoading = false;
     mocks.profileError = null;
     setCityResult(cities);
   });
 
   it("shows only the selected character's current city and links other cities to travel booking", async () => {
-    render(<WorldEnvironment />);
+    render(<MemoryRouter><WorldEnvironment /></MemoryRouter>);
     expect(await screen.findByText("London")).toBeInTheDocument();
     expect(currentCityTitle()).toContain("London");
     const travel = screen.getAllByRole("button", { name: "Book Travel" });
@@ -75,16 +81,16 @@ describe("Global Cities selected-character travel safety (#4231)", () => {
   });
 
   it("updates the Current marker on character switches without account-wide profile queries", async () => {
-    const view = render(<WorldEnvironment />);
+    const view = render(<MemoryRouter><WorldEnvironment /></MemoryRouter>);
     await screen.findByText("London");
     expect(currentCityTitle()).toContain("London");
 
     mocks.profile = { id: "character-2", current_city_id: "paris", is_traveling: false };
-    view.rerender(<WorldEnvironment />);
+    view.rerender(<MemoryRouter><WorldEnvironment /></MemoryRouter>);
     expect(currentCityTitle()).toContain("Paris");
 
     mocks.profile = { id: "character-3", current_city_id: "berlin", is_traveling: false };
-    view.rerender(<WorldEnvironment />);
+    view.rerender(<MemoryRouter><WorldEnvironment /></MemoryRouter>);
     expect(currentCityTitle()).toContain("Berlin");
 
     expect(mocks.from).toHaveBeenCalledTimes(1);
@@ -93,7 +99,7 @@ describe("Global Cities selected-character travel safety (#4231)", () => {
 
   it("never lets a missing character location become a free city selection", async () => {
     mocks.profile = { id: "character-1", current_city_id: null, is_traveling: false };
-    render(<WorldEnvironment />);
+    render(<MemoryRouter><WorldEnvironment /></MemoryRouter>);
     expect(await screen.findByText("London")).toBeInTheDocument();
     expect(screen.getByText(/no verified current city/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Book Travel|Set as Home/i })).not.toBeInTheDocument();
@@ -101,9 +107,19 @@ describe("Global Cities selected-character travel safety (#4231)", () => {
     expect(mocks.from).not.toHaveBeenCalledWith("profiles");
   });
 
+  it("withholds travel while the cached city belongs to the previous character", async () => {
+    mocks.selectedId = "character-2";
+    render(<MemoryRouter><WorldEnvironment /></MemoryRouter>);
+    expect(screen.getByText("Loading cities…")).toBeInTheDocument();
+    expect(screen.queryByText(/No cities match/)).not.toBeInTheDocument();
+    await screen.findByText("London");
+    expect(screen.queryByText("Current")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Book Travel" })).not.toBeInTheDocument();
+  });
+
   it("disables new bookings while this character is travelling", async () => {
     mocks.profile = { id: "character-1", current_city_id: "london", is_traveling: true };
-    render(<WorldEnvironment />);
+    render(<MemoryRouter><WorldEnvironment /></MemoryRouter>);
     expect(await screen.findByText("London")).toBeInTheDocument();
     const travel = screen.getAllByRole("button", { name: "In Transit" });
     expect(travel).toHaveLength(2);
@@ -113,7 +129,7 @@ describe("Global Cities selected-character travel safety (#4231)", () => {
 
   it("fails closed if the active profile cannot be verified", async () => {
     mocks.profileError = new Error("Active profile unavailable");
-    render(<WorldEnvironment />);
+    render(<MemoryRouter><WorldEnvironment /></MemoryRouter>);
     expect(await screen.findByText("London")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(/active character could not be verified/i);
     expect(screen.queryByRole("button", { name: "Book Travel" })).not.toBeInTheDocument();
@@ -121,7 +137,7 @@ describe("Global Cities selected-character travel safety (#4231)", () => {
 
   it("shows city-loading errors instead of a misleading empty result", async () => {
     setCityResult(null, new Error("Network timeout"));
-    render(<WorldEnvironment />);
+    render(<MemoryRouter><WorldEnvironment /></MemoryRouter>);
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent("Network timeout");
     });
@@ -133,7 +149,7 @@ describe("Global Cities selected-character travel safety (#4231)", () => {
   it("allows city browsing but never travel mutations when logged out", async () => {
     mocks.profile = null;
     mocks.userId = null;
-    render(<WorldEnvironment />);
+    render(<MemoryRouter><WorldEnvironment /></MemoryRouter>);
     expect(await screen.findByText("London")).toBeInTheDocument();
     expect(screen.getByText(/Sign in and select a character/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Book Travel|Set as Home/i })).not.toBeInTheDocument();

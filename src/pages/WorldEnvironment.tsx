@@ -31,7 +31,7 @@ export default function WorldEnvironment() {
   const { profile, profileId, userId, isLoading: profileLoading, error: profileError } = useActiveProfile();
   const [cities, setCities] = useState<City[]>([]);
   // Use only the selected character. Never infer a location from an account-wide profile query.
-  const currentCityId = profile?.current_city_id ?? null;
+  const currentCityId = profile?.id === profileId ? profile?.current_city_id ?? null : null;
   const canBookTravel = !!userId && !!profileId && !!currentCityId && !profileError;
   const [loading, setLoading] = useState(true);
   const [cityError, setCityError] = useState<string | null>(null);
@@ -45,7 +45,7 @@ export default function WorldEnvironment() {
       try {
         const { data, error } = await supabase
           .from("cities")
-          .select("*")
+          .select("id, name, country, music_scene, population, cost_of_living, dominant_genre, venues")
           .order("music_scene", { ascending: false });
         if (error) throw error;
         if (mounted) setCities(data ?? []);
@@ -78,11 +78,10 @@ export default function WorldEnvironment() {
 
   if (loading || profileLoading) {
     return (
-      <FMPageScaffold title="Global Cities" subtitle="Explore music hubs around the world" icon={Globe2} backTo="/hub/world-social">
+      <FMPageScaffold className={uiV2Class} title="Global Cities" subtitle="Explore music hubs around the world" icon={Globe2} backTo="/hub/world-social">
+        <div role="status" className="sr-only">Loading cities…</div>
         <Skeleton className="h-12 w-64" />
-        {!cityError && <p className="text-sm text-muted-foreground">{filteredCities.length} cities found</p>}
-      {!cityError && filteredCities.length === 0 && <Card><CardContent className="py-6 text-center text-sm text-muted-foreground">No cities match these filters. Try another search or country.</CardContent></Card>}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[...Array(6)].map((_, i) => (
             <Skeleton key={i} className="h-64" />
           ))}
@@ -188,7 +187,7 @@ export default function WorldEnvironment() {
                   </div>
                   <Badge variant="outline" className="gap-1">
                     <Music className="h-3 w-3" />
-                    {city.music_scene}%
+                    {worldNumber(city.music_scene, "%")}
                   </Badge>
                 </div>
               </CardHeader>
@@ -196,15 +195,15 @@ export default function WorldEnvironment() {
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <Users className="h-4 w-4" />
-                    <span>{(city.population / 1_000_000).toFixed(1)}M</span>
+                    <span>{city.population == null ? "—" : `${(city.population / 1_000_000).toFixed(1)}M`}</span>
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <DollarSign className="h-4 w-4" />
-                    <span>CoL: {city.cost_of_living}%</span>
+                    <span>CoL: {worldNumber(city.cost_of_living, "%")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <TrendingUp className="h-4 w-4" />
-                    <span>{city.venues} venues</span>
+                    <span>{worldNumber(city.venues)} venues</span>
                   </div>
                   {city.dominant_genre && (
                     <div className="col-span-2">
