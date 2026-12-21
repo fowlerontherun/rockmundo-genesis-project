@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
@@ -22,26 +24,27 @@ const Onboarding = () => {
     // Check the profile explicitly requested by character creation when present.
     // This prevents a completed previous character from bouncing a new character
     // out of the onboarding wizard while active-profile game data is refreshing.
-    if (!isLoading && hasCompletedOnboarding) {
+    if (!authLoading && user && !isLoading && hasCompletedOnboarding) {
       navigate("/home");
     }
-  }, [hasCompletedOnboarding, isLoading, navigate]);
+  }, [authLoading, user, hasCompletedOnboarding, isLoading, navigate]);
 
   if (authLoading || isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-stage">
+      <div role="status" className={uiV2Class ? "rm-ui-v2 flex min-h-screen items-center justify-center" : "flex min-h-screen items-center justify-center bg-gradient-stage"}>
+        <span className="sr-only">Loading character…</span>
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
     );
   }
 
-  if (!user) {
+  if (!user || hasCompletedOnboarding) {
     return null;
   }
 
   return (
-    <div className="min-h-screen bg-gradient-stage">
-      <OnboardingWizard />
+    <div className={uiV2Class ? "rm-ui-v2 min-h-screen" : "min-h-screen bg-gradient-stage"}>
+      <OnboardingWizard key={targetProfileId} />
     </div>
   );
 };
