@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { worldNumber, matchesWorldSearch, cityDirectoryOrder } from "@/components/world/worldPresentation";
 import { WorldDiscoveryNav } from "@/components/world/WorldDiscoveryNav";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -60,14 +63,14 @@ export default function WorldEnvironment() {
 
   const countries = Array.from(new Set(cities.map(c => c.country))).sort();
 
-  const filteredCities = cities
+  const matchingCities = cities
     .filter(city => {
       const matchesSearch = city.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           city.country.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCountry = countryFilter === "all" || city.country === countryFilter;
-      return matchesSearch && matchesCountry;
-    })
-    .sort((a, b) => {
+      return (uiV2Class ? matchesWorldSearch(searchQuery, [city.name, city.country, city.dominant_genre]) : matchesSearch) && matchesCountry;
+    });
+  const filteredCities = uiV2Class ? cityDirectoryOrder(matchingCities, sortBy) : matchingCities.sort((a, b) => {
       if (sortBy === "name") return a.name.localeCompare(b.name);
       if (sortBy === "population") return (b.population || 0) - (a.population || 0);
       return (b.music_scene || 0) - (a.music_scene || 0);
@@ -90,12 +93,14 @@ export default function WorldEnvironment() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Global Cities"
       subtitle="Explore music hubs around the world"
       icon={Globe2}
       backTo="/hub/world-social"
     >
       <WorldDiscoveryNav current="cities" />
+      {uiV2Class && <section className="rm-game-panel rounded-lg border bg-card p-3"><h2 className="font-semibold">City comparison</h2><p className="text-xs text-muted-foreground">Compare recorded city indices, population and venues. Select a city to explore its services.</p>{!cityError && <p className="mt-1 text-xs" role="status">{filteredCities.length} of {cities.length} cities</p>}</section>}
       {cityError && (
         <Card role="alert" className="border-destructive/50">
           <CardContent className="py-4 text-sm">
@@ -129,13 +134,13 @@ export default function WorldEnvironment() {
       <div className="grid gap-3 md:grid-cols-4">
         <Input
           aria-label="Search cities"
-          placeholder="Search cities..."
+          placeholder={uiV2Class ? "City, country or genre" : "Search cities..."}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="md:col-span-2"
         />
         <Select value={countryFilter} onValueChange={setCountryFilter}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Filter by country">
             <SelectValue placeholder="All Countries" />
           </SelectTrigger>
           <SelectContent>
@@ -146,7 +151,7 @@ export default function WorldEnvironment() {
           </SelectContent>
         </Select>
         <Select value={sortBy} onValueChange={(v: any) => setSortBy(v)}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Sort cities">
             <SelectValue placeholder="Sort by..." />
           </SelectTrigger>
           <SelectContent>
@@ -158,7 +163,7 @@ export default function WorldEnvironment() {
       </div>
 
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {uiV2Class ? <div className="min-w-0 overflow-x-auto rounded-lg border bg-card" role="region" aria-label="City comparison table" tabIndex={0}><table className="w-full min-w-[740px] text-left text-xs"><thead className="bg-muted text-muted-foreground"><tr>{["City","Music scene","Population","Cost index","Venues","Actions"].map(label => <th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead><tbody className="divide-y">{filteredCities.map(city => { const isCurrentCity = canBookTravel && city.id === currentCityId; return <tr key={city.id} className={isCurrentCity ? "bg-primary/10" : undefined}><th scope="row" className="p-2 font-medium"><span>{city.name}</span> {isCurrentCity && <Badge variant="default">Current</Badge>}<div className="text-xs font-normal text-muted-foreground">{city.country}{city.dominant_genre ? ` · ${city.dominant_genre}` : ""}</div></th><td className="p-2 tabular-nums">{worldNumber(city.music_scene,"%")}</td><td className="p-2 tabular-nums">{worldNumber(city.population)}</td><td className="p-2 tabular-nums">{worldNumber(city.cost_of_living,"%")}</td><td className="p-2 tabular-nums">{worldNumber(city.venues)}</td><td className="p-2"><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={() => navigate(`/cities/${city.id}`)}>Explore</Button>{!isCurrentCity && canBookTravel && <Button size="sm" variant="secondary" onClick={() => navigate(`/travel?destination=${encodeURIComponent(city.id)}`)} disabled={profile?.is_traveling === true}>{profile?.is_traveling ? "In Transit" : "Book Travel"}</Button>}</div></td></tr>; })}</tbody></table></div> : <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {filteredCities.map((city) => {
           const isCurrentCity = canBookTravel && city.id === currentCityId;
           
@@ -235,7 +240,7 @@ export default function WorldEnvironment() {
             </Card>
           );
         })}
-      </div>
+      </div>}
 
       {!cityError && filteredCities.length === 0 && (
         <Card>

@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { WorldWorkspaceHeader } from "@/components/world/WorldWorkspaceHeader";
 import { OverviewGrid, OverviewPanel } from "@/components/hub/OverviewPanel";
 import { Plane, Building2, Music, Calendar, Radio, Trophy } from "lucide-react";
 import { WorldDiscoveryNav } from "@/components/world/WorldDiscoveryNav";
@@ -108,8 +111,8 @@ const WorldMap = () => {
         <CardContent className="p-0">
           <div className="space-y-2 border-b border-border px-5 py-4">
             <div role="group" aria-label="World map layer" className="flex flex-wrap gap-2">
-              <Button size="sm" variant={!sceneMode ? "default" : "outline"} onClick={() => setSceneMode(false)}>Cities</Button>
-              <Button size="sm" variant={sceneMode ? "default" : "outline"} onClick={() => { setSceneNowMs(Date.now()); setSceneMode(true); }}>City Scene glow</Button>
+              <Button size="sm" variant={!sceneMode ? "default" : "outline"} aria-pressed={!sceneMode} onClick={() => setSceneMode(false)}>Cities</Button>
+              <Button size="sm" variant={sceneMode ? "default" : "outline"} aria-pressed={sceneMode} onClick={() => { setSceneNowMs(Date.now()); setSceneMode(true); }}>City Scene glow</Button>
             </div>
             {sceneMode && sceneQuery.isPending && <p role="status" className="text-xs text-muted-foreground">Loading confirmed City Scene milestones…</p>}
             {sceneMode && sceneQuery.isError && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">
@@ -136,12 +139,14 @@ const WorldMap = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="World Map"
       subtitle="Survey Rockmundo's global network of music cities — each hub reveals its dominant genre and unlocks travel planning data."
       icon={Globe2}
       backTo="/home"
     >
       <WorldDiscoveryNav current="map" />
+      {uiV2Class && <><WorldWorkspaceHeader title="Global music network" description="Discover music cities, verified scene milestones and your next tour destination." metrics={[{label:"Cities in snapshot",value:isLoading || isError || !data ? "—" : String(cities.length)},{label:"Current location",value:cities.find(city => city.id === currentCityId)?.name ?? "Not verified"}]} links={[{label:"Compare cities",to:"/cities"},{label:"Band fame map",to:"/band-fame-map"},{label:"Travel",to:"/travel"}]} />{renderMap()}</>}
       <section aria-label="World overview" className="space-y-2">
         <h2 className="text-lg font-semibold">Explore the world</h2>
         <OverviewGrid>
@@ -155,7 +160,7 @@ const WorldMap = () => {
           <OverviewPanel title="Leaderboards" icon={Trophy} to="/world/leaderboards" description="Explore band rankings" />
         </OverviewGrid>
       </section>
-      {renderMap()}
+      {!uiV2Class && renderMap()}
     </FMPageScaffold>
   );
 };
