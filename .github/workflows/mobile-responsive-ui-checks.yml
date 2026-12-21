@@ -1,0 +1,66 @@
+name: Mobile responsive UI checks
+on:
+  pull_request:
+    paths:
+      - 'src/mobile/**'
+      - 'src/components/fm/**'
+      - 'src/components/ui/**'
+      - 'src/components/DesktopOnlyGate.tsx'
+      - 'src/components/character/CharacterSwitcher.tsx'
+      - 'src/features/festival-company/attendance/FestivalModeShell.tsx'
+      - 'src/i18n/playerControls.ts'
+      - 'tests/responsive/**'
+      - 'playwright.responsive.config.ts'
+      - '.github/workflows/mobile-responsive-ui-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  responsive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [legacy, enabled]
+    env:
+      VITE_UI_V2_ENABLED: ${{ matrix.mode == 'enabled' && 'true' || '' }}
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_PUBLISHABLE_KEY: responsive-fixture-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm install --global npm@10.9.2
+      - name: Install dependencies
+        id: install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+      - name: Companion and route bridge regressions
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx vitest run src/mobile/responsivePresentation.test.ts src/mobile/routeBridge.test.ts src/mobile/routeRegistry.test.ts src/mobile/navigationAudit.test.ts src/mobile/shell/MobileShell.test.tsx src/mobile/shell/TopAppBar.test.tsx src/mobile/pages/MobileHome.test.tsx src/mobile/pages/MobileMusicProgress.test.tsx src/mobile/pages/MobileEducation.test.tsx src/mobile/pages/MobileFestivals.test.tsx src/mobile/pages/MobileGigDay.test.tsx src/mobile/pages/MobileConversation.test.tsx src/mobile/pages/MobileSocialCheckin.test.tsx src/components/fm/PlayerHud.test.tsx src/components/DesktopOnlyGate.test.tsx
+      - name: Production build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
+      - name: Install Chromium
+        id: browser
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx playwright install --with-deps chromium
+      - name: Responsive shared component screenshots and axe checks
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: npx playwright test --config=playwright.responsive.config.ts
+      - name: Upload responsive screenshots and browser reports
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsive-ui-${{ matrix.mode }}
+          path: |
+            test-results/responsive
+            playwright-responsive-report
+          if-no-files-found: warn
