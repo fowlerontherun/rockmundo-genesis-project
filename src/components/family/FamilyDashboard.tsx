@@ -1,3 +1,6 @@
+import { uiV2Class } from "@/config/uiV2";
+import { CharacterPortrait } from "@/components/game-art/GameArtwork";
+import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
 import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,9 +37,9 @@ export function FamilyDashboard() {
   const profileId = gameData?.profile?.id;
   const profileName = gameData?.profile?.display_name ?? gameData?.profile?.username ?? "You";
 
-  const { data: marriage, isLoading: marriageLoading } = useMarriageStatus(profileId);
-  const { data: childRequests = [] } = useChildRequests(profileId);
-  const { data: children = [] } = usePlayerChildren(profileId);
+  const { data: marriage, isLoading: marriageLoading, isError: marriageError, refetch: retryMarriage } = useMarriageStatus(profileId);
+  const { data: childRequests = [], isLoading: requestsLoading, isError: requestsError, refetch: retryRequests } = useChildRequests(profileId);
+  const { data: children = [], isLoading: childrenLoading, isError: childrenError, refetch: retryChildren } = usePlayerChildren(profileId);
   const { slots } = useCharacterSlots();
 
   const isPartnerA = marriage?.partner_a_id === profileId;
@@ -147,9 +150,11 @@ export function FamilyDashboard() {
   const legacyPressure = Math.min(100, (gameData?.profile?.fame ?? 0) / 100);
 
   return (
-    <div className="space-y-4">
+    <div className={uiV2Class ? "space-y-3 min-w-0" : "space-y-4"}>
+      {uiV2Class && <LiveWorkspaceHeader eyebrow="My Life / Family" ariaLabel="Family overview" title="Family and commitments" description="Review your recorded marriage, child requests, family milestones and responsibilities." scene="apartment" metrics={[{label:"Marriage",value:marriageLoading || marriageError ? null : marriage?.status?.replace(/_/g," ") ?? "None recorded"},{label:"Children",value:childrenLoading || childrenError ? null : children.length},{label:"Pending requests",value:requestsLoading || requestsError ? null : pendingChildRequests.length}]} secondaryHref="/family/timeline" secondaryLabel="Family timeline" />}
+      {uiV2Class && (marriageError || requestsError || childrenError) && <div role="alert" className="rounded border p-3 text-sm">Some family records could not be verified. <Button size="sm" variant="outline" onClick={() => {void retryMarriage();void retryRequests();void retryChildren();}}>Retry</Button></div>}
       {/* Marriage Section */}
-      {marriage ? (
+      {uiV2Class && (marriageLoading || marriageError) ? <p role="status" className="text-sm text-muted-foreground">{marriageLoading ? "Checking marriage status…" : "Marriage status unavailable."}</p> : marriage ? (
         <MarriageStatusCard
           marriage={marriage}
           partnerName={partnerName}
@@ -318,7 +323,7 @@ export function FamilyDashboard() {
           </div>
         </CardHeader>
         <CardContent>
-          {children.length === 0 ? (
+          {uiV2Class && (childrenLoading || childrenError) ? <p role="status" className="text-sm text-muted-foreground">{childrenLoading ? "Checking children…" : "Children unavailable."}</p> : children.length === 0 ? (
             <div className="py-6 text-center text-muted-foreground">
               <Crown className="h-8 w-8 mx-auto mb-2 opacity-30" />
               <p className="text-sm">No children yet</p>
@@ -337,7 +342,8 @@ export function FamilyDashboard() {
       </Card>
 
       {/* Family Legacy Panel — wired with real data */}
-      {familyMembers.length > 1 && (
+      {uiV2Class && familyMembers.length > 1 && <Card><CardHeader className="p-3"><CardTitle className="text-base">Recorded household</CardTitle><CardDescription>Family members from existing records. Legacy inheritance forecasts are not confirmed awards.</CardDescription></CardHeader><CardContent className="space-y-2 p-3 pt-0">{familyMembers.map(member => <div key={member.id} className="flex items-center gap-2 rounded border p-2"><CharacterPortrait id={member.id} name={member.name} src={member.relationship === "self" ? gameData?.profile?.avatar_url : member.relationship === "partner" ? partnerProfile?.avatar_url : null} className="w-10 shrink-0 rounded-md" /><div className="min-w-0"><p className="font-semibold break-words">{member.name}</p><p className="text-xs capitalize text-muted-foreground">{member.relationship}</p></div></div>)}</CardContent></Card>}
+      {!uiV2Class && familyMembers.length > 1 && (
         <FamilyLegacyPanel
           familyMembers={familyMembers}
           legacyPressure={legacyPressure}

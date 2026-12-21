@@ -1,3 +1,4 @@
+import { uiV2Class } from "@/config/uiV2";
 import { useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,7 @@ export function FriendshipList({
         return;
       }
 
-      grouped.accepted.push(friendship);
+      if (!uiV2Class) grouped.accepted.push(friendship);
     });
 
     return grouped;

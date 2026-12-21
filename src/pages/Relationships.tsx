@@ -1,3 +1,9 @@
+import { uiV2Class } from "@/config/uiV2";
+import "@/components/fm/ui-v2.css";
+import { LiveWorkspaceHeader } from "@/components/gig/LiveWorkspaceHeader";
+import { CharacterPortrait } from "@/components/game-art/GameArtwork";
+import { RelationshipHistoryPanel } from "@/features/relationships/components/RelationshipHistoryPanel";
+import { relationshipEntityLabel, acceptedContactPortrait, relationshipCount } from "@/features/relationships/utils/relationshipPresentation";
 import { Frinder } from "@/features/relationships/Frinder";
 import { useState, useMemo, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -492,7 +498,7 @@ function RelationshipWorkspace() {
   const [interactionModalOpen, setInteractionModalOpen] = useState(false);
 
   // Real data hooks
-  const { data: relationships = [], isLoading: relsLoading, isError: relsError } =
+  const { data: relationships = [], isLoading: relsLoading, isError: relsError, refetch: retryRelationships } =
     useCharacterRelationships();
   const { data: dramaEvents = [], isLoading: dramaLoading } =
     useSocialDramaEvents(profileId);
@@ -565,6 +571,7 @@ function RelationshipWorkspace() {
   }, [relationships, filter, search, circle]);
 
   const reminders = contactReminders(filtered, Date.now());
+  const contactPortrait = (contact: CharacterRelationship) => contact.entity_b_type === "player" && !friendsLoading && !friendsError ? acceptedContactPortrait(friendships, contact.entity_b_id) : null;
 
   const selected = useMemo(() => {
     if (!selectedId) return filtered[0] ?? null;
@@ -824,6 +831,7 @@ function RelationshipWorkspace() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Social & Relationships"
       subtitle="Manage your connections, track chemistry, and navigate the drama of the music world."
       backTo="/social"
@@ -831,6 +839,7 @@ function RelationshipWorkspace() {
       icon={Heart}
       headerActions={<Button asChild size="sm" variant="outline"><Link to="/social/friends?tab=incoming">Friend requests</Link></Button>}
     >
+      {uiV2Class && <LiveWorkspaceHeader eyebrow="My Life / Relationships" ariaLabel="Relationship overview" title="Your social circles" description="Keep in touch with the music scene, personal friends, partners and family." scene="relationships" metrics={[{label:"Music contacts",value:relationshipCount(relationships.filter(r => inCircle(r,"scene")),relsLoading,relsError)},{label:"Accepted friends",value:relationshipCount(friendships.filter(f => f.friendship.status === "accepted"),friendsLoading,!!friendsError)},{label:"Partners",value:relationshipCount(romanticRelationships.filter(r => r.relationship_types.includes("partner")),relsLoading,relsError)}]} actionLabel="My circles" onAction={() => switchTab("network")} secondaryHref="/social/relationships?tab=frinder" secondaryLabel="Frinder" />}
       {/* Main Tabs */}
       <Tabs value={tab} onValueChange={switchTab} className="space-y-3">
         <SummaryTabsList label="Relationship sections" className="grid-cols-2 lg:grid-cols-4">
@@ -889,7 +898,7 @@ function RelationshipWorkspace() {
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr,1.4fr] gap-4">
+          <div className={uiV2Class ? "grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" : "grid grid-cols-1 lg:grid-cols-[1fr,1.4fr] gap-4"}>
             {/* Friend List */}
             <FriendshipList
               friendships={friendships}
@@ -903,6 +912,7 @@ function RelationshipWorkspace() {
 
             {/* Friend Detail + DM Panel */}
             {selectedFriendship &&
+            (!uiV2Class || (!friendsError && !friendsLoading && friendships.some(f => f.friendship.id === selectedFriendship.friendship.id && f.friendship.status === "accepted"))) &&
             selectedFriendship.friendship.status === "accepted" &&
             dmChannel &&
             profileUserId ? (
@@ -911,13 +921,13 @@ function RelationshipWorkspace() {
                 <Card className="border-social-friendship/30">
                   <CardContent className="pt-6">
                     <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-full bg-social-friendship/20 text-social-friendship flex items-center justify-center text-lg font-bold">
+                      {uiV2Class ? <CharacterPortrait id={selectedFriendship.otherProfile?.id} name={selectedFriendship.otherProfile?.display_name || selectedFriendship.otherProfile?.username} src={acceptedContactPortrait(friendships, selectedFriendship.otherProfile?.id)} className="w-16 shrink-0 rounded-md" /> : <div className="w-14 h-14 rounded-full bg-social-friendship/20 text-social-friendship flex items-center justify-center text-lg font-bold">
                         {getInitials(
                           selectedFriendship.otherProfile?.display_name ||
                             selectedFriendship.otherProfile?.username ||
                             "?",
                         )}
-                      </div>
+                      </div>}
                       <div className="flex-1">
                         <h3 className="text-xl font-bold">
                           {selectedFriendship.otherProfile?.display_name ||
@@ -925,12 +935,12 @@ function RelationshipWorkspace() {
                         </h3>
                         <div className="flex items-center gap-2 mt-1">
                           <Badge variant="secondary" className="text-xs">
-                            Level {selectedFriendship.otherProfile?.level ?? 1}
+                            Level {selectedFriendship.otherProfile?.level ?? (uiV2Class ? "—" : 1)}
                           </Badge>
                           <Badge variant="outline" className="text-xs">
                             ⭐{" "}
                             {selectedFriendship.otherProfile?.fame?.toLocaleString() ??
-                              0}{" "}
+                              (uiV2Class ? "—" : 0)}{" "}
                             fame
                           </Badge>
                         </div>
@@ -1183,13 +1193,14 @@ function RelationshipWorkspace() {
 
         {/* ── NETWORK TAB ──────────────────────────────────────── */}
         <TabsContent value="network" className="space-y-4">
+          {uiV2Class && relsError && <div role="alert" className="rounded-md border p-3 text-sm">Connections unavailable. <Button variant="outline" size="sm" onClick={() => void retryRelationships()}>Retry</Button></div>}
           <div className="space-y-2">
             <div className="flex flex-wrap gap-2">
               {([["scene", "Music scene"], ["personal", "Personal friends"], ["all", "All contacts"]] as const).map(([key, label]) => (
                 <Button key={key} size="sm" aria-pressed={circle === key}
                   variant={circle === key ? "default" : "outline"}
                   onClick={() => { setCircle(key); setFilter("all"); setSearch(""); setSelectedId(null); }}>
-                  {label} · {relationships.filter(rel => inCircle(rel, key)).length}
+                  {label} · {uiV2Class && (relsError || relsLoading) ? "—" : relationships.filter(rel => inCircle(rel, key)).length}
                 </Button>
               ))}
             </div>
@@ -1261,7 +1272,7 @@ function RelationshipWorkspace() {
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Connections</CardTitle>
                 <CardDescription>
-                  {relsLoading ? "Loading..." : `${filtered.length} shown`}
+                  {relsLoading ? "Loading..." : uiV2Class && relsError ? "Unavailable" : `${filtered.length} shown`}
                 </CardDescription>
               </CardHeader>
               <ScrollArea className="h-[520px]">
@@ -1270,7 +1281,7 @@ function RelationshipWorkspace() {
                     Array.from({ length: 4 }).map((_, i) => (
                       <Skeleton key={i} className="h-16 w-full rounded-lg" />
                     ))
-                  ) : filtered.length === 0 ? (
+                  ) : uiV2Class && relsError ? <p className="text-sm text-muted-foreground">Connection list unavailable.</p> : filtered.length === 0 ? (
                     <div className="text-center py-8 text-muted-foreground">
                       <Users className="h-8 w-8 mx-auto mb-2 opacity-40" />
                       <p className="text-sm">No connections found</p>
@@ -1292,8 +1303,9 @@ function RelationshipWorkspace() {
                           >
                             <button
                               onClick={() => setSelectedId(rel.id)}
+                              aria-pressed={uiV2Class ? selected?.id === rel.id : undefined}
                               className={cn(
-                                "w-full text-left p-3 rounded-lg border transition-all duration-200 hover:bg-accent/50",
+                                uiV2Class ? "w-full text-left p-2 rounded-md border hover:bg-accent/50" : "w-full text-left p-3 rounded-lg border transition-all duration-200 hover:bg-accent/50",
                                 selectedId === rel.id ||
                                   (!selectedId && selected?.id === rel.id)
                                   ? getStatusGlow(status)
@@ -1301,7 +1313,7 @@ function RelationshipWorkspace() {
                               )}
                             >
                               <div className="flex items-center gap-3">
-                                <div
+                                {uiV2Class ? <CharacterPortrait id={rel.entity_b_id} name={rel.entity_b_name} src={contactPortrait(rel)} className="w-10 shrink-0 rounded-md" /> : <div
                                   className={cn(
                                     "w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold",
                                     status === "romantic"
@@ -1312,7 +1324,7 @@ function RelationshipWorkspace() {
                                   )}
                                 >
                                   {getInitials(rel.entity_b_name)}
-                                </div>
+                                </div>}
                                 <div className="flex-1 min-w-0">
                                   <p className="font-medium text-sm truncate">
                                     {rel.entity_b_name}
@@ -1334,7 +1346,7 @@ function RelationshipWorkspace() {
                                 </div>
                                 <div className="text-right">
                                   <p className="text-xs text-muted-foreground capitalize">
-                                    {rel.entity_b_type}
+                                    {uiV2Class ? relationshipEntityLabel(rel.entity_b_type) : rel.entity_b_type}
                                   </p>
                                   {rel.last_interaction_at && (
                                     <p className="text-[10px] text-muted-foreground">
@@ -1357,7 +1369,7 @@ function RelationshipWorkspace() {
             </Card>
 
             {/* Detail Panel */}
-            {selected ? (
+            {selected && (!uiV2Class || !relsError) ? (
               (() => {
                 const status = deriveStatus(selected);
                 const stage = getRelationshipStage(selected);
@@ -1384,7 +1396,7 @@ function RelationshipWorkspace() {
                     <CardHeader>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <div
+                          {uiV2Class ? <CharacterPortrait id={selected.entity_b_id} name={selected.entity_b_name} src={contactPortrait(selected)} className="w-14 shrink-0 rounded-md" /> : <div
                             className={cn(
                               "w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold",
                               status === "romantic"
@@ -1395,13 +1407,13 @@ function RelationshipWorkspace() {
                             )}
                           >
                             {getInitials(selected.entity_b_name)}
-                          </div>
+                          </div>}
                           <div>
                             <CardTitle className="text-xl">
                               {selected.entity_b_name}
                             </CardTitle>
                             <CardDescription>
-                              {selected.entity_b_type} •{" "}
+                              {uiV2Class ? relationshipEntityLabel(selected.entity_b_type) : selected.entity_b_type} •{" "}
                               {(selected.relationship_types ?? [])
                                 .map((t) => t.replace(/_/g, ""))
                                 .join(",")}
@@ -1420,8 +1432,9 @@ function RelationshipWorkspace() {
                         </div>
                       </div>
                     </CardHeader>
-                    <CardContent className="space-y-6">
-                      <div className="grid gap-3 md:grid-cols-4">
+                    <CardContent className={uiV2Class ? "space-y-3 p-3" : "space-y-6"}>
+                      {uiV2Class && <p className="text-xs text-muted-foreground">Recorded relationship scores below. Private profile details and portraits appear only when available through your accepted friendships.</p>}
+                      {!uiV2Class && <div className="grid gap-3 md:grid-cols-4">
                         {[
                           {
                             label: "Arc",
@@ -1461,7 +1474,7 @@ function RelationshipWorkspace() {
                             </p>
                           </div>
                         ))}
-                      </div>
+                      </div>}
 
                       {/* Emotional Metrics */}
                       <div>
@@ -1469,7 +1482,7 @@ function RelationshipWorkspace() {
                           <Activity className="h-4 w-4 text-social-chemistry" />
                           Emotional Metrics
                         </h3>
-                        <div className="grid grid-cols-5 gap-3">
+                        <div className={uiV2Class ? "grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" : "grid grid-cols-5 gap-3"}>
                           <ScoreGauge
                             label="Affection"
                             value={selected.affection_score}
@@ -1517,7 +1530,7 @@ function RelationshipWorkspace() {
                         </div>
                       </div>
 
-                      <div className="grid gap-4 xl:grid-cols-[1.1fr,0.9fr]">
+                      {!uiV2Class && <div className="grid gap-4 xl:grid-cols-[1.1fr,0.9fr]">
                         <div className="rounded-xl border border-border bg-muted/10 p-4">
                           <div className="flex items-center justify-between gap-3">
                             <div>
@@ -1603,7 +1616,7 @@ function RelationshipWorkspace() {
                             ))}
                           </div>
                         </div>
-                      </div>
+                      </div>}
 
                       {/* Quick Actions — now wired to InteractionModal */}
                       <div>
@@ -1628,7 +1641,7 @@ function RelationshipWorkspace() {
                       </div>
 
                       {/* Gameplay Modifiers */}
-                      <div className="grid grid-cols-3 gap-3">
+                      {!uiV2Class && <div className="grid grid-cols-3 gap-3">
                         <div className="rounded-lg border border-border p-3 text-center">
                           <p className="text-xs text-muted-foreground">
                             Song Quality
@@ -1670,9 +1683,9 @@ function RelationshipWorkspace() {
                             %
                           </p>
                         </div>
-                      </div>
+                      </div>}
 
-                      <div>
+                      {!uiV2Class && <div>
                         <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                           <Sparkles className="h-4 w-4 text-social-love" />
                           Social Gameplay Loop
@@ -1703,7 +1716,8 @@ function RelationshipWorkspace() {
                             </div>
                           ))}
                         </div>
-                      </div>
+                      </div>}
+                      {uiV2Class && selected.entity_a_id === profileId && <RelationshipHistoryPanel key={`${profileId}:${selected.id}`} relationshipId={selected.id} />}
 
                       {/* Visibility & metadata */}
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -1867,7 +1881,7 @@ function RelationshipWorkspace() {
 
         {/* ── ROMANCE TAB ─────────────────────────────────────── */}
         <TabsContent value="romance" className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-[1.1fr,0.9fr]">
+          {uiV2Class ? <div className="rm-game-panel flex flex-wrap items-center justify-between gap-3 rounded-md border bg-card p-3"><div><h2 className="font-semibold">Dating and commitments</h2><p className="text-sm text-muted-foreground">Manage consent and dating in Frinder, or existing marriage and child requests in Family.</p></div><div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => switchTab("frinder")}>Open Frinder</Button><Button size="sm" variant="outline" onClick={() => switchTab("legacy")}>Family</Button></div></div> : <div className="grid gap-4 lg:grid-cols-[1.1fr,0.9fr]">
             <Card className="border-social-love/20">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -1942,7 +1956,7 @@ function RelationshipWorkspace() {
                 ))}
               </CardContent>
             </Card>
-          </div>
+          </div>}
 
           <Card>
             <CardHeader>
@@ -1961,7 +1975,7 @@ function RelationshipWorkspace() {
                     <Skeleton key={i} className="h-40 rounded-lg" />
                   ))}
                 </div>
-              ) : romanticRelationships.length === 0 ? (
+              ) : uiV2Class && relsError ? <p role="alert">Romantic connections unavailable. <Button size="sm" variant="outline" onClick={() => void retryRelationships()}>Retry</Button></p> : romanticRelationships.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground">
                   <Flame className="h-10 w-10 mx-auto mb-3 opacity-30" />
                   <p className="text-sm">No romantic connections yet</p>
@@ -1986,14 +2000,14 @@ function RelationshipWorkspace() {
                         )}
                       >
                         <div className="flex items-center gap-3 mb-4">
-                          <div className="w-12 h-12 rounded-full bg-social-love/20 text-social-love flex items-center justify-center font-bold">
+                          {uiV2Class ? <CharacterPortrait id={rel.entity_b_id} name={rel.entity_b_name} src={contactPortrait(rel)} className="w-12 shrink-0 rounded-md" /> : <div className="w-12 h-12 rounded-full bg-social-love/20 text-social-love flex items-center justify-center font-bold">
                             {getInitials(rel.entity_b_name)}
-                          </div>
+                          </div>}
                           <div>
                             <p className="font-semibold">{rel.entity_b_name}</p>
                             <p className="text-xs text-muted-foreground">
                               {isActive
-                                ? `💕 ${getRomanceTier(rel)}`
+                                ? (uiV2Class ? "Partner · " + relationshipEntityLabel(rel.entity_b_type) : `💕 ${getRomanceTier(rel)}`)
                                 : "💔 Former Flame"}
                             </p>
                           </div>
@@ -2032,7 +2046,7 @@ function RelationshipWorkspace() {
                             size="sm"
                           />
                         </div>
-                        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                        {!uiV2Class && <div className="mt-4 grid gap-2 sm:grid-cols-2">
                           <div className="rounded-lg border border-border/70 p-3">
                             <p className="text-[11px] tracking-wide text-muted-foreground">
                               Relationship fit
@@ -2051,7 +2065,7 @@ function RelationshipWorkspace() {
                                 : "Dating / exclusivity scene"}
                             </p>
                           </div>
-                        </div>
+                        </div>}
                       </div>
                     );
                   })}
@@ -2069,6 +2083,7 @@ function RelationshipWorkspace() {
         {/* ── SOCIAL SYSTEMS TAB ─────────────────────────────── */}
         <TabsContent value="frinder">{activeProfileId ? <Frinder key={activeProfileId} profileId={activeProfileId} /> : <p>Select a character to browse Frinder.</p>}</TabsContent>
         <TabsContent value="systems" className="space-y-4">
+          {uiV2Class && <p className="rounded border p-3 text-sm text-muted-foreground">This reference includes legacy design guidance and illustrative estimates. It is not a list of confirmed rewards or unlocked features.</p>}
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="border-social-friendship/20">
               <CardHeader className="pb-2">
