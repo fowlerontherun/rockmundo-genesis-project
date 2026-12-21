@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useState, useEffect, useRef } from "react";
 import { useTwaaterConversation } from "@/hooks/useTwaaterMessages";
 import { Button } from "@/components/ui/button";
@@ -11,7 +13,7 @@ interface TwaaterConversationProps {
 }
 
 export const TwaaterConversation = ({ conversationId, accountId }: TwaaterConversationProps) => {
-  const { messages, isLoading, sendMessageAsync, isSending } = useTwaaterConversation(conversationId, accountId);
+  const { messages, isLoading, isError, refetch, sendMessageAsync, isSending } = useTwaaterConversation(conversationId, accountId);
   const [body, setBody] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -25,7 +27,7 @@ export const TwaaterConversation = ({ conversationId, accountId }: TwaaterConver
 
   const handleSend = async () => {
     const draft = body.trim();
-    if (!draft || isSending) return;
+    if (!draft || isSending || (uiV2Class && isError)) return;
 
     try {
       await sendMessageAsync({ body: draft });
@@ -44,8 +46,10 @@ export const TwaaterConversation = ({ conversationId, accountId }: TwaaterConver
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-120px)]">
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+    <div className={uiV2Class ? "flex min-w-0 min-h-[360px] h-[min(620px,70dvh)] flex-col rounded-lg border bg-card" : "flex flex-col h-[calc(100vh-120px)]"}>
+      <div className={uiV2Class ? "min-h-0 flex-1 overflow-y-auto p-2 space-y-2" : "flex-1 overflow-y-auto p-4 space-y-4"}>
+        {uiV2Class && isError && <div role="alert" className="rounded border p-3 text-sm">Message history is unavailable. <Button variant="outline" size="sm" onClick={() => void refetch?.()}>Retry</Button></div>}
+        {uiV2Class && !isError && messages?.length === 0 && <p className="p-2 text-sm text-muted-foreground">No messages in this conversation yet.</p>}
         {messages?.map((message: any) => {
           const isOwn = message.sender_id === accountId;
           return (
@@ -75,7 +79,7 @@ export const TwaaterConversation = ({ conversationId, accountId }: TwaaterConver
           <Textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Type a message..."
+            aria-label="Message" placeholder="Type a message..."
             className="resize-none"
             rows={2}
             onKeyDown={(e) => {
@@ -87,8 +91,9 @@ export const TwaaterConversation = ({ conversationId, accountId }: TwaaterConver
           />
           <Button
             onClick={handleSend}
-            disabled={isSending || !body.trim()}
+            disabled={isSending || !body.trim() || Boolean(uiV2Class && isError)}
             size="icon"
+            aria-label="Send message"
             className="h-auto"
           >
             <Send className="h-4 w-4" />

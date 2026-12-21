@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
 import { MediaOutletArtwork } from '@/components/game-art/MediaOutletArtwork';
 import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
@@ -168,10 +171,12 @@ const PodcastsBrowser = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Podcasts"
       subtitle={currentCity ? `Guest appearances — currently in ${currentCity.name}, ${currentCity.country}` : "Browse podcasts for guest appearance opportunities"}
       icon={Podcast}
     >
+      {uiV2Class && <MediaSocialHeader title="Podcast guest appearances" scene="radio" description="Find relevant hosts and manage existing guest appearance requests." links={[{label:"Media hub",to:"/media"},{label:"PR history",to:"/media/pr-history"},{label:"Inbox",to:"/inbox"}]} />}
 
       {(isError || bandError || submissionsError) && <div role="alert" className="space-y-2">Podcast listings or eligibility could not be verified. <Button variant="outline" size="sm" onClick={() => { void refetch(); void retryBand(); if (userBandReal?.id) void retrySubmissions(); }}>Retry</Button></div>}
       {/* Filters */}
@@ -179,7 +184,7 @@ const PodcastsBrowser = () => {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search podcasts or hosts..."
+            aria-label="Search podcasts or hosts" placeholder="Search podcasts or hosts..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"

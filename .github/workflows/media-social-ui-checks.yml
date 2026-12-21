@@ -1,0 +1,58 @@
+name: Media social UI checks
+on:
+  pull_request:
+    paths:
+      - 'src/pages/media/**'
+      - 'src/pages/hubs/MediaHub.tsx'
+      - 'src/pages/Inbox.tsx'
+      - 'src/pages/Twaater*.tsx'
+      - 'src/pages/DikCok.tsx'
+      - 'src/pages/Gettit.tsx'
+      - 'src/pages/ShareStudio.tsx'
+      - 'src/pages/SocialHub.tsx'
+      - 'src/pages/NightclubHub.tsx'
+      - 'src/pages/community/BandRecruitment.tsx'
+      - 'src/components/media/**'
+      - 'src/components/chat/**'
+      - 'src/components/inbox/**'
+      - 'src/components/device/PhoneFrame.tsx'
+      - 'src/components/twaater/**'
+      - 'src/hooks/useTwaaterMessages.ts'
+      - 'src/hooks/useDikCok*.ts'
+      - 'src/features/social-hub/**'
+      - 'src/features/shareable-moments/**'
+      - '.github/workflows/media-social-ui-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  media-social:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [legacy, enabled]
+    env:
+      VITE_UI_V2_ENABLED: ${{ matrix.mode == 'enabled' && 'true' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm install --global npm@10.9.2
+      - name: Install dependencies
+        id: install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+      - name: Media, social, inbox and share regressions
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx vitest run src/components/media/socialPresentation.test.ts src/hooks/useUnifiedInbox.test.ts src/components/inbox/InboxMessage.test.tsx src/pages/__tests__/inboxUnreadConsistency.contract.test.ts src/pages/__tests__/inboxAttributeRecovery.contract.test.ts src/hooks/__tests__/chatInboxIsolation.contract.test.ts src/components/chat/chatHistory.test.ts src/components/chat/chatHistoryTail.test.ts src/components/chat/chatIdentityCache.test.ts src/components/fm/chat/socialLayout.contract.test.ts src/features/social-safety/__tests__/socialSafety.test.ts src/features/shareable-moments/CharacterShareStudio.test.tsx src/features/shareable-moments/ShareMomentSheet.test.tsx src/features/shareable-moments/avatarCapture.test.ts src/features/shareable-moments/shareEntrypoints.contract.test.ts
+      - name: Production build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build

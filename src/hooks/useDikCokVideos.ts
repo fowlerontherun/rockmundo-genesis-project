@@ -9,7 +9,7 @@ export const useDikCokVideos = (bandId?: string) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: videos, isLoading } = useQuery({
+  const { data: videos, isLoading, isError: videosError, refetch: retryVideos } = useQuery({
     queryKey: ["dikcok-videos", bandId],
     queryFn: async () => {
       let query = supabase
@@ -199,6 +199,8 @@ export const useDikCokVideos = (bandId?: string) => {
     videos,
     trending,
     isLoading,
+    videosError,
+    retryVideos,
     createVideo: createVideoMutation.mutate,
     isCreating: createVideoMutation.isPending,
     incrementViews: incrementViewsMutation.mutate,

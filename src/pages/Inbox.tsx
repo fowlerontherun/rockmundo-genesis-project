@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { inboxDisplayCount } from "@/components/media/socialPresentation";
 import { useMemo, useState } from "react";
 import { Inbox as InboxIcon, CheckCheck } from "lucide-react";
 import { isThisWeek, isToday, isYesterday } from "date-fns";
@@ -78,12 +81,15 @@ export default function InboxPage() {
 
   const hasMessages = messages.length > 0;
   const hasUnread = unreadCount > 0;
+  const countsAvailable = !isLoading && !error && !partialError;
+  const countLabel = (count: number) => uiV2Class ? inboxDisplayCount(count, countsAvailable) : count;
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Inbox"
       subtitle={
-        hasUnread
+        uiV2Class && !countsAvailable ? "Inbox totals not yet verified" : hasUnread
           ? `${unreadCount} unread item${unreadCount !== 1 ? "s" : ""}`
           : "Messages, activity outcomes and game alerts in one place"
       }
@@ -106,9 +112,10 @@ export default function InboxPage() {
       }
     >
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Inbox view">
-        {([{ id: "all", label: "All messages", count: allMessages.length }, { id: "unread", label: "Unread", count: unreadCount }, { id: "attention", label: "Needs attention", count: allMessages.filter(message => needsInboxAttention(message)).length }] as const).map(item => <Button key={item.id} size="sm" variant={view === item.id ? "default" : "outline"} aria-pressed={view === item.id} onClick={() => setView(item.id)}>{item.label} ({item.count})</Button>)}
+        {([{ id: "all", label: "All messages", count: allMessages.length }, { id: "unread", label: "Unread", count: unreadCount }, { id: "attention", label: "Needs attention", count: allMessages.filter(message => needsInboxAttention(message)).length }] as const).map(item => <Button key={item.id} size="sm" variant={view === item.id ? "default" : "outline"} aria-pressed={view === item.id} onClick={() => setView(item.id)}>{item.label} ({countLabel(item.count)})</Button>)}
         <Input className="sm:ml-auto sm:max-w-xs" aria-label="Search inbox" placeholder="Search messages" value={query} onChange={event => setQuery(event.target.value)} />
       </div>
+      {uiV2Class && <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground" role="status"><span>{isLoading ? "Loading inbox…" : `${messages.length} loaded matching items · ${countsAvailable ? "All inbox sources loaded" : "Counts incomplete"}`}</span><Button variant="outline" size="sm" onClick={() => void refetch()}>Refresh inbox</Button></div>}
       <InboxFilters
         activeFilter={activeFilter}
         onFilterChange={setActiveFilter}
@@ -145,13 +152,13 @@ export default function InboxPage() {
       ) : !hasMessages ? (
         <>{view !== "all" || query.trim() ? <div className="rounded-lg border p-6 text-center"><p>No matching messages.</p><Button variant="link" onClick={() => { setView("all"); setQuery(""); setActiveFilter("all"); }}>Clear filters</Button></div> : <InboxEmptyState filter={activeFilter} />}</>
       ) : (
-        <div className="space-y-6">
+        <div className={uiV2Class ? "space-y-3" : "space-y-6"}>
           {(Object.keys(dateGroupLabels) as DateGroup[]).map((group) => {
             const groupMessages = groupedMessages[group];
             if (groupMessages.length === 0) return null;
 
             return (
-              <div key={group} className="space-y-3">
+              <div key={group} className={uiV2Class ? "space-y-1" : "space-y-3"}>
                 <h3 className="text-sm font-medium text-muted-foreground">
                   {dateGroupLabels[group]}
                 </h3>

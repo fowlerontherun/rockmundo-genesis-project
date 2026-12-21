@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { subscribeChatRoomRefresh } from "@/components/chat/chatRoomRefresh";
 import { CHAT_FULL_REFRESH_MS, mergeChatTail } from "@/components/chat/chatHistoryTail";
 import { stableChatHistory, useChatFollowBottom } from "@/components/chat/chatHistory";
@@ -295,7 +297,7 @@ const ScopedRealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
 
   if (!profileId) {
     return (
-      <Card className={cn("flex h-full min-w-0 flex-col overflow-hidden", className)}>
+      <Card className={cn("flex h-full min-w-0 flex-col overflow-hidden", uiV2Class && "rm-ui-v2 rm-game-panel rounded-md", className)}>
         <CardHeader>
           <CardTitle>{title}</CardTitle>
         </CardHeader>
@@ -309,14 +311,14 @@ const ScopedRealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
   }
 
   return (
-    <Card className={cn("flex h-full min-w-0 flex-col overflow-hidden", className)}>
-      <CardHeader className="space-y-1 p-3 sm:p-4">
+    <Card className={cn("flex h-full min-w-0 flex-col overflow-hidden", uiV2Class && "rm-ui-v2 rm-game-panel rounded-md", className)}>
+      <CardHeader className={uiV2Class ? "space-y-1 border-b p-2" : "space-y-1 p-3 sm:p-4"}>
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-sm font-semibold break-words">{title}</CardTitle>
           {renderHeaderMeta()}
         </div>
       </CardHeader>
-      <CardContent className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-3 sm:p-4">
+      <CardContent className={uiV2Class ? "flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-2" : "flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-3 sm:p-4"}>
         <ScrollArea
           ref={scrollAreaRef}
           className="min-h-0 flex-1 rounded-md border border-border/50 bg-muted/20 p-2"

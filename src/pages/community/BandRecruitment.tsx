@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BandVacancyCard } from "@/features/band-recruitment/components/BandVacancyCard";
@@ -108,7 +111,8 @@ export default function BandRecruitmentDiscovery() {
   };
 
   return (
-    <main className="container mx-auto max-w-6xl p-4 sm:p-6" aria-labelledby="band-recruitment-title">
+    <main className={uiV2Class ? `${uiV2Class} container mx-auto max-w-6xl min-w-0 space-y-3 p-3` : "container mx-auto max-w-6xl p-4 sm:p-6"} aria-labelledby="band-recruitment-title">
+      {uiV2Class && <MediaSocialHeader scene="backstage" title="Find your next band" description="Compare active role adverts and apply as your selected character." />}
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm text-muted-foreground">Community / Bands</p>

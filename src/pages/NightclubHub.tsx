@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -96,12 +99,14 @@ const NightclubHub = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Nightclubs"
       subtitle={`${isLoading || isError ? "Venue directory" : `${clubs.length} venues worldwide`} · nightlife, underground scene and recovery`}
       icon={Disc3}
       backTo="/hub/world-social"
       backLabel="Back to World"
     >
+      {uiV2Class && <MediaSocialHeader title="Nightlife & music scene" scene="nightclub" description="Discover local clubs, DJ opportunities and existing scene activities." links={[{label:"Community",to:"/social"},{label:"World",to:"/world-map"}]} />}
       {ownedClubs.length > 0 && (
         <Card className="border-primary/30 bg-primary/5 cursor-pointer" onClick={() => navigate("/nightclub-management")}>
           <CardContent className="py-3 px-4">

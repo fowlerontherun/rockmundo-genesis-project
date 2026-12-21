@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -183,7 +186,8 @@ const WebsitesBrowser = () => {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className={uiV2Class ? `${uiV2Class} container mx-auto min-w-0 space-y-3 p-3 md:p-4` : "container mx-auto p-6 space-y-6"}>
+      {uiV2Class && <MediaSocialHeader title="Online publicity" scene="advertising" description="Browse existing music websites, coverage and promotional opportunities." links={[{label:"Media hub",to:"/media"},{label:"PR history",to:"/media/pr-history"},{label:"Inbox",to:"/inbox"}]} />}
       <div className="flex flex-col gap-4">
         <h1 className="text-3xl font-bold flex items-center gap-2">
           <Globe className="h-8 w-8 text-primary" />
@@ -204,7 +208,7 @@ const WebsitesBrowser = () => {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search websites..."
+            aria-label="Search websites" placeholder="Search websites..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"

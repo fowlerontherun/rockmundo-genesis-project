@@ -7,6 +7,7 @@ interface PhoneFrameProps {
   label: string;
   className?: string;
   screenClassName?: string;
+  workspace?: boolean;
 }
 
 /**
@@ -15,7 +16,8 @@ interface PhoneFrameProps {
  * (respecting safe areas) so real phones get the full viewport.
  * Dialogs/menus portal to <body>, so the frame never clips them.
  */
-export function PhoneFrame({ children, label, className, screenClassName }: PhoneFrameProps) {
+export function PhoneFrame({ children, label, className, screenClassName, workspace = false }: PhoneFrameProps) {
+  if (workspace) return <div role="region" aria-label={label} tabIndex={-1} className={cn("min-w-0 rounded-lg border bg-card", className, screenClassName)}>{children}</div>;
   return (
     <div className={cn("md:flex md:justify-center md:py-4", className)}>
       <div

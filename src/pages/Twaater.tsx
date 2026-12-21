@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useEffect, useState } from "react";
 import { useGameData } from "@/hooks/useGameData";
@@ -95,7 +97,7 @@ export default function Twaater() {
   }, [requestedAccountId, routeAccountLoading, requestedAccountValid, searchParams, setSearchParams]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1024px)");
+    const media = window.matchMedia(uiV2Class ? "(min-width: 1536px)" : "(min-width: 1024px)");
     const sync = () => setShowDesktopSidebar(media.matches);
     sync();
     media.addEventListener("change", sync);
@@ -119,33 +121,33 @@ export default function Twaater() {
   };
 
   if (!profile || accountLoading || routeAccountLoading) return (
-    <FMPageScaffold title="Twaater" icon={Home} backTo="/hub/world-social">
+    <FMPageScaffold className={uiV2Class} title="Twaater" icon={Home} backTo="/hub/world-social">
       <div className="flex items-center justify-center py-16"><p>Loading...</p></div>
     </FMPageScaffold>
   );
 
   if (!account) return (
-    <FMPageScaffold title="Twaater" icon={Home} backTo="/hub/world-social">
+    <FMPageScaffold className={uiV2Class} title="Twaater" icon={Home} backTo="/hub/world-social">
       <TwaaterAccountSetup ownerType={ownerType} ownerId={profile.id} profileUsername={profile.username} />
     </FMPageScaffold>
   );
 
   return (
-    <FMPageScaffold title="Twaater" icon={Home} backTo="/hub/world-social">
-      <PhoneFrame label="Twaater app">
+    <FMPageScaffold className={uiV2Class} title="Twaater" icon={Home} backTo="/hub/world-social">
+      <PhoneFrame label="Twaater app" workspace={Boolean(uiV2Class)}>
       <div className="rounded-sm border border-fm-border md:border-0" style={{ backgroundColor: "hsl(var(--twaater-bg))" }}>
-        <div className="flex gap-6">
+        <div className={uiV2Class ? "flex min-w-0 gap-3" : "flex gap-6"}>
           <div className="flex-1 min-w-0">
-            <div className="sticky top-0 z-50 border-b px-4 py-3 flex items-center justify-between" style={{ backgroundColor: "hsl(var(--twaater-bg))", borderColor: "hsl(var(--twaater-border))" }}>
+            <div className={uiV2Class ? "border-b p-2 flex flex-wrap items-center justify-between gap-2" : "sticky top-0 z-50 border-b px-4 py-3 flex items-center justify-between"} style={{ backgroundColor: "hsl(var(--twaater-bg))", borderColor: "hsl(var(--twaater-border))" }}>
               <TwaaterLogo size="md" />
-              <div className="flex items-center gap-3">
+              <div className={uiV2Class ? "flex flex-wrap items-center gap-1" : "flex items-center gap-3"}>
                 {currentAccountId && displayAccount?.handle && (
                   <button
                     onClick={() => navigate(`/twaater/${displayAccount.handle}?account=${encodeURIComponent(currentAccountId)}`)}
                     className="flex items-center gap-1.5 px-2 py-1 rounded-full hover:bg-[hsl(var(--twaater-purple)_/_0.1)] transition-colors text-sm"
                   >
                     <Users className="h-4 w-4 text-[hsl(var(--twaater-purple))]" />
-                    <span className="font-medium">{(displayAccount?.follower_count || 0).toLocaleString()}</span>
+                    <span className="font-medium">{uiV2Class && displayAccount?.follower_count == null ? "—" : (displayAccount?.follower_count || 0).toLocaleString()}</span>
                     <span className="text-muted-foreground hidden sm:inline">followers</span>
                   </button>
                 )}
@@ -166,6 +168,7 @@ export default function Twaater() {
                     <BarChart3 className="h-4 w-4 text-[hsl(var(--twaater-purple))]" />
                   </button>
                 )}
+                {uiV2Class && currentAccountId && displayAccount?.owner_type === "persona" && <button type="button" className="rounded-md border px-2 py-1 text-xs font-medium" onClick={() => navigate(`/twaater/messages?account=${encodeURIComponent(currentAccountId)}`)}>Messages</button>}
                 {currentAccountId && <TwaaterNotificationsBell accountId={currentAccountId} />}
               </div>
             </div>
@@ -205,7 +208,7 @@ export default function Twaater() {
           </div>
 
           {showDesktopSidebar && (
-            <div className="hidden">
+            <div className={uiV2Class ? "hidden w-64 shrink-0 space-y-3 border-l p-2 2xl:block" : "hidden"}>
               <TrendingHashtags currentAccountId={currentAccountId} />
               {currentAccountId && <WhoToFollow currentAccountId={currentAccountId} />}
             </div>

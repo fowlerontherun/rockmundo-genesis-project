@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -233,7 +236,8 @@ const SelfPromotionBrowser = () => {
 
   if (bandLoading || profileLoading || activitiesLoading || activeLoading || cooldownsLoading) {
     return (
-      <div className="container mx-auto p-6 space-y-6">
+      <div className={uiV2Class ? `${uiV2Class} container mx-auto min-w-0 space-y-3 p-3 md:p-4` : "container mx-auto p-6 space-y-6"}>
+      {uiV2Class && <MediaSocialHeader title="Publicity campaign desk" scene="advertising" description="Plan existing promotional activities and track their recorded outcomes." links={[{label:"Media hub",to:"/media"},{label:"PR history",to:"/media/pr-history"},{label:"Inbox",to:"/inbox"}]} />}
         <Skeleton className="h-10 w-64" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...Array(6)].map((_, index) => (

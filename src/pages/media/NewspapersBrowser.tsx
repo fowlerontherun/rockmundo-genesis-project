@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
 import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -158,10 +161,12 @@ const NewspapersBrowser = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Newspapers"
       subtitle={currentCity ? `Press coverage & interviews — currently in ${currentCity.name}, ${currentCity.country}` : "Browse newspapers for press coverage and interview opportunities"}
       icon={Newspaper}
     >
+      {uiV2Class && <MediaSocialHeader title="Press and interviews" scene="newsroom" description="Browse newspapers and existing interview or coverage requests." links={[{label:"Media hub",to:"/media"},{label:"PR history",to:"/media/pr-history"},{label:"Inbox",to:"/inbox"}]} />}
 
       {/* Filters */}
       <div className="flex flex-col md:flex-row gap-4">

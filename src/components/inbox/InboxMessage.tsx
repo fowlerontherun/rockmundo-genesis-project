@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
@@ -128,11 +130,11 @@ export function InboxMessage({ message, onMarkAsRead, onArchive, onDelete }: Inb
   return (
     <Card 
       className={cn(
-        "transition-colors",
+        "transition-colors", uiV2Class && "rm-game-panel min-w-0 rounded-md",
         !message.is_read && "border-l-4 border-l-primary bg-primary/5"
       )}
     >
-      <CardContent className="p-4">
+      <CardContent className={uiV2Class ? "p-2.5" : "p-4"}>
         <div className="flex items-start gap-3">
           {/* Category Icon */}
           <div className={cn("p-2 rounded-lg shrink-0", config.colorClass)}>

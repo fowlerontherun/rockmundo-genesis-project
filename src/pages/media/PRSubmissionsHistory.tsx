@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { Link } from "react-router-dom";
@@ -169,7 +172,8 @@ const PRSubmissionsHistory = () => {
   const totalRejected = [...(newspaperSubs ?? []), ...(magazineSubs ?? []), ...(podcastSubs ?? [])].filter(s => s.status === "rejected").length;
   const decided = totalApproved + totalRejected;
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className={uiV2Class ? `${uiV2Class} container mx-auto min-w-0 space-y-3 p-3 md:p-4` : "container mx-auto p-6 space-y-6"}>
+      {uiV2Class && <MediaSocialHeader title="Publicity results" scene="newsroom" description="Review submitted requests and decided outcomes for the current band." links={[{label:"Media hub",to:"/media"},{label:"PR history",to:"/media/pr-history"},{label:"Inbox",to:"/inbox"}]} />}
       <div className="flex flex-col gap-4">
         <h1 className="text-3xl font-bold">PR Submissions History</h1>
         <p className="text-muted-foreground">

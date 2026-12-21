@@ -32,10 +32,12 @@ export async function saveShareMomentSnapshot(moment: ShareMoment) {
   if (error) throw error;
 }
 
-export async function listShareMomentSnapshots(): Promise<ShareMomentSnapshot[]> {
+export async function listShareMomentSnapshots(expectedProfileId?: string | null): Promise<ShareMomentSnapshot[]> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
   const profile = await getActiveProfile(user.id);
+  if (expectedProfileId === null) return [];
+  if (expectedProfileId !== undefined && profile?.id !== expectedProfileId) throw new Error("Active character changed while loading the share gallery");
   if (!profile) return [];
   const client: any = supabase;
   const snapshots: ShareMomentSnapshot[] = [];

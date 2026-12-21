@@ -15,7 +15,7 @@ export const useTwaaterMessages = (accountId?: string, loadConversations = true)
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: conversations, isLoading } = useQuery({
+  const { data: conversations, isLoading, isError, refetch } = useQuery({
     queryKey: ["twaater-conversations", accountId],
     queryFn: async () => {
       if (!accountId) return [];
@@ -113,6 +113,8 @@ export const useTwaaterMessages = (accountId?: string, loadConversations = true)
   return {
     conversations,
     isLoading,
+    isError,
+    refetch,
     getOrCreateConversation: getOrCreateConversationMutation.mutateAsync,
     isCreatingConversation: getOrCreateConversationMutation.isPending,
   };
@@ -122,7 +124,7 @@ export const useTwaaterConversation = (conversationId?: string, accountId?: stri
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: messages, isLoading } = useQuery({
+  const { data: messages, isLoading, isError, refetch } = useQuery({
     queryKey: ["twaater-messages", conversationId, accountId],
     queryFn: async () => {
       if (!conversationId || !accountId) return [];
@@ -246,6 +248,8 @@ export const useTwaaterConversation = (conversationId?: string, accountId?: stri
   return {
     messages,
     isLoading,
+    isError,
+    refetch,
     sendMessage: sendMessageMutation.mutate,
     sendMessageAsync: sendMessageMutation.mutateAsync,
     isSending: sendMessageMutation.isPending,

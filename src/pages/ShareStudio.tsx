@@ -1,4 +1,9 @@
-import { useEffect, useState } from "react";
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
+import { CharacterPortrait, ArtworkFrame } from "@/components/game-art/GameArtwork";
+import { recordedShareMetric, savedAvatarPreview } from "@/components/media/socialPresentation";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Award, BarChart3, CalendarDays, Disc3, Music2, Sparkles, Star, Trash2, UserRound, Users, Plus, ArrowRight } from "lucide-react";
 import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
@@ -35,8 +40,11 @@ const moments = [
 ];
 
 export default function ShareStudio() {
-  const navigate = useNavigate();
   const { profile } = useActiveProfile();
+  return <ShareStudioWorkspace key={uiV2Class ? profile?.id ?? "no-character" : "legacy"} profile={profile} />;
+}
+function ShareStudioWorkspace({profile}: {profile: ReturnType<typeof useActiveProfile>["profile"]}) {
+  const navigate = useNavigate();
   const { data: primaryBand } = usePrimaryBand();
   const [gallery, setGallery] = useState<ShareMomentSnapshot[]>([]);
   const [galleryError, setGalleryError] = useState<string | null>(null);
@@ -44,13 +52,16 @@ export default function ShareStudio() {
   const [galleryLoading, setGalleryLoading] = useState(true);
   const [selected, setSelected] = useState<ShareMoment | null>(null);
   const [characterPromo, setCharacterPromo] = useState<CharacterProfileShareMoment | null>(null);
+  const galleryRequest = useRef(0);
   const reloadGallery = async () => {
+    const request = ++galleryRequest.current;
+    const current = () => !uiV2Class || galleryRequest.current === request;
     setGalleryLoading(true); setGalleryError(null);
-    try { setGallery(await listShareMomentSnapshots()); }
-    catch { setGalleryError("Could not load your saved shares. Please retry."); }
-    finally { setGalleryLoading(false); }
+    try { const rows = await listShareMomentSnapshots(uiV2Class ? profile?.id ?? null : undefined); if (current()) setGallery(rows); }
+    catch { if (current()) setGalleryError("Could not load your saved shares. Please retry."); }
+    finally { if (current()) setGalleryLoading(false); }
   };
-  useEffect(() => { setGallery([]); trackShareAnalyticsEvent("share_studio_opened", { channel: "studio" }); void reloadGallery(); }, [profile?.id]);
+  useEffect(() => { setGallery([]); trackShareAnalyticsEvent("share_studio_opened", { channel: "studio" }); void reloadGallery(); return () => { galleryRequest.current++; }; }, [profile?.id]);
   useEffect(() => {
     const onFocus = () => { void reloadGallery(); };
     const onVisible = () => { if (document.visibilityState === "visible") void reloadGallery(); };
@@ -60,12 +71,12 @@ export default function ShareStudio() {
   }, [profile?.id]);
   const createIdentityPromo = (title: string) => {
     if (title === "Character Promo" && profile) {
-      setCharacterPromo({ version: 1, type: "character_profile", id: `promo:${profile.id}`, eyebrow: "ROCKMUNDO ARTIST", headline: profile.display_name || profile.username || "RockMundo artist", subheadline: "Building a music career in RockMundo", metrics: [{ label: "Career level", value: String(profile.level || 1) }, { label: "Fame", value: Number(profile.fame || 0).toLocaleString() }, { label: "Fans", value: Number(profile.fans || 0).toLocaleString() }], destinationUrl: `${window.location.origin}/player/${profile.id}`, visualTheme: "spotlight", visualLayout: "hero", createdAt: new Date().toISOString() });
+      setCharacterPromo({ version: 1, type: "character_profile", id: `promo:${profile.id}`, eyebrow: "ROCKMUNDO ARTIST", headline: profile.display_name || profile.username || "RockMundo artist", subheadline: "Building a music career in RockMundo", metrics: [{ label: "Career level", value: uiV2Class ? recordedShareMetric(profile.level) : String(profile.level || 1) }, { label: "Fame", value: uiV2Class ? recordedShareMetric(profile.fame) : Number(profile.fame || 0).toLocaleString() }, { label: "Fans", value: uiV2Class ? recordedShareMetric(profile.fans) : Number(profile.fans || 0).toLocaleString() }], destinationUrl: `${window.location.origin}/player/${profile.id}`, visualTheme: "spotlight", visualLayout: "hero", createdAt: new Date().toISOString() });
       return true;
     }
     const band = primaryBand?.bands;
     if (title === "Band Promo" && band) {
-      setSelected({ version: 1, type: "band_profile", id: `promo:${band.id}`, eyebrow: "BAND PROFILE", headline: band.name, subheadline: band.genre || "RockMundo band", metrics: [{ label: "Fame", value: Number(band.fame || 0).toLocaleString() }, { label: "Fans", value: Number(band.weekly_fans || 0).toLocaleString() }], artworkUrl: band.logo_url || null, destinationUrl: `${window.location.origin}/band/${band.id}`, referralCode: null, visualTheme: "spotlight", visualLayout: "hero", createdAt: new Date().toISOString() });
+      setSelected({ version: 1, type: "band_profile", id: `promo:${band.id}`, eyebrow: "BAND PROFILE", headline: band.name, subheadline: band.genre || "RockMundo band", metrics: [{ label: "Fame", value: uiV2Class ? recordedShareMetric(band.fame) : Number(band.fame || 0).toLocaleString() }, { label: "Fans", value: uiV2Class ? recordedShareMetric(band.weekly_fans) : Number(band.weekly_fans || 0).toLocaleString() }], artworkUrl: band.logo_url || null, destinationUrl: `${window.location.origin}/band/${band.id}`, referralCode: null, visualTheme: "spotlight", visualLayout: "hero", createdAt: new Date().toISOString() });
       return true;
     }
     return false;
@@ -77,8 +88,8 @@ export default function ShareStudio() {
     catch { setGalleryError("Could not delete this saved share. Please retry."); }
   };
   return (
-    <FMPageScaffold title="Share Studio" subtitle="Turn your RockMundo career into social-ready graphics." icon={Sparkles} backTo="/social">
-      <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background">
+    <FMPageScaffold className={uiV2Class} title="Share Studio" subtitle="Turn your RockMundo career into social-ready graphics." icon={Sparkles} backTo="/social">
+      {uiV2Class ? <MediaSocialHeader title="Career publicity studio" scene="advertising" description="Create posters from recorded achievements, performances and your saved Avatar V1. The profile portrait shown here is a preview of your identity, not a rendered export." portrait={profile ? <CharacterPortrait id={profile.id} name={profile.display_name || profile.username} src={profile.avatar_url} format="portrait" /> : undefined} links={[{label:"Career",to:"/career"},{label:"Media",to:"/media"}]} /> : <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background">
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">Poster creator</Badge><Badge variant="outline">Square</Badge><Badge variant="outline">Story</Badge><Badge variant="outline">Landscape</Badge>
@@ -86,7 +97,7 @@ export default function ShareStudio() {
           <CardTitle className="text-2xl">Your career is the content</CardTitle>
           <CardDescription className="max-w-2xl">Create promotional posters here or browse shareable career moments below. Source pages supply the real avatar, artwork, logo and stats; every card uses the same branded export system.</CardDescription>
         </CardHeader>
-      </Card>
+      </Card>}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2"><Plus className="h-5 w-5 text-primary" /><CardTitle>Create a poster</CardTitle></div>
@@ -94,7 +105,7 @@ export default function ShareStudio() {
         </CardHeader>
         <CardContent>
           {identityPromoError && <p role="alert" className="mb-3 text-sm text-destructive">{identityPromoError}</p>}
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className={uiV2Class ? "grid gap-2 sm:grid-cols-2 xl:grid-cols-3" : "grid gap-3 md:grid-cols-2 xl:grid-cols-3"}>
             {creators.map(({ title, description, action, path, icon: Icon, badge }) => (
               <button key={title} type="button" onClick={() => {
               setIdentityPromoError(null);
@@ -129,7 +140,8 @@ export default function ShareStudio() {
           {galleryError && <div role="alert" className="mb-3 text-sm text-destructive">{galleryError} <Button size="sm" variant="outline" onClick={() => void reloadGallery()}>Retry</Button></div>}
           {galleryLoading ? <p className="text-sm text-muted-foreground">Loading saved shares…</p> : galleryError && gallery.length === 0 ? null : gallery.length === 0 ? <p className="text-sm text-muted-foreground">Share a RockMundo card and it will appear here.</p> : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {gallery.map((item) => <div key={item.id} className="rounded-lg border p-3">
+              {gallery.map((item) => <div key={item.id} className="rounded-lg border p-3 min-w-0">
+                {uiV2Class && (savedAvatarPreview(item.snapshot.avatar?.dataUrl) ? <ArtworkFrame src={savedAvatarPreview(item.snapshot.avatar?.dataUrl)} format="portrait" className="mx-auto mb-2 h-28 w-24 bg-muted" fit="contain" /> : <p className="mb-2 text-xs text-muted-foreground">No saved avatar preview · open the existing editor to inspect available capture options.</p>)}
                 <div className="flex items-start justify-between gap-2"><div><Badge variant="outline" className="mb-2 capitalize">{item.moment_type.replaceAll("_", " ")}</Badge><p className="font-medium break-words">{item.headline}</p><p className="text-xs text-muted-foreground">Last shared {new Date(item.last_shared_at).toLocaleDateString()}</p></div><Button size="icon" variant="ghost" aria-label="Remove saved share" onClick={() => void removeSnapshot(item.id)}><Trash2 className="h-4 w-4" /></Button></div>
                 <Button size="sm" variant="secondary" className="mt-3 w-full min-h-11" onClick={() => setSelected(item.snapshot)}>Open & share again</Button>
               </div>)}

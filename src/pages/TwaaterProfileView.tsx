@@ -1,3 +1,5 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -190,7 +192,7 @@ const TwaaterProfileView = () => {
 
   if (accountLoading || viewerAccountLoading || visibilityLoading) {
     return (
-      <FMPageScaffold title="Profile" icon={Users} backTo={backTo}>
+      <FMPageScaffold className={uiV2Class} title="Profile" icon={Users} backTo={backTo}>
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
@@ -200,7 +202,7 @@ const TwaaterProfileView = () => {
 
   if (accountError) {
     return (
-      <FMPageScaffold title="Profile" icon={Users} backTo={backTo}>
+      <FMPageScaffold className={uiV2Class} title="Profile" icon={Users} backTo={backTo}>
         <Card className="p-6 text-center space-y-3">
           <p className="text-muted-foreground">This Twaater profile couldn't load.</p>
           <Button variant="outline" size="sm" onClick={() => refetchAccount()}>Retry</Button>
@@ -211,7 +213,7 @@ const TwaaterProfileView = () => {
 
   if (!profileAccount) {
     return (
-      <FMPageScaffold title="Profile" icon={Users} backTo={backTo}>
+      <FMPageScaffold className={uiV2Class} title="Profile" icon={Users} backTo={backTo}>
         <div className="flex flex-col items-center justify-center gap-4 py-16">
           <h2 className="text-2xl font-bold">Profile Not Found</h2>
           <p className="text-muted-foreground">@{handle} doesn't exist</p>
@@ -242,6 +244,7 @@ const TwaaterProfileView = () => {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title={profileAccount.display_name}
       subtitle={`${twaats?.length || 0} twaats`}
       icon={Users}
