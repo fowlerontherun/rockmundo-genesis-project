@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { WorldWorkspaceHeader } from "@/components/world/WorldWorkspaceHeader";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -94,11 +97,13 @@ export default function TodaysNewsPage() {
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="Today's News"
       subtitle="The world is reading…"
       icon={Newspaper}
       backTo="/hub/media"
     >
+      {uiV2Class && <WorldWorkspaceHeader scene="newsroom" title="Music world news" description="Read local, career, chart, business and festival updates from existing news feeds." links={[{label:"World pulse",to:"/world-pulse"},{label:"Cities",to:"/cities"}]} />}
       <HalloweenDashboardBanner />
       <div className="mx-auto max-w-[1400px] border-x border-y-2 border-foreground/70 bg-card/40 px-3 py-4 sm:px-6 sm:py-6">
         <NewspaperMasthead />

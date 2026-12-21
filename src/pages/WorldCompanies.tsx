@@ -1,3 +1,8 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { WorldWorkspaceHeader } from "@/components/world/WorldWorkspaceHeader";
+import { useSearchParams } from "react-router-dom";
+import { matchesWorldSearch, worldNumber } from "@/components/world/worldPresentation";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { Building2 } from "lucide-react";
@@ -52,9 +57,11 @@ const PRICE_LABEL = ["", "Premium", "High", "Standard", "Budget", "Discount"];
 export default function WorldCompanies() {
   const [sectionTab, setSectionTab] = useSectionTab("directory", ["directory", "shifts"]);
   const [search, setSearch] = useState("");
+  const [params,setParams] = useSearchParams();
+  const cityFilter = uiV2Class ? params.get("cityId") : null;
   const [typeFilter, setTypeFilter] = useState<string>("all");
 
-  const { data: storefronts = [], isLoading } = useQuery({
+  const { data: storefronts = [], isLoading, isError: directoryError, refetch: retryDirectory } = useQuery({
     queryKey: ["world-storefronts"],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
@@ -68,7 +75,7 @@ export default function WorldCompanies() {
     },
   });
 
-  const { data: shifts = [] } = useQuery({
+  const { data: shifts = [], isLoading: shiftsLoading, isError: shiftsError, refetch: retryShifts } = useQuery({
     queryKey: ["open-shifts"],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
@@ -92,32 +99,36 @@ export default function WorldCompanies() {
     return storefronts.filter(r => {
       const c = r.companies; if (!c) return false;
       if (typeFilter !== "all" && c.company_type !== typeFilter) return false;
-      if (search && !c.name.toLowerCase().includes(search.toLowerCase())) return false;
+      if (cityFilter && c.headquarters_city_id !== cityFilter) return false;
+      if (uiV2Class ? !matchesWorldSearch(search,[c.name,c.cities?.name,c.cities?.country,c.company_type,r.tagline]) : search && !c.name.toLowerCase().includes(search.toLowerCase())) return false;
       return true;
     });
-  }, [storefronts, typeFilter, search]);
+  }, [storefronts, typeFilter, search, cityFilter]);
 
   return (
     <FMPageScaffold
+      className={uiV2Class}
       title="World Companies"
       eyebrow="Business"
-      subtitle="Directory of every public-facing company in the world"
+      subtitle={uiV2Class ? "Browse up to 500 loaded public storefronts" : "Directory of every public-facing company in the world"}
       icon={Briefcase}
     >
+      {uiV2Class && <WorldWorkspaceHeader scene="office" title="Company directory" description="Find public businesses by industry, city or name. Open shifts remain a global list." links={[{label:"Cities",to:"/cities"},{label:"Employment",to:"/employment"}]} />}
       <Tabs value={sectionTab} onValueChange={setSectionTab} className="space-y-4">
         <SummaryTabsList label="Company sections" className="grid-cols-2">
-          <SummaryTab tab="directory" title="Directory" icon={Building2} value={storefronts.length} description="Businesses open to the public" />
-          <SummaryTab tab="shifts" title="Open shifts" icon={Briefcase} value={shifts.length} description="Work available now" />
+          <SummaryTab tab="directory" title="Directory" icon={Building2} value={uiV2Class && (isLoading || directoryError) ? "—" : storefronts.length} description={uiV2Class ? "Loaded public storefronts" : "Businesses open to the public"} />
+          <SummaryTab tab="shifts" title="Open shifts" icon={Briefcase} value={uiV2Class && (shiftsLoading || shiftsError) ? "—" : shifts.length} description="Work available now" />
         </SummaryTabsList>
 
         <TabsContent value="directory" className="space-y-4">
+          {uiV2Class && cityFilter && <div className="flex flex-wrap items-center gap-2 text-sm">Filtered to the selected city. <button type="button" className="underline" onClick={() => { const next = new URLSearchParams(params); next.delete("cityId"); setParams(next,{replace:true}); }}>Show all cities</button></div>}
           <div className="flex flex-wrap gap-2 items-center">
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input className="pl-8" placeholder="Search company" value={search} onChange={e => setSearch(e.target.value)} />
+              <Input aria-label="Search companies" className="pl-8" placeholder={uiV2Class ? "Company, city or industry" : "Search company"} value={search} onChange={e => setSearch(e.target.value)} />
             </div>
             <div className="flex flex-wrap gap-1">
-              {types.map(t => (
+              {types.map(t => uiV2Class ? <button key={t} type="button" aria-pressed={typeFilter === t} className={`rounded border px-2 py-1 text-xs ${typeFilter === t ? "bg-primary text-primary-foreground" : "bg-card"}`} onClick={() => setTypeFilter(t)}>{t === "all" ? "All" : t.replace(/_/g," ")}</button> : (
                 <Badge key={t} variant={typeFilter === t ? "default" : "outline"} className="cursor-pointer" onClick={() => setTypeFilter(t)}>
                   {t === "all" ? "All" : t}
                 </Badge>
@@ -125,7 +136,7 @@ export default function WorldCompanies() {
             </div>
           </div>
 
-          {isLoading ? (
+          {uiV2Class && directoryError ? <div role="alert">Company directory unavailable. <button className="underline" onClick={() => void retryDirectory()}>Retry</button></div> : isLoading ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : filtered.length === 0 ? (
             <p className="text-sm text-muted-foreground">No companies match your filters.</p>
@@ -135,23 +146,23 @@ export default function WorldCompanies() {
                 const c = r.companies!;
                 return (
                   <Link key={r.company_id} to={`/company/${c.id}`}>
-                    <Card className="hover:border-primary transition-colors h-full">
-                      <CardHeader className="pb-2">
+                    <Card className={uiV2Class ? "rm-game-panel min-w-0 hover:border-primary h-full" : "hover:border-primary transition-colors h-full"}>
+                      <CardHeader className={uiV2Class ? "p-3 pb-1" : "pb-2"}>
                         <div className="flex items-center justify-between gap-2">
                           <CardTitle className="text-base truncate">{c.name}</CardTitle>
                           {r.now_hiring && <Badge variant="secondary" className="text-[10px]">Hiring</Badge>}
                         </div>
                         <div className="text-xs text-muted-foreground capitalize">{c.company_type.replace(/_/g, " ")} · {c.cities?.name ?? "Unknown city"}</div>
                       </CardHeader>
-                      <CardContent className="space-y-2 text-xs">
+                      <CardContent className={uiV2Class ? "p-3 pt-0 space-y-2 text-xs" : "space-y-2 text-xs"}>
                         {r.tagline && <p className="text-muted-foreground italic">{r.tagline}</p>}
                         <div className="grid grid-cols-2 gap-2">
-                          <div className="flex items-center gap-1"><Star className="h-3 w-3 text-amber-500" /> {r.rating_avg.toFixed(1)} ({r.rating_count})</div>
+                          <div className="flex items-center gap-1"><Star className="h-3 w-3 text-amber-500" /> {uiV2Class ? worldNumber(r.rating_avg,"",1) : r.rating_avg.toFixed(1)} ({r.rating_count})</div>
                           <div className="flex items-center gap-1"><TrendingUp className="h-3 w-3" /> Q{r.quality_score}</div>
                           <div className="flex items-center gap-1"><Users className="h-3 w-3" /> {r.total_customers_week}/wk</div>
-                          <div>{PRICE_LABEL[r.price_tier] ?? "Standard"} pricing</div>
+                          <div>{uiV2Class ? PRICE_LABEL[r.price_tier] || "Unknown" : PRICE_LABEL[r.price_tier] ?? "Standard"} pricing</div>
                         </div>
-                        <div className="text-muted-foreground">Weekly revenue: {fmt.format(r.total_revenue_week ?? 0)}</div>
+                        {!uiV2Class && <div className="text-muted-foreground">Weekly revenue: {fmt.format(r.total_revenue_week ?? 0)}</div>}
                       </CardContent>
                     </Card>
                   </Link>
@@ -162,7 +173,7 @@ export default function WorldCompanies() {
         </TabsContent>
 
         <TabsContent value="shifts" className="space-y-3">
-          {shifts.length === 0 ? (
+          {uiV2Class && shiftsError ? <div role="alert">Open shifts unavailable. <button className="underline" onClick={() => void retryShifts()}>Retry</button></div> : uiV2Class && shiftsLoading ? <p>Loading shifts…</p> : shifts.length === 0 ? (
             <p className="text-sm text-muted-foreground">No open shifts right now. Check back soon.</p>
           ) : (
             shifts.map(s => (
