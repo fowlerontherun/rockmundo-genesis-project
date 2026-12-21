@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { MediaSocialHeader } from "@/components/media/MediaSocialHeader";
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { BarChart3, RadioTower } from "lucide-react";
 import { RadioStationArtwork } from '@/components/game-art/RadioStationArtwork';
@@ -151,7 +154,8 @@ const RadioBrowser = () => {
   }
 
   return (
-    <div className="container mx-auto py-8 space-y-6">
+    <div className={uiV2Class ? `${uiV2Class} container mx-auto min-w-0 space-y-3 p-3 md:p-4` : "container mx-auto py-8 space-y-6"}>
+      {uiV2Class && <MediaSocialHeader title="Radio & airplay" scene="radio" description="Discover stations and manage existing song submissions and airplay results." links={[{label:"Media hub",to:"/media"},{label:"PR history",to:"/media/pr-history"},{label:"Inbox",to:"/inbox"}]} />}
       {(stationsError || submissionsError) && <div role="alert" className="rounded border border-destructive p-3 text-sm text-destructive">Radio data could not be loaded. <Button size="sm" variant="outline" onClick={() => { if (stationsError) void retryStations(); if (submissionsError) void retrySubmissions(); }}>Retry</Button></div>}
       <div className="flex items-center justify-between">
         <div>
@@ -171,26 +175,26 @@ const RadioBrowser = () => {
       </div>
 
       {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className={uiV2Class ? "grid grid-cols-2 gap-2 md:grid-cols-4" : "grid gap-4 md:grid-cols-4"}>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Available Stations</CardTitle>
             <Radio className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{filteredStations.length}</div>
+            <div className="text-2xl font-bold">{uiV2Class && stationsError ? "—" : filteredStations.length}</div>
             <p className="text-xs text-muted-foreground">{stations.length} total across all countries</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Reach</CardTitle>
+            <CardTitle className="text-sm font-medium">{uiV2Class ? "Combined listed listeners" : "Total Reach"}</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {filteredStations.reduce((sum, s) => sum + (s.listener_base || 0), 0).toLocaleString()}
+              {uiV2Class && (stationsError || filteredStations.some(s => s.listener_base == null)) ? "—" : filteredStations.reduce((sum, s) => sum + (s.listener_base || 0), 0).toLocaleString()}
             </div>
           </CardContent>
         </Card>
@@ -201,18 +205,18 @@ const RadioBrowser = () => {
             <Music className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mySubmissions.length}</div>
+            <div className="text-2xl font-bold">{uiV2Class && submissionsError ? "—" : mySubmissions.length}</div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">On Rotation</CardTitle>
+            <CardTitle className="text-sm font-medium">{uiV2Class ? "Accepted submissions" : "On Rotation"}</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {mySubmissions.filter((s) => s.status === "accepted").length}
+              {uiV2Class && submissionsError ? "—" : mySubmissions.filter((s) => s.status === "accepted").length}
             </div>
           </CardContent>
         </Card>
