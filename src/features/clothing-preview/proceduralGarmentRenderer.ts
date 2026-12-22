@@ -764,7 +764,21 @@ export function buildProceduralGarment(item: ClothingItem, variant?: ClothingPre
   if (spec.slot === 'top') {
     const metrics = addTopGarment(item, spec, material, add);
     const flatDetails = Array.isArray(item.detail_layers) ? item.detail_layers.slice(0, 24) : [];
-    addTopSurfaceComposites(flatDetails, spec, metrics, add);
+    const rendered = new Set<string>();
+    addTopSurfaceComposites(flatDetails, spec, metrics, (mesh, anchor) => {
+      rendered.add(mesh.name.slice('garment-composite-'.length));
+      add(mesh, anchor);
+    });
+    // Canvas allocation can fail on just one surface. Preserve the matching
+    // rig anchor without drawing over any successful composite.
+    flatDetails.forEach((detail, index) => {
+      if (!isCompositeSurfaceLayer(detail)) return;
+      const surface = detail.surface || 'front';
+      if (surface === 'left-sleeve' || surface === 'right-sleeve') {
+        if (spec.sleeve === 'none' || spec.sleeve === 'sleeveless') return;
+      } else if (surface !== 'front' && surface !== 'back') return;
+      if (!rendered.has(surface)) addDetail(group, detail, index, spec);
+    });
   } else if (spec.slot === 'bottom') {
     const garment = (item.garment_config || {}) as Record<string, unknown>;
     const category = String(item.category || '').toLowerCase();

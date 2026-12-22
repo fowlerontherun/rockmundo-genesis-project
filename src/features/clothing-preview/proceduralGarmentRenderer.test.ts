@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { describe, expect, it } from 'vitest';
+import * as textures from './garmentSurfaceTextures';
+import { describe, expect, it, vi } from 'vitest';
 import type { ClothingDetailLayer, ClothingItem } from '@/hooks/useSkinStore';
 import { buildProceduralGarment, disposeProceduralGarment } from './proceduralGarmentRenderer';
 import { isCompositeSurfaceLayer } from './garmentSurfaceTextures';
@@ -93,6 +94,29 @@ describe('procedural garment stage rig anchors', () => {
     const structural = garment.children.filter(child => child instanceof T.Mesh && child.userData.rigAnchor === 'Torso');
     expect(structural.length).toBeGreaterThan(1);
     disposeProceduralGarment(garment);
+  });
+
+  it('keeps a successful chest composite and falls back only for the missing right sleeve', () => {
+    const clothing = item('t-shirt', 'top', { sleeve: 'short' });
+    const empty = buildProceduralGarment(clothing);
+    const layer = { type: 'badge', name: 'Tour', zone: 'main', color: '#ffffff',
+      scale: 100, rotation: 0, opacity: 100, offsetX: 0, offsetY: 0 } as const;
+    clothing.detail_layers = [
+      { ...layer, id: 'chest', surface: 'front' },
+      { ...layer, id: 'arm', surface: 'right-sleeve' },
+    ];
+    const spy = vi.spyOn(textures, 'buildCompositeGarmentSurfaceTexture')
+      .mockImplementation((_, surface) => surface === 'front' ? new T.CanvasTexture(document.createElement('canvas')) : null);
+    try {
+      const garment = buildProceduralGarment(clothing);
+      expect(garment.children).toHaveLength(empty.children.length + 2);
+      expect(garment.getObjectByName('garment-composite-front')).toBeDefined();
+      expect(garment.children.at(-1)?.userData.rigAnchor).toBe('UpperArm.R');
+      disposeProceduralGarment(garment);
+    } finally {
+      spy.mockRestore();
+      disposeProceduralGarment(empty);
+    }
   });
 
   it('places sleeve details on the matching arm anchor', () => {
