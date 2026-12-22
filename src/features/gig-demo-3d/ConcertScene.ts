@@ -150,7 +150,7 @@ export class ConcertScene {
     this.scene.background = new T.Color(daylight ? '#8db9d2' : '#010205'); this.scene.fog = this.fog;
     this.scene.add(new T.HemisphereLight(daylight ? '#c3e6ff' : '#526070', daylight ? '#626b49' : '#050406', daylight ? .85 : this.nightConcert ? .065 : .18));
     if (!daylight && !options?.television && !options?.djClub) this.scene.add(this.houseFill);
-    const key = new T.DirectionalLight('#f4d5b3', daylight ? 1.5 : this.nightConcert ? .065 : .22); key.position.set(0, 5, 6); this.scene.add(key);
+    const key = new T.DirectionalLight('#f4d5b3', daylight ? 1.5 : this.nightConcert ? (this.venueProfile && this.venueProfile.capacity <= 500 ? .14 : .065) : .22); key.position.set(0, 5, 6); this.scene.add(key);
     const backFill = new T.DirectionalLight('#5f7390', this.nightConcert ? .028 : .08); backFill.position.set(0, 5, -7); this.scene.add(backFill);
     const crowdSignal = options?.merchCrowdSignal ?? null;
     const distantMerch = crowdSignal
