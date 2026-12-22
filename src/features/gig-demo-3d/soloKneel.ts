@@ -15,7 +15,7 @@ export function kneelGeometry(hipY:number,thigh:number,shin:number){
   const kneeForward=Math.min(.12,thigh*.28);
   const hipHeight=kneeY+Math.sqrt(Math.max(0,thigh*thigh-kneeForward*kneeForward));
   const rearReach=Math.sqrt(Math.max(0,shin*shin-(kneeY-ankleY)**2));
-  return {drop:Math.max(0,Math.min(.53,hipY-hipHeight)),kneeY,ankleY,kneeForward,rearReach};
+  return {drop:Math.max(0,Math.min(.57,hipY-hipHeight)),kneeY,ankleY,kneeForward,rearReach};
 }
 
 /** Selective image-based reflection: retain a readable finish in dark rooms
