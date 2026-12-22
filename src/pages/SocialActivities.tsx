@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/PageHeader";
+import { uiV2Class } from "@/config/uiV2";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { CalendarPlus, Check, Coffee, Sparkles, Users, X } from "lucide-react";
@@ -79,7 +81,7 @@ function Section({
 }
 
 export default function SocialActivities() {
-  const { profileId } = useActiveProfile();
+  const { profileId, isLoading: loadingProfile } = useActiveProfile();
   const { data, isLoading, isError, refetch } = useSocialActivities();
   const { respond, complete } = useSocialActivityActions();
   const rows = data ?? [];
@@ -89,8 +91,12 @@ export default function SocialActivities() {
     ["coffee", "team_dinner", "tour_downtime", "conflict_resolution", "quiet_catch_up", "gig_afterparty"].includes(a.activity_type)
   );
 
+  if (loadingProfile) return <p role="status">Loading character…</p>;
+  if (!profileId) return <p role="alert">Select a character to view social activities.</p>;
   return (
-    <div className="space-y-4">
+    <div className={uiV2Class ? "rm-ui-v2 min-w-0 space-y-3 text-fm-fg [overflow-wrap:anywhere]" : "space-y-4"}>
+      {uiV2Class ? <PageHeader title="Social activities" icon={Users} subtitle="Manage invitations and upcoming plans."
+        actions={<Button asChild><Link to="/social/activities/new"><CalendarPlus className="mr-2 h-4 w-4" />Create activity</Link></Button>} /> :
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-semibold">Social activities</h2>
@@ -101,7 +107,7 @@ export default function SocialActivities() {
         <Button asChild>
           <Link to="/social/activities/new"><CalendarPlus className="mr-2 h-4 w-4" />Create activity</Link>
         </Button>
-      </div>
+      </div>}
 
       {isLoading && <Card><CardContent className="p-6 text-sm text-muted-foreground">Loading your social activities…</CardContent></Card>}
       {isError && (
