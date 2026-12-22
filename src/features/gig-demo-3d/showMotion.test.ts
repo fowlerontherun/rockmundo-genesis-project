@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL, featuredCrowdResponse, singerCrowdResponse, crowdBeatBounce, crowdArrivalOffset } from './showMotion';
+import { individualCrowdBounce, performerBodyClock, rhythmSeconds, reactionBlend, waveAmount, sectionLight, CROWD_WAVE, CROWD_WAVE_GLSL, featuredCrowdResponse, singerCrowdResponse, crowdBeatBounce, crowdArrivalOffset } from './showMotion';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { venueBeamCue, genreLightAccent } from './venueLightShow';
 import { resolveVenueProfile } from './venueProfile';
@@ -145,4 +145,20 @@ it('animates only the visible attendance frontier during arrivals and departures
     expect(crowdArrivalOffset(39, 40, motion, true)).toBe(0);
   }
   expect(crowdArrivalOffset(39, 40, undefined, false)).toBe(0);
+});
+
+
+describe('individual concert movement', () => {
+  it('keeps crowd jumps on a reproducible but varied pulse', () => {
+    const samples = Array.from({ length: 100 }, (_, i) => individualCrowdBounce(.125, i / 99));
+    expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(.5);
+    expect(samples.every(v => v >= 0 && v <= 1)).toBe(true);
+    expect(individualCrowdBounce(3.2, .4)).toBe(individualCrowdBounce(3.2, .4));
+    expect(individualCrowdBounce(NaN, .4)).toBe(0);
+  });
+  it('gives performers independent expressive timing and respects reduced motion', () => {
+    expect(performerBodyClock(10, 0, false)).not.toBe(performerBodyClock(10, 1, false));
+    expect(performerBodyClock(10, 1, true)).toBe(0);
+    expect(performerBodyClock(10, 1, false)).toBe(performerBodyClock(10, 1, false));
+  });
 });

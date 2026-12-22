@@ -111,13 +111,13 @@ export function crowdMotion(reaction: string, energy: number, personality: numbe
     if (reaction === 'wave')
         return personality < .88 ? 4 : 1;
     if (/applause|clap/.test(reaction))
-        return personality < .8 ? 3 : 2;
+        return personality < .68 ? 3 : personality < .85 ? 2 : personality < .96 ? 1 : 0;
     if (/jump|mosh/.test(reaction))
-        return personality < .72 ? 6 : 7;
+        return personality < .55 ? 6 : personality < .8 ? 7 : personality < .94 ? 2 : 1;
     if (/sway|singalong/.test(reaction))
         return personality < .8 ? 1 : 4;
     if (/cheer|roar/.test(reaction))
-        return personality < .5 ? 2 : 3;
+        return personality < .44 ? 2 : personality < .76 ? 3 : personality < .93 ? 1 : 0;
     const activity = (Math.floor(time / 7 + personality * 13) + Math.floor(personality * 17)) % 7;
     if (energy < .25)
         return personality < .65 ? 0 : 1;

@@ -138,6 +138,24 @@ describe('individual crowd identity and motion', () => {
             expect(meshes.every(mesh => Array.from(mesh.geometry.attributes.crowdMotion.array).every(Number.isFinite))).toBe(true);
         }
         const modes = () => meshes.flatMap(mesh => Array.from({ length: mesh.count }, (_, i) => Math.floor(mesh.geometry.attributes.crowdMotion.getX(i) % 16)));
+        crowd.update(12, 1, 1, false, {}, 'applause');
+        const clappers = meshes.flatMap(mesh => {
+            const motion = mesh.geometry.attributes.crowdMotion;
+            return Array.from({ length: mesh.count }, (_, i) => ({
+                mode: Math.floor(motion.getX(i) % 16),
+                phase: motion.getY(i) % 16,
+                pace: motion.getZ(i),
+            })).filter(fan => fan.mode === 3);
+        });
+        expect(clappers.length).toBeGreaterThan(40);
+        expect(clappers.length).toBeLessThan(160);
+        expect(new Set(clappers.map(fan => fan.phase)).size).toBeGreaterThan(20);
+        expect(new Set(clappers.map(fan => fan.pace)).size).toBeGreaterThan(20);
+        expect(new Set(modes()).size).toBeGreaterThanOrEqual(3);
+        const applause = snapshot();
+        crowd.update(90, 1, .9, false, {}, 'jump');
+        crowd.update(12, 1, 1, false, {}, 'applause');
+        expect(snapshot()).toEqual(applause);
         crowd.update(12, 1, 1, false, {}, 'mosh_pit');
         expect(modes().filter(mode => mode === 8).length).toBeGreaterThan(3);
         expect(modes().filter(mode => mode === 8).length).toBeLessThan(40);

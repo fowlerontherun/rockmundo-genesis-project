@@ -69,3 +69,19 @@ export function crowdArrivalOffset(rank: number, visibleCount: number, motion: C
   if (reduced || !motion || !Number.isFinite(rank) || !Number.isFinite(visibleCount) || rank < 0 || rank >= visibleCount) return 0;
   return 1 - ease((visibleCount - rank - 1) / 6);
 }
+
+
+/** Fans share a musical pulse but react at different moments and skip beats.
+ * A two-beat pocket with an identity-specific phase avoids a wall of jumps. */
+export function individualCrowdBounce(seconds: number, personality: number) {
+  if (!Number.isFinite(seconds) || !Number.isFinite(personality)) return 0;
+  const p = clamp(personality);
+  const phase = seconds * Math.PI * 4 + (p - .5) * 2.8;
+  const participation = .45 + .55 * ease(.5 + .5 * Math.sin(seconds * Math.PI + p * 19));
+  return Math.pow(Math.max(0, Math.sin(phase)), 1.5) * participation;
+}
+
+/** Expressive body timing is independent of the instrument's musical clock. */
+export function performerBodyClock(seconds: number, phase: number, reduced: boolean) {
+  return reduced || !Number.isFinite(seconds) ? 0 : seconds * (.78 + .44 * (.5 + .5 * Math.sin(phase * 2.13)));
+}
