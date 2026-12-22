@@ -4,7 +4,7 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { disposeModel } from '@/features/player-model/model';
 import { buildVenueProduction, productionLayout, stageLightPositions } from './venueProduction';
-import { planVenueLighting, venueBeamCue, nightSpotCue } from './venueLightShow';
+import { planVenueLighting, venueBeamCue, nightSpotCue, concertShadowIndices, concertAtmosphere } from './venueLightShow';
 import { resolveVenueProfile, VENUE_TYPES, type VenueKind } from './venueProfile';
 
 const label = () => new T.Mesh(new T.PlaneGeometry(1, .3), new T.MeshBasicMaterial());
@@ -157,5 +157,31 @@ describe('cinematic nighttime lights',()=>{
       expect(target[2]).toBeLessThan(.65);
       expect(target[2]).toBeGreaterThan(.65-p.stageDepth);
     }
+  });
+});
+
+
+describe('concert atmosphere and shadow allocation',()=>{
+  it('allocates shadows to real front fixtures even at venues with only four lights',()=>{
+    for(const type of ['dive_bar','live_house','indoor_arena','stadium'] as const){
+      const p=resolveVenueProfile({type});
+      const pos=stageLightPositions(p);
+      const plan=planVenueLighting(p,pos,productionLayout(p).tier,'high');
+      const lamps=plan.spotlightIndices.map(i=>pos[i]);
+      const indices=concertShadowIndices(p,lamps);
+      expect(indices.length).toBeGreaterThan(0);
+      expect(indices.length).toBeLessThanOrEqual(2);
+      expect(new Set(indices).size).toBe(indices.length);
+      const front=Math.max(...lamps.map(l=>l[2]));
+      expect(indices.every(i=>lamps[i][2]>=front-p.stageDepth*.16)).toBe(true);
+    }
+  });
+  it('avoids excessive haze in wide stadium shots and uses smooth cue variation',()=>{
+    const small=resolveVenueProfile({type:'dive_bar'});
+    const large=resolveVenueProfile({type:'stadium'});
+    expect(concertAtmosphere(large,undefined,0)).toBeLessThan(concertAtmosphere(small,undefined,0));
+    expect(concertAtmosphere(large,'chorus',.5)).toBeGreaterThan(concertAtmosphere(large,'breakdown',.5));
+    expect(concertAtmosphere(large,'chorus',0)).toBe(concertAtmosphere(large,'chorus',1));
+    expect(concertAtmosphere(large,'solo',Number.NaN)).toBe(concertAtmosphere(large,undefined,0));
   });
 });
