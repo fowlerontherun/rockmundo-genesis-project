@@ -4,9 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PublicFestivalPage from "./PublicFestivalPage";
 
-const mocks = vi.hoisted(() => ({ profileId: "a" as string | null, festival: vi.fn(), wallet: vi.fn(), purchase: vi.fn() }));
+const mocks = vi.hoisted(() => ({ signedIn: true, profileId: "a" as string | null, festival: vi.fn(), wallet: vi.fn(), purchase: vi.fn() }));
 vi.mock("@/hooks/useActiveProfile", () => ({ useActiveProfile: () => ({ profileId: mocks.profileId }) }));
-vi.mock("@/hooks/use-auth-context", () => ({ useAuth: () => ({ user: { id: "account" } }) }));
+vi.mock("@/hooks/use-auth-context", () => ({ useAuth: () => ({ user: mocks.signedIn ? { id: "account" } : null }) }));
 vi.mock("../data/festivalCompanyRepository", () => ({
   getPublicFestival: mocks.festival, getMyFestivalTickets: mocks.wallet, purchaseFestivalTickets: mocks.purchase,
   ...Object.fromEntries(["saveFestivalPublicProfile", "beginFestivalLaunchReview", "launchFestival", "openFestivalTicketSales",
@@ -26,7 +26,7 @@ vi.mock("./FestivalGrounds", () => ({
 vi.mock("@/features/shareable-moments/ShareMomentSheet", () => ({ ShareMomentSheet: () => null }));
 vi.mock("@/features/shareable-moments/referralDestination", () => ({ referralAwareDestination: vi.fn() }));
 const festival = {
-  id: "launch", editionId: "edition", slug: "festival", name: "Recovery Festival", description: "Published festival",
+  id: "public", festivalLaunchId: "launch", editionId: "edition", slug: "festival", name: "Recovery Festival", description: "Published festival",
   city: "London", country: "UK", timezone: "Europe/London", startsAt: "2099-06-01T12:00:00Z",
   endsAt: "2099-06-03T23:00:00Z", countdownTarget: "2099-06-01T12:00:00Z", launchStatus: "tickets_on_sale",
   stages: [], lineup: [], sponsors: [], information: {},
@@ -40,7 +40,7 @@ const page = (entry = "/world/festivals/festival") => <MemoryRouter initialEntri
 const openWallet = async () => { fireEvent.click(await screen.findByRole("button", { name: /My tickets/ })); return screen.findByRole("tabpanel", { name: "Tickets" }); };
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  mocks.profileId = "a"; mocks.festival.mockResolvedValue(festival); mocks.wallet.mockResolvedValue([]); mocks.purchase.mockResolvedValue({ tickets: [ticket] });
+  mocks.signedIn = true; mocks.profileId = "a"; mocks.festival.mockResolvedValue(festival); mocks.wallet.mockResolvedValue([]); mocks.purchase.mockResolvedValue({ tickets: [ticket] });
 });
 afterEach(() => { cleanup(); client.clear(); vi.clearAllMocks(); });
 describe("public festival recovery with real query hooks", () => {
@@ -120,6 +120,50 @@ describe("public festival recovery with real query hooks", () => {
     expect(within(wallet).queryByText(/You do not have tickets/)).not.toBeInTheDocument();
     await act(async () => resolve([]));
     expect(await within(wallet).findByText(/You do not have tickets for this festival yet/)).toBeVisible();
+  });
+  it.each([
+    ["expired", { startsAt: "2000-01-01", endsAt: "2000-01-02" }],
+    ["cancelled", { launchStatus: "cancelled_before_event" }],
+    ["sold out", { ticketProducts: [{ ...festival.ticketProducts[0], availableQuantity: 0 }] }],
+    ["edition sold out", { soldOut: true }],
+    ["paused", { ticketProducts: [{ ...festival.ticketProducts[0], saleStatus: "paused" }] }],
+  ] as const)("prevents %s purchases", async (_, overrides) => {
+    mocks.festival.mockResolvedValue({ ...festival, ...overrides });
+    render(page("/world/festivals/festival?tab=tickets"));
+    const wallet = within(await screen.findByRole("tabpanel", { name: "Tickets" }));
+    expect(wallet.getByRole("spinbutton")).toBeDisabled();
+    expect(wallet.queryByRole("button", { name: "Confirm purchase" })).toBeNull();
+    expect(mocks.purchase).not.toHaveBeenCalled();
+  });
+  it("directs signed-out visitors to account access", async () => {
+    mocks.signedIn = false;
+    mocks.profileId = null;
+    render(page("/world/festivals/festival?tab=tickets"));
+    expect(await screen.findByRole("link", { name: "Sign in to purchase" })).toHaveAttribute("href", "/auth");
+    expect(screen.queryByRole("button", { name: "Confirm purchase" })).toBeNull();
+  });
+  it("requires a verified launch before allowing a purchase", async () => {
+    mocks.festival.mockResolvedValue({ ...festival, festivalLaunchId: null });
+    render(page());
+    const wallet = await openWallet();
+    expect(within(wallet).getByRole("button", { name: "Sales verification pending" })).toBeDisabled();
+    expect(within(wallet).getByRole("spinbutton")).toBeDisabled();
+  });
+  it("rejects invalid quantities and submits one order on rapid repeated activation", async () => {
+    render(page());
+    const wallet = within(await openWallet());
+    const input = wallet.getByRole("spinbutton");
+    const submit = wallet.getByRole("button", { name: "Confirm purchase" });
+    for (const value of ["0", "1.5", "5"]) {
+      fireEvent.change(input, { target: { value } });
+      expect(submit).toBeDisabled();
+      expect(input).toHaveAttribute("aria-invalid", "true");
+    }
+    fireEvent.change(input, { target: { value: "4" } });
+    act(() => { submit.click(); submit.click(); });
+    await wallet.findByText(/Purchase complete/);
+    expect(mocks.purchase).toHaveBeenCalledTimes(1);
+    expect(mocks.purchase.mock.calls[0][0]).toMatchObject({ quantity: 4, festivalLaunchId: "launch" });
   });
   it("clears purchase confirmation and quantity on character change", async () => {
     const { rerender } = render(page()); const wallet = await openWallet();

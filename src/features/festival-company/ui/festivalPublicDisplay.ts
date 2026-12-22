@@ -40,10 +40,12 @@ export function hasIssuedFestivalAdmission(
 export function festivalVisitorSalesLabel(
   phase: FestivalPublicEventPhase,
   launchStatus: FestivalLaunchStatus,
+  soldOut = false,
 ): string {
   // An edition cancellation is authoritative, even if dates have passed.
   if (launchStatus === "cancelled_before_event") return "Festival cancelled";
   if (phase === "dates_ended") return "Festival ended";
+  if (soldOut && launchStatus === "tickets_on_sale") return "Sold out";
   return launchStatus === "tickets_on_sale" ? "On sale" : "Not currently on sale";
 }
 

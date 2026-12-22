@@ -11,9 +11,10 @@ const display = read("../festivalPublicDisplay.ts");
 
 describe("festival visitor failure and retry wiring", () => {
   it("#4073 uses one authoritative ticket-sales label in the header and guide", () => {
-    expect(page).toContain("Ticket sales: {festivalVisitorSalesLabel(eventPhase, f.launchStatus)}");
+    expect(page).toContain("Ticket sales: {salesStatus}");
     expect(page).not.toContain('eventPhase === "dates_ended" ? "closed" : f.launchStatus.replaceAll("_", " ")');
-    expect(page).toContain("{festivalVisitorSalesLabel(eventPhase, f.launchStatus)}");
+    expect(page).toContain("const salesStatus = festivalVisitorSalesLabel(eventPhase, f.launchStatus, f.soldOut)");
+    expect(read("../FestivalVisitorGuide.tsx")).toContain("festivalVisitorSalesLabel(phase, f.launchStatus, f.soldOut)");
   });
 
   it("#4074 does not equate failed ticket verification with an empty wallet", () => {
@@ -26,14 +27,14 @@ describe("festival visitor failure and retry wiring", () => {
 
   it("#4075 handles attendance query errors and suppresses cached attendance actions", () => {
     expect(page).toMatch(/isError:\s*attendanceError,[^\n]*refetch:\s*retryAttendance/);
-    expect(page).toContain("attendanceError ? [] : attendance");
+    expect(page).toContain("attendanceError ? undefined : attendanceForPublicFestival(f, attendance)");
     expect(page).toMatch(/!attendanceError\s*&&\s*!attendancePending\s*&&\s*!eligibilityPending\s*&&\s*!walletWaiting\s*&&\s*canOfferFestivalCheckIn/);
     expect(page).toContain("if (attendanceError) void retryAttendance()");
   });
 
   it("#4076 does not infer a missing wristband when keepsakes cannot be loaded", () => {
     expect(page).toMatch(/isError:\s*memorabiliaError,[^\n]*refetch:\s*retryMemorabilia/);
-    expect(page).toContain("memorabiliaError ? undefined : festivalMemorabilia.find");
+    expect(page).toContain("memorabiliaError ? undefined : wristbandForPublicFestival(myAttendance, festivalMemorabilia)");
     expect(page).toContain("Festival keepsakes could not be verified");
     expect(page).toContain("Retry festival keepsakes");
   });
