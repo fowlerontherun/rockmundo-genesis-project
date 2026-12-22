@@ -1345,38 +1345,39 @@ export class Musician {
                 .applyQuaternion(instrumentSurface.getWorldQuaternion(new T.Quaternion()))
                 .normalize();
 
-            const keepVisibleHandOutside = (side: 'L' | 'R', minimumKnuckleZ: number) => {
+            const keepVisibleHandOutside = (side: 'L' | 'R', minimumKnuckleZ: number, minimumForearmZ: number) => {
                 const hand = this.bones.get(`Hand.${side}`);
-                if (!hand) return;
+                const elbow = this.bones.get(`LowerArm.${side}`);
+                const shoulder = this.bones.get(`UpperArm.${side}`);
+                if (!hand || !elbow || !shoulder) return;
                 const envelopeBones = fingerEnvelopeBones(this.bones, side);
-
-                // Wrist-centre checks can pass while the visible palm/knuckles still
-                // cut through the guitar after wrist/finger rotations. Correct against
-                // the front-most envelope after those rotations have been applied.
-                for (let pass = 0; pass < 2; pass++) {
+                const scaleZ = instrumentSurface.getWorldScale(new T.Vector3()).z;
+                // The earlier grip solve can be invalidated by finger/hand corrections.
+                // Recheck both the visible knuckles AND the elbow in the final pose.
+                for (let pass = 0; pass < 3; pass++) {
                     let minimumZ = Infinity;
                     for (const bone of envelopeBones) {
                         const local = instrumentSurface.worldToLocal(bone.getWorldPosition(new T.Vector3()));
                         minimumZ = Math.min(minimumZ, local.z);
                     }
-                    const correction = Math.max(0, minimumKnuckleZ - minimumZ);
-                    if (correction <= .002) break;
+                    const elbowZ = instrumentSurface.worldToLocal(elbow.getWorldPosition(new T.Vector3())).z;
+                    const knuckleCorrection = Math.max(0, minimumKnuckleZ - minimumZ);
+                    const elbowCorrection = Math.max(0, minimumForearmZ + .006 - elbowZ);
+                    if (knuckleCorrection <= .002 && elbowCorrection <= .002) break;
 
-                    const sign = side === 'L' ? 1 : -1;
                     const target = hand.getWorldPosition(new T.Vector3())
-                        .addScaledVector(faceNormal, correction + .014);
-                    const pole = this.point(
-                        sign * (.7 + Math.max(0, this.bodyBuild - 1) * .35),
-                        .98,
-                        .38,
-                    ).addScaledVector(faceNormal, .12 + correction);
+                        .addScaledVector(faceNormal, Math.min(.025, (Math.max(knuckleCorrection, elbowCorrection * .55) + .004) * scaleZ));
+                    // Project the pole toward the instrument face normal. For a fixed
+                    // wrist this selects the forward elbow solution, rather than
+                    // pushing the elbow out sideways and back through the guitar.
+                    const pole = shoulder.getWorldPosition(new T.Vector3()).addScaledVector(faceNormal, 1);
                     this.hand(side, target, pole);
                     this.root.updateMatrixWorld(true);
                 }
             };
 
-            keepVisibleHandOutside('L', acoustic ? .145 : .135);
-            keepVisibleHandOutside('R', acoustic ? .255 : instrumentId === 'bass_guitar' ? .215 : .225);
+            keepVisibleHandOutside('L', acoustic ? .145 : .135, acoustic ? .12 : .105);
+            keepVisibleHandOutside('R', acoustic ? .255 : instrumentId === 'bass_guitar' ? .215 : .225, acoustic ? .17 : .145);
 
             if (this.guitarPick) {
                 const pickContact = handContactPoint(this.bones, 'R', ['Thumb', 'Index'])

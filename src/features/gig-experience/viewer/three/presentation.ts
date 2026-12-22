@@ -5,6 +5,7 @@ import { finaleCues } from "./finaleCues";
 import { crowdPresentation } from './crowdPresentation';
 import { rhythmSeconds } from '@/features/gig-demo-3d/showMotion';
 import { STAGE_ROAM_SECONDS } from '@/features/gig-demo-3d/stageLocomotion';
+import { ensembleCueClock } from '@/features/gig-demo-3d/ensembleAccents';
 import { planEnsembleRoutes, sampleEnsembleRoutes, type EnsembleMember } from '@/features/gig-demo-3d/ensembleTravel';
 import { stageMonitorPositions } from '@/features/gig-demo-3d/venueProduction';
 import { stageAssignment } from '@/features/gig-demo-3d/instrumentCatalog';
@@ -538,9 +539,12 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
   const cycleEnd = cycleStart + cycleSeconds * 1000;
   const reserved = replay.events.some(e => (e.visualPayload.type === 'performance_item' || e.visualPayload.type === 'performer_move')
     && e.scheduledOffsetMs < cycleEnd && e.scheduledOffsetMs + Math.max(1,e.durationMs) > cycleStart);
+  const ensembleCue = ensembleCueClock(cycle,choreographyClock-cycle*cycleSeconds,cycleSeconds,songOrdinal);
+  const ensembleReserved = !reducedMotion && presentationMode==='gig' && songPlaying && !releaseActive && !finale && !!recentSong
+    && !reserved && cycleEnd<=recentSongEndMs && ensembleCue.reserved;
   let movements = sampleEnsembleRoutes([],0,12);
   if (!reducedMotion && presentationMode === 'gig' && songPlaying && !releaseActive && !finale && recentSong
-      && !reserved && cycleEnd <= recentSongEndMs) {
+      && !reserved && !ensembleReserved && cycleEnd <= recentSongEndMs) {
     const a = stagePosition(profile, 0, 0), b = stagePosition(profile, 1, 1);
     const bounds = { minX: a[0]+.35, maxX: b[0]-.35, minZ: a[2]+.35, maxZ: b[2]-.35 };
     // Freeze the candidate roster for this complete excursion, including
@@ -562,6 +566,8 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
   }
   return {
     positionMs,
+    songLightingKey: recentSong?.visualPayload.type==='song_start' ? String(recentSong.visualPayload.songId) : undefined,
+    ensembleAccentSeconds: ensembleReserved && (section==='chorus'||section==='outro') ? ensembleCue.elapsed : undefined,
     genre: recentSong?.visualPayload.type === 'song_start'
       ? experience?.songs?.find(song => song.songId === (recentSong.visualPayload.type === 'song_start' ? recentSong.visualPayload.songId : null))?.genre ?? null : null,
     section,

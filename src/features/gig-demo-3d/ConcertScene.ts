@@ -25,6 +25,7 @@ import type { AvatarVisualQuality } from '@/features/player-model/avatarVisualQu
 import { DEFAULT_SETTINGS, LOOKS, seededRandom, type DemoSettings, type DemoStats, type CameraShot } from './config';
 import { sectionLight } from './showMotion';
 import { performanceAccent } from './performanceAccents';
+import { ensembleJump, ensembleLightLift, songLightPalette } from './ensembleAccents';
 import { stageFlourish } from './stageFlourish';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { frameVenueBand, frameVenuePerformer } from './venueCameraAngles';
@@ -680,10 +681,19 @@ export class ConcertScene {
     const singer = visibleActors.find(actor => actor.hasVocals()) ?? visibleActors.find(actor => actor.role === 'vocals');
     const drummer = visibleActors.find(actor => actor.role === 'drums');
     const stringPlayers = visibleActors.filter(actor => actor.role === 'guitar' || actor.role === 'bass');
+    const collectiveElapsed = !this.options?.television && !this.options?.djClub && !this.settings.reducedMotion
+      ? this.playback?.ensembleAccentSeconds : undefined;
+    const collectiveParticipants = visibleActors.filter(actor => {
+      const state=states.get(actor.id);
+      return state && !state.action && !actor.instrumentRig?.stationary && !actor.instrumentRig?.seated
+        && ['vocals','guitar','bass'].includes(actor.role) && !(actor.hasVocals() && actor.instrumentRig?.family !== 'voice')
+        && (state.travelYaw===undefined || Math.abs(state.travelYaw)<.001);
+    });
+    const collectiveCue = collectiveElapsed !== undefined && collectiveParticipants.length >= 2 && energy > .55 && !/jazz|folk|acoustic|classical/i.test(this.playback?.genre ?? '');
     const interactionClock = ((t % 24) + 24) % 24;
     const active = !this.settings.reducedMotion && (this.playback?.performing ?? true)
       && section !== 'release' && section !== 'intro';
-    const interactionWindow = !active || section === 'breakdown' ? 0
+    const interactionWindow = !active || collectiveCue || section === 'breakdown' ? 0
       : smoothMotion((interactionClock - 7.5) / .6) * (1 - smoothMotion((interactionClock - 10.5) / .7));
     const soloProgress = this.playback?.sectionProgress ?? 0;
     const soloWindow = active && section === 'solo'
@@ -697,7 +707,7 @@ export class ConcertScene {
       return position.add(new T.Vector3(0, height, 0));
     };
     const soloist = visibleActors.find(actor => actor.id === this.playback?.focusId);
-    const paired = !this.options?.television && active && section === 'chorus'
+    const paired = !this.options?.television && active && !collectiveCue && section === 'chorus'
       ? stringPlayers.filter(actor => actor.instrumentRig?.family === 'strum' && !actor.instrumentRig.stationary && !actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action)
       : [];
     const pair = paired.length >= 2 ? paired.slice(0, 2) : [];
@@ -718,7 +728,7 @@ export class ConcertScene {
       const secondPose = backToBackPose(states.get(second.id)!.position, states.get(first.id)!.position, pairProgress, energy, blockers);
       if (firstPose && secondPose) { backPair.set(first.id, firstPose); backPair.set(second.id, secondPose); }
     }
-    const duet = !this.options?.television && active && section === 'chorus'
+    const duet = !this.options?.television && active && !collectiveCue && section === 'chorus'
       ? visibleActors.filter(actor => actor.hasVocals() && actor.instrumentRig?.family === 'voice' && !actor.equipment && states.has(actor.id) && !states.get(actor.id)?.action).slice(0, 2)
       : [];
     const duetOffsets = new Map<string, ReturnType<typeof duetStageOffset>>();
@@ -746,7 +756,7 @@ export class ConcertScene {
     // Reserve the dedicated shared handheld cue for two unencumbered singers.
     let backingPair: [Musician, Musician] | null = null;
     let backingBlend = 0;
-    if (!this.options?.television && active && section === 'chorus' && sharedBlend === 0) {
+    if (!this.options?.television && active && !collectiveCue && section === 'chorus' && sharedBlend === 0) {
       const lead = visibleActors.find(actor => actor.instrumentRig?.family === 'voice' && actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action);
       if (lead) {
         for (const guitarist of stringPlayers) {
@@ -920,11 +930,15 @@ export class ConcertScene {
         && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001);
       actor.performanceAccent = performanceAccent(t, rhythm, actor.phase, actorEnergy, actor.role, section,
         this.playback?.sectionProgress ?? ((t % 12) / 12), actor.performanceGenre, expressive, !!state);
+      const collective = collectiveElapsed !== undefined && state ? ensembleJump(collectiveElapsed, actor.phase, actor.role, actorEnergy,
+        this.playback?.sectionProgress ?? 0, actor.performanceGenre, expressive && collectiveCue) : null;
+      if (collective) actor.performanceAccent = collective;
       const drummerFlourish = actor.role === 'drums' && actor.instrumentRig?.family === 'kit' && actor.root.visible && actor.performing
         && !actor.walking && !actor.action && !this.settings.reducedMotion && !this.options?.television && !this.options?.djClub;
       actor.stageFlourish = stageFlourish(t, rhythm, actor.phase, actorEnergy, actor.role, section,
         this.playback?.sectionProgress ?? ((t % 12) / 12), actor.performanceGenre,
-        expressive || drummerFlourish);
+        (expressive && !collective) || drummerFlourish);
+      if (drummerFlourish && collectiveCue) actor.stageFlourish.drum = Math.max(actor.stageFlourish.drum, ensembleLightLift(collectiveElapsed,false)*.85);
       // Only replay-driven roots have an immutable base Y each frame. Never accumulate lift in the demo.
       if (state) actor.root.position.y += actor.performanceAccent.lift;
       actor.update(this.playback && !this.playback.performing && !actor.walking ? 0 : t, actorEnergy, this.settings.reducedMotion, this.playback && !this.playback.performing && !actor.walking ? 0 : rhythm);
@@ -979,6 +993,13 @@ export class ConcertScene {
       leftAccent.lerp(this.accentScratch.set(accent.left), accent.mix);
       rightAccent.lerp(this.accentScratch.set(accent.right), accent.mix);
     }
+    const songPalette = this.nightConcert ? songLightPalette(this.playback?.songLightingKey ?? '',this.playback?.genre,section,
+      this.playback?.sectionProgress ?? 0,this.settings.reducedMotion) : null;
+    if (songPalette) {
+      leftAccent.lerp(this.accentScratch.set(songPalette.left),songPalette.mix);
+      rightAccent.lerp(this.accentScratch.set(songPalette.right),songPalette.mix);
+    }
+    const collectiveLight = collectiveCue ? ensembleLightLift(collectiveElapsed,this.settings.reducedMotion) : 0;
     // Preserve neutral front lights, and keep each physical beam matched to its lamp.
     this.lights.forEach((light, i) => {
       if (i >= 4) return;
@@ -1002,7 +1023,7 @@ export class ConcertScene {
         const cue = nightSpotCue(this.venueProfile, light.position.toArray() as [number,number,number], i, this.lights.length, t,
           lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion, leadMark, secondaryMark);
         light.target.position.set(...cue.target);
-        light.intensity *= cue.strength;
+        light.intensity *= cue.strength * (1 + collectiveLight * (cue.front ? .10 : .24));
         light.angle = cue.angle; light.penumbra = cue.penumbra;
         light.distance = light.position.distanceTo(light.target.position) * 1.18;
         // The shadow camera tracks the actual cone and cutoff in SpotLightShadow.updateMatrices.
