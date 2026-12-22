@@ -1,3 +1,4 @@
+import { concertLightingBalance } from './venueLightShow';
 // @vitest-environment node
 import * as T from 'three';
 import { describe, expect, it } from 'vitest';
@@ -110,5 +111,18 @@ describe('deterministic, bounded venue lighting cues', () => {
         }
       }
     }
+  });
+});
+
+
+describe('concert lighting balance', () => {
+  it('reduces nighttime wash while preserving other presentation modes', () => {
+    const night = concertLightingBalance(true), original = concertLightingBalance(false);
+    for (const key of ['exposure', 'environment', 'house', 'spotlight', 'haze', 'bloom'] as const) {
+      expect(night[key]).toBeGreaterThan(0);
+      expect(night[key]).toBeLessThan(original[key]);
+    }
+    expect(original.spotlight).toBe(1);
+    expect(original.environment).toBe(1);
   });
 });
