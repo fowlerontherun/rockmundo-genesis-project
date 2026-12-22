@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { asAny } from "@/lib/type-helpers";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlayerChildren, useChildRequests } from "@/hooks/useChildPlanning";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -95,58 +94,63 @@ export default function FamilyTimeline() {
 }
 
 function Timeline({ profileId }: { profileId: string }) {
-  const { data: children = [], ...family } = usePlayerChildren(profileId);
-  const { data: activeRequests = [], ...requests } = useChildRequests(profileId);
+  const family = usePlayerChildren(profileId);
+  const requests = useChildRequests(profileId);
 
+  const { data: children = [] } = family;
+  const { data: activeRequests = [] } = requests;
   const childIds = useMemo(() => children.map((c) => c.id), [children]);
 
   // Pull all child_request_events for any request connected to this player
-  const { data: requestEvents = [], ...history } = useQuery({
+  const history = useQuery({
     queryKey: ["family-timeline-requests", profileId],
     enabled: !!profileId,
     queryFn: async () => {
       if (!profileId) return [];
       const { data: requests, error: requestsError } = await supabase
-        .from(asAny("child_requests"))
+        .from("child_requests")
         .select("id, pathway")
         .or(`parent_a_id.eq.${profileId},parent_b_id.eq.${profileId}`);
       if (requestsError) throw requestsError;
-      const reqRows = (requests ?? []) as any[];
+      const reqRows = requests ?? [];
       if (reqRows.length === 0) return [];
       const ids = reqRows.map((r) => r.id);
       const pathwayById = new Map(reqRows.map((r) => [r.id, r.pathway]));
 
       const { data: events, error } = await supabase
-        .from(asAny("child_request_events"))
+        .from("child_request_events")
         .select("*")
         .in("request_id", ids)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return ((events ?? []) as any[]).map((ev) => ({
+      return (events ?? []).map((ev) => ({
         ...ev,
         pathway: pathwayById.get(ev.request_id),
       }));
     },
   });
 
-  const { data: interactions = [], ...care } = useQuery({
+  const care = useQuery({
     queryKey: ["family-timeline-interactions", childIds.join(","), profileId],
     enabled: childIds.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(asAny("child_interactions"))
-        .select("*")
+        .from("child_interactions")
+        .select("id, child_id, created_at, interaction_type, notes")
         .in("child_id", childIds)
         .order("created_at", { ascending: false })
         .limit(500);
       if (error) throw error;
-      return (data ?? []) as any[];
+      return data ?? [];
     },
   });
 
-  const { data: schoolEvents = [], ...school } = useChildrenSchoolEvents(childIds, profileId);
-  useAutoGenerateMilestones(childIds);
+  const school = useChildrenSchoolEvents(childIds, profileId);
+  const { data: requestEvents = [] } = history;
+  const { data: interactions = [] } = care;
+  const { data: schoolEvents = [] } = school;
+  useAutoGenerateMilestones(family.isError ? [] : childIds);
 
   const childById = useMemo(() => {
     const m = new Map<string, { name: string; surname: string }>();
@@ -185,7 +189,7 @@ function Timeline({ profileId }: { profileId: string }) {
   >("all");
 
   const items: TimelineItem[] = useMemo(() => {
-    const reqItems: TimelineItem[] = requestEvents.map((ev: any) => ({
+    const reqItems: TimelineItem[] = requestEvents.map((ev) => ({
       id: `req-${ev.id}`,
       at: ev.created_at,
       kind: "request",
@@ -195,7 +199,7 @@ function Timeline({ profileId }: { profileId: string }) {
       note: ev.note,
       pathway: ev.pathway,
     }));
-    const intItems: TimelineItem[] = interactions.map((ev: any) => {
+    const intItems: TimelineItem[] = interactions.map((ev) => {
       const child = childById.get(ev.child_id);
       return {
         id: `int-${ev.id}`,
@@ -203,8 +207,8 @@ function Timeline({ profileId }: { profileId: string }) {
         kind: "interaction",
         childId: ev.child_id,
         childName: child ? `${child.name} ${child.surname}` : "Child",
-        eventType: ev.interaction_type ?? ev.type ?? "interaction",
-        note: ev.note ?? ev.summary ?? null,
+        eventType: ev.interaction_type,
+        note: ev.notes,
       };
     });
     const schoolItems: TimelineItem[] = schoolEvents.map((ev) => {
@@ -349,7 +353,7 @@ function Timeline({ profileId }: { profileId: string }) {
                 setScopeTouched(true);
               }}
             >
-              <SelectTrigger className="h-8 text-xs">
+              <SelectTrigger aria-label="Family member or request" className={uiV2Class ? "h-10 min-w-0 text-sm" : "h-8 text-xs"}>
                 <SelectValue placeholder="Select scope" />
               </SelectTrigger>
               <SelectContent>
@@ -384,7 +388,7 @@ function Timeline({ profileId }: { profileId: string }) {
               </Button>
             )}
           </div>
-          {(pendingScopeRequests.length > 0 || children.length > 0) && (
+          {!uiV2Class && (pendingScopeRequests.length > 0 || children.length > 0) && (
             <div className="flex flex-wrap gap-1.5 pt-1">
               <Button
                 size="sm"
@@ -444,7 +448,8 @@ function Timeline({ profileId }: { profileId: string }) {
               key={f}
               size="sm"
               variant={filter === f ? "default" : "outline"}
-              className="h-7 text-[11px] capitalize"
+              aria-pressed={filter === f}
+              className={uiV2Class ? "h-10 text-xs capitalize" : "h-7 text-[11px] capitalize"}
               onClick={() => setFilter(f)}
             >
               {f}

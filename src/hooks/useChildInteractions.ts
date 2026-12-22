@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { asAny } from "@/lib/type-helpers";
 import { toast } from "sonner";
 
 export type ChildInteractionType =
@@ -21,7 +20,14 @@ export interface ChildInteraction {
   child_id: string;
   parent_profile_id: string;
   interaction_type: string;
-  effects: Record<string, unknown>;
+  effects: Record<string, unknown> & {
+    base?: Record<string, number>;
+    trait_delta?: Record<string, number>;
+    synergy_delta?: Record<string, number>;
+    final?: Record<string, number>;
+    traits?: string[];
+    synergies?: Array<{ key: string; label: string; flavor?: string; bonus?: Record<string, number> }>;
+  };
   notes: string | null;
   created_at: string;
 }
@@ -33,7 +39,7 @@ export function useChildInteractions(childId: string, profileId: string) {
     queryFn: async (): Promise<ChildInteraction[]> => {
       if (!childId) return [];
       const { data, error } = await supabase
-        .from(asAny("child_interactions"))
+        .from("child_interactions")
         .select("*")
         .eq("child_id", childId)
         .order("created_at", { ascending: false })
@@ -49,7 +55,7 @@ export function useApplyChildInteraction(childId: string | undefined) {
   return useMutation({
     mutationFn: async (params: { type: ChildInteractionType; notes?: string }) => {
       if (!childId) throw new Error("Missing child id");
-      const { data, error } = await (supabase as any).rpc("apply_child_interaction", {
+      const { data, error } = await supabase.rpc("apply_child_interaction", {
         p_child_id: childId,
         p_interaction_type: params.type,
         p_notes: params.notes ?? null,
@@ -57,8 +63,9 @@ export function useApplyChildInteraction(childId: string | undefined) {
       if (error) throw error;
       return data;
     },
-    onSuccess: (data: any) => {
-      const synergies = (data?.effects?.synergies ?? []) as Array<{ label: string; flavor?: string }>;
+    onSuccess: (data) => {
+      const effects = data?.effects as ChildInteraction["effects"] | undefined;
+      const synergies = Array.isArray(effects?.synergies) ? effects.synergies : [];
       if (synergies.length > 0) {
         for (const s of synergies) {
           toast.success(`✨ Synergy: ${s.label}`, { description: s.flavor ?? undefined });
@@ -67,6 +74,7 @@ export function useApplyChildInteraction(childId: string | undefined) {
         toast.success("Interaction logged");
       }
       qc.invalidateQueries({ queryKey: ["child-interactions", childId] });
+      qc.invalidateQueries({ queryKey: ["family-timeline-interactions"] });
       qc.invalidateQueries({ queryKey: ["player-children"] });
       qc.invalidateQueries({ queryKey: ["player-child", childId] });
     },
@@ -83,13 +91,13 @@ export function usePlayerChild(childId: string | undefined, profileId: string | 
     queryFn: async () => {
       if (!childId || !profileId) return null;
       const { data, error } = await supabase
-        .from(asAny("player_children"))
+        .from("player_children")
         .select("*")
         .eq("id", childId)
         .or(`parent_a_id.eq.${profileId},parent_b_id.eq.${profileId}`)
         .maybeSingle();
       if (error) throw error;
-      return data as any;
+      return data;
     },
   });
 }

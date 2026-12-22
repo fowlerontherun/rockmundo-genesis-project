@@ -260,16 +260,19 @@ function ChildWorkspace({ child, profileId, childId }: {
   const stageMeta = progression?.stageMeta ?? SCHOOL_STAGES[0];
   const StageIcon = STAGE_ICON[stageMeta.stage];
 
-  const needs: Record<string, number> = child.needs ?? {
+  const needs = (child.needs as Record<string, number>) ?? {
     food: 70,
     sleep: 70,
     affection: 70,
     learning: 50,
   };
   const mood = child.mood ?? 70;
-  const topPotentials = Object.entries(
-    (child.inherited_potentials ?? {}) as Record<string, number>,
-  )
+  const potentials = child.inherited_potentials;
+  const inherited = Object.fromEntries(
+    Object.entries(potentials && typeof potentials === "object" && !Array.isArray(potentials) ? potentials : {})
+      .filter((item): item is [string, number] => typeof item[1] === "number" && Number.isFinite(item[1])),
+  );
+  const topPotentials = Object.entries(inherited)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 4);
   const traitKeys: string[] = Array.isArray(child.traits)
@@ -332,7 +335,7 @@ function ChildWorkspace({ child, profileId, childId }: {
                 {!uiV2Class && <h1 className="text-xl font-bold">
                   {child.name} {child.surname}
                 </h1>}
-                <p className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
+                <div className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
                   Age {liveAge}
                   <Badge variant="outline" className="text-[10px] gap-1">
                     <StageIcon className="h-3 w-3" /> {stageMeta.label}
@@ -340,7 +343,7 @@ function ChildWorkspace({ child, profileId, childId }: {
                   <Badge variant="outline" className="text-[10px]">
                     {child.playability_state}
                   </Badge>
-                </p>
+                </div>
                 {child.last_interaction_at && (
                   <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
                     <Clock className="h-3 w-3" />
@@ -692,7 +695,7 @@ function ChildWorkspace({ child, profileId, childId }: {
               </p>
             </div>
             {!child.child_profile_id ? (
-              <ComingOfAgeDialog child={child} autoPrompt />
+              <ComingOfAgeDialog child={{ ...child, inherited_potentials: inherited }} autoPrompt />
             ) : (
               <Badge
                 variant="outline"
@@ -727,7 +730,7 @@ function ChildWorkspace({ child, profileId, childId }: {
               </p>
             ) : (
               schoolEvents.slice(0, 8).map((ev) => {
-                const isAuto = (ev.effects as any)?.auto === true;
+                const isAuto = ev.effects?.auto === true;
                 const isMilestone =
                   ev.event_type === "stage_started" ||
                   ev.event_type === "graduation";
@@ -865,7 +868,7 @@ function fmtSigned(n: number): string {
 }
 
 function InteractionRow({ interaction }: { interaction: ChildInteraction }) {
-  const eff = (interaction.effects ?? {}) as Record<string, any>;
+  const eff = interaction.effects ?? {};
   const base: Record<string, number> = eff.base ?? {};
   const traitDelta: Record<string, number> = eff.trait_delta ?? {};
   const synergyDelta: Record<string, number> = eff.synergy_delta ?? {};
