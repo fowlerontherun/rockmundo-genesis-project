@@ -949,8 +949,11 @@ export class Musician {
             const shoulderPulse = Math.pow(Math.max(0, Math.sin(t * Math.PI * 4 + this.phase)), 1.4) * motionEnergy;
             const leftShoulder = this.bones.get('Shoulder.L') ?? this.bones.get('Clavicle.L');
             const rightShoulder = this.bones.get('Shoulder.R') ?? this.bones.get('Clavicle.R');
-            leftShoulder?.rotateZ(.018 + shoulderPulse * .03);
-            rightShoulder?.rotateZ(-.018 - shoulderPulse * .03);
+            const oppositePulse = Math.pow(Math.max(0, Math.sin(t * Math.PI * 4 + Math.PI)), 1.4) * motionEnergy;
+            const fill = drumTransitionAccent(this.performanceSection ?? '', this.sectionProgress);
+            leftShoulder?.rotateZ(.018 + shoulderPulse * .048 + fill * .022);
+            rightShoulder?.rotateZ(-.018 - oppositePulse * .048 - fill * .022);
+            torso?.rotateY((shoulderPulse - oppositePulse) * .035);
         }
         const jaw = this.bones.get('Jaw') ?? this.bones.get('jaw') ?? this.bones.get('Mouth');
         if (jaw && vocalActive && !reduced) {
