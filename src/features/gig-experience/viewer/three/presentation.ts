@@ -5,7 +5,8 @@ import { finaleCues } from "./finaleCues";
 import { crowdPresentation } from './crowdPresentation';
 import { rhythmSeconds } from '@/features/gig-demo-3d/showMotion';
 import { STAGE_ROAM_SECONDS } from '@/features/gig-demo-3d/stageLocomotion';
-import { planEnsembleRoutes, sampleEnsembleRoutes } from '@/features/gig-demo-3d/ensembleTravel';
+import { planEnsembleRoutes, sampleEnsembleRoutes, type EnsembleMember } from '@/features/gig-demo-3d/ensembleTravel';
+import { stageMonitorPositions } from '@/features/gig-demo-3d/venueProduction';
 import { stageAssignment } from '@/features/gig-demo-3d/instrumentCatalog';
 import type { GigViewerReplay } from '../../events/types';
 import type { GigExperienceDTO } from '../../types';
@@ -546,7 +547,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
     // performers who have not yet reached their mark as static blockers.
     const initial = reconstructPerformerState(plan,replay,cycleStart,{reducedMotion});
     const ending = reconstructPerformerState(plan,replay,cycleEnd,{reducedMotion});
-    const members = initial.map(p => {
+    const members: EnsembleMember[] = initial.map(p => {
       const assignment = stageAssignment(p.instrument,roleMap[p.role]);
       return { id:p.id,home:stagePoint(plan,p.stageSlot,profile),role:assignment.role,
         mobile:p.lifecycleState==='performing' && ending.find(e=>e.id===p.id)?.lifecycleState==='performing'
@@ -554,6 +555,8 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
           && !(assignment.vocal && assignment.role!=='vocals') && !p.activeMoveEventId,
         clearance:assignment.stationary?2.1:1.1 };
     });
+    // Reserve the actual floor-wedge positions as well as performer marks.
+    stageMonitorPositions(profile).forEach((monitor,i)=>members.push({id:`stage-monitor-${i}`,home:[monitor.x,profile.stageHeight,monitor.z],role:'equipment',mobile:false,clearance:Math.hypot(monitor.width,monitor.depth)/2+.30}));
     const routes = planEnsembleRoutes(members,bounds,cycle+songOrdinal,cycleSeconds,(cycle+songOrdinal)%3!==2);
     movements = sampleEnsembleRoutes(routes,choreographyClock-cycle*cycleSeconds,cycleSeconds);
   }
