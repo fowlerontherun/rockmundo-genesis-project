@@ -50,6 +50,14 @@ All PRs #5497–5516 merged. The route review update 2001512 and replay follow-u
 
 Local Chromium rendered agreements, consent, social lists, activity details and invitations with synthetic query data. Both flags at 390, 768, 1280, 1440 and 1920 px on original 79f689f and integrated e7e262b yielded 100 captures. Agreements measured 398 px across at 390 before. No document overflow was detected after. No authenticated credit. Participant, contribution and artwork tests passed 17/17 per flag on the attendance patch. Verify RSVP, finalisation, reduced motion and reader announcements in staging.
 
+### Merged baseline f8b4d80
+
+Main now includes #5517–5521, recovering the two previously missed changes. The tree equals c4ad4ea from [run 51125853182](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51125853182). Both modes passed route checks, TypeScript, baseline-aware lint, production builds and 5/5 Chromium entry checks with simulated sessions. The latter cover the production width gate, deep links and explicit full-game entry. They do not verify account authentication or live data.
+
+Both modes passed 6,902 of 7,005 cases. The [failure register](candidate-b-failures.csv) marks 103 identical remaining failures across 81 files and ten cleared since fe2aef8. Two outstanding messaging contracts assume older pagination and group subscription designs. Retain character checks and private group refresh hints during review. Raw lint on e5ebb62 reported 2,853 errors and 253 warnings.
+
+The family patch separates unavailable history from an empty result, waits for a matching parent before mounting care and school hooks, and reads the stored interaction notes column. Verify the server denies unrelated profiles across direct navigation, sibling switches and revoked access. Exercise co-parent, milestone, school and coming-of-age paths on an isolated fixture.
+
 ## Master checklist
 
 [Route matrix](routes.csv) covers 497 JSX entries including layouts, index children, redirects, catchalls and admin boundaries. Paths include parent scopes and festival patterns. Boundary describes JSX nesting only. For each row record legacy, enabled and responsive results with SHA, evidence link or blocking issue. Test cold deep link, back, reload, query persistence, missing or inaccessible IDs, empty/error/retry and normal actions. A redirect passes only if its final target preserves the intended action and state.
