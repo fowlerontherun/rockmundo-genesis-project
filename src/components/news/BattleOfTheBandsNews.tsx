@@ -12,20 +12,19 @@ import { getBattleNewsDateRanges } from "./battleNewsDates";
 const db = supabase;
 const MAX_BATTLES_PER_LIST = 5;
 
-export function BattleOfTheBandsNews() {
-  const ranges = getBattleNewsDateRanges(new Date());
+export function BattleOfTheBandsNews({ ranges = getBattleNewsDateRanges(new Date()) }: { ranges?: ReturnType<typeof getBattleNewsDateRanges> }) {
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["battle-of-the-bands-news", ranges.today],
+    queryKey: ["battle-of-the-bands-news", ranges.todayStart, ranges.tomorrowStart],
     queryFn: async () => {
       const [todayResult, yesterdayResult] = await Promise.all([
         db.from("botb_events")
           .select("id, scheduled_date, max_entries, city:cities(name, country), botb_entries(id)")
           .eq("status", "upcoming").gte("scheduled_date", ranges.todayStart)
-          .lte("scheduled_date", ranges.todayEnd).order("scheduled_date", { ascending: true }).limit(MAX_BATTLES_PER_LIST),
+          .lt("scheduled_date", ranges.tomorrowStart).order("scheduled_date", { ascending: true }).limit(MAX_BATTLES_PER_LIST),
         db.from("botb_events")
           .select("id, scheduled_date, winner_rating, city:cities(name, country), winner_band:bands!botb_events_winner_band_id_fkey(name), botb_entries(id)")
           .eq("status", "completed").gte("scheduled_date", ranges.yesterdayStart)
-          .lte("scheduled_date", ranges.yesterdayEnd).order("winner_rating", { ascending: false }).limit(MAX_BATTLES_PER_LIST),
+          .lt("scheduled_date", ranges.todayStart).order("winner_rating", { ascending: false }).limit(MAX_BATTLES_PER_LIST),
       ]);
       if (todayResult.error) throw todayResult.error;
       if (yesterdayResult.error) throw yesterdayResult.error;
