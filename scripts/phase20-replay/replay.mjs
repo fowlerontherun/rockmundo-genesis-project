@@ -1,0 +1,68 @@
+import { validateCurrency } from "./currency.mjs";
+// Deliberately in-memory only. Never accepts a database URL or writes migration files.
+import { PGlite } from "@electric-sql/pglite";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = file => readFileSync(new URL("../../supabase/migrations/" + file, import.meta.url), "utf8");
+const ledger = migration("20260719120000_finance_phase7_banking_credit.sql");
+const savings = migration("20260719210000_finance_phase7_5_savings_personal_banking.sql");
+const facade = migration("20260722102540_b1796c0a-adea-432b-8880-ed3e37b89a2c.sql");
+const table = (sql, name) => {
+  const start = sql.indexOf("CREATE TABLE IF NOT EXISTS public." + name + " (");
+  assert(start >= 0, name);
+  return sql.slice(start, sql.indexOf(";", start) + 1);
+};
+
+const db = new PGlite();
+const read = async sql => (await db.query(sql)).rows;
+try {
+  // Small prerequisites, real canonical table definitions and the entire competing migration.
+  await db.exec(`
+    CREATE ROLE authenticated;
+    CREATE ROLE service_role;
+    CREATE SCHEMA auth;
+    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS 'SELECT null::uuid';
+    CREATE TYPE public.financial_owner_type AS ENUM ('player','band','company');
+    CREATE TABLE public.banking_providers (id uuid PRIMARY KEY);
+    CREATE TABLE public.financial_accounts (id uuid PRIMARY KEY, owner_type public.financial_owner_type,
+      owner_id uuid, default_currency_code text NOT NULL, is_primary boolean, available_balance_minor bigint);
+    CREATE TABLE public.profiles (id uuid PRIMARY KEY, user_id uuid, is_active boolean, cash bigint);
+    CREATE TABLE public.band_members (band_id uuid, profile_id uuid);
+    ${ledger.split("\n").filter(line => line.startsWith("DO $$ BEGIN CREATE TYPE public.bank_account_")).join("\n")}
+    ${table(ledger, "bank_accounts")}
+    ${table(savings, "savings_goals")}
+    INSERT INTO banking_providers SELECT gen_random_uuid();
+    INSERT INTO financial_accounts VALUES(gen_random_uuid(),'player',gen_random_uuid(),'EUR',true,12345);
+    INSERT INTO bank_accounts(provider_id,owner_type,owner_id,linked_finance_account_id,account_type,currency_code)
+      SELECT p.id, a.owner_type, a.owner_id, a.id, 'current', a.default_currency_code
+      FROM banking_providers p CROSS JOIN financial_accounts a;
+  `);
+  const snapshot = () => read("SELECT * FROM public.bank_accounts b JOIN public.financial_accounts a ON a.id=b.linked_finance_account_id");
+  const before = await snapshot();
+  assert.equal(before.length, 1);
+  await assert.rejects(db.exec(facade), error => error.code === "42703" && error.message.includes("profile_id"));
+  console.log("Reproduced 42703 at the profile index");
+  // Model an isolated restore of the historical facade. Keep its tables, triggers,
+  // policies, functions and grants together, away from the public ledger.
+  await db.exec("CREATE SCHEMA retired_banking");
+  const isolated = facade.replaceAll("public.", "retired_banking.")
+    .replaceAll("search_path = public", "search_path = retired_banking");
+  await db.exec(`
+    CREATE TABLE retired_banking.profiles (LIKE public.profiles);
+    CREATE TABLE retired_banking.band_members (LIKE public.band_members);
+    CREATE TABLE retired_banking.bands (id uuid PRIMARY KEY);
+    ${isolated}
+  `);
+  assert.deepEqual(await snapshot(), before);
+  const [rights] = await read(`SELECT
+    has_schema_privilege('authenticated','retired_banking','USAGE') AS exposed,
+    has_table_privilege('authenticated','public.bank_accounts','INSERT,UPDATE,DELETE') AS writable,
+    to_regprocedure('public.bank_transfer(uuid,uuid,bigint)') IS NOT NULL AS leaked,
+    to_regclass('retired_banking.idx_bank_accounts_profile') IS NOT NULL AS indexed`);
+  assert.deepEqual(rights, { exposed: false, writable: false, leaked: false, indexed: true });
+  console.log("Isolated facade replayed with unchanged canonical account, balance and permissions");
+  await validateCurrency(db, migration("20291218245100_festival_upgrade_catalogue_v2_realign.sql"));
+} finally {
+  await db.close();
+}
