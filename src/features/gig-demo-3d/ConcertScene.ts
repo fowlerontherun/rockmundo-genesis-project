@@ -24,6 +24,7 @@ import type { ConcertOptions, ConcertFrame } from './liveTypes';
 import type { AvatarVisualQuality } from '@/features/player-model/avatarVisualQuality';
 import { DEFAULT_SETTINGS, LOOKS, seededRandom, type DemoSettings, type DemoStats, type CameraShot } from './config';
 import { sectionLight } from './showMotion';
+import { performanceAccent } from './performanceAccents';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { frameVenueBand, frameVenuePerformer } from './venueCameraAngles';
 import { frameTvPerformance, studioPerformerMotion, TV_PERFORMANCE_SHOTS } from './tvPerformanceDirection';
@@ -890,6 +891,15 @@ export class ConcertScene {
         actor.root.position.z += move.dz;
         actor.root.rotation.y += move.yaw;
       }
+      const expressive = actor.root.visible && actor.performing && !actor.walking && !actor.action && !this.settings.reducedMotion
+        && !this.options?.television && !this.options?.djClub && !actor.instrumentRig?.stationary && !actor.instrumentRig?.seated
+        && !actor.pairedStep && actor.sharedMicBlend <= .001 && !duelPair.has(actor.id) && !backPair.has(actor.id)
+        && !(actor.hasVocals() && actor.instrumentRig?.family !== 'voice')
+        && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001);
+      actor.performanceAccent = performanceAccent(t, rhythm, actor.phase, actorEnergy, actor.role, section,
+        this.playback?.sectionProgress ?? ((t % 12) / 12), actor.performanceGenre, expressive, !!state);
+      // Only replay-driven roots have an immutable base Y each frame. Never accumulate lift in the demo.
+      if (state) actor.root.position.y += actor.performanceAccent.lift;
       actor.update(this.playback && !this.playback.performing && !actor.walking ? 0 : t, actorEnergy, this.settings.reducedMotion, this.playback && !this.playback.performing && !actor.walking ? 0 : rhythm);
     });
     if (this.options?.television?.stageKey) this.crowd?.setTelevisionStage(this.options.television.stageKey);
