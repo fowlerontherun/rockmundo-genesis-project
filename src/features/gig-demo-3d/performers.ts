@@ -7,7 +7,7 @@ import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { microphone } from './stage';
-import { buildInstrument, type InstrumentRig } from './instruments';
+import { buildInstrument, kitWristTarget, type InstrumentRig } from './instruments';
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
@@ -1023,7 +1023,7 @@ export class Musician {
                     const targets = [new T.Vector3(.7, 1.46, 1), new T.Vector3(-.75, 1.3, .65)];
                     [rig.left, rig.right].forEach((grip, index) => {
                         const target = targets[index];
-                        grip.position.lerp(new T.Vector3(target.x * .72, target.y + .16 * crash, target.z - .37), crash);
+                        grip.position.lerp(kitWristTarget(target, .16 * crash), crash);
                         const stick = sticks[index];
                         if (stick && stick.userData.strikeTarget instanceof T.Vector3) {
                             stick.userData.strikeTarget = stick.userData.strikeTarget.clone().lerp(target, crash);
@@ -1071,7 +1071,7 @@ export class Musician {
             const poleSpread = .65 + Math.max(0, this.bodyBuild - 1) * .32;
             const poleDrift = reduced ? 0 : Math.sin(t * .72 + this.phase) * .035 * motionEnergy;
             const poleLift = reduced ? 0 : Math.sin(t * .51 + this.phase * 1.4) * .025 * motionEnergy;
-            const poleForward = (rig.family === 'strum' ? .31 : rig.family === 'bow' || rig.family === 'upright' ? .22 : .15) + poleDrift;
+            const poleForward = (rig.family === 'bow' || rig.family === 'upright' ? .22 : .15) + poleDrift;
             const leftTarget = rig.left.getWorldPosition(new T.Vector3());
             const rightTarget = rig.right.getWorldPosition(new T.Vector3());
             const leftPole = this.point(poleSpread, .96 + poleLift, poleForward);
@@ -1087,8 +1087,11 @@ export class Musician {
                 const faceNormal = new T.Vector3(0, 0, 1)
                     .applyQuaternion(instrumentSurface.getWorldQuaternion(new T.Quaternion()))
                     .normalize();
-                leftTarget.addScaledVector(faceNormal, .045 + buildExtra);
-                rightTarget.addScaledVector(faceNormal, (acoustic ? .08 : .065) + buildExtra);
+                // Bend toward the audience to clear the fretboard and body.
+                leftPole.copy(this.point(.05, 1.18, .96));
+                rightPole.copy(this.point(-.15, .86, .93));
+                leftTarget.addScaledVector(faceNormal, (acoustic ? .038 : .031) + buildExtra);
+                rightTarget.addScaledVector(faceNormal, (acoustic ? .014 : .007) + buildExtra);
 
                 const solveOutside = (
                     side: 'L' | 'R',
@@ -1111,7 +1114,7 @@ export class Musician {
                     // Correct the wrist target and, crucially, move the elbow pole farther
                     // forward. Fixing only the hand centre still allowed the forearm to cut
                     // straight through large acoustic bodies in front-three-quarter views.
-                    const correctedTarget = target.clone().addScaledVector(faceNormal, handCorrection + forearmCorrection * .22);
+                    const correctedTarget = target.clone().addScaledVector(faceNormal, handCorrection);
                     const correctedPole = pole.clone().addScaledVector(faceNormal, .1 + forearmCorrection * 1.35);
                     this.hand(side, correctedTarget, correctedPole);
                 };
@@ -1346,7 +1349,8 @@ export class Musician {
                 // outside the palm instead of being occluded by the hand mesh.
                 const fingerGrip = handContactPoint(this.bones, side, ['Thumb', 'Index'])
                     ?? hand.getWorldPosition(new T.Vector3());
-                const gripWorld = fingerGrip
+                // Anchor the shaft inside the curled hand, between wrist and fingertips.
+                const gripWorld = fingerGrip.lerp(hand.getWorldPosition(new T.Vector3()), .35)
                     .addScaledVector(forward, .025)
                     .addScaledVector(lateral, side === 'L' ? .008 : -.008)
                     .addScaledVector(up, .004);
