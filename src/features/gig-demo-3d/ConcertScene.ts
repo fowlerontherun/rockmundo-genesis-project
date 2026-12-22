@@ -27,6 +27,7 @@ import { sectionLight } from './showMotion';
 import { performanceAccent } from './performanceAccents';
 import { ensembleJump, ensembleLightLift, songLightPalette } from './ensembleAccents';
 import { stageFlourish } from './stageFlourish';
+import { soloKneelAmount, instrumentReflectionMultiplier } from './soloKneel';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { frameVenueBand, frameVenuePerformer } from './venueCameraAngles';
 import { frameTvPerformance, studioPerformerMotion, TV_PERFORMANCE_SHOTS } from './tvPerformanceDirection';
@@ -217,7 +218,19 @@ export class ConcertScene {
             }
           }
         });
-        materials.forEach(material => { material.envMapIntensity *= this.lightBalance.environment; });
+        const instrumentMaterials = new Set<T.MeshStandardMaterial>();
+        for (const actor of band.actors) actor.instrumentRig?.root.traverse(object => {
+          if (!(object instanceof T.Mesh)) return;
+          for (const material of Array.isArray(object.material)?object.material:[object.material]) {
+            if (material instanceof T.MeshStandardMaterial) instrumentMaterials.add(material);
+          }
+        });
+        materials.forEach(material => {
+          const coat=material instanceof T.MeshPhysicalMaterial?material.clearcoat:0;
+          material.envMapIntensity *= instrumentMaterials.has(material) && !audienceMaterials.has(material)
+            ? instrumentReflectionMultiplier(material.roughness,material.metalness,coat,this.lightBalance.environment)
+            : this.lightBalance.environment;
+        });
         // Audience instancing has its own materials. Keep phone screens and fixture lenses unchanged.
         audienceMaterials.forEach(material => { material.color.multiplyScalar(.67); material.envMapIntensity *= .68; });
       }
@@ -939,6 +952,9 @@ export class ConcertScene {
       const collective = collectiveElapsed !== undefined && state ? ensembleJump(collectiveElapsed, actor.phase, actor.role, actorEnergy,
         this.playback?.sectionProgress ?? 0, actor.performanceGenre, expressive && collectiveCue) : null;
       if (collective) actor.performanceAccent = collective;
+      actor.soloKneel = soloKneelAmount(section,this.playback?.sectionProgress ?? 0,actorEnergy,actor.performanceGenre,
+        expressive && focused && !!state && state.travelDistance===undefined && !state.exchanging && !collective
+        && actor.instrumentRig?.root.userData.instrumentId==='electric_guitar');
       const drummerFlourish = actor.role === 'drums' && actor.instrumentRig?.family === 'kit' && actor.root.visible && actor.performing
         && !actor.walking && !actor.action && !this.settings.reducedMotion && !this.options?.television && !this.options?.djClub;
       actor.stageFlourish = stageFlourish(t, rhythm, actor.phase, actorEnergy, actor.role, section,
