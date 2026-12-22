@@ -23,7 +23,8 @@ describe("published festival public workflows", () => {
 
   it("#3923: blocks purchases with no active character", () => {
     expect(page).toContain("canStartFestivalTicketPurchase(Boolean(user), profileId)");
-    expect(page).toContain('disabled={!hasPurchasingCharacter || buy.isPending');
+    expect(page).toContain("salesOpen && hasPurchasingCharacter && validQuantity && !buy.isPending");
+    expect(page).toContain("disabled={!canSubmit}");
     expect(page).toContain("Select an active character from the Character menu");
     expect(hook).toContain('if (!profileId) throw new Error("Select an active character');
   });

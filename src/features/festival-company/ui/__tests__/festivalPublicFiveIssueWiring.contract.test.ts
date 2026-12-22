@@ -23,7 +23,7 @@ describe("public festival visitor display wiring", () => {
     expect(page).not.toContain('"transferred", "used"].includes(ticket.status)');
   });
   it("#3963 ticket availability label prioritises ended festival dates", () => {
-    expect(page).toContain("festivalVisitorSalesLabel(eventPhase, f.launchStatus)");
+    expect(page).toContain("festivalVisitorSalesLabel(eventPhase, f.launchStatus, f.soldOut)");
     expect(page).toContain('eventPhase !== "dates_ended"');
   });
   it("#3964 all nine edition start/end date renderings use the supplied festival timezone", () => {
