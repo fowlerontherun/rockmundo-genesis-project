@@ -1,3 +1,4 @@
+import { useNewsEdition } from "@/components/news/useNewsEdition";
 import "@/components/fm/ui-v2.css";
 import { uiV2Class } from "@/config/uiV2";
 import { WorldWorkspaceHeader } from "@/components/world/WorldWorkspaceHeader";
@@ -27,16 +28,13 @@ import { CitySceneNews } from "@/components/news/CitySceneNews";
 import { NewsList } from "@/components/news/NewsList";
 
 export default function TodaysNewsPage() {
-  // Use player-local calendar boundaries rather than UTC dates, so activity
-  // around midnight is assigned to the correct edition of Today's News.
-  const localNow = new Date();
-  const today = format(localNow, "yyyy-MM-dd");
-  const dayStart = new Date(localNow.getFullYear(), localNow.getMonth(), localNow.getDate()).toISOString();
-  const tomorrow = new Date(localNow.getFullYear(), localNow.getMonth(), localNow.getDate() + 1).toISOString();
+  const edition = useNewsEdition();
+  const { todayStart: dayStart, tomorrowStart: tomorrow } = edition;
 
   // Keep this edition focused on bands formed today.
   const { data: newBands, isError: newBandsError, refetch: retryNewBands } = useQuery({
-    queryKey: ["news-new-bands", today],
+    queryKey: ["news-new-bands", dayStart, tomorrow],
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bands")
@@ -51,7 +49,8 @@ export default function TodaysNewsPage() {
   });
 
   const { data: releasedSongs, isError: releasedSongsError, refetch: retryReleasedSongs } = useQuery({
-    queryKey: ["news-releases", today],
+    queryKey: ["news-releases", dayStart, tomorrow],
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("releases")
@@ -67,11 +66,12 @@ export default function TodaysNewsPage() {
   });
 
   const { data: festivalBandAnnouncements, isError: festivalAnnouncementsError, refetch: retryAnnouncements } = useQuery({
-    queryKey: ["news-festival-band-announcements", today],
+    queryKey: ["news-festival-band-announcements", dayStart, tomorrow],
+    staleTime: 60_000,
     queryFn: async () => {
-      const { data, error } = await (supabase as any).rpc("recent_festival_band_announcements", { p_limit: 100 });
+      const { data, error } = await supabase.rpc("recent_festival_band_announcements", { p_limit: 100 });
       if (error) throw error;
-      return ((data ?? []) as Array<{ booking_id: string; band_name: string; festival_name: string; billing_position: string; confirmed_at: string }>)
+      return (data ?? [])
         .filter(announcement => {
           const confirmed = Date.parse(announcement.confirmed_at);
           return Number.isFinite(confirmed) && confirmed >= Date.parse(dayStart) && confirmed < Date.parse(tomorrow);
@@ -80,7 +80,8 @@ export default function TodaysNewsPage() {
   });
 
   const { data: festivals, isError: festivalsError, refetch: retryFestivals } = useQuery({
-    queryKey: ["news-festivals", today],
+    queryKey: ["news-festivals", dayStart, tomorrow],
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("game_events")
@@ -150,7 +151,7 @@ export default function TodaysNewsPage() {
                 )} />}
             </div>
             <div className="grid items-start gap-4 md:grid-cols-2">
-              <BattleOfTheBandsNews />
+              <BattleOfTheBandsNews ranges={edition} />
               <LastNightGigs />
             </div>
           </NewsCategory>
