@@ -20,13 +20,11 @@ export const useMyFestivalAttendance = (enabled = true) => {
     queryFn: getMyFestivalAttendance,
     enabled: enabled && !!profileId,
     staleTime: 30_000,
-    // This hook is mounted by the shared Layout on every authenticated route.
-    // A one-minute polling loop caused the whole app shell to re-render even for
-    // players who were nowhere near a festival. Attendance mutations explicitly
-    // invalidate this query, so keep only a low-frequency safety refresh here.
+    // Active sessions need a completion check. Other routes refresh on
+    // focus, reconnect or explicit check-in and leave invalidation.
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    refetchInterval: 60_000,
+    refetchInterval: query => query.state.data?.some(row => row.status === "attending") ? 60_000 : false,
     refetchIntervalInBackground: false,
   });
 };

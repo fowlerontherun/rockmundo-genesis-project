@@ -122,7 +122,7 @@ describe("Festival attendee reconnect contract", () => {
   it("refreshes authoritative state after focus, reconnect and during an open Festival session", () => {
     expect(hookSource).toContain('refetchOnWindowFocus: "always"');
     expect(hookSource).toContain('refetchOnReconnect: "always"');
-    expect(hookSource).toContain("refetchInterval: 60_000");
+    expect(hookSource).toContain('row.status === "attending") ? 60_000 : false');
     expect(hookSource).toContain("refetchIntervalInBackground: false");
   });
 });
