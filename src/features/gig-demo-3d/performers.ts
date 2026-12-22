@@ -991,6 +991,19 @@ export class Musician {
                 }
             }
         }
+        if (this.walking && !reduced && this.travelDistance !== undefined && this.travelSpeed !== undefined) {
+            const gait = stageGait(this.travelDistance, this.travelSpeed, 1);
+            if (hips) {
+                const p = hips.getWorldPosition(new T.Vector3());
+                p.y += gait.bob;
+                hips.position.copy(hips.parent!.worldToLocal(p));
+                hips.updateWorldMatrix(false, true);
+            }
+            if (torso) {
+                torso.rotateX(gait.lean);
+                torso.updateWorldMatrix(false, true);
+            }
+        }
         this.root.updateMatrixWorld(true);
         const rig = this.instrumentRig;
         rig?.tools.forEach(tool => { tool.visible = this.root.visible && !this.walking; });
@@ -1176,18 +1189,6 @@ export class Musician {
             }
         }
         if (this.walking && !reduced && this.travelDistance !== undefined && this.travelSpeed !== undefined) {
-            const gait = stageGait(this.travelDistance, this.travelSpeed, 1);
-            const hips = this.bones.get('Hips');
-            if (hips) {
-                const p = hips.getWorldPosition(new T.Vector3());
-                p.y += gait.bob;
-                hips.position.copy(hips.parent!.worldToLocal(p));
-                hips.updateWorldMatrix(false, true);
-            }
-            if (torso) {
-                torso.rotateX(gait.lean);
-                torso.updateWorldMatrix(false, true);
-            }
             for (const side of ['L', 'R'] as const) {
                 const sign = side === 'L' ? 1 : -1;
                 const foot = stageGait(this.travelDistance, this.travelSpeed, sign);
