@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useActiveProfile } from '@/hooks/useActiveProfile';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { leaveBand, transferLeadership, disbandBand, getEligibleLeaders } from '@/utils/bandMembers';
+import { transferLeadership, disbandBand, getEligibleLeaders } from '@/utils/bandMembers';
 import { putBandOnHiatus, reactivateBand } from '@/utils/bandHiatus';
 import { getBandStatusLabel, getBandStatusColor } from '@/utils/bandStatus';
 import { BandGenreEditor } from './BandGenreEditor';
@@ -132,30 +133,6 @@ export function BandSettingsTab({
       toast({ title: 'Could not cancel ad', description: error.message, variant: 'destructive' });
     },
   });
-
-  const handleLeaveBand = async () => {
-    if (!profileId) return;
-    
-    try {
-      setLoading(true);
-      await leaveBand(profileId, bandId);
-      
-      toast({
-        title: 'Left Band',
-        description: 'You have successfully left the band',
-      });
-      
-      onBandUpdate();
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to leave band',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handlePutOnHiatus = async () => {
     if (!profileId) return;
@@ -397,15 +374,12 @@ export function BandSettingsTab({
               />
             </div>
           )}
-          {!isLeader && bandStatus !== 'disbanded' && (
-            <Button
-              variant="destructive"
-              className="w-full"
-              onClick={handleLeaveBand}
-              disabled={loading}
-            >
-              <LogOut className="mr-2 h-4 w-4" />
-              Leave Band
+          {!isLeader && !isSoloArtist && bandStatus !== 'disbanded' && (
+            <Button asChild variant="outline" className="w-full">
+              <Link to={`/bands/${bandId}/leave`}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Review departure
+              </Link>
             </Button>
           )}
 
