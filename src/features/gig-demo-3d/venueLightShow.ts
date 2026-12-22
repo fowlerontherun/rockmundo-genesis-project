@@ -97,3 +97,11 @@ export function genreLightAccent(genre: string | null | undefined, section: Perf
   const mix = intensity * ease(progress / .15) * (1 - ease((progress - .82) / .18));
   return { left: palette[0], right: palette[1], mix };
 }
+
+
+/** Dark concert-room grading; television, club and daylight keep their authored look. */
+export function concertLightingBalance(nightConcert: boolean) {
+  return nightConcert
+    ? { exposure: .72, environment: .38, house: .38, spotlight: .72, haze: .64, bloom: .6 }
+    : { exposure: .9, environment: 1, house: .65, spotlight: 1, haze: 1, bloom: 1 };
+}
