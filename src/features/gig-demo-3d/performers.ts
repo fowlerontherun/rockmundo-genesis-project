@@ -19,6 +19,7 @@ import { kneelGeometry } from './soloKneel';
 import { secondaryMotion, blendHem } from './secondaryMotion';
 import { stageCablePath, animateStrapSpans } from './instrumentSecondaryMotion';
 import { expressiveVocal, stickFlourish } from './expressivePerformance';
+import { singalongPose } from './audienceInteraction';
 import { guitarTechnique, frettedStringDeflection } from './guitarTechniques';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
@@ -497,6 +498,7 @@ export class Musician {
     responsiveCloth = false;
     featuredGuitarSolo = false;
     expressiveVocals = false;
+    audienceInvitation: {progress:number;strength:number}|null = null;
     private portableRigRestY = 0;
     private scale: number;
     private bodyBuild = 1;
@@ -871,6 +873,9 @@ export class Musician {
         const baseVocals = ensembleVocalPhrase(t, this.phase, this.performanceSection, this.sectionProgress, this.vocalRole);
         const vocals = expressiveVocal(baseVocals,t,this.phase,this.performanceSection,this.sectionProgress,energy,
             this.expressiveVocals && vocalActive && !reduced && !this.walking && !this.action && this.instrumentRig?.family==='voice' && this.sharedMicBlend<.01);
+        const singalong = !reduced && !this.walking && performing && this.audienceInvitation ? singalongPose(this.audienceInvitation.progress,this.audienceInvitation.strength) : {invite:0,response:0};
+        vocals.opening *= 1-singalong.response;
+        vocals.singing *= 1-singalong.response;
         const stickCue = stickFlourish(t,this.phase,this.performanceSection,this.sectionProgress,energy,
             !!gesture?.drumPhraseEnabled && (gesture?.drum ?? 0)<.01 && drumTransitionAccent(this.performanceSection,this.sectionProgress)<.01
             && this.instrumentRig?.family==='kit' && this.instrumentRig.root.userData.instrumentId!=='electronic_drums');
@@ -1179,6 +1184,7 @@ export class Musician {
                 const offset = new T.Vector3(-.015, -.025 - (vocalActive ? vocals.breath * .08 * motionEnergy : .25), .14 + vocals.micDistance);
                 offset.applyQuaternion(this.root.getWorldQuaternion(new T.Quaternion()));
                 target.add(offset);
+                if (singalong.response>0) target.lerp(this.point(-.27,1.53,.63),singalong.response);
                 if (this.sharedMicTarget && this.sharedMicBlend > 0) {
                     const shared = this.sharedMicGuest ? this.point(-.28, 1.05, .18) : this.sharedMicTarget;
                     target.lerp(shared, this.sharedMicBlend);
@@ -1392,6 +1398,10 @@ export class Musician {
                 const target = hand.getWorldPosition(new T.Vector3()).lerp(this.point(...gesture.target), gesture.blend);
                 this.hand('L', target, this.point(.65, 1.4, .2));
             }
+        }
+        if (singalong.invite>0 && (!rig || rig.family==='voice')) {
+            const hand=this.bones.get('Hand.L');
+            if(hand) this.hand('L',hand.getWorldPosition(new T.Vector3()).lerp(this.point(.48,1.62,.46),singalong.invite),this.point(.65,1.4,.22));
         }
         if (acknowledgement.wave>0 && (!rig || rig.family==='voice')) {
             const hand=this.bones.get('Hand.L');
