@@ -21,7 +21,7 @@ import {
 import { formatCurrencyMinor } from "@/services/banking/bankingService";
 import { toast } from "sonner";
 import { HandCoins, Loader2 } from "lucide-react";
-import { fundingPreviewStillCurrent } from "./bandFundingPreview";
+import { fundingPreviewStillCurrent, matchesFundingRequest } from "./bandFundingPreview";
 
 type FundingSource = {
   sourceKind: "wallet" | "bank";
@@ -48,7 +48,7 @@ type FundingPreview = {
 const sourceKeyFor = (source: FundingSource) =>
   `${source.sourceKind}:${source.sourceAccountId ?? "wallet"}`;
 
-export const parseFundingAmountMinor = (value: string): number | null => {
+const parseFundingAmountMinor = (value: string): number | null => {
   const match = value.trim().match(/^(\d+)(?:\.(\d{1,2}))?$/);
   if (!match) return null;
 
@@ -127,12 +127,14 @@ export function AddMoneyToBand({
   }, [bandId, profileId]);
 
   useEffect(() => {
+    setBands([]);
+    if (!fixedBandId) setBandId("");
     if (fixedBandId || !profileId) return;
 
     let cancelled = false;
     void supabase
       .from("band_members")
-      .select("band_id,bands(id,name)")
+      .select("band_id,bands!band_members_band_id_fkey(id,name)")
       .eq("profile_id", profileId)
       .eq("member_status", "active")
       .then(({ data, error: bandsError }) => {
@@ -144,7 +146,7 @@ export function AddMoneyToBand({
 
         setBands(
           (data ?? [])
-            .map((row: any) => row.bands)
+            .map((row) => row.bands)
             .filter(Boolean) as Array<{ id: string; name: string }>,
         );
       });
@@ -169,15 +171,16 @@ export function AddMoneyToBand({
     setConfirmationKey(null);
 
     try {
-      const { data, error: sourcesError } = await (supabase as any).rpc(
+      const { data, error: sourcesError } = await supabase.rpc(
         "get_my_band_funding_sources",
         { p_band_id: bandId },
       );
       if (sourcesError) throw sourcesError;
       if (generation !== sourceRequestGeneration.current) return;
 
-      const nextSources = Array.isArray(data?.sources)
-        ? (data.sources as FundingSource[])
+      const rows = (data as { sources?: unknown } | null)?.sources;
+      const nextSources = Array.isArray(rows)
+        ? (rows as FundingSource[])
         : [];
       const eligibleSources = nextSources.filter((candidate) => candidate.eligible);
       const preferredSource =
@@ -198,7 +201,13 @@ export function AddMoneyToBand({
   }, [bandId, profileId]);
 
   useEffect(() => {
+    const previews = previewRequestEpoch;
+    const requests = sourceRequestGeneration;
     void loadSources();
+    return () => {
+      previews.current++;
+      requests.current++;
+    };
   }, [loadSources]);
 
   const resetPreview = () => {
@@ -216,7 +225,7 @@ export function AddMoneyToBand({
     setSubmitting(true);
     setError(null);
     try {
-      const { data, error: previewError } = await (supabase as any).rpc(
+      const { data, error: previewError } = await supabase.rpc(
         "preview_my_band_funding",
         {
           p_band_id: bandId,
@@ -228,7 +237,10 @@ export function AddMoneyToBand({
       if (requestEpoch !== previewRequestEpoch.current) return;
       if (previewError) throw previewError;
 
-      setPreview(data as FundingPreview);
+      if (!matchesFundingRequest(data, source.currencyCode, amountMinor)) {
+        throw new Error("Funding amounts or currency could not be verified. Refresh the funding sources.");
+      }
+      setPreview(data);
       previewedAt.current = Date.now();
       setConfirmationKey(crypto.randomUUID());
     } catch (previewError) {
@@ -239,14 +251,15 @@ export function AddMoneyToBand({
   };
 
   const confirmFunding = async () => {
-    if (!preview || !source?.eligible || !confirmationKey) return;
+    if (!preview || !source?.eligible || !confirmationKey || submitting) return;
+    const epoch = ++previewRequestEpoch.current;
 
     setSubmitting(true);
     setError(null);
     try {
       // A preview shows balances at a point in time, not a reservation.
       // Recheck the current server view immediately before confirming.
-      const { data: latest, error: refreshError } = await (supabase as any).rpc(
+      const { data: response, error: refreshError } = await supabase.rpc(
         "preview_my_band_funding",
         {
           p_band_id: bandId,
@@ -255,19 +268,23 @@ export function AddMoneyToBand({
           p_amount_minor: preview.amountMinor,
         },
       );
+      if (epoch !== previewRequestEpoch.current) return;
       if (refreshError) throw refreshError;
-      if (!latest || !fundingPreviewStillCurrent(preview, latest as FundingPreview, previewedAt.current, Date.now())) {
-        if (latest) {
-          setPreview(latest as FundingPreview);
-          previewedAt.current = Date.now();
-          setConfirmationKey(crypto.randomUUID());
-        } else {
+      const latest = matchesFundingRequest(response, source.currencyCode, amountMinor) ? response : null;
+      if (!latest || !fundingPreviewStillCurrent(preview, latest, previewedAt.current, Date.now())) {
+        if (!latest) {
           resetPreview();
+          setSubmitting(false);
+          setError("Funding amounts or currency changed. Refresh the funding sources.");
+          return;
         }
+        setPreview(latest);
+        previewedAt.current = Date.now();
+        setConfirmationKey(crypto.randomUUID());
         setError("Your funding preview has expired or balances changed. Review the updated amounts before confirming again.");
         return;
       }
-      const { error: fundingError } = await (supabase as any).rpc("fund_my_band", {
+      const { error: fundingError } = await supabase.rpc("fund_my_band", {
         p_band_id: bandId,
         p_source_kind: source.sourceKind,
         p_source_account_id: source.sourceAccountId,
@@ -275,18 +292,20 @@ export function AddMoneyToBand({
         p_note: note.trim() || null,
         p_idempotency_key: confirmationKey,
       });
+      if (epoch !== previewRequestEpoch.current) return;
       if (fundingError) throw fundingError;
 
       toast.success("Band funded");
       setAmount("");
       setNote("");
       resetPreview();
+      setSubmitting(false);
       await loadSources();
       onComplete?.();
     } catch (fundingError) {
-      setError(fundingErrorMessage(fundingError));
+      if (epoch === previewRequestEpoch.current) setError(fundingErrorMessage(fundingError));
     } finally {
-      setSubmitting(false);
+      if (epoch === previewRequestEpoch.current) setSubmitting(false);
     }
   };
 
@@ -313,7 +332,7 @@ export function AddMoneyToBand({
         {!fixedBandId && (
           <div className="space-y-1">
             <Label>Band</Label>
-            <Select value={bandId} onValueChange={setBandId}>
+            <Select disabled={submitting} value={bandId} onValueChange={setBandId}>
               <SelectTrigger>
                 <SelectValue placeholder="Select band" />
               </SelectTrigger>
@@ -349,7 +368,7 @@ export function AddMoneyToBand({
                   resetPreview();
                   setError(null);
                 }}
-                disabled={!hasEligibleSource}
+                disabled={submitting || !hasEligibleSource}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select wallet or account" />
@@ -385,7 +404,7 @@ export function AddMoneyToBand({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label>Amount ({source?.currencyCode ?? "currency"})</Label>
-                <Input
+                <Input disabled={submitting}
                   inputMode="decimal"
                   min="0"
                   step={source?.sourceKind === "wallet" ? "1" : "0.01"}
@@ -400,7 +419,7 @@ export function AddMoneyToBand({
               </div>
               <div className="space-y-1">
                 <Label>Note (optional)</Label>
-                <Input
+                <Input disabled={submitting}
                   value={note}
                   onChange={(event) => {
                     setNote(event.target.value);
