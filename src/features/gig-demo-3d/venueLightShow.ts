@@ -102,6 +102,30 @@ export function genreLightAccent(genre: string | null | undefined, section: Perf
 /** Dark concert-room grading; television, club and daylight keep their authored look. */
 export function concertLightingBalance(nightConcert: boolean) {
   return nightConcert
-    ? { exposure: .72, environment: .38, house: .38, spotlight: .72, haze: .64, bloom: .6 }
+    ? { exposure: .69, environment: .28, house: .24, spotlight: .72, haze: .49, bloom: .48 }
     : { exposure: .9, environment: 1, house: .65, spotlight: 1, haze: 1, bloom: 1 };
+}
+
+
+/** Nighttime light direction: warm neutral face keys and more saturated rim
+ * lighting, with gentle cue changes rather than beat-rate flashing. */
+export function nightSpotCue(p:VenueProfile, source:LightPosition, ordinal:number, count:number, seconds:number, section:PerformanceSection|undefined, progress:number, reduced:boolean, focus?:LightPosition, secondary?:LightPosition) {
+  const t = reduced || !Number.isFinite(seconds) ? 0 : Math.max(0,seconds);
+  const front = source[2] > .65-p.stageDepth*.40 || count<=2;
+  const weight = ease(progress/.18)*(1-ease((progress-.82)/.18));
+  const solo=section==='solo'?weight:0;
+  const chorus=section==='chorus'?weight:0;
+  const breakdown=section==='breakdown'?weight:0;
+  const phase=t*.20+ordinal*1.63+p.seed*.017;
+  const preferred = ordinal%2===0 ? focus ?? secondary : secondary ?? focus;
+  const movingTarget:LightPosition = front && preferred
+    ? [preferred[0],preferred[1]+1.0,preferred[2]]
+    : [source[0]*.63+Math.sin(phase)*Math.min(2.1,p.stageWidth*.09),p.stageHeight+.40,.65-p.stageDepth*(.34+.13*Math.cos(phase*.7))];
+  const target:LightPosition=[
+    Math.max(-p.stageWidth*.40,Math.min(p.stageWidth*.40,movingTarget[0])),
+    Math.max(p.stageHeight+.25,Math.min(p.stageHeight+1.35,movingTarget[1])),
+    Math.max(.65-p.stageDepth*.84,Math.min(.65-p.stageDepth*.16,movingTarget[2]))
+  ];
+  const strength = front ? .83+solo*(ordinal%2===0 ? .26:-.20)-breakdown*.24 : .47+chorus*.34-solo*.22-breakdown*.18;
+  return {front,target,strength,angle:front ? .23:.19,penumbra:front ? .68:.54,beam:front ? .52:1, color:front?(ordinal%2===0?'#ffe8d2':'#d6e5ff'):null};
 }
