@@ -38,11 +38,7 @@ import {
   type FestivalUpgradePreview,
 } from "./types";
 
-const money = (minor: number) =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-  }).format(minor / 100);
+type FormatMinor = (minor: number) => string;
 
 const dateTime = (value: string) =>
   new Intl.DateTimeFormat("en-GB", {
@@ -186,6 +182,11 @@ export function FestivalUpgradeWorkspace({
     );
   }
 
+  const formatter = new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: query.data.currencyCode,
+  });
+  const money: FormatMinor = minor => formatter.format(minor / 100);
   const purchaseWindow = query.data.purchaseWindow;
   const applyForLicence = () => {
     const target = query.data.licence.target;
@@ -214,12 +215,13 @@ export function FestivalUpgradeWorkspace({
           </p>
         </div>
         <div className="rounded-lg border bg-muted/30 px-4 py-2 text-sm">
-          <span className="text-muted-foreground">Company funds</span>
+          <span className="text-muted-foreground">Available company funds</span>
           <strong className="ml-2">{money(query.data.availableBalanceMinor)}</strong>
         </div>
       </header>
 
       <Licence
+        money={money}
         data={query.data.licence}
         pending={licence.isPending}
         error={licence.error instanceof Error ? licence.error.message : null}
@@ -281,6 +283,7 @@ export function FestivalUpgradeWorkspace({
                       isSelected && preview.data?.category.key === category.key ? preview.data : undefined;
                     return (
                       <UpgradeTrack
+                        money={money}
                         key={category.key}
                         category={category}
                         selected={isSelected}
@@ -311,6 +314,7 @@ export function FestivalUpgradeWorkspace({
 }
 
 function UpgradeTrack({
+  money,
   category,
   selected,
   quotaAvailable,
@@ -321,6 +325,7 @@ function UpgradeTrack({
   onPurchase,
   purchasePending,
 }: {
+  money: FormatMinor;
   category: FestivalUpgradeCategory;
   selected: boolean;
   quotaAvailable: boolean;
@@ -410,11 +415,13 @@ function UpgradeTrack({
 }
 
 function Licence({
+  money,
   data,
   pending,
   error,
   onApply,
 }: {
+  money: FormatMinor;
   data: FestivalLicenceProgress;
   pending: boolean;
   error: string | null;
@@ -434,7 +441,7 @@ function Licence({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5" /> Festival licence</CardTitle>
-            <CardDescription>Your licence sets the maximum scale of Festival you can operate.</CardDescription>
+            <CardDescription>Your licence sets the maximum festival size. Only the licence needs your attention because permits and insurance are automatic simulation details.</CardDescription>
           </div>
           <Badge variant={data.current?.active ? "default" : "secondary"}>
             {data.current?.active ? `${data.current.name} active` : data.current ? `${data.current.name} ${data.current.status}` : "No active licence"}
