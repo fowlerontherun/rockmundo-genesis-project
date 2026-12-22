@@ -79,9 +79,9 @@ describe('canonical replay to 3D stage', () => {
     expect(later.sectionProgress).toBeGreaterThanOrEqual(earlier.sectionProgress);
     expect(earlier.performers[3].position).toEqual(later.performers[3].position);
     // Non-roaming performers stay planted rather than sliding at idle.
-    if (!earlier.performers[1].walking && !later.performers[1].walking && earlier.performers[1].travelYaw === undefined && later.performers[1].travelYaw === undefined) {
-      expect(earlier.performers[1].position).toEqual(later.performers[1].position);
-    }
+    const planted = earlier.performers.find(p => p.visible && p.travelYaw === undefined && later.performers.find(other => other.id === p.id)?.travelYaw === undefined && p.id !== earlier.performers[3].id);
+    expect(planted).toBeDefined();
+    expect(later.performers.find(p => p.id === planted?.id)?.position).toEqual(planted?.position);
     frame(replay.durationMs); expect(frame(song.scheduledOffsetMs + 100)).toEqual(earlier);
     expect(frame(replay.durationMs).performers.every(p => !p.visible)).toBe(true);
     expect(frame(song.scheduledOffsetMs + 100, true).performers).toEqual(frame(song.scheduledOffsetMs + 1000, true).performers);
