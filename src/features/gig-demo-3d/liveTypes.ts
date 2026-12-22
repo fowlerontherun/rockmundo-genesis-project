@@ -43,6 +43,8 @@ export type PerformanceSection = 'idle' | 'intro' | 'verse' | 'chorus' | 'breakd
 
 export interface ConcertFrame {
   genre?: string | null;
+  songLightingKey?: string;
+  ensembleAccentSeconds?: number;
   positionMs: number;
   section: PerformanceSection;
   sectionProgress: number;
