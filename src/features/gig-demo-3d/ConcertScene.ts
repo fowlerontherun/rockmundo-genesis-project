@@ -867,8 +867,6 @@ export class ConcertScene {
               actor.root.rotation.y += T.MathUtils.lerp(baseYaw, outward, Math.min(1, Math.abs(outward) / .95));
             }
           }
-        } else if (section === 'breakdown' && actor.role !== 'drums') {
-          actor.root.position.y -= .018 * Math.sin(Math.PI * (this.playback?.sectionProgress ?? 0));
         } else if (section === 'release') {
           const release = smoothMotion(this.playback?.sectionProgress ?? 0);
           actor.root.rotation.y *= 1 - release;
