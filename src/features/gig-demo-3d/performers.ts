@@ -17,6 +17,7 @@ import { guitarSweep, singerFlourishTarget, type StageFlourish } from './stageFl
 import { drumPhrase } from './drumPhrases';
 import { kneelGeometry } from './soloKneel';
 import { secondaryMotion, blendHem } from './secondaryMotion';
+import { stageCablePath, animateStrapSpans } from './instrumentSecondaryMotion';
 import { expressiveVocal, stickFlourish } from './expressivePerformance';
 import { guitarTechnique, frettedStringDeflection } from './guitarTechniques';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
@@ -1570,13 +1571,17 @@ export class Musician {
                 const inputLocal = input ? this.root.worldToLocal(input.getWorldPosition(new T.Vector3())) : feed;
 
                 const floor = this.stagePedalboard ? new T.Vector3(inputLocal.x, feed.y, inputLocal.z) : feed;
-                const route = guitarCableRoute(jack, floor);
-                if (input) route.push(inputLocal);
+                const worldRouting = this.responsiveCloth;
+                const route = worldRouting
+                    ? stageCablePath(this.root.localToWorld(jack.clone()), this.root.localToWorld(inputLocal.clone()), feedWorld.y, seconds, this.phase, this.walking ? this.travelSpeed ?? .65 : 0, reduced)
+                    : guitarCableRoute(jack, floor);
+                if (input && !worldRouting) route.push(inputLocal);
                 const curve = new T.CatmullRomCurve3(route, false, 'centripetal');
                 const positions = this.guitarCable.geometry.getAttribute('position');
                 for (let i = 0; i < positions.count; i++) {
                     const point = curve.getPoint(i / (positions.count - 1));
-                    if (i > 0 && i < positions.count - 1) point.y = Math.max(feed.y, point.y);
+                    if (i > 0 && i < positions.count - 1) point.y = Math.max(worldRouting ? Math.min(feedWorld.y, route[0].y, route[route.length - 1].y) : feed.y, point.y);
+                    if (worldRouting) this.root.worldToLocal(point);
                     positions.setXYZ(i, point.x, point.y, point.z);
                 }
                 positions.needsUpdate = true;
@@ -1590,7 +1595,8 @@ export class Musician {
                 const a = this.root.worldToLocal(upper.getWorldPosition(new T.Vector3()));
                 const b = this.root.worldToLocal(lower.getWorldPosition(new T.Vector3()));
                 const s = this.root.worldToLocal(shoulder.getWorldPosition(new T.Vector3()));
-                const points = guitarStrapRoute(a, b, s, this.strapClearance);
+                const basePoints = guitarStrapRoute(a, b, s, this.strapClearance);
+                const points = this.responsiveCloth ? animateStrapSpans(basePoints, seconds, this.phase, this.walking ? this.travelSpeed ?? .65 : 0, accent?.lift ?? 0, bodyDrop, reduced) : basePoints;
                 const distances = [0];
                 for (let i = 1; i < points.length; i++) distances.push(distances[i - 1] + points[i].distanceTo(points[i - 1]));
                 const uv = this.guitarStrap.geometry.getAttribute('uv');
