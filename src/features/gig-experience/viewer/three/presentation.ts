@@ -607,7 +607,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
               ? totpChoreographyState(entity.role, entity.instrument, home, positionMs, entity.idlePhase ?? 0, true).walking
               : false;
           })()),
-        ...(movement ? { travelYaw: movement.travelYaw, travelSpeed: movement.travelSpeed, travelDistance: movement.travelDistance, partnerId: movement.partnerId, partnerBlend: movement.partnerBlend } : {}),
+        ...(movement ? { travelYaw: movement.travelYaw, turn: movement.turn, travelSpeed: movement.travelSpeed, travelDistance: movement.travelDistance, partnerId: movement.partnerId, partnerBlend: movement.partnerBlend } : {}),
         action: finale?.acknowledging && !reducedMotion && p.visible && p.lifecycleState === "performing" && !itemPayload ? (["vocalist", "backing_vocals"].includes(p.role) && finale.progress < .25 ? "wave" : "finale_bow") : itemPayload && (!itemPayload.performerId ? p.id === (focusId ?? plan.entities.find(e => e.role === 'vocalist')?.id ?? plan.entities[0]?.id) : itemPayload.performerId === p.id) ? itemPayload.action : null,
         actionProgress: item ? progress(item) : finale?.progress ?? 0,
       };
