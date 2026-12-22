@@ -10,8 +10,8 @@ const deferredPreBaseMigration = read(
 
 const activityTableMigrations = [
   "supabase/migrations/20251006052802_4b82ad0e-e2a8-49b5-a82f-9cca1bc0d525.sql",
-  "supabase/migrations/20270606100000_add_profile_activity_statuses.sql",
-  "supabase/migrations/20270630153000_expand_songwriting_and_activity_schema.sql",
+  "supabase/migrations/20250923210318_add_profile_activity_statuses.sql",
+  "supabase/migrations/20250929101627_expand_songwriting_and_activity_schema.sql",
 ].map(read);
 
 const compatibilityMigration = read(

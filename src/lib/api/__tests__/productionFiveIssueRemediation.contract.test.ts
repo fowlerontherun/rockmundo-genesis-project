@@ -5,9 +5,9 @@ import { resolve } from "node:path";
 const source = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 const funding = source("src/components/gig/GigBookingDialog.tsx");
 const booking = source("src/pages/GigBooking.tsx");
-const fundedBooking = source("supabase/migrations/20300106200000_atomic_personal_funded_gig_booking.sql");
+const fundedBooking = source("supabase/migrations/20261014163142_atomic_personal_funded_gig_booking.sql");
 const gigMigration = source("supabase/migrations/20261008193206_idempotent_gig_consequences.sql");
-const dailyReconcile = source("supabase/migrations/20300106201000_controlled_random_event_backlog_reconciliation.sql");
+const dailyReconcile = source("supabase/migrations/20261014163811_controlled_random_event_backlog_reconciliation.sql");
 const referral = source("supabase/migrations/20261008214500_referral_claim_boundary.sql");
 const liveSongwritingRepair = source("supabase/production-repairs/20261014133000_songwriting_completion_live_schema_repair.sql");
 

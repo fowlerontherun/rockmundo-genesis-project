@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");
-const migration = read("supabase/migrations/20300106190000_harden_band_governance_profile_identity.sql");
+const migration = read("supabase/migrations/20261013211832_harden_band_governance_profile_identity.sql");
 const client = read("src/utils/bandMembers.ts");
 const settings = read("src/components/band/BandSettingsTab.tsx");
 const fn = (name: string) => {
