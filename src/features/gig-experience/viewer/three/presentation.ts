@@ -4,7 +4,8 @@ import { houseLighting } from "./houseLighting";
 import { finaleCues } from "./finaleCues";
 import { crowdPresentation } from './crowdPresentation';
 import { rhythmSeconds } from '@/features/gig-demo-3d/showMotion';
-import { STAGE_ROAM_SECONDS, stageRoam, stageRoamTarget, type StageTravel } from '@/features/gig-demo-3d/stageLocomotion';
+import { STAGE_ROAM_SECONDS } from '@/features/gig-demo-3d/stageLocomotion';
+import { planEnsembleRoutes, sampleEnsembleRoutes } from '@/features/gig-demo-3d/ensembleTravel';
 import { stageAssignment } from '@/features/gig-demo-3d/instrumentCatalog';
 import type { GigViewerReplay } from '../../events/types';
 import type { GigExperienceDTO } from '../../types';
@@ -528,37 +529,33 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
   const finale = presentationMode === "gig" && !nextSong && !active.some(e => /^(song_intro|song_performance|highlight_moment)$/.test(e.phase)) ? finaleCues(replay.events, positionMs, reducedMotion) : null;
   const performers = reconstructPerformerState(plan, replay, positionMs, { reducedMotion });
   const entrance = presentationMode === 'gig' && !songPlaying ? entranceCues(positionMs, replay.events.find(e => e.visualPayload.type === 'song_start')?.scheduledOffsetMs, performers, plan.entranceOrder, reducedMotion) : null;
-  const available = performers.filter(p => p.visible && p.lifecycleState === 'performing');
-  const mobile = available.filter(p => {
-    const assignment = stageAssignment(p.instrument, roleMap[p.role]);
-    return !assignment.stationary && ['vocals', 'guitar', 'bass'].includes(assignment.role)
-      && !(assignment.vocal && assignment.role !== 'vocals') && !p.activeMoveEventId;
-  });
   const choreographyClock = Math.max(0, (positionMs - (recentSong?.scheduledOffsetMs ?? 0)) / 1000);
   const cycleSeconds = Math.min(STAGE_ROAM_SECONDS, Math.max(6,(recentSongEndMs-(recentSong?.scheduledOffsetMs ?? 0))/1000));
   const cycle = Math.floor(choreographyClock / cycleSeconds);
   const songOrdinal = recentSong?.visualPayload.type === 'song_start' ? recentSong.visualPayload.position : 0;
-  const mover = mobile[(cycle + songOrdinal) % mobile.length];
-  const home = (p: typeof performers[number]) => stagePoint(plan, p.stageSlot, profile);
   const cycleStart = (recentSong?.scheduledOffsetMs ?? 0) + cycle * cycleSeconds * 1000;
   const cycleEnd = cycleStart + cycleSeconds * 1000;
   const reserved = replay.events.some(e => (e.visualPayload.type === 'performance_item' || e.visualPayload.type === 'performer_move')
     && e.scheduledOffsetMs < cycleEnd && e.scheduledOffsetMs + Math.max(1,e.durationMs) > cycleStart);
-  let roam: StageTravel | null = null;
-  // Complete the return before the next song/release rather than snapping
-  // a performer to their original mark when a cue ends.
+  let movements = sampleEnsembleRoutes([],0,12);
   if (!reducedMotion && presentationMode === 'gig' && songPlaying && !releaseActive && !finale && recentSong
-      && mover && !reserved && cycleEnd <= recentSongEndMs) {
+      && !reserved && cycleEnd <= recentSongEndMs) {
     const a = stagePosition(profile, 0, 0), b = stagePosition(profile, 1, 1);
     const bounds = { minX: a[0]+.35, maxX: b[0]-.35, minZ: a[2]+.35, maxZ: b[2]-.35 };
-    const blockers = available.filter(p => p.id !== mover.id).map(p => {
-      const assignment = stageAssignment(p.instrument, roleMap[p.role]);
-      return { position: home(p), clearance: assignment.stationary ? 2.1 : 1.1 };
+    // Freeze the candidate roster for this complete excursion, including
+    // performers who have not yet reached their mark as static blockers.
+    const initial = reconstructPerformerState(plan,replay,cycleStart,{reducedMotion});
+    const ending = reconstructPerformerState(plan,replay,cycleEnd,{reducedMotion});
+    const members = initial.map(p => {
+      const assignment = stageAssignment(p.instrument,roleMap[p.role]);
+      return { id:p.id,home:stagePoint(plan,p.stageSlot,profile),role:assignment.role,
+        mobile:p.lifecycleState==='performing' && ending.find(e=>e.id===p.id)?.lifecycleState==='performing'
+          && !assignment.stationary && ['vocals','guitar','bass'].includes(assignment.role)
+          && !(assignment.vocal && assignment.role!=='vocals') && !p.activeMoveEventId,
+        clearance:assignment.stationary?2.1:1.1 };
     });
-    // Alternate brisk and restrained passages deterministically, scaled to the deck.
-    const energetic = (cycle + songOrdinal) % 3 !== 2;
-    const target = stageRoamTarget(home(mover), bounds, blockers, cycle + songOrdinal, roleMap[mover.role], energetic, cycleSeconds);
-    roam = stageRoam(home(mover), target, choreographyClock, cycleSeconds);
+    const routes = planEnsembleRoutes(members,bounds,cycle+songOrdinal,cycleSeconds,(cycle+songOrdinal)%3!==2);
+    movements = sampleEnsembleRoutes(routes,choreographyClock-cycle*cycleSeconds,cycleSeconds);
   }
   return {
     positionMs,
@@ -585,7 +582,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
     effect: fxPayload && fx ? { type: fxPayload.effect, intensity: clamp(fxPayload.intensity), progress: progress(fx) } : itemPayload?.action === 'special_effect' && item ? { type: 'special_effect', intensity: clamp(itemPayload.intensity), progress: progress(item) } : null,
     performers: performers.map(p => {
       const fixed = stageAssignment(p.instrument, roleMap[p.role]).stationary && p.lifecycleState === 'performing';
-      const movement = p.id === mover?.id ? roam : null;
+      const movement = movements.get(p.id);
       const planted = p.lifecycleState === 'performing' && !p.activeMoveEventId;
       return {
         id: p.id,
