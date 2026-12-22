@@ -25,8 +25,11 @@ export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:n
   const heavy=/metal|punk|hardcore|hard rock/.test(label);
   const power=section==='chorus'||section==='solo'||section==='outro'?1:section==='breakdown' ? .85:section==='verse' ? .38:0;
   const amount=smooth((energy-.35)/.45)*power*smooth(progress/.1)*(1-smooth((progress-.88)/.12))*(quiet ? .25:1);
-  const time=Math.max(0,seconds)+Math.abs(phase*2.13);
-  const slot=Math.floor(time/8), clock=time%8, variant=(slot+Math.floor(Math.abs(phase)*7))%3;
+  // Same nine-second identity clock as stageJump. Reserve its first second
+  // for takeoff/landing; flourishes cannot interrupt a jump or vice versa.
+  const offset=((phase*1.71)%7+7)%7;
+  const time=Math.max(0,seconds)+offset;
+  const slot=Math.floor(time/9), clock=time%9, variant=(slot+Math.floor(Math.abs(phase)*7))%3;
   const cue=window(clock,1.1,4.7,.45)*amount;
   const beat=.5-.5*Math.cos(rhythm*Math.PI*(heavy?4:2)+phase);
   if (role==='guitar'||role==='bass') {
