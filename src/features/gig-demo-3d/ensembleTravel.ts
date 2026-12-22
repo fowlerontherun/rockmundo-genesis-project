@@ -36,6 +36,7 @@ export function planEnsembleRoutes(members:readonly EnsembleMember[],bounds:Stag
   const limit=bounds.maxX-bounds.minX>=9 && bounds.maxZ-bounds.minZ>=4.5?2:1;
   for(let i=0;i<mobile.length && routes.length<limit;i++){
     const member=mobile[((cycle+i)%mobile.length+mobile.length)%mobile.length];
+    if(routes.some(r=>r.partnerId===member.id)) continue;
     const obstacles=members.filter(m=>m.id!==member.id).map(m=>({position:m.home,clearance:m.clearance}));
     const partners=members.filter(m=>m.id!==member.id&&m.mobile&&!routes.some(r=>r.member.id===m.id));
     const partner=partners[(cycle+i)%Math.max(1,partners.length)];
@@ -54,6 +55,6 @@ export function sampleEnsembleRoutes(routes:readonly Route[],seconds:number,cycl
     const travel=local<0 || local>=cycleSeconds-delay?stageRoam(member.home,null,0,cycleSeconds):stageRoam(member.home,target,local,cycleSeconds);
     const t=local*12/cycleSeconds;
     const blend=partnerId?Math.max(0,Math.min(1,(t-4.5)/.4,(6.5-t)/.4)):0;
-    return [member.id,{...travel,partnerId,partnerBlend:blend}];
+    return [member.id,{...travel,partnerId,partnerBlend:blend}] as const;
   }));
 }
