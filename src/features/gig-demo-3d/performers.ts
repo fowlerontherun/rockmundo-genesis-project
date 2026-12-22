@@ -18,6 +18,7 @@ import { drumPhrase } from './drumPhrases';
 import { kneelGeometry } from './soloKneel';
 import { secondaryMotion, blendHem } from './secondaryMotion';
 import { stageCablePath, animateStrapSpans } from './instrumentSecondaryMotion';
+import { performanceStyle } from './genrePerformance';
 import { expressiveVocal, stickFlourish } from './expressivePerformance';
 import { guitarTechnique, frettedStringDeflection } from './guitarTechniques';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
@@ -815,7 +816,8 @@ export class Musician {
         const performing = this.performing && (!this.walking || walkingWithInstrument || this.instrumentRig?.family === 'voice');
         const motionEnergy = reduced ? 0 : energy;
         const playingEnergy = performing ? motionEnergy : 0;
-        const performanceScale = this.role === 'fan' ? 1 : this.role === 'drums' ? .7 : this.role === 'vocals' ? 1.5 : this.role === 'guitar' || this.role === 'bass' ? 1.2 : 1.1;
+        const styleSway = this.responsiveCloth && performing && this.role!=='fan' ? performanceStyle(this.performanceGenre).sway : 1;
+        const performanceScale = (this.role === 'fan' ? 1 : this.role === 'drums' ? .7 : this.role === 'vocals' ? 1.5 : this.role === 'guitar' || this.role === 'bass' ? 1.2 : 1.1)*styleSway;
         const swayRate = this.role === 'vocals' ? 1.05 : this.role === 'drums' ? .92 : this.role === 'bass' ? .76 : 1.35;
         const bodyTime = performerBodyClock(seconds, this.phase, reduced);
         const sway = (Math.sin(bodyTime * swayRate + this.phase) * .036 + Math.sin(bodyTime * .41 + this.phase * 1.7) * .016) * playingEnergy * performanceScale;
