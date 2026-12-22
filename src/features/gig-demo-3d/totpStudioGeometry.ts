@@ -116,6 +116,8 @@ export function totpStudioSafeContains(
   z: number,
 ): boolean {
   const geometry = resolveTotpStudioStageGeometry(stage, venue);
-  return Math.abs(x - geometry.centerX) <= geometry.safeWidth / 2
-    && Math.abs(z - geometry.centerZ) <= geometry.safeDepth / 2;
+  return x >= geometry.centerX - geometry.safeWidth / 2
+    && x <= geometry.centerX + geometry.safeWidth / 2
+    && z >= geometry.centerZ - geometry.safeDepth / 2
+    && z <= geometry.centerZ + geometry.safeDepth / 2;
 }
