@@ -4,12 +4,12 @@ export type StageFlourish = {
   head: number; torso: number; neckRaise: number; windmill: number; arc: number;
   stance: number; stepLift: number; side: number; singer: number;
   singerKind: 'punch' | 'reach' | 'wave'; drum: number;
-  lowPose: number; forwardStep: number; toeTap: number; torsoTurn:number;
+  lowPose: number; forwardStep: number; toeTap: number; torsoTurn:number; drumPhraseEnabled:boolean;
 };
 const smooth = (n:number) => { const t=Math.max(0,Math.min(1,n)); return t*t*(3-2*t); };
 const window = (t:number,start:number,end:number,fade:number) =>
   smooth((t-start)/fade)*(1-smooth((t-(end-fade))/fade));
-const neutral = ():StageFlourish => ({head:0,torso:0,neckRaise:0,windmill:0,arc:0,stance:0,stepLift:0,side:1,singer:0,singerKind:'reach',drum:0,lowPose:0,forwardStep:0,toeTap:0,torsoTurn:0});
+const neutral = ():StageFlourish => ({head:0,torso:0,neckRaise:0,windmill:0,arc:0,stance:0,stepLift:0,side:1,singer:0,singerKind:'reach',drum:0,lowPose:0,forwardStep:0,toeTap:0,torsoTurn:0,drumPhraseEnabled:false});
 
 /** Conservative instrument-local sweep, not a full overhead arm rotation.
  * Starts/ends at the ordinary playing grip and stays in front of the body. */
@@ -61,6 +61,7 @@ export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:n
     out.torso=cue*.055;
     out.torsoTurn=cue*Math.sin(clock*1.4+phase)*.18;
   } else if (role==='drums') {
+    out.drumPhraseEnabled=true;
     out.drum=window(clock,5.2,6.6,.22)*amount;
     out.head=cue*beat*.07;
   }
