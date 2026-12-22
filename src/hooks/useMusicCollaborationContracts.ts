@@ -1,3 +1,4 @@
+import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -143,14 +144,21 @@ export function useBandMusicCollaborationWorkspace(bandId?: string) {
 }
 
 export function useMyMusicCollaborationContracts() {
-  return useQuery({
-    queryKey: ["music-collaboration", "mine"],
+  const profile = useActiveProfile();
+  const query = useQuery({
+    queryKey: ["music-collaboration", "mine", profile.profileId],
+    enabled: Boolean(profile.profileId),
+    placeholderData: undefined,
     queryFn: async () => {
       const { data, error } = await db.rpc("get_my_music_collaboration_contracts");
       if (error) throw error;
+      if (!profile.profileId || data?.profileId !== profile.profileId || !Array.isArray(data.contracts)) {
+        throw new Error("Agreements unavailable for this character.");
+      }
       return data as { profileId: string; contracts: MusicCollaborationContract[] };
     },
   });
+  return { ...query, profileLoading: profile.isLoading, profileUnavailable: !profile.profileId || !!profile.error };
 }
 
 export function useCreateMusicCollaborationContract() {
