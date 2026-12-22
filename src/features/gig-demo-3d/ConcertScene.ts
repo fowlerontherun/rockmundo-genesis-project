@@ -1,5 +1,5 @@
 import { buildFrontCurtain } from "./venueCurtain";
-import { stageTravelYaw, approachTravelYaw } from "./finalePose";
+import { stageTravelYaw, approachTravelYaw, finalePresentation } from "./finalePose";
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
 import { productionLayout, stageLightPositions } from './venueProduction';
 import { crowdMerchChance } from '@/features/player-model/merchWearables';
@@ -388,6 +388,10 @@ export class ConcertScene {
     }
     const entranceActor = !this.options?.television && !this.options?.djClub && !reducedMotion ? this.actors.find(actor => actor.root.visible && actor.id === this.playback?.entranceFocusId) : undefined;
     if (camera === 'director' && entranceActor) selected = 'band_medium';
+    if(camera==='director' && this.playback?.finaleProgress!==undefined && !this.options?.television && !this.options?.djClub) {
+      const ending=finalePresentation(this.playback.finaleProgress,reducedMotion);
+      selected=ending.wide?'front':'band_medium';
+    }
     const shot = CAMERAS[selected];
     let shotFov: number = shot.fov;
     this.cameraPos.fromArray(shot.position); this.targetPos.fromArray(shot.target);
@@ -1023,6 +1027,11 @@ export class ConcertScene {
     if (songPalette) {
       leftAccent.lerp(this.accentScratch.set(songPalette.left),songPalette.mix);
       rightAccent.lerp(this.accentScratch.set(songPalette.right),songPalette.mix);
+    }
+    const endingWarmth=this.playback?.finaleProgress!==undefined?finalePresentation(this.playback.finaleProgress,this.settings.reducedMotion).warmth:0;
+    if(this.nightConcert && endingWarmth>0) {
+      leftAccent.lerp(this.accentScratch.set('#ffe1b5'),endingWarmth*.8);
+      rightAccent.lerp(this.accentScratch.set('#ffd49a'),endingWarmth*.8);
     }
     const dramatic = dramaticLightCue(lightingSection,this.playback?.sectionProgress ?? 0,this.settings.reducedMotion);
     const collectiveLight = collectiveCue ? ensembleLightLift(collectiveElapsed,this.settings.reducedMotion) : 0;

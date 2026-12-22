@@ -1,4 +1,4 @@
-import { finaleBowPitch } from "./finalePose";
+import { finaleBowPitch, finaleAcknowledgement } from "./finalePose";
 import { blendedCrowdHand, type CrowdPoseAnchors } from './crowdPoseAnchor';
 import { reactionBlend, waveAmount, ease, featuredCrowdResponse, singerCrowdResponse, type CrowdTransition, individualCrowdBounce, performerBodyClock, crowdArrivalOffset } from './showMotion';
 import { detailedCrowdArea, isTvStudioAudienceBlocked } from './venueAudience';
@@ -934,6 +934,8 @@ export class Musician {
         if (torso && this.action === 'finale_bow' && !this.walking && !performing) {
             torso.rotateX(finaleBowPitch(this.actionProgress, reduced, !!this.instrumentRig?.stationary || !!this.instrumentRig?.seated));
         }
+        const acknowledgement=finaleAcknowledgement(this.actionProgress,this.role,!!this.instrumentRig?.stationary || !!this.instrumentRig?.seated,reduced || this.action!=='finale_acknowledgement' || this.walking || performing);
+        if(torso && acknowledgement.bow>0) torso.rotateX(acknowledgement.bow);
         const head = this.bones.get('Head');
         if (head) {
             const singingLean = this.vocalRole && this.instrumentRig?.family !== 'voice' ? -0.075 : vocalActive ? -0.025 : 0;
@@ -963,7 +965,7 @@ export class Musician {
                 interactionPitch = T.MathUtils.clamp(-Math.atan2(localTarget.y - 1.42, horizontal), -.14, .14) * this.interactionStrength;
             }
             head.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
-                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0) + vocals.head,
+                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0) + vocals.head + acknowledgement.nod,
                 Math.sin(t * 0.58 + this.phase) * (vocalActive ? .075 : .11) + glanceSide * glanceWindow * .18 + interactionYaw,
                 (vocalActive ? Math.sin(t * .42 + this.phase) * .018 : 0) + glanceSide * glanceWindow * .025,
             )));
@@ -1165,6 +1167,11 @@ export class Musician {
                         }
                     });
                 }
+            }
+            if (rig.family==='kit' && acknowledgement.stickRaise>0) {
+                // Seated drummer acknowledges applause without standing through the kit.
+                rig.left.position.y += .15*acknowledgement.stickRaise;
+                rig.left.position.z -= .05*acknowledgement.stickRaise;
             }
             if (rig.family === 'voice' && this.mouth) {
                 const target = this.mouth.getWorldPosition(new T.Vector3());
@@ -1385,6 +1392,13 @@ export class Musician {
                 this.hand('L', target, this.point(.65, 1.4, .2));
             }
         }
+        if (acknowledgement.wave>0 && (!rig || rig.family==='voice')) {
+            const hand=this.bones.get('Hand.L');
+            if(hand) {
+                const wave=this.point(.42+.11*Math.sin(this.actionProgress*55),1.78,.24);
+                this.hand('L',hand.getWorldPosition(new T.Vector3()).lerp(wave,acknowledgement.wave),this.point(.65,1.4,.22));
+            }
+        }
         // Use the complete finger chains when they exist. V2 rigs therefore wrap
         // around the specific instrument contact while legacy rigs simply use the
         // joints they already expose.
@@ -1530,7 +1544,11 @@ export class Musician {
                 const shaftAxis = (stick.userData.shaftAxis as T.Vector3 | undefined)
                     ?? new T.Vector3(0, 0, 1);
                 const strikeWorld=rig.root.localToWorld(target.clone());
-                if (stickCue?.side===side) {
+                if (side==='L' && acknowledgement.stickRaise>0) {
+                    const direction=strikeWorld.clone().sub(gripWorld).normalize();
+                    direction.lerp(forward.clone().multiplyScalar(.45).addScaledVector(up,.9).normalize(),acknowledgement.stickRaise).normalize();
+                    strikeWorld.copy(gripWorld).add(direction);
+                } else if (stickCue?.side===side) {
                     // Keep the shaft anchored in the finger grip. Raise its tip along
                     // an arc in front of the player, without passing behind the head.
                     const normal=strikeWorld.clone().sub(gripWorld).normalize();

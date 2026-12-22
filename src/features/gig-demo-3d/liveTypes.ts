@@ -46,6 +46,7 @@ export interface ConcertFrame {
   genre?: string | null;
   songLightingKey?: string;
   ensembleAccentSeconds?: number;
+  finaleProgress?: number;
   positionMs: number;
   section: PerformanceSection;
   sectionProgress: number;

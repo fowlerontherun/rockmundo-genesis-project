@@ -566,6 +566,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
   }
   return {
     positionMs,
+    finaleProgress: finale?.acknowledging ? finale.progress : undefined,
     songLightingKey: recentSong?.visualPayload.type==='song_start' ? String(recentSong.visualPayload.songId) : undefined,
     ensembleAccentSeconds: ensembleReserved && (section==='chorus'||section==='outro') ? ensembleCue.elapsed : undefined,
     genre: recentSong?.visualPayload.type === 'song_start'
@@ -608,8 +609,8 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
               : false;
           })()),
         ...(movement ? { travelYaw: movement.travelYaw, turn: movement.turn, exchanging: movement.exchanging, travelSpeed: movement.travelSpeed, travelDistance: movement.travelDistance, partnerId: movement.partnerId, partnerBlend: movement.partnerBlend } : {}),
-        action: finale?.acknowledging && !reducedMotion && p.visible && p.lifecycleState === "performing" && !itemPayload ? (["vocalist", "backing_vocals"].includes(p.role) && finale.progress < .25 ? "wave" : "finale_bow") : itemPayload && (!itemPayload.performerId ? p.id === (focusId ?? plan.entities.find(e => e.role === 'vocalist')?.id ?? plan.entities[0]?.id) : itemPayload.performerId === p.id) ? itemPayload.action : null,
-        actionProgress: item ? progress(item) : finale?.progress ?? 0,
+        action: finale?.acknowledging && !reducedMotion && p.visible && p.lifecycleState === "performing" && !itemPayload ? "finale_acknowledgement" : itemPayload && (!itemPayload.performerId ? p.id === (focusId ?? plan.entities.find(e => e.role === 'vocalist')?.id ?? plan.entities[0]?.id) : itemPayload.performerId === p.id) ? itemPayload.action : null,
+        actionProgress: finale?.acknowledging && !itemPayload ? finale.progress : item ? progress(item) : finale?.progress ?? 0,
       };
     }),
   };
