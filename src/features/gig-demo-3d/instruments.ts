@@ -3,6 +3,7 @@ import * as T from 'three';
 import { batchStaticMeshes, box, cylinder, rod, matte, metal, buildGuitar, buildHandInstrument } from './stage';
 import { STAGE_INSTRUMENTS, type InstrumentId, type PlayingStyle } from './instrumentCatalog';
 import { fretPosition, smoothMotion } from './performanceMotion';
+import { continuousStringStroke } from './performanceAccents';
 import type { ResolvedInstrumentSkinVisual } from '@/features/instrument-skins/instrumentSkin';
 import type { LuthieryInstrumentVisual } from '@/features/luthiery/luthieryInstrument';
 type Point = [
@@ -77,6 +78,22 @@ export function stringPickingMotion(t: number, bass: boolean) {
     const accent = pattern[step] * (phrase % 4 === 3 && step >= 12 ? 1.12 : 1);
     const direction = step % 2 === 0 ? 1 : -1;
     return { pulse, accent, direction, step, fraction: t * subdivision % 1 };
+}
+/** The same stroke trajectory drives grip position and wrist rotation. */
+export function stringStrokePosition(t: number, bass: boolean) {
+    const time = Number.isFinite(t) ? Math.max(0,t) : 0;
+    const subdivision = bass ? 4 : 8;
+    const step = Math.floor(time*subdivision);
+    const cue = stringPickingMotion(time,bass);
+    let previousEnd = 0;
+    for (let i=1;i<=Math.min(step,16);i++) {
+        const previous = stringPickingMotion((step-i+.5)/subdivision,bass);
+        if (previous.accent > 0) {
+            previousEnd = previous.direction*Math.min(1,previous.accent);
+            break;
+        }
+    }
+    return continuousStringStroke(cue.direction,cue.accent,cue.fraction,previousEnd,bass);
 }
 export function stringResonance(t: number, bass: boolean, index: number, energy: number) {
     const { accent, step, fraction } = stringPickingMotion(t, bass);
@@ -408,15 +425,17 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                 }
                 position.needsUpdate = true;
             });
-            const { pulse, accent, direction } = stringPickingMotion(t, bass);
+            const { pulse, accent } = stringPickingMotion(t, bass);
+            const stroke = stringStrokePosition(t, bass);
             left.position.y = .71 + (fretPosition(t, bass) - .71) * e;
             left.position.x = .015 + (Math.cos(t * .72) * .009 + Math.sin(t * 1.37) * .004) * e;
             left.position.z = leftRestZ + Math.sin(t * .58 + .8) * .004 * e;
-            right.position.x = wristX + direction * pulse * accent * (bass ? .045 : .082) * e;
-            right.position.y = .03 + pulse * accent * (bass ? .012 : .026) * e;
+            right.position.x = wristX + stroke * (bass ? .052 : .105) * e;
+            right.position.y = .03 + (stroke * (bass ? .009 : .021) + pulse * accent * .009) * e;
             right.position.z = rightRestZ + (Math.sin(t * .9) * .006 + pulse * accent * .005) * e;
             g.rotation.y = yaw + (Math.sin(t * .55) * .018 + Math.sin(t * .21 + 1.4) * .01) * e;
             g.rotation.x = tilt + Math.cos(t * .7) * .009 * e;
+            g.rotation.z = -1.01 + (Math.sin(t * 1.05) * (bass ? .025 : .045) + stroke * .012) * e;
         });
         return finish(left, right);
     }
