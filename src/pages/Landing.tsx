@@ -1,3 +1,6 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import compactLogo from "@/assets/rockmundo-landing-logo.svg";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -206,28 +209,32 @@ const Landing = () => {
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError("");
     setLoading(true);
-
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-
-    setLoading(false);
-    if (signInError) {
-      setError(signInError.message);
-      return;
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (signInError) {
+        setError(signInError.message);
+        return;
+      }
+      toast({ title: "Welcome back", description: "Loading your career…" });
+      setPassword("");
+      setOpen(false);
+      navigate("/home");
+    } catch {
+      setError("Could not reach RockMundo. Check your connection and try again.");
+    } finally {
+      setLoading(false);
     }
-
-    toast({ title: "Welcome back", description: "Loading your career…" });
-    setOpen(false);
-    navigate("/home");
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className={`${uiV2Class ?? ""} min-h-screen bg-background text-foreground`}>
       <header className="sticky top-0 z-30 border-b border-border/40 bg-card/90 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-3 sm:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-2">
-            <img src={logo} alt="RockMundo" className="h-8 w-8 shrink-0 object-contain" width={32} height={32} />
+            <img src={uiV2Class ? compactLogo : logo} alt="RockMundo" className="h-8 w-8 shrink-0 object-contain" width={32} height={32} />
             <span className="pt-0.5 font-bebas text-xl leading-none tracking-wide">ROCKMUNDO</span>
           </Link>
           <Badge variant="outline" className="hidden items-center gap-1.5 border-emerald-500/40 bg-emerald-500/10 px-2 py-1 font-oswald text-[10px] font-semibold tracking-widest text-emerald-500 shadow-[0_0_14px_hsl(142_71%_45%/0.16)] sm:inline-flex">
@@ -250,7 +257,7 @@ const Landing = () => {
               <span className="hidden sm:inline">Demo</span>
             </Button>
           )}
-          <Button size="sm" className="h-9 px-3 font-oswald text-xs tracking-wide sm:px-4" onClick={() => setOpen(true)}>
+          <Button aria-label="Log in" size="sm" className="min-h-11 px-3 font-oswald text-xs tracking-wide sm:px-4" onClick={() => setOpen(true)}>
             <LogIn className="h-4 w-4 sm:mr-1.5" />
             <span className="hidden sm:inline">Log in</span>
           </Button>
@@ -319,7 +326,7 @@ const Landing = () => {
               </Button>
             ) : (
               <Button asChild size="lg" variant="outline" className="w-full font-oswald tracking-wide sm:w-auto">
-                <Link to="/auth"><Sparkles className="mr-2 h-4 w-4" /> New Career</Link>
+                <Link to="/auth?tab=signup"><Sparkles className="mr-2 h-4 w-4" /> New Career</Link>
               </Button>
             )}
           </div>
@@ -477,14 +484,14 @@ const Landing = () => {
           </p>
           <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-3 sm:max-w-none sm:flex-row">
             <Button size="lg" className="w-full font-oswald tracking-wide sm:w-auto" onClick={() => setOpen(true)}><LogIn className="mr-2 h-4 w-4" /> Log in</Button>
-            <Button asChild size="lg" variant="outline" className="w-full font-oswald tracking-wide sm:w-auto"><Link to="/auth">Create account</Link></Button>
+            <Button asChild size="lg" variant="outline" className="w-full font-oswald tracking-wide sm:w-auto"><Link to="/auth?tab=signup">Create account</Link></Button>
           </div>
         </div>
       </section>
 
       <footer className="border-t border-border/40 bg-card/50">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-4 font-oswald text-[10px] text-muted-foreground sm:flex-row sm:px-6 sm:text-xs">
-          <div className="flex items-center gap-2"><img src={logo} alt="" className="h-4 w-4 object-contain" />© {new Date().getFullYear()} RockMundo · {releaseLabel}</div>
+          <div className="flex items-center gap-2"><img src={uiV2Class ? compactLogo : logo} alt="" className="h-4 w-4 object-contain" />© {new Date().getFullYear()} RockMundo · {releaseLabel}</div>
           <div className="flex items-center gap-3">
             <Link to="/about" className="hover:text-foreground">About · Press · Contact</Link>
             <span aria-hidden="true">·</span>
@@ -493,11 +500,17 @@ const Landing = () => {
         </div>
       </footer>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={next => {
+        setOpen(next);
+        if (!next) {
+          setPassword("");
+          setError("");
+        }
+      }}>
         <DialogContent className="bg-card/95 backdrop-blur-sm sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-bebas text-xl tracking-wide"><LogIn className="h-5 w-5 text-primary" /> Continue Career</DialogTitle>
-            <DialogDescription className="font-oswald">Enter your credentials. New here? <Link to="/auth" className="text-foreground underline" onClick={() => setOpen(false)}>Start a new career</Link>.</DialogDescription>
+            <DialogDescription className="font-oswald">Enter your credentials. New here? <Link to="/auth?tab=signup" className="text-foreground underline" onClick={() => setOpen(false)}>Start a new career</Link>.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleLogin} className="space-y-3">
             {error && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>}
@@ -508,7 +521,7 @@ const Landing = () => {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="landing-password" className="font-oswald text-xs text-muted-foreground">Password</Label>
-                <Link to="/auth" className="font-oswald text-xs text-muted-foreground hover:text-foreground" onClick={() => setOpen(false)}>Forgot?</Link>
+                <Link to="/auth?tab=forgot" className="font-oswald text-xs text-muted-foreground hover:text-foreground" onClick={() => setOpen(false)}>Forgot?</Link>
               </div>
               <Input id="landing-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
             </div>
