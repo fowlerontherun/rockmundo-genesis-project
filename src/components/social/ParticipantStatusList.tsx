@@ -1,3 +1,5 @@
+import { uiV2Class } from "@/config/uiV2";
+import { CharacterPortrait } from "@/components/game-art/GameArtwork";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -121,7 +123,7 @@ function ParticipantRow({
 
   const correctionMutation = useMutation({
     mutationFn: async () => {
-      const { data, error } = await (supabase as any).rpc(
+      const { data, error } = await supabase.rpc(
         "request_rehearsal_attendance_correction",
         { participant_id: row.id, requested_status: oppositeStatus, reason: correctionReason },
       );
@@ -134,7 +136,7 @@ function ParticipantRow({
       toast({ title: "Correction requested", description: "A manager will review your attendance correction." });
       queryClient.invalidateQueries({ queryKey: ["rehearsal-attendance-corrections", (row as RehearsalParticipant).rehearsal_id] });
     },
-    onError: (error: any) => {
+    onError: (error) => {
       const description = error?.message || "Please try again later.";
       setMessage(description);
       toast({ title: "Unable to request correction", description, variant: "destructive" });
@@ -143,7 +145,7 @@ function ParticipantRow({
 
   const mutation = useMutation({
     mutationFn: async (response: "confirmed" | "declined") => {
-      const { data, error } = await (supabase as any).rpc(
+      const { data, error } = await supabase.rpc(
         "respond_to_rehearsal_invitation",
         { participant_id: row.id, response },
       );
@@ -167,7 +169,7 @@ function ParticipantRow({
       });
       queryClient.invalidateQueries({ queryKey: ["scheduled-activities"] });
     },
-    onError: (error: any) => {
+    onError: (error) => {
       const description = error?.message || "Please try again later.";
       setMessage(description);
       toast({
@@ -184,14 +186,17 @@ function ParticipantRow({
       aria-label={isOwnRehearsalRow ? `${name}, your rehearsal row` : undefined}
     >
       <div className="flex min-w-0 items-center gap-3">
-        <Avatar className="h-9 w-9 shrink-0">
+        {uiV2Class ? (
+          <CharacterPortrait id={row.profile_id} name={name} src={row.profiles?.avatar_url}
+            className="h-9 w-9 shrink-0 rounded-lg" />
+        ) : <Avatar className="h-9 w-9 shrink-0">
           <AvatarImage src={row.profiles?.avatar_url ?? undefined} alt="" />
           <AvatarFallback>{initials(name)}</AvatarFallback>
-        </Avatar>
+        </Avatar>}
         <div className="min-w-0">
           <p className="break-words font-medium">
-            {name}
-            {isOwnRehearsalRow ? " (you)" : ""}
+            <span>{name}</span>
+            {isOwnRehearsalRow && <span className="text-sm text-muted-foreground"> (you)</span>}
           </p>
           {role ? (
             <p className="break-words text-sm text-muted-foreground">{role}</p>
@@ -368,14 +373,14 @@ function ManagerAttendanceFinalisation({
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const { data, error } = await (supabase as any).rpc(
+      const { data, error } = await supabase.rpc(
         "finalise_rehearsal_attendance",
         { rehearsal_id: rehearsalId, attendance: selectedEntries },
       );
       if (error) throw error;
       return data;
     },
-    onSuccess: (data: any[]) => {
+    onSuccess: (data) => {
       const changed = Array.isArray(data)
         ? data.filter((row) => row.changed).length
         : selectedEntries.length;
@@ -392,7 +397,7 @@ function ManagerAttendanceFinalisation({
       });
       queryClient.invalidateQueries({ queryKey: ["band-contribution-events"] });
     },
-    onError: (error: any) => {
+    onError: (error) => {
       const description =
         error?.message || "Please review the attendance rows and try again.";
       setMessage(description);
@@ -544,7 +549,7 @@ function ManagerCorrectionRequests({ rehearsalId, requests }: { rehearsalId: str
   const history = requests.filter((request) => request.status !== "pending");
   const mutation = useMutation({
     mutationFn: async ({ id, decision }: { id: string; decision: "approve" | "reject" }) => {
-      const { data, error } = await (supabase as any).rpc("resolve_rehearsal_attendance_correction", {
+      const { data, error } = await supabase.rpc("resolve_rehearsal_attendance_correction", {
         correction_request_id: id,
         decision,
         resolution_note: notes[id] || null,
@@ -559,7 +564,7 @@ function ManagerCorrectionRequests({ rehearsalId, requests }: { rehearsalId: str
       queryClient.invalidateQueries({ queryKey: ["rehearsal-participants", rehearsalId] });
       queryClient.invalidateQueries({ queryKey: ["band-contribution-events"] });
     },
-    onError: (error: any) => {
+    onError: (error) => {
       const description = error?.message || "Please try again later.";
       setMessage(description);
       toast({ title: "Unable to resolve correction", description, variant: "destructive" });
@@ -661,13 +666,14 @@ function ParticipantStatusCard({
   if (isLoading)
     return (
       <Skeleton
+        role="status"
         className="h-36 w-full"
         aria-label={`Loading ${title.toLowerCase()}`}
       />
     );
   if (isError)
     return (
-      <Card className="border-destructive/40">
+      <Card role="alert" className="border-destructive/40">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-destructive">
             <AlertCircle className="h-5 w-5" /> Unable to load{" "}
@@ -758,7 +764,7 @@ export function RehearsalParticipantsSection({
       description={
         completed
           ? "Final attendance is read-only and based on recorded participant rows."
-          : "Invited members can confirm or decline their own rehearsal participation before the RSVP deadline."
+          : "Eligible active members are included automatically when the rehearsal is booked. Invited members can confirm or decline their own rehearsal participation before the RSVP deadline."
       }
       rows={query.data ?? []}
       kind="rehearsal"
