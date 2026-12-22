@@ -154,3 +154,13 @@ export function concertAtmosphere(p:VenueProfile,section:PerformanceSection|unde
   const variation=section==='chorus' ? .14:section==='breakdown'?-.12:section==='solo' ? .06:0;
   return base*(1+variation*amount);
 }
+
+
+/** A gentle silhouette cue, not a blackout or strobe. Preserve a readable
+ * front key while a rear wash becomes dominant, then return to normal. */
+export function dramaticLightCue(section:PerformanceSection|undefined,progress:number,reduced:boolean){
+  if(reduced||!Number.isFinite(progress)) return {front:1,rim:1,beam:1};
+  const envelope=ease((progress-.12)/.24)*(1-ease((progress-.67)/.27));
+  const amount=section==='breakdown'?envelope:section==='intro'?envelope*.7:section==='outro'?envelope*.5:0;
+  return {front:1-.40*amount,rim:1+.55*amount,beam:1+.18*amount};
+}
