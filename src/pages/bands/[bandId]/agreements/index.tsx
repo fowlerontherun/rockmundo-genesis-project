@@ -5,9 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { searchProfilesByQuery } from "@/integrations/supabase/friends";
+import { useQuery } from "@tanstack/react-query";
+import { FileSignature } from "lucide-react";
+import { searchPublicProfiles, type PublicProfileSearchResult } from "@/services/publicProfileSearch";
+import { CharacterPortrait } from "@/components/game-art/GameArtwork";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { uiV2Class } from "@/config/uiV2";
+import { formatCollaborationFee } from "@/features/band-agreements/formatCollaborationFee";
 import {
-  MusicCollaborationType,
+  type CreateMusicCollaborationPayload,
+  type MusicCollaborationType,
   useBandMusicCollaborationWorkspace,
   useCancelMusicCollaborationContract,
   useCreateMusicCollaborationContract,
@@ -24,11 +33,16 @@ const collaborationLabels: Record<MusicCollaborationType, string> = {
 };
 
 const lines = (value: string) => value.split("\n").map((item) => item.trim()).filter(Boolean);
-const money = (minor: number) => `$${(minor / 100).toFixed(2)}`;
-
 export default function BandAgreementsDashboard() {
   const { bandId } = useParams();
-  const workspace = useBandMusicCollaborationWorkspace(bandId);
+  const { profileId, isLoading, error } = useActiveProfile();
+  if (isLoading) return <p role="status">Loading character…</p>;
+  if (!bandId || !profileId || error) return <p role="alert">Band agreements unavailable for this character.</p>;
+  return <Workspace key={bandId + profileId} bandId={bandId} profileId={profileId} />;
+}
+
+function Workspace({ bandId, profileId }: { bandId: string; profileId: string }) {
+  const workspace = useBandMusicCollaborationWorkspace(bandId, profileId);
   const createContract = useCreateMusicCollaborationContract();
   const cancelContract = useCancelMusicCollaborationContract();
   const settleContract = useSettleMusicCollaborationContract();
@@ -40,9 +54,18 @@ export default function BandAgreementsDashboard() {
   const [deliverables, setDeliverables] = useState("Complete the agreed music contribution");
   const [sourceId, setSourceId] = useState("");
   const [search, setSearch] = useState("");
-  const [searching, setSearching] = useState(false);
-  const [results, setResults] = useState<any[]>([]);
-  const [musician, setMusician] = useState<any | null>(null);
+  const [term, setTerm] = useState("");
+  const [musician, setMusician] = useState<PublicProfileSearchResult | null>(null);
+  const players = useQuery({
+    queryKey: ["agreement-musicians", profileId, term],
+    enabled: workspace.data?.permissions.canManage === true && !workspace.isError && term.length >= 2,
+    queryFn: () => searchPublicProfiles(term, profileId, 10),
+    retry: false,
+    staleTime: 30_000,
+    gcTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+  const results = players.data?.filter(player => player.id !== profileId) ?? [];
   const [role, setRole] = useState("Session musician");
   const [creditRole, setCreditRole] = useState("Performer");
   const [musicianObligations, setMusicianObligations] = useState("Attend and complete the agreed contribution");
@@ -51,7 +74,7 @@ export default function BandAgreementsDashboard() {
 
   const data = workspace.data;
   const sourceOptions = useMemo(() => {
-    if (!data) return [] as Array<{ id: string; label: string }>;
+    if (!data?.sources) return [] as Array<{ id: string; label: string }>;
     if (type === "session_musician" || type === "production_credit") {
       return data.sources.recordingSessions.map((item) => ({ id: item.id, label: `Recording · ${item.status}` }));
     }
@@ -67,20 +90,12 @@ export default function BandAgreementsDashboard() {
     return data.sources.songs.map((item) => ({ id: item.id, label: `${item.title} · ${item.status}` }));
   }, [data, type]);
 
-  const findPlayers = async () => {
-    if (search.trim().length < 2) return;
-    setSearching(true);
-    try {
-      setResults(await searchProfilesByQuery(search.trim(), data?.permissions.profileId ? [data.permissions.profileId] : []));
-    } finally {
-      setSearching(false);
-    }
-  };
-
+  const invalidFee = !Number.isFinite(fixedFee) || fixedFee < 0 ||
+    !Number.isSafeInteger(Math.round(fixedFee * 100)) || Math.round(fixedFee * 100) / 100 !== fixedFee;
   const submit = async () => {
-    if (!bandId || !musician || !sourceId) return;
+    if (!data?.permissions.canManage || !musician || !sourceId || invalidFee || createContract.isPending) return;
     const participantRoyalty = Math.round(Math.max(0, Math.min(100, royaltyPercent)) * 100);
-    const payload: any = {
+    const payload: CreateMusicCollaborationPayload = {
       bandId,
       collaborationType: type,
       title,
@@ -103,27 +118,39 @@ export default function BandAgreementsDashboard() {
     else if (type === "co_writing") payload.songwritingProjectId = sourceId;
     else payload.songId = sourceId;
 
-    await createContract.mutateAsync(payload);
+    try {
+      await createContract.mutateAsync(payload);
+    } catch {
+      // The mutation reports the server error. Retain the draft for review.
+      return;
+    }
     setTitle("");
     setSummary("");
     setMusician(null);
-    setResults([]);
+    setTerm("");
     setSearch("");
     setSourceId("");
     setRoyaltyPercent(0);
     setFixedFee(0);
   };
 
-  if (workspace.isLoading) return <main className="mx-auto max-w-6xl p-4 md:p-6">Loading band agreements…</main>;
-  if (workspace.isError) return <main className="mx-auto max-w-6xl p-4 md:p-6"><p className="text-destructive">{(workspace.error as Error).message}</p><Button className="mt-3" onClick={() => workspace.refetch()}>Retry</Button></main>;
-  if (!data) return null;
+  const shell = uiV2Class
+    ? "rm-ui-v2 mx-auto flex min-w-0 max-w-6xl flex-col gap-3 p-3 text-fm-fg [overflow-wrap:anywhere] sm:p-5"
+    : "mx-auto flex max-w-6xl flex-col gap-5 p-4 md:p-6";
+  if (workspace.isLoading) return <main className={shell}><p role="status">Loading band agreements…</p></main>;
+  if (workspace.isError || !data) return <main className={shell}>
+    <div role="alert">Could not load agreements for this band and character.</div>
+    <Button variant="outline" onClick={() => workspace.refetch()}>Retry</Button>
+  </main>;
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-5 p-4 md:p-6">
-      <div>
-        <h1 className="text-2xl font-bold">Band agreements</h1>
-        <p className="text-muted-foreground">Membership terms plus server-authoritative guest, writing, production, session and touring collaborations.</p>
-      </div>
+    <main className={shell}>
+      {uiV2Class ? <PageHeader title="Band agreements" icon={FileSignature} backTo={`/bands/${bandId}/management`}
+        backLabel="Band management" subtitle="Review collaborators, royalties and fixed fees." /> :
+        <div>
+          <h1 className="text-2xl font-bold">Band agreements</h1>
+          <p className="text-muted-foreground">Membership terms and music collaborations.</p>
+        </div>}
 
       <div className="flex flex-wrap gap-2">
         <Link className="rounded-md border px-3 py-2" to={`/bands/${bandId}/agreements/new`}>Member agreement</Link>
@@ -135,13 +162,13 @@ export default function BandAgreementsDashboard() {
           <CardHeader><CardTitle>Create music collaboration</CardTitle></CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
             <label className="grid gap-1 text-sm">Type
-              <select className="h-10 rounded-md border bg-background px-3" value={type} onChange={(event) => { setType(event.target.value as MusicCollaborationType); setSourceId(""); }}>
+              <select className="h-10 w-full min-w-0 rounded-md border bg-background px-3" value={type} onChange={(event) => { setType(event.target.value as MusicCollaborationType); setSourceId(""); }}>
                 {Object.entries(collaborationLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
             <label className="grid gap-1 text-sm">Linked activity
-              <select className="h-10 rounded-md border bg-background px-3" value={sourceId} onChange={(event) => setSourceId(event.target.value)}>
-                <option value="">Choose the authoritative source…</option>
+              <select className="h-10 w-full min-w-0 rounded-md border bg-background px-3" value={sourceId} onChange={(event) => setSourceId(event.target.value)}>
+                <option value="">Choose an activity…</option>
                 {sourceOptions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
               </select>
             </label>
@@ -159,8 +186,19 @@ export default function BandAgreementsDashboard() {
                 </div>
               ) : (
                 <>
-                  <div className="flex gap-2"><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search players" /><Button variant="outline" disabled={searching || search.trim().length < 2} onClick={findPlayers}>{searching ? "Searching…" : "Search"}</Button></div>
-                  {results.length > 0 && <div className="grid gap-1 rounded-md border p-2">{results.map((profile) => <button type="button" className="rounded px-3 py-2 text-left hover:bg-muted" key={profile.id} onClick={() => setMusician(profile)}>{profile.display_name || profile.username}</button>)}</div>}
+                  <div className="flex gap-2">
+                    <Input aria-label="Search musicians" maxLength={80} className="min-w-0" value={search}
+                      onChange={event => { setSearch(event.target.value); setTerm(""); }} placeholder="Name or username" />
+                    <Button variant="outline" disabled={players.isFetching || search.trim().length < 2}
+                      onClick={() => setTerm(search.trim())}>{players.isFetching ? "Searching…" : "Search"}</Button>
+                  </div>
+                  {term && players.isError && <p role="alert">Search unavailable. <Button variant="outline" onClick={() => players.refetch()}>Retry</Button></p>}
+                  {term && players.isSuccess && !results.length && <p role="status">No other musicians found.</p>}
+                  {term && results.map(profile => <Button key={profile.id} variant="outline" className="h-auto justify-start gap-2 whitespace-normal text-left"
+                    onClick={() => { setMusician(profile); setTerm(""); }}>
+                    <CharacterPortrait id={profile.id} src={profile.avatar_url} className="h-8 w-8 shrink-0" />
+                    {profile.display_name} @{profile.username}
+                  </Button>)}
                 </>
               )}
             </div>
@@ -169,23 +207,26 @@ export default function BandAgreementsDashboard() {
             <label className="grid gap-1 text-sm">Public credit<Input value={creditRole} onChange={(event) => setCreditRole(event.target.value)} /></label>
             <label className="grid gap-1 text-sm md:col-span-2">Musician obligations<Textarea value={musicianObligations} onChange={(event) => setMusicianObligations(event.target.value)} /></label>
             <label className="grid gap-1 text-sm">Musician royalty %<Input type="number" min={0} max={100} step={0.01} value={royaltyPercent} onChange={(event) => setRoyaltyPercent(Number(event.target.value))} /></label>
-            <label className="grid gap-1 text-sm">Fixed fee ($)<Input type="number" min={0} step={0.01} value={fixedFee} onChange={(event) => setFixedFee(Number(event.target.value))} /></label>
+            <label className="grid gap-1 text-sm">Fixed fee (band currency)<Input type="number" min={0} step={0.01} value={fixedFee} aria-invalid={invalidFee} onChange={(event) => setFixedFee(Number(event.target.value))} />
+              {invalidFee && <span role="alert">Use a non-negative amount with up to two decimal places.</span>}</label>
             <div className="md:col-span-2 rounded-md bg-muted p-3 text-sm">Band royalty share: <strong>{Math.max(0, 100 - royaltyPercent).toFixed(2)}%</strong>. Fixed fees are escrowed from band funds when the offer is created.</div>
-            <Button className="md:col-span-2" disabled={createContract.isPending || !title.trim() || !summary.trim() || !musician || !sourceId || royaltyPercent < 0 || royaltyPercent > 100} onClick={submit}>{createContract.isPending ? "Creating…" : "Create and fund offer"}</Button>
+            <Button className="md:col-span-2" disabled={invalidFee || createContract.isPending || !title.trim() || !summary.trim() || !musician || !sourceId || royaltyPercent < 0 || royaltyPercent > 100} onClick={submit}>{createContract.isPending ? "Creating…" : "Create and fund offer"}</Button>
           </CardContent>
         </Card>
       )}
 
       <section className="grid gap-3">
         <div className="flex items-center justify-between"><h2 className="text-xl font-semibold">Music collaboration contracts</h2><Badge variant="secondary">{data.contracts.length}</Badge></div>
-        {data.contracts.length === 0 ? <Card><CardContent className="p-6 text-sm text-muted-foreground">No collaboration contracts yet.</CardContent></Card> : data.contracts.map((contract) => (
+        {data.contracts.length === 0 ? uiV2Class ? <EmptyState icon={FileSignature} title="No collaboration contracts yet" /> : <Card><CardContent className="p-6 text-sm text-muted-foreground">No collaboration contracts yet.</CardContent></Card> : data.contracts.map((contract) => (
           <Card key={contract.id}>
             <CardHeader>
-              <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base"><span>{contract.title}</span><span className="flex gap-2"><Badge variant="secondary">{collaborationLabels[contract.collaborationType]}</Badge><Badge>{contract.status}</Badge></span></CardTitle>
+              <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base"><span>{contract.title}</span><span className="flex flex-wrap gap-2"><Badge variant="secondary">{collaborationLabels[contract.collaborationType]}</Badge><Badge>{contract.status}</Badge></span></CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3 text-sm">
               <p className="text-muted-foreground">{contract.summary}</p>
-              <div className="grid gap-2 md:grid-cols-2">{contract.credits.map((credit) => <div className="rounded-md border p-3" key={credit.id}><strong>{credit.displayName || credit.username}</strong><div>{credit.creditRole}</div><div>{(credit.royaltyBasisPoints / 100).toFixed(2)}% royalty · {money(credit.fixedFeeMinor)}</div><div className="text-muted-foreground">{credit.obligations.join(" · ")}</div></div>)}</div>
+              <div className="grid gap-2 md:grid-cols-2">{contract.credits.map((credit) => <div className="rounded-md border p-3" key={credit.id}><strong>{credit.displayName || credit.username}</strong><div>{credit.creditRole}</div><div>{(credit.royaltyBasisPoints / 100).toFixed(2)}% royalty · {formatCollaborationFee(credit.fixedFeeMinor,
+                contract.escrows.find(item => item.payeeProfileId === credit.profileId)?.currencyCode ??
+                contract.parties.find(item => item.partyType === "profile" && item.partyId === credit.profileId)?.paymentTerms?.currencyCode)}</div><div className="text-muted-foreground">{credit.obligations.join(" · ")}</div></div>)}</div>
               <div className="text-muted-foreground">Band share {(contract.terms.bandRoyaltyBasisPoints / 100).toFixed(2)}% · {contract.parties.filter((party) => party.partyType === "profile").map((party) => `${party.displayName || party.username}: ${party.status}`).join(" · ")}</div>
               {data.permissions.canManage && <div className="flex flex-wrap gap-2">{["draft", "offered"].includes(contract.status) && <Button variant="outline" disabled={cancelContract.isPending} onClick={() => cancelContract.mutate(contract.id)}>Cancel offer</Button>}{contract.status === "active" && <Button disabled={settleContract.isPending} onClick={() => settleContract.mutate(contract.id)}>Settle from completed activity</Button>}</div>}
             </CardContent>
