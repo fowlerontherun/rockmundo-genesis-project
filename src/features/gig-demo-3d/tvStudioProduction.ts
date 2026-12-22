@@ -265,7 +265,7 @@ function buildPresenter(root: T.Group, x: number, z: number, presenterKey?: stri
 export function applyTvStudioPresenterProfile(root: T.Object3D, presenterKey?: string | null) {
   const profile = resolveTotpPresenter(presenterKey);
   const presenter = root.getObjectByName('totp-presenter-alex-rayne')
-    ?? root.children.find(child => child.userData.presenterKey && child.name.startsWith('totp-presenter-'))
+    ?? (root.getObjectByName('totp-production') ?? root).children.find(child => child.userData.presenterKey && child.name.startsWith('totp-presenter-'))
     ?? null;
   if (!presenter) return;
 
@@ -641,13 +641,14 @@ function buildDrapePanel(root: T.Group, name: string, position: [number, number,
   drape.position.set(...position);
   const cloth = new T.MeshStandardMaterial({ color: '#07090c', roughness: .98, metalness: 0 });
   box(drape, size, [0, 0, 0], cloth);
+  const foldMaterials = [matte('#05070a'), matte('#11151a')];
   const folds = vertical ? Math.max(4, Math.round(size[0] / .55)) : Math.max(4, Math.round(size[2] / .55));
   for (let index = 0; index < folds; index += 1) {
     const fraction = folds === 1 ? .5 : index / (folds - 1);
     if (vertical) {
-      box(drape, [.055, size[1] * .96, size[2] + .025], [(fraction - .5) * size[0] * .94, 0, .012], matte(index % 2 ? '#11151a' : '#05070a'));
+      box(drape, [.055, size[1] * .96, size[2] + .025], [(fraction - .5) * size[0] * .94, 0, .012], foldMaterials[index % 2]);
     } else {
-      box(drape, [size[0] + .025, size[1] * .96, .055], [.012, 0, (fraction - .5) * size[2] * .94], matte(index % 2 ? '#11151a' : '#05070a'));
+      box(drape, [size[0] + .025, size[1] * .96, .055], [.012, 0, (fraction - .5) * size[2] * .94], foldMaterials[index % 2]);
     }
   }
   root.add(drape);
@@ -707,9 +708,11 @@ function buildProductionControlArea(root: T.Group) {
 
   const consoleTop = box(control, [2.2, .055, .6], [0, .96, .29], matte('#0d1116'));
   consoleTop.rotation.x = -.16;
+  const keyAccent = matte('#b3315b');
+  const keyBase = matte('#48535e');
   for (let row = 0; row < 3; row += 1) {
     for (let column = 0; column < 9; column += 1) {
-      const key = cylinder(control, .024, .024, .018, [-.84 + column * .21, 1.005 + row * .025, .1 + row * .13], column % 3 === 0 ? matte('#b3315b') : matte('#48535e'), 8);
+      const key = cylinder(control, .024, .024, .018, [-.84 + column * .21, 1.005 + row * .025, .1 + row * .13], column % 3 === 0 ? keyAccent : keyBase, 8);
       key.rotation.x = Math.PI / 2;
     }
   }
@@ -718,16 +721,19 @@ function buildProductionControlArea(root: T.Group) {
   rack.name = 'totp-audio-rack';
   rack.position.set(1.95, 0, .15);
   box(rack, [.82, 1.7, .72], [0, .85, 0], matte('#151a20'));
+  const panelMaterial = matte('#252d35');
+  const lampMaterials = [matte('#f4b64a'), matte('#55d98c')];
   for (let level = 0; level < 7; level += 1) {
-    box(rack, [.7, .14, .035], [0, .23 + level * .2, -.38], matte('#252d35'));
+    box(rack, [.7, .14, .035], [0, .23 + level * .2, -.38], panelMaterial);
     for (let lamp = 0; lamp < 3; lamp += 1) {
-      cylinder(rack, .018, .018, .012, [-.22 + lamp * .22, .23 + level * .2, -.405], level % 2 ? matte('#55d98c') : matte('#f4b64a'), 8).rotation.x = Math.PI / 2;
+      cylinder(rack, .018, .018, .012, [-.22 + lamp * .22, .23 + level * .2, -.405], lampMaterials[level % 2], 8).rotation.x = Math.PI / 2;
     }
   }
   control.add(rack);
 
   box(control, [1.15, .78, .82], [-2.02, .39, .15], texturedMaterial('totp-lighting-console-material', '#1b2229', '#37434e', 'grid', 4, 3, .12, .62)).name = 'totp-lighting-console';
-  for (let index = 0; index < 5; index += 1) rod(control, [-2.36 + index * .17, .83, -.06], [-2.36 + index * .17, 1.03, .12], .012, metal('#87929b'));
+  const lever = metal('#87929b');
+  for (let index = 0; index < 5; index += 1) rod(control, [-2.36 + index * .17, .83, -.06], [-2.36 + index * .17, 1.03, .12], .012, lever);
 
   root.add(control);
 }

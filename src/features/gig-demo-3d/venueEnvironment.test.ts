@@ -21,6 +21,12 @@ describe('built venue architecture', () => {
         const matrix = new T.Matrix4(); node.getMatrixAt(0, matrix); expect(matrix.elements.every(Number.isFinite)).toBe(true);
       }
     });
+    const studio = root.getObjectByName('totp-production');
+    if (p.kind === 'tv_studio') {
+      expect(studio?.getObjectByName('totp-camera-jib')).toBeTruthy();
+      expect(studio!.getObjectByName('totp-studio-drape-rear')?.children).toHaveLength(3);
+      expect(studio!.getObjectByName('totp-audio-rack')?.children).toHaveLength(4);
+    }
     expect(draws).toBeLessThan(45);
     if (p.seating || p.capacity > 3000) expect(root.getObjectByName('venue-distant-audience')).toBeDefined();
     if (['cafe_stage','jazz_lounge','dive_bar','rock_club','live_house','university_union'].includes(p.kind)) {

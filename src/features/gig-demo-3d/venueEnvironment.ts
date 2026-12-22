@@ -1,3 +1,4 @@
+import { buildTvStudioProduction } from './tvStudioProduction';
 import { venueArchitecture } from './venueArchitecture';
 import * as T from 'three';
 import { buildVenueAudience } from './venueAudience';
@@ -197,6 +198,17 @@ export function buildVenueEnvironment(scene: T.Scene, p: VenueProfile, seed: num
   buildLargeVenueDressing(root,p,surfaces);
   buildVenueMicroDetail(root,p,seed,surfaces);
   batchStaticMeshes(root);
+  // Batch architecture first. Moving meshes out of camera, presenter or set
+  // groups would break their local transforms and independent visibility.
+  if (p.kind === 'tv_studio') {
+    const studio = new T.Group();
+    studio.name = 'totp-production';
+    buildTvStudioProduction(studio, p);
+    const groups: T.Group[] = [];
+    studio.traverse(node => { if (node instanceof T.Group) groups.push(node); });
+    groups.forEach(group => batchStaticMeshes(group, true));
+    root.add(studio);
+  }
   buildVenueAudience(root,p,seed,places,merchColor,merchChance);
   return root;
 }
