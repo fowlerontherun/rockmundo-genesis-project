@@ -30,6 +30,7 @@ import { stageFlourish } from './stageFlourish';
 import { soloKneelAmount, instrumentReflectionMultiplier } from './soloKneel';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { actionCameraSubjects, frameActionSolo } from './actionCamera';
+import { automaticSingalong } from './audienceInteraction';
 import { frameVenueBand, frameVenuePerformer } from './venueCameraAngles';
 import { frameTvPerformance, studioPerformerMotion, TV_PERFORMANCE_SHOTS } from './tvPerformanceDirection';
 import { buildFestivalOutdoorAtmosphere } from './festivalOutdoorAtmosphere';
@@ -717,6 +718,13 @@ export class ConcertScene {
       return state ? state.visible && !state.walking && !state.turn : actor.root.visible && !actor.walking;
     });
     const singer = visibleActors.find(actor => actor.hasVocals()) ?? visibleActors.find(actor => actor.role === 'vocals');
+    const automaticSinger = singer && (!singer.instrumentRig || singer.instrumentRig.family==='voice') ? singer : undefined;
+    const automaticState = automaticSinger ? states.get(automaticSinger.id) : undefined;
+    const invitation = automaticSingalong(rhythm,section,this.playback?.sectionProgress??0,energy,this.playback?.genre,
+      !!automaticState && !!this.playback?.performing && !this.options?.television && !this.options?.djClub && !this.settings.reducedMotion
+      && this.playback?.ensembleAccentSeconds===undefined
+      && automaticState.travelDistance===undefined && !automaticState.action && ![...states.values()].some(s=>!!s.action)
+      && /^(bounce|cheer|roar)$/.test(this.playback?.crowdReaction??''));
     const drummer = visibleActors.find(actor => actor.role === 'drums');
     const stringPlayers = visibleActors.filter(actor => actor.role === 'guitar' || actor.role === 'bass');
     const collectiveElapsed = !this.options?.television && !this.options?.djClub && !this.settings.reducedMotion
@@ -962,7 +970,8 @@ export class ConcertScene {
         actor.root.position.z += move.dz;
         actor.root.rotation.y += move.yaw;
       }
-      const expressive = actor.root.visible && actor.performing && !actor.walking && !actor.action && !this.settings.reducedMotion
+      actor.audienceInvitation = actor===automaticSinger && invitation && actor.sharedMicBlend<=.001 && !actor.interactionTarget ? invitation : null;
+      const expressive = !actor.audienceInvitation && actor.root.visible && actor.performing && !actor.walking && !actor.action && !this.settings.reducedMotion
         && !this.options?.television && !this.options?.djClub && !actor.instrumentRig?.stationary && !actor.instrumentRig?.seated
         && !(state?.partnerBlend && state.partnerBlend > .01) && !actor.pairedStep && actor.sharedMicBlend <= .001 && !duelPair.has(actor.id) && !backPair.has(actor.id)
         && !(actor.hasVocals() && actor.instrumentRig?.family !== 'voice')
@@ -1005,9 +1014,11 @@ export class ConcertScene {
       ? this.actors.find(actor => actor.root.visible && !actor.walking && actor.hasVocals() &&
           (!actor.instrumentRig || actor.instrumentRig.family === 'voice') && /^(wave|singalong|crowd_interaction)$/.test(actor.action ?? ''))
       : undefined;
+    const automaticCue = automaticSinger?.audienceInvitation;
+    const reach = Math.max(10,Math.min(65,(this.venueProfile?.crowdDepth??10)*.8));
     const singerCue = cueSinger && cueSinger.action
-      ? { x: cueSinger.root.position.x, action: cueSinger.action, progress: cueSinger.actionProgress }
-      : undefined;
+      ? { x: cueSinger.root.position.x, action: cueSinger.action, progress: cueSinger.actionProgress, reach }
+      : automaticSinger && automaticCue ? {x:automaticSinger.root.position.x,action:'singalong',...automaticCue,reach} : undefined;
     this.crowd?.update(t, this.playback?.crowd ?? this.settings.crowd, crowdEnergy, this.settings.reducedMotion, this.crowdTuning, crowdReaction, this.playback?.crowdCueProgress, {
       featuredReaction, singerCue, attendanceMotion: this.playback?.attendanceMotion,
       genre: this.options?.television ? null : this.playback?.genre ?? null,
@@ -1016,7 +1027,7 @@ export class ConcertScene {
     if (this.distantAudience) {
       const occupancy = this.playback?.occupancy ?? this.settings.crowd;
       updateVenueAudience(this.distantAudience, occupancy, t, this.settings.reducedMotion, crowdEnergy, Math.round(160 * (this.playback?.crowd ?? this.settings.crowd)), crowdReaction, {
-        rhythmSeconds: rhythm, previousReaction: this.options?.television ? crowdReaction : this.playback?.crowdPreviousReaction, reactionElapsed: this.options?.television ? undefined : this.playback?.crowdReactionElapsed,
+        singerCue, rhythmSeconds: rhythm, previousReaction: this.options?.television ? crowdReaction : this.playback?.crowdPreviousReaction, reactionElapsed: this.options?.television ? undefined : this.playback?.crowdReactionElapsed,
       });
     }
     this.updateTelevisionPresenter(t);

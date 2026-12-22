@@ -1,4 +1,5 @@
 import type { PerformanceSection } from './liveTypes';
+import { audienceResponseWeight, type SingerCue } from './audienceInteraction';
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export const ease = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
@@ -7,7 +8,7 @@ export function rhythmSeconds(seconds: number, songStart = 0, bpm: unknown = 120
   const tempo = typeof bpm === 'number' && Number.isFinite(bpm) && bpm >= 40 && bpm <= 240 ? bpm : 120;
   return Math.max(0, Number.isFinite(seconds) ? seconds - songStart : 0) * tempo / 120;
 }
-export interface CrowdTransition { attendanceMotion?: 'arriving' | 'leaving'; previousReaction?: string; reactionElapsed?: number; rhythmSeconds?: number; genre?: string | null; featuredReaction?: { x: number; strength: number }; singerCue?: { x: number; action: string; progress: number } }
+export interface CrowdTransition { attendanceMotion?: 'arriving' | 'leaving'; previousReaction?: string; reactionElapsed?: number; rhythmSeconds?: number; genre?: string | null; featuredReaction?: { x: number; strength: number }; singerCue?: SingerCue }
 export function reactionBlend(elapsed: number | undefined, personality: number): number {
   return elapsed === undefined ? 1 : ease((elapsed - personality * .22) / .65);
 }
@@ -50,8 +51,7 @@ export function singerCrowdResponse(x: number, z: number, front: number, persona
   const mode = cue.action === 'wave' ? 4 : cue.action === 'singalong' ? 1 : cue.action === 'crowd_interaction' ? 2 : null;
   if (mode === null) return null;
   const distance = Math.hypot(x - cue.x, Math.max(0, z - front));
-  const delay = .08 + clamp(distance / 10) * .18 + clamp(personality) * .06;
-  const strength = ease((cue.progress - delay) / .15) * (1 - ease((cue.progress - .76) / .24)) * (1 - ease(distance / 10));
+  const strength = audienceResponseWeight(distance,personality,cue.progress,cue.reach??10,cue.strength??1);
   return { mode, strength };
 }
 
