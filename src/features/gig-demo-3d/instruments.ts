@@ -85,6 +85,8 @@ export function stringStrokePosition(t: number, bass: boolean) {
     const subdivision = bass ? 4 : 8;
     const step = Math.floor(time*subdivision);
     const cue = stringPickingMotion(time,bass);
+    // Bass is a short finger pluck and release, not a full chord strum.
+    if (bass) return cue.direction*cue.pulse*cue.accent;
     let previousEnd = 0;
     for (let i=1;i<=Math.min(step,16);i++) {
         const previous = stringPickingMotion((step-i+.5)/subdivision,bass);
