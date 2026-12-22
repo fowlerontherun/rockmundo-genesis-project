@@ -683,7 +683,13 @@ export class ConcertScene {
     const stringPlayers = visibleActors.filter(actor => actor.role === 'guitar' || actor.role === 'bass');
     const collectiveElapsed = !this.options?.television && !this.options?.djClub && !this.settings.reducedMotion
       ? this.playback?.ensembleAccentSeconds : undefined;
-    const collectiveCue = collectiveElapsed !== undefined && energy > .55 && !/jazz|folk|acoustic|classical/i.test(this.playback?.genre ?? '');
+    const collectiveParticipants = visibleActors.filter(actor => {
+      const state=states.get(actor.id);
+      return state && !state.action && !actor.instrumentRig?.stationary && !actor.instrumentRig?.seated
+        && ['vocals','guitar','bass'].includes(actor.role) && !(actor.hasVocals() && actor.instrumentRig?.family !== 'voice')
+        && (state.travelYaw===undefined || Math.abs(state.travelYaw)<.001);
+    });
+    const collectiveCue = collectiveElapsed !== undefined && collectiveParticipants.length >= 2 && energy > .55 && !/jazz|folk|acoustic|classical/i.test(this.playback?.genre ?? '');
     const interactionClock = ((t % 24) + 24) % 24;
     const active = !this.settings.reducedMotion && (this.playback?.performing ?? true)
       && section !== 'release' && section !== 'intro';
