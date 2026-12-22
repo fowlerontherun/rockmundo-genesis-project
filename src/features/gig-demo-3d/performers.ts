@@ -14,6 +14,7 @@ import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowd
 import { stageGait } from './stageLocomotion';
 import type { PerformanceAccent } from './performanceAccents';
 import { guitarSweep, singerFlourishTarget, type StageFlourish } from './stageFlourish';
+import { drumPhrase } from './drumPhrases';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
@@ -1073,8 +1074,19 @@ export class Musician {
             if (rig.family === 'kit' && !reduced && performing) {
                 const crash = drumTransitionAccent(this.performanceSection ?? '', this.sectionProgress);
                 const fill = gesture?.drum ?? 0;
+                const sticks = rig.tools.filter(tool => tool.name.startsWith('playing-stick'));
+                const phraseId = String(rig.root.userData.instrumentId ?? '');
+                if (gesture && this.stageFlourish && (gesture.drum > 0 || gesture.head > 0)) {
+                    [rig.left, rig.right].forEach((grip,index) => {
+                        const phrase = drumPhrase(t,index===0?1:-1,this.performanceSection ?? '',this.sectionProgress,energy,true,phraseId==='jazz_drums');
+                        if (!phrase) return;
+                        const target = new T.Vector3(...phrase.target);
+                        grip.position.lerp(kitWristTarget(target,phrase.lift),phrase.strength);
+                        const stick = sticks[index];
+                        if (stick?.userData.strikeTarget instanceof T.Vector3) stick.userData.strikeTarget = stick.userData.strikeTarget.clone().lerp(target,phrase.strength);
+                    });
+                }
                 if (crash > 0 || fill > 0) {
-                    const sticks = rig.tools.filter(tool => tool.name.startsWith('playing-stick'));
                     const targets = [new T.Vector3(.7, 1.46, 1), new T.Vector3(-.75, 1.3, .65)];
                     [rig.left, rig.right].forEach((grip, index) => {
                         const target = targets[index];
@@ -1366,7 +1378,13 @@ export class Musician {
                     if (knuckleCorrection <= .002 && elbowCorrection <= .002) break;
 
                     const target = hand.getWorldPosition(new T.Vector3())
-                        .addScaledVector(faceNormal, Math.min(.025, (Math.max(knuckleCorrection, elbowCorrection * .55) + .004) * scaleZ));
+                        .addScaledVector(faceNormal, Math.min(.018, (knuckleCorrection + .004) * scaleZ));
+                    // An almost straight arm cannot raise its elbow merely by changing
+                    // the pole. Shorten the reach slightly along the arm axis first.
+                    if (elbowCorrection > .002 && knuckleCorrection <= .002) {
+                        const towardShoulder = shoulder.getWorldPosition(new T.Vector3()).sub(target).normalize();
+                        target.addScaledVector(towardShoulder, Math.min(.022, elbowCorrection * scaleZ * .85));
+                    }
                     // Project the pole toward the instrument face normal. For a fixed
                     // wrist this selects the forward elbow solution, rather than
                     // pushing the elbow out sideways and back through the guitar.
