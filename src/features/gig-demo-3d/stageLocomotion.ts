@@ -104,11 +104,10 @@ export function stagePivotFoot(turn:StageTurn,side:number,stance:number) {
   const n=Math.min(steps-1,Math.floor(p*steps)), f=p>=1?1:p*steps-n;
   const parity=side>0?0:1;
   const active=n%2===parity;
-  const before=n===0?0:Math.max(0,(n-(active?1:0))/steps);
-  // Each foot catches up at the end of its own step. The penultimate
-  // step also reaches the final heading so neither shoe snaps on exit.
+  const lastStep=active?n-2:n-1;
+  const before=lastStep<0?0:Math.min(1,(lastStep+2)/steps);
   const target=Math.min(1,(n+2)/steps);
-  const contact=p>=1?1:active?before+(target-before)*ease(f):Math.min(1,(n+1)/steps);
+  const contact=p>=1?1:active?before+(target-before)*ease(f):before;
   const angle=delta*(ease(contact)-ease(p));
   const lift=active?Math.sin(Math.PI*f)*.065:0;
   return {x:side*stance*Math.cos(angle),z:-side*stance*Math.sin(angle),lift};
