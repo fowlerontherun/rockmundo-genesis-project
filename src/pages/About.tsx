@@ -1,3 +1,7 @@
+import "@/components/fm/ui-v2.css";
+import { uiV2Class } from "@/config/uiV2";
+import { ArtworkImage } from "@/components/game-art/GameArtwork";
+import compactLogo from "@/assets/rockmundo-landing-logo.svg";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -6,7 +10,7 @@ import {
   Music, Users, Globe, Sparkles, Bug, MessageCircle, 
   Radio, Guitar, TrendingUp, Award, ArrowLeft 
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import logo from "@/assets/rockmundo-new-logo.png";
 import discordLogo from "@/assets/discord-logo.png";
 import { DISCORD_INVITE_URL } from "@/lib/communityLinks";
@@ -26,6 +30,53 @@ const About = () => {
   const handleDiscordClick = () => {
     window.open(DISCORD_INVITE_URL, "_blank", "noopener,noreferrer");
   };
+
+  if (uiV2Class) {
+    return (
+      <main className="rm-ui-v2 min-h-screen bg-background text-foreground">
+        <div className="mx-auto max-w-5xl space-y-5 px-4 pb-10 sm:px-6">
+          <nav aria-label="Account" className="flex items-center justify-between gap-3 border-b py-3">
+            <Link to="/" className="flex items-center gap-2 font-semibold">
+              <img src={compactLogo} alt="" width={30} height={39} /> RockMundo
+            </Link>
+            <Button asChild variant="outline" className="min-h-11"><Link to="/auth">Log in</Link></Button>
+          </nav>
+          <Card className="grid overflow-hidden sm:grid-cols-[1.25fr_1fr]">
+            <div className="space-y-4 p-5 sm:p-8">
+              <p className="text-xs font-bold uppercase tracking-widest text-primary">About RockMundo</p>
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your music career starts here</h1>
+              <p className="text-sm leading-6 text-muted-foreground">Create a musician, write your first song and find bandmates. Book a studio, release a record and take your set on tour in a persistent online world.</p>
+              <Button asChild className="min-h-11"><Link to="/auth?tab=signup">Start a new career</Link></Button>
+            </div>
+            <ArtworkImage scene="studio" className="order-first h-40 w-full object-cover sm:order-last sm:h-full" sizes="(min-width: 640px) 430px, 100vw" />
+          </Card>
+          <section aria-labelledby="career">
+            <h2 className="mb-3 text-lg font-semibold" id="career">Managing your career</h2>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {features.map(({ title, description, icon: Icon }) => (
+                <li key={title} className="flex gap-3 rounded-lg border bg-card p-4">
+                  <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                  <div>
+                    <h3 className="text-sm font-semibold">{title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <Card className="flex flex-wrap items-center justify-between gap-4 p-4">
+            <div className="max-w-xl space-y-1">
+              <h2 className="font-semibold">Community and support</h2>
+              <p className="text-sm text-muted-foreground">RockMundo is in active development. Meet other musicians on Discord or report a problem in #bug-log.</p>
+            </div>
+            <Button asChild variant="outline" className="min-h-11">
+              <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" className="mr-2 h-4 w-4" />Join Discord</a>
+            </Button>
+          </Card>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
