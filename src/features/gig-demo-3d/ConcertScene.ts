@@ -25,6 +25,7 @@ import type { AvatarVisualQuality } from '@/features/player-model/avatarVisualQu
 import { DEFAULT_SETTINGS, LOOKS, seededRandom, type DemoSettings, type DemoStats, type CameraShot } from './config';
 import { sectionLight } from './showMotion';
 import { performanceAccent } from './performanceAccents';
+import { stageFlourish } from './stageFlourish';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
 import { frameVenueBand, frameVenuePerformer } from './venueCameraAngles';
 import { frameTvPerformance, studioPerformerMotion, TV_PERFORMANCE_SHOTS } from './tvPerformanceDirection';
@@ -896,6 +897,11 @@ export class ConcertScene {
         && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001);
       actor.performanceAccent = performanceAccent(t, rhythm, actor.phase, actorEnergy, actor.role, section,
         this.playback?.sectionProgress ?? ((t % 12) / 12), actor.performanceGenre, expressive, !!state);
+      const drummerFlourish = actor.role === 'drums' && actor.instrumentRig?.family === 'kit' && actor.root.visible && actor.performing
+        && !actor.walking && !actor.action && !this.settings.reducedMotion && !this.options?.television && !this.options?.djClub;
+      actor.stageFlourish = stageFlourish(t, rhythm, actor.phase, actorEnergy, actor.role, section,
+        this.playback?.sectionProgress ?? ((t % 12) / 12), actor.performanceGenre,
+        (expressive && actor.performanceAccent.lift === 0 && actor.performanceAccent.crouch < .075) || drummerFlourish);
       // Only replay-driven roots have an immutable base Y each frame. Never accumulate lift in the demo.
       if (state) actor.root.position.y += actor.performanceAccent.lift;
       actor.update(this.playback && !this.playback.performing && !actor.walking ? 0 : t, actorEnergy, this.settings.reducedMotion, this.playback && !this.playback.performing && !actor.walking ? 0 : rhythm);
