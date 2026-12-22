@@ -2,6 +2,21 @@
 
 Refs #5444 and #5464. **Hold production on legacy.** Baseline fe2b70d includes #5484. No open PRs at initial review. All heads from #5465 through #5487 were verified as ancestors of daeed6c, including the #5476 gig follow-up. Main 19155d9 also includes #5488 and #5489. Verify all fixes on the same candidate.
 
+## Integration evidence
+
+[Run 50907743795](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/50907743795) on f68cece8 passed typecheck, baseline lint and build in both modes. Raw lint remains open. [Matrix failures](matrix-failures.csv) includes suite setup errors. This run predates the latest fixes.
+
+| Mode | Passed cases | Failed cases | Failed files |
+| --- | ---: | ---: | ---: |
+| Legacy | 6747 | 177 | 112 |
+| V2 | 6739 | 185 | 116 |
+
+Main 79f689f contains #5490–5496 covering the validation harness, account forms, finance, lottery, onboarding, band links and radio isolation. Recheck with #5497–5499 covering lint, first-owner eligibility and mode-specific navigation and poster checks. The nine V2-only failures passed focused reruns. Check final integrated results separately.
+
+Run `node scripts/ui-v2-route-check.mjs` to check the full route, view and boundary inventory. Static indicators are triage only. At 79f689f there were 134 direct flag references, 121 shared scaffold references, 102 admin entries, 88 redirect entries and 52 requiring composition review. Inspect nested controls and dialogs on every route. The source column points to the route component or inline router.
+
+[Responsive CI](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/50907284488) passed both modes. Offline captures comprise 150 synthetic workspace fixtures and 30 isolated signed-out account screens. No authenticated acceptance credit. Keep all visual cells pending until staging review.
+
 ## Master checklist
 
 [Route matrix](routes.csv) covers 497 JSX entries including layouts, index children, redirects, catchalls and admin boundaries. Paths include parent scopes and festival patterns. Boundary describes JSX nesting only. For each row record legacy, enabled and responsive results with SHA, evidence link or blocking issue. Test cold deep link, back, reload, query persistence, missing or inaccessible IDs, empty/error/retry and normal actions. A redirect passes only if its final target preserves the intended action and state.

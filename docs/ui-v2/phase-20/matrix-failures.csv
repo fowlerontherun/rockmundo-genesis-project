@@ -1,0 +1,192 @@
+Run 50907743795 failing case or suite,Legacy failed,V2 failed,Follow-up
+src/balance/__tests__/balance.test.ts > balance configuration gates > keeps XP math and simulations inside baseline gates,yes,yes,pending
+src/components/bands/BandContributionsTab.test.tsx > BandContributionsTab > renders loading state,yes,yes,pending
+src/components/bands/BandContributionsTab.test.tsx > BandContributionsTab > renders recent contributions and member summary,yes,yes,pending
+src/components/bands/BandContributionsTab.test.tsx > BandContributionsTab > renders unsupported contribution type fallback,yes,yes,pending
+src/components/crafting/LuthieryWorkbench.test.tsx > LuthieryWorkbench interactions > filters material choices by quality tier and can restore all tiers,yes,yes,pending
+src/components/gig/GigOutcomeReport.test.tsx > GigOutcomeReport rebuild > renders the headline result without requiring story details,yes,yes,pending
+src/components/gig/GigOutcomeReport.test.tsx > GigOutcomeReport rebuild > supports legacy reports with missing song data,yes,yes,pending
+src/components/map/__tests__/WorldAtlasTour.contract.test.ts > World Atlas tour integration contract > passes unfiltered city coordinates to the globe while filtering visible pins,yes,yes,pending
+src/components/news/BattleOfTheBandsNews.test.ts > getBattleNewsDateRanges > builds complete local-day ranges for today and yesterday,yes,yes,pending
+src/components/news/BattleOfTheBandsNews.test.ts > getBattleNewsDateRanges > crosses month boundaries correctly,yes,yes,pending
+src/components/news/NewsSections.test.ts > Today's News expandable section layout > keeps date-bound daily stories,yes,yes,pending
+src/components/news/TodaysNewsDailyCoverage.test.ts > Today's News truthful daily coverage > bounds new bands to the current edition,yes,yes,pending
+src/components/news/TodaysNewsDailyCoverage.test.ts > Today's News truthful daily coverage > bounds published releases to the current edition,yes,yes,pending
+src/components/news/TodaysNewsDailyCoverage.test.ts > Today's News truthful daily coverage > does not advertise old or future festivals as starting today,yes,yes,pending
+"src/components/social/ParticipantStatusList.test.tsx > GigPerformersSection > renders empty, unavailable, backend error, and loading states",yes,yes,pending
+"src/components/social/ParticipantStatusList.test.tsx > RehearsalParticipantsSection > renders empty, unavailable, backend error, and loading states",yes,yes,pending
+src/components/social/ParticipantStatusList.test.tsx > RehearsalParticipantsSection > renders upcoming expected participants without edit controls,yes,yes,pending
+src/config/__tests__/fmNavigation.shop.test.ts > shop route ownership > assigns /subscription to the Shop module,,yes,#5499 focused pass
+src/config/__tests__/fmNavigation.shop.test.ts > shop route ownership > assigns /subscription-status to the Shop module,,yes,#5499 focused pass
+src/config/__tests__/navigation-polish.test.ts > navigation polish regression coverage > keeps the final primary navigation concise and permission-ready,,yes,#5499 focused pass
+src/config/__tests__/navigation-polish.test.ts > navigation polish regression coverage > resolves each top-level hub to its stable landing route,,yes,#5499 focused pass
+src/config/fmNavigation.menu.test.ts > simplified navigation > preserves all permitted modules (admin=false),,yes,#5499 focused pass
+src/config/fmNavigation.menu.test.ts > simplified navigation > preserves all permitted modules (admin=true),,yes,#5499 focused pass
+src/config/fmNavigation.overhaul.test.ts > player navigation overhaul > preserves module ownership for /schedule/week,,yes,#5499 focused pass
+src/features/clothing-preview/__tests__/richGarmentVisuals.test.ts > richGarmentVisuals > clamps unsafe imported render values,yes,yes,pending
+src/features/clothing-preview/__tests__/richGarmentVisuals.test.ts > richGarmentVisuals > normalizes creator percentage sliders before rendering,yes,yes,pending
+src/features/clothing-preview/proceduralGarmentRenderer.test.ts > procedural garment stage rig anchors > places sleeve details on the matching arm anchor,yes,yes,pending
+"src/features/clothing-preview/proceduralGarmentRenderer.test.ts > procedural garment stage rig anchors > treats editor detail scale 100 as 100 percent, not one hundred world units",yes,yes,pending
+"src/features/direct-messages/__tests__/directMessageLifecycle.contract.test.ts > merged direct-message lifecycle checks > keeps character-scoped query keys, read, and send paths",yes,yes,pending
+"src/features/direct-messages/__tests__/directMessagesFiveIssueBatch.contract.test.ts > character-safe direct messaging five issue patch > #4054 refuses to load, send, read or expose messages for a stale character",yes,yes,pending
+src/features/direct-messages/__tests__/groupConversations.test.ts > D4 group conversation client contracts > uses the existing message send authority for direct and group threads,yes,yes,pending
+src/features/festival-company/__tests__/festivalAttendeeCompletionRecovery.test.ts > Festival attendee reconnect contract > reconciles before returning attendance to Festival Mode,yes,yes,pending
+"src/features/festival-company/__tests__/festivalAttendeeLifecycleC2.test.ts > Festival attendee C2 lifecycle authority > refreshes lifecycle state before attendance, eligibility and check-in projections",yes,yes,pending
+src/features/festival-company/__tests__/festivalModeScheduleLock.test.ts > Festival Mode shell and schedule authority > activates the reduced shell from authoritative attending state above desktop/mobile shells,yes,yes,pending
+src/features/festival-company/__tests__/festivalModeScheduleLock.test.ts > Festival Mode shell and schedule authority > provides the bounded Festival navigation without exposing unfinished gameplay,yes,yes,pending
+src/features/festival-company/__tests__/festivalSetupExperience.test.ts > simplified Festival company setup experience > reduces founding to four high-impact choices,yes,yes,pending
+src/features/festival-company/__tests__/inventoryRegistry.test.ts > festival inventory registry > classifies every festival route registered in App.tsx,yes,yes,pending
+src/features/festival-company/ui/FestivalBrandArtwork.test.tsx > published festival art > rejects executable and protocol-relative image references without hiding the poster,,yes,#5499 focused pass
+src/features/festival-company/ui/FestivalBrandArtwork.test.tsx > published festival art > renders a curated image as decorative and leaves text readable when the image fails,,yes,#5499 focused pass
+src/features/festival-company/ui/PublicFestivalPage.recovery.test.tsx > public festival recovery with real query hooks > clears purchase confirmation and quantity on character change,yes,yes,pending
+"src/features/festival-company/ui/SimplifiedFestivalLineupManager.test.ts > festival billing and confirmed-band visibility > supports choosing billing on applications, invitations and confirmed bookings",yes,yes,pending
+src/features/festival-company/ui/__tests__/festivalVisitorGuideFiveIssueBatch.contract.test.ts > public festival visitor-guide regressions > #4066 shows cancellation before countdown and never promises a refund,yes,yes,pending
+src/features/festival-company/ui/__tests__/publicFestivalFailureRecovery.contract.test.ts > festival visitor failure and retry wiring > #4073 uses one authoritative ticket-sales label in the header and guide,yes,yes,pending
+src/features/festival-company/ui/__tests__/publicFestivalFailureRecovery.contract.test.ts > festival visitor failure and retry wiring > #4075 handles attendance query errors and suppresses cached attendance actions,yes,yes,pending
+src/features/festival-company/ui/__tests__/publicFestivalFailureRecovery.contract.test.ts > festival visitor failure and retry wiring > #4076 does not infer a missing wristband when keepsakes cannot be loaded,yes,yes,pending
+src/features/festival-company/ui/__tests__/publicFestivalWiring.contract.test.ts > published festival public workflows > #3923: blocks purchases with no active character,yes,yes,pending
+src/features/festival-company/ui/ownerFestivalPreEventPreview.test.ts > pre-event Festival owner and directory sales preview > keeps sales up to date and previews the complete publicly announced lineup,yes,yes,pending
+src/features/festival-company/ui/ownerFestivalPreEventPreview.test.ts > pre-event Festival owner and directory sales preview > marks a festival sold out when admissions sell out even if upgrades remain,yes,yes,pending
+src/features/festival-company/ui/ownerFestivalPreEventPreview.test.ts > pre-event Festival owner and directory sales preview > separates actual player purchases from demand and refreshes the owner breakdown,yes,yes,pending
+"src/features/festival-company/ui/publicFestivalPurchaseGuard.test.ts > public festival purchase controls > rejects invalid quantities, expired events, sold-out products and signed-out purchases",yes,yes,pending
+src/features/festival-company/ui/publicFestivalVisibility.test.ts > public Festival visibility > refreshes ticket sale counts after purchases,yes,yes,pending
+src/features/festival-company/upgrades/licenceCompletion.test.ts > simplified Festival licence completion > keeps licence management simple rather than exposing permits,yes,yes,pending
+"src/features/festival-company/upgrades/licenceCompletion.test.ts > simplified Festival licence completion > shows licence limits, expiry, requirements and company affordability",yes,yes,pending
+"src/features/festivals/admin/__tests__/commerceB6.database.test.ts > festival ticket, vendor and analytics B6 database contract > keeps new tables private and exposes only permission-checked RPCs",yes,yes,pending
+src/features/festivals/admin/__tests__/lifecycleB5.database.test.ts > festival organiser lifecycle B5 database contract > atomically converges accepted band bookings on a canonical contract and stage slot,yes,yes,pending
+src/features/festivals/projections/editionLineupContract.test.ts > exact-edition Festival line-up contract > explains that only one confirmed act is needed before NPC fallback,yes,yes,pending
+src/features/festivals/projections/migration.test.ts > annual Festival internal projection SQL > provides exact-edition ticket and line-up owner boundaries,yes,yes,pending
+src/features/festivals/projections/ticketDemandAuthority.test.ts > Festival ticket demand authority > shows demand as a read-only forecast in the simplified owner flow,yes,yes,pending
+src/features/festivals/ui/canonicalFestivalPlayerEntry.test.ts > canonical Festival player entry > redirects the old /festivals entry into the canonical public directory,yes,yes,pending
+src/features/festivals/ui/festivalExperienceSimplification.test.ts > Festival experience simplification > keeps annual planning focused on four player decisions,yes,yes,pending
+src/features/festivals/ui/simplifiedFestivalOwnerFlow.test.ts > simplified company-owned Festival owner flow > mounts one exact-edition high-level annual planning form,yes,yes,pending
+src/features/festivals/ui/simplifiedFestivalOwnerFlow.test.ts > simplified company-owned Festival owner flow > runs an edition-native automatic Festival simulation,yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > 12_string_guitar has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > acoustic_guitar has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > acoustic_guitar keeps both hand centres in front of the instrument surface,yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > balalaika has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > banjo has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > bass_guitar has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > bass_guitar keeps both hand centres in front of the instrument surface,yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > biwa has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > bouzouki has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > classical_guitar has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > dobro has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > electric_guitar has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > electric_guitar keeps both hand centres in front of the instrument surface,yes,yes,pending
+src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > electronic_drums always has two visible sticks outside the palms,yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > electronic_drums has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > jazz_drums always has two visible sticks outside the palms,yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > jazz_drums has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > loop_station has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > mpc has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > oud has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > push_launchpad has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > rock_drums always has two visible sticks outside the palms,yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > rock_drums has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > shamisen has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > sitar has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+"src/features/gig-demo-3d/instruments.test.ts > complete stage instrument coverage > turntablism has a finite stage model, reachable grips and stable replay poses on two shipped outfit rigs",yes,yes,pending
+src/features/gig-demo-3d/performers.test.ts > performance poses using the shipped rigs > bass keeps the fretting hand on the neck and picking hand at the body,yes,yes,pending
+src/features/gig-demo-3d/performers.test.ts > performance poses using the shipped rigs > guitar keeps the fretting hand on the neck and picking hand at the body,yes,yes,pending
+src/features/gig-demo-3d/tvPerformanceDirection.test.ts > replay-time television performance direction > rock_stage confines small steps to the safe pocket and preserves equipment anchors,yes,yes,pending
+src/features/gig-demo-3d/tvPerformanceDirection.test.ts > replay-time television performance direction > studio_floor confines small steps to the safe pocket and preserves equipment anchors,yes,yes,pending
+"src/features/gig-demo-3d/venueEnvironment.test.ts > built venue architecture > builds bounded, batched geometry for tv_studio with an initially empty audience",yes,yes,pending
+src/features/pets/PetBreedPortrait.test.tsx > pet breed portraits > displays all dog portraits and keeps adoption unavailable,yes,yes,pending
+"src/features/player-model/StarterWardrobe.test.tsx > preserves the pattern and accent on item switches, and honours keep-colour for the main dye",yes,,pending
+"src/features/player-model/model.test.ts > appearance boundaries > rejects unknown items, URLs, non-finite dimensions, invalid colours and extra keys",yes,yes,pending
+src/features/player-model/model.test.ts > expanded starter wardrobe > renders and preserves the full starter wardrobe on the feminine gig rig,yes,yes,pending
+src/features/player-model/model.test.ts > expanded starter wardrobe > renders and preserves the full starter wardrobe on the masculine gig rig,yes,yes,pending
+src/features/player-model/model.test.ts > shipped modular stage models > never crops the masculine full-length trouser and jeans catalogue,yes,yes,pending
+src/features/social-activities/catalog.test.ts > social activity catalogue > calculates quality bands from attendance and context,yes,yes,pending
+src/features/top-of-the-pops/TotpArchivePlayer.visuals.test.ts > Top of the Pops archived performer visuals > uses the frozen stage appearance instead of deriving a current player model,yes,yes,pending
+src/features/top-of-the-pops/broadcastTimeline.pacing.test.ts > Top of the Pops broadcast pacing > cycles the shot grammar instead of stopping after one pass,yes,yes,pending
+src/features/top-of-the-pops/broadcastTimeline.pacing.test.ts > Top of the Pops broadcast pacing > keeps performance camera cuts in a television-length cadence,yes,yes,pending
+src/features/top-of-the-pops/presenterDialogue.test.ts > Top of the Pops presenter dialogue > keeps spoken continuity band-led while song titles stay visual-only,yes,yes,pending
+src/features/top-of-the-pops/presenterPhraseAudio.test.ts > TOTP reusable presenter phrase library > selects context-aware phrases only when the context is known,yes,yes,pending
+src/features/top-of-the-pops/programmeContinuity.test.ts > Top of the Pops programme continuity > links the completed act to the next act using frozen chart ranks,yes,yes,pending
+src/hooks/__tests__/gameEventModelingFailures.contract.test.ts > game notification delivery and modeling read safety > claims chart cooldown only after a durable notification ID is returned,yes,yes,pending
+src/hooks/__tests__/gameEventModelingFailures.contract.test.ts > game notification delivery and modeling read safety > never generates modeling offers until the pending offer query succeeds,yes,yes,pending
+"src/hooks/__tests__/messagingNotificationBatch.contract.test.ts > notification actions, character ownership and message history regressions > offers historical pagination for both group and direct DMs",yes,yes,pending
+src/hooks/__tests__/multiSystemConsistencyBatch.contract.test.ts [ src/hooks/__tests__/multiSystemConsistencyBatch.contract.test.ts ],yes,yes,pending
+"src/hooks/__tests__/recordingFinancialAndCompletionSafety.contract.test.ts > recording refund and completion five-issue safety contracts > #4104 calculates location and rewards from the same booked, noncancelled participants",yes,yes,pending
+"src/hooks/__tests__/recordingFiveIssues.contract.test.ts > recording and AI audio five-issue regression contracts > #4088 replays failed notifications on retries with deterministic, duplicate-safe IDs",yes,yes,pending
+src/hooks/__tests__/recordingFiveIssues.contract.test.ts > recording and AI audio five-issue regression contracts > #4112 preserves the parent genre and applies acoustic only to the child take,yes,yes,pending
+"src/hooks/__tests__/recordingFiveIssues.contract.test.ts > recording and AI audio five-issue regression contracts > #4113 checks both child updates and session linkage, including retry recovery",yes,yes,pending
+src/hooks/__tests__/skillPracticeLifecycle.contract.test.ts > authoritative skill-practice lifecycle contract > allows only the scheduler service to complete practice and retries failures,yes,yes,pending
+src/hooks/__tests__/useCompanies.closure-authority.test.ts > company closure authority boundary > uses UK currency for liquidation messaging,yes,yes,pending
+src/hooks/__tests__/useCompanies.founding-authority.test.ts > useCreateCompany authority boundary > contains no browser-side founding writes,yes,yes,pending
+src/hooks/__tests__/useCompanies.founding-authority.test.ts > useCreateCompany authority boundary > uses UK currency presentation,yes,yes,pending
+src/hooks/__tests__/useCompanyFinance.profit-classification.test.ts > company profit classification > classifies operating income and expenses by transaction type rather than amount sign,yes,yes,pending
+src/hooks/__tests__/useCompanyFinance.transfer-authority.test.ts > company fund transfer authority boundary > uses UK currency formatting,yes,yes,pending
+src/hooks/__tests__/useFinances.authority.test.ts > canonical Financial Command Center UI > keeps band treasuries separate from personal net worth,yes,yes,pending
+src/hooks/__tests__/useFinances.authority.test.ts > canonical Financial Command Center UI > loads the active-character command center instead of compatibility tables,yes,yes,pending
+src/hooks/__tests__/useTourCatchUp.test.tsx > useTourCatchUp > maps insufficient funds without implying a partial charge,yes,yes,pending
+src/hooks/__tests__/useTourCatchUp.test.tsx > useTourCatchUp > uses the authoritative catch-up API,yes,yes,pending
+src/hooks/__tests__/useTourTravelRepair.test.tsx > useTourTravelRepair > regenerates travel through the authoritative API,yes,yes,pending
+src/hooks/__tests__/useTourTravelRepair.test.tsx > useTourTravelRepair > syncs member travel through the authoritative API,yes,yes,pending
+"src/integrations/supabase/__tests__/friends.test.ts > authoritative friendship lifecycle > maps blocked, auth and declined-cooldown failures to useful messages",yes,yes,pending
+src/lib/api/__tests__/authSignupTriggerMigrationOrder.database.test.ts > auth signup trigger migration authority > keeps every accidental duplicate seed timestamp as a no-op,yes,yes,pending
+src/lib/api/__tests__/bandEarningsCoWriters.contract.test.ts > #4119: band earnings must be the only credit writer on journalled paths > credits admin money only once and surfaces earnings failures,yes,yes,pending
+src/lib/api/__tests__/characterScopedBandTravel.database.test.ts > character-scoped band travel database contract > never treats future rejoin legs as in-progress,yes,yes,pending
+src/lib/api/__tests__/cityFestivalPermitUi.test.ts > simplified Festival permit UI > keeps City Hall permits out of the Festival owner workflow,yes,yes,pending
+src/lib/api/__tests__/cleanLabelCatalogueBootstrap.database.test.ts > legacy label catalogue clean bootstrap > does not rely on an authenticated migration session,yes,yes,pending
+src/lib/api/__tests__/duplicateLeaderboardPrototypeMigration.database.test.ts > duplicate leaderboard prototype migration > does not introduce the incompatible is_active leaderboard contract,yes,yes,pending
+src/lib/api/__tests__/festivalOwnerCurrencyConsistency.database.test.ts [ src/lib/api/__tests__/festivalOwnerCurrencyConsistency.database.test.ts ],yes,yes,pending
+src/lib/api/__tests__/jamActivityCompatibilityMigration.database.test.ts > jam and activity compatibility migration > does not recreate or redefine the authoritative jam system,yes,yes,pending
+src/lib/api/__tests__/labelSchemaCompatibilityMigration.database.test.ts > label schema compatibility migration > extends the canonical label schema instead of recreating it,yes,yes,pending
+src/lib/api/__tests__/migrationVersion153000Consolidation.database.test.ts > 20250916153000 migration authority > uses canonical song ownership throughout analytics and growth,yes,yes,pending
+src/lib/api/__tests__/players.smoke.test.ts > profile loading regressions > creates a normalized fallback profile when one does not exist,yes,yes,pending
+src/lib/api/__tests__/productionFiveIssueRemediation.contract.test.ts [ src/lib/api/__tests__/productionFiveIssueRemediation.contract.test.ts ],yes,yes,pending
+src/lib/api/__tests__/profileActivityEndTimes.database.test.ts [ src/lib/api/__tests__/profileActivityEndTimes.database.test.ts ],yes,yes,pending
+src/lib/api/__tests__/songProfileOwnershipMigration.database.test.ts > song profile ownership migration > maps canonical song ownership through artist_id,yes,yes,pending
+src/lib/api/__tests__/tourManagerTravelRepair.contract.test.ts > tour travel repair authority > keeps repair writes behind the shared RPC API,yes,yes,pending
+"src/lib/cityEconomy.test.ts > city economy calculations > models demand with music market, consumer spending, tourism, genre and competition",yes,yes,pending
+src/lib/foodWellness.test.ts > food wellness model > balanced meals improve rolling nutrition within bounds and duplicate processing can be ignored,yes,yes,pending
+src/lib/lottery/rules.test.tsx > weekly lottery shared contract (#4223) > keeps selection and blocks repeat submit while the RPC is pending or rejects,yes,yes,pending
+src/lib/lottery/rules.test.tsx > weekly lottery shared contract (#4223) > locks down the SQL and Edge Function award contract against drift,yes,yes,pending
+src/lib/lottery/rules.test.tsx > weekly lottery shared contract (#4223) > manual picker sends seven sorted numbers and the chosen bonus at $2,yes,yes,pending
+src/lib/lottery/rules.test.tsx > weekly lottery shared contract (#4223) > quick pick submits a valid seven-number ticket without a manual bonus,yes,yes,pending
+src/lib/managerRecommendations.test.ts > buildManagerRecommendations > prioritizes critical vitals and important messages,yes,yes,pending
+src/lib/managerRecommendations.test.ts > buildManagerRecommendations > returns an empty list when no rules match,yes,yes,pending
+src/lib/playerGoals.test.ts > generatePlayerGoals > uses upcoming activities as measurable progress,yes,yes,pending
+src/lib/timeAwayWellness.test.ts > timeAwayWellness > builds capped itineraries and return readiness restrictions,yes,yes,pending
+src/lib/timeAwayWellness.test.ts > timeAwayWellness > derives sustainability from aggregate workload and treats missing history safely,yes,yes,pending
+src/lib/timeAwayWellness.test.ts > timeAwayWellness > keeps staycations affordable and effective without instant burnout cures,yes,yes,pending
+src/pages/BankingApply.test.tsx > BankingApply request correctness (#4254) > prevents rapid duplicate application clicks while pending,yes,yes,pending
+src/pages/MyCompanies.test.tsx > My Companies > keeps a Festival-only owner out of the create-first-company dead end,yes,yes,pending
+src/pages/MyCompanies.test.tsx > My Companies > renders existing holding companies and subsidiaries,yes,yes,pending
+src/pages/MyCompanies.test.tsx > My Companies > supports a direct Festivals deep link from Business navigation,yes,yes,pending
+src/pages/__tests__/Banking.personalTransfers.authority.test.ts > Banking personal-transfer authority and retry contract > starts a new operation when transfer details change,yes,yes,pending
+src/pages/__tests__/RemainingPages.summary-navigation.test.ts > remaining page section panels > keeps raw tab strips only for the Dashboard and Schedule day pickers,yes,yes,pending
+src/pages/__tests__/SpecialistBusiness.summary-navigation.test.ts > Specialist business summary navigation > validates URL sections and preserves other parameters,yes,yes,pending
+"src/pages/__tests__/dailyStipendAtomic.contract.test.ts > daily stipend production compatibility and integrity > rejects client-controlled SXP, AP, VIP and streak values",yes,yes,pending
+src/pages/__tests__/fiveOpenIssueRuntimeCorrections.test.ts > five remaining open issue runtime corrections > #2002 preserves initial TOTP cues until approval catalogue loads and replays after rewind,yes,yes,pending
+src/pages/__tests__/fiveRemainingIssues.contract.test.ts > remaining five-issue hardening regressions > #2002 loads crowd clips into state and pauses playback on visibility and navigation,yes,yes,pending
+src/pages/__tests__/fiveRemainingOperationalFixes.contract.test.ts > five unresolved operational issue regression contracts > #2002 keeps first crowd entrance and applause pending until sound catalogue loads,yes,yes,pending
+src/pages/__tests__/fiveRemainingOperationalFixes.contract.test.ts > five unresolved operational issue regression contracts > #2182 gives staff a logo-gap queue and actual light/dark asset previews,yes,yes,pending
+src/pages/__tests__/fiveRemainingVerifiedHardening.test.ts > five still-open issue regression checks > #2002 only consumes crowd reaction cooldown after playback really starts,yes,yes,pending
+"src/pages/__tests__/fiveRemainingVerifiedHardening.test.ts > five still-open issue regression checks > #2182 treats unsafe URLs as missing sponsor assets, without hiding contracts",yes,yes,pending
+"src/pages/__tests__/openGameplayRegressions.contract.test.ts > regressions: scheduling, inventory, tours and songs > #3080 keeps real zero ticket revenue instead of substituting gig payment",yes,yes,pending
+src/pages/__tests__/recordingCompletionCheckpoint.contract.test.ts > recording completion checkpoint > does not set terminal status before song update,yes,yes,pending
+"src/pages/__tests__/recordingFlowRecovery.contract.test.ts > recording payment, completion and scope safety > #4087 returns paid booking receipts and exposes strictly no-charge repair",yes,yes,pending
+src/pages/__tests__/recordingPaymentSafety.contract.test.ts > recording payments and completion regression contracts > #4087 reports an already paid booking as confirmed despite projection failures,yes,yes,pending
+src/pages/__tests__/recordingPaymentSafety.contract.test.ts > recording payments and completion regression contracts > #4100 invokes atomic booking RPC from the wizard,yes,yes,pending
+"src/pages/__tests__/remainingFiveRuntimeIntegrity.test.ts > next five open issue fixes > #2002 pauses Top of the Pops crowd playback on hide/exit, resumes safely, and frees media",yes,yes,pending
+src/test/adminCronCutoverMigration.contract.test.ts > admin cron monitor historical model cutover > preserves the November 8 table rather than replacing it with a view in place,yes,yes,pending
+src/test/shiftClockOutAuthorization.contract.test.ts > shift clock-out scheduler-only authority (#4215) > does not allow the browser or schedule worker to invoke global payroll,yes,yes,pending
+src/test/videoSimulationProfileOwnership.contract.test.ts > video simulation profile ownership > fails closed when the song has no attributable creator,yes,yes,pending
+src/test/videoSimulationProfileOwnership.contract.test.ts > video simulation profile ownership > selects the owning song profile explicitly,yes,yes,pending
+"src/testing/__tests__/vitestDomEnvironment.test.tsx > Vitest DOM environment > renders, queries, types, clicks and unmounts React components",yes,yes,pending
+src/utils/__tests__/bandGovernanceSecurity.contract.test.ts [ src/utils/__tests__/bandGovernanceSecurity.contract.test.ts ],yes,yes,pending
+src/utils/__tests__/gigLive.test.ts > gig live simulation > applies Festival evidence in the canonical score while preserving normal gigs,yes,yes,pending
+src/utils/__tests__/gigPreshow.test.ts > gig pre-show utilities > opens and locks sessions from configurable windows,yes,yes,pending
+src/utils/__tests__/gigStageProduction.test.ts > gig stage production and soundcheck preparation > calculates server-authoritative production costs and setup time,yes,yes,pending
+src/utils/__tests__/skillCatalogue.test.ts > canonical skill catalogue > uses explicit weighted learning attributes,yes,yes,pending
+src/utils/__tests__/skillCatalogue.test.ts > canonical skill catalogue > warns and records diagnostics for legacy regex fallback only,yes,yes,pending
+src/utils/__tests__/skillCatalogue.test.ts > skill prerequisites and availability > detects circular relationships,yes,yes,pending
+src/utils/__tests__/skillMaintenance.test.ts > skill maintenance > does not rust during grace and enforces protected floor,yes,yes,pending
+src/utils/teachingOutcomeCalculator.test.ts > teachingOutcomeCalculator > blocks under-level teachers and insufficient skill advantage,yes,yes,pending
+src/utils/teachingOutcomeCalculator.test.ts > teachingOutcomeCalculator > enforces teaching skill and mastery requirements,yes,yes,pending
+"supabase/functions/_shared/gigOutcomeCalculator.test.ts > gig outcome calculator > validates missing, absent, incompatible, duplicate, and equipment warnings",yes,yes,pending
+supabase/functions/_shared/recordingOutcomeCalculator.test.ts > recording outcome calculator > keeps source songwriting separate from final master quality,yes,yes,pending
