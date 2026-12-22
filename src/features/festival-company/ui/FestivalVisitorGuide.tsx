@@ -108,7 +108,7 @@ export function FestivalVisitorGuide({ edition: f, phase, onViewTimetable, onVie
               {f.visitorGuide?.siteStyle || f.festivalType || "Site style not yet confirmed"} · {f.stages.length} published stage{f.stages.length === 1 ? "" : "s"}
             </strong></div>
           <div><span className="flex items-center gap-2 text-muted-foreground"><Ticket className="h-4 w-4" /> Ticket sales</span>
-            <strong className="mt-1 block">{festivalVisitorSalesLabel(phase, f.launchStatus)}</strong></div>
+            <strong className="mt-1 block">{festivalVisitorSalesLabel(phase, f.launchStatus, f.soldOut)}</strong></div>
         </div>
       </header>
       <nav aria-label="Jump to visitor information" className="flex flex-wrap gap-2">

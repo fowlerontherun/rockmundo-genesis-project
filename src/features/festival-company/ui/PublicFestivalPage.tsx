@@ -1,6 +1,6 @@
 import "@/components/fm/ui-v2.css";
 import { uiV2Class } from "@/config/uiV2";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { attendanceForPublicFestival, wristbandForPublicFestival } from "../domain/festivalPublicIdentity";
 import { Share2 } from "lucide-react";
 import { ShareMomentSheet } from "@/features/shareable-moments/ShareMomentSheet";
@@ -113,6 +113,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   const { data: festivalMemorabilia = [], isError: memorabiliaError, isPending: memorabiliaPending, refetch: retryMemorabilia } = useMyFestivalMemorabilia(Boolean(user));
   const { data: ticketWallet = [], isError: walletError, isPending: walletPending, refetch: retryWallet } = useMyFestivalTickets(Boolean(user));
   const buy = usePurchaseFestivalTickets();
+  const purchaseInFlight = useRef(false);
   const resetPurchase = buy.reset;
   const checkIn = useCheckInToFestival();
   const leaveEarly = useLeaveFestivalEarly();
@@ -134,7 +135,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   const [activePurchaseProductId, setActivePurchaseProductId] = useState<string | null>(null);
   const [shareMoment, setShareMoment] = useState<ShareMoment | null>(null);
   const [failedFestivalLogo, setFailedFestivalLogo] = useState<string | null>(null);
-  useEffect(() => { setQuantities({}); setActivePurchaseProductId(null); resetPurchase(); }, [festivalCompanyIdentifier, publicSlug, f?.id, profileId, resetPurchase]);
+  useEffect(() => { purchaseInFlight.current = false; setQuantities({}); setActivePurchaseProductId(null); resetPurchase(); }, [festivalCompanyIdentifier, publicSlug, f?.id, f?.festivalLaunchId, user?.id, profileId, resetPurchase]);
 
   if (isLoading) return <main className="p-8" role="status">Loading Festival…</main>;
   if (isError) return <main className="space-y-3 p-8" role="alert">
@@ -152,8 +153,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   const eventPhase = getFestivalPublicEventPhase(f.startsAt, f.endsAt, now);
   const cancelled = f.launchStatus === "cancelled_before_event";
   const eventPhaseLabel = festivalVisitorEventLabel(eventPhase, f.launchStatus);
-  const salesStatus = f.soldOut && f.launchStatus === "tickets_on_sale" && eventPhase !== "dates_ended"
-    ? "Sold out" : festivalVisitorSalesLabel(eventPhase, f.launchStatus);
+  const salesStatus = festivalVisitorSalesLabel(eventPhase, f.launchStatus, f.soldOut);
   const publishedSponsors = orderFestivalPublicSponsors(f.sponsors);
   // Audit the raw immutable projection before display-only deduplication.
   // Historical public projections can predate editor-side URL validation.
@@ -174,7 +174,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   const myFestivalTickets = ticketWallet.filter((ticket) => ticket.festivalSlug === f.slug);
   const myWristband = memorabiliaError ? undefined : wristbandForPublicFestival(myAttendance, festivalMemorabilia);
   const hasAdmissionTicket = !walletError && !walletWaiting && hasIssuedFestivalAdmission(myFestivalTickets);
-  const admissionOnSale = !cancelled && eventPhase !== "dates_ended" &&
+  const admissionOnSale = !!f.festivalLaunchId && !cancelled && eventPhase !== "dates_ended" &&
     f.launchStatus === "tickets_on_sale" && !f.soldOut &&
     f.ticketProducts.some((product) => product.productClass === "admission" &&
       product.saleStatus === "tickets_on_sale" && product.availableQuantity > 0);
@@ -255,7 +255,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
             </div>
             <div className="mt-5">
               {cancelled ? (
-                <p role="alert" className="text-lg font-semibold">This festival edition was cancelled. Ticket sales and festival check-in are closed. Refund arrangements depend on the published ticket terms; no refund outcome is assumed.</p>
+                <p role="alert" className="text-lg font-semibold">This festival edition was cancelled. Ticket sales and festival check-in are closed. No refund is assumed. Check the published ticket terms.</p>
               ) : eventPhase === "upcoming" ? (
                 <Countdown target={f.countdownTarget} />
               ) : eventPhase === "in_progress" ? (
@@ -562,56 +562,70 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
               <p role="status" className="mb-4 rounded-lg border p-3 text-sm">Select an active character from the Character menu before purchasing tickets.</p>
             )}
             <section className="grid gap-4 md:grid-cols-2">
-              {f.ticketProducts.map((p) => (
-                <Card key={p.id}>
-                  <CardHeader><CardTitle>{p.name}</CardTitle></CardHeader>
-                  <CardContent className="space-y-3">
-                    <p className="text-2xl font-bold">{formatFestivalLaunchMoney(p.totalMinor, p.currency)}</p>
-                    <p>{p.accessStartDate}–{p.accessEndDate} · {p.availableQuantity} available</p>
-                    {p.productClass !== "admission" && (
-                      <p className="text-sm text-amber-600">
-                        This is an add-on or upgrade and does not grant Festival admission.
-                      </p>
-                    )}
-                    <label className="block">
-                      Quantity
-                      <input
-                        aria-label={`Quantity for ${p.name}`}
-                        className="ml-2 w-16 rounded border bg-background p-2"
-                        type="number"
-                        min={1}
-                        max={Math.max(1, Math.min(p.purchaseLimit, p.availableQuantity))}
-                        value={quantities[p.id] ?? 1}
-                        disabled={eventPhase === "dates_ended" || f.launchStatus !== "tickets_on_sale" || p.saleStatus !== "tickets_on_sale" || p.availableQuantity === 0}
-                        onChange={(e) => setQuantities((previous) => ({ ...previous, [p.id]: Number(e.target.value) }))}
-                      />
-                    </label>
-                    {!user && f.festivalLaunchId && eventPhase !== "dates_ended" && f.launchStatus === "tickets_on_sale" && p.saleStatus === "tickets_on_sale" && p.availableQuantity > 0 && (
-                      <Button asChild variant="outline"><Link to="/auth">Sign in to purchase</Link></Button>
-                    )}
-                    {user && <Button
-                      disabled={!hasPurchasingCharacter || !f.festivalLaunchId || buy.isPending || eventPhase === "dates_ended" || p.availableQuantity === 0 || f.launchStatus !== "tickets_on_sale" || p.saleStatus !== "tickets_on_sale" || !Number.isSafeInteger(quantities[p.id] ?? 1) || (quantities[p.id] ?? 1) < 1 || (quantities[p.id] ?? 1) > Math.min(p.purchaseLimit, p.availableQuantity)}
-                      onClick={() => {
-                        if (!hasPurchasingCharacter || !f.festivalLaunchId) return;
-                        buy.reset();
-                        setActivePurchaseProductId(p.id);
-                        buy.mutate({
-                          festivalLaunchId: f.festivalLaunchId,
-                          ticketProductId: p.id,
-                          quantity: quantities[p.id] ?? 1,
-                          idempotencyKey: crypto.randomUUID(),
-                        });
-                      }}
-                    >
-                      {buy.isPending && activePurchaseProductId === p.id ? "Completing purchase…" : !hasPurchasingCharacter ? "Select a character" : !f.festivalLaunchId ? "Sales verification pending" : eventPhase === "dates_ended" ? "Festival ended" : p.availableQuantity === 0 ? "Sold out" : f.launchStatus !== "tickets_on_sale" || p.saleStatus !== "tickets_on_sale" ? "Sales unavailable" : "Confirm purchase"}
-                    </Button>}
-                    {buy.isError && activePurchaseProductId === p.id && <p role="alert">{buy.error.message.replaceAll("_", " ")}</p>}
-                    {buy.isSuccess && activePurchaseProductId === p.id && (
-                      <p role="status">Purchase complete. {buy.data.tickets.length} ticket(s) issued.</p>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
+              {f.ticketProducts.map((p) => {
+                const limit = Math.min(p.purchaseLimit, p.availableQuantity);
+                const quantity = quantities[p.id] ?? 1;
+                const validQuantity = Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= limit;
+                const salesOpen = !!f.festivalLaunchId && eventPhase !== "dates_ended"
+                  && !(f.soldOut && p.productClass === "admission")
+                  && f.launchStatus === "tickets_on_sale" && p.saleStatus === "tickets_on_sale"
+                  && Number.isSafeInteger(limit) && limit > 0;
+                const canSubmit = salesOpen && hasPurchasingCharacter && validQuantity && !buy.isPending;
+                return (
+                  <Card key={p.id}>
+                    <CardHeader><CardTitle>{p.name}</CardTitle></CardHeader>
+                    <CardContent className="space-y-3">
+                      <p className="text-2xl font-bold">{formatFestivalLaunchMoney(p.totalMinor, p.currency)}</p>
+                      <p>{p.accessStartDate}–{p.accessEndDate} · {p.availableQuantity} available</p>
+                      {p.productClass !== "admission" && (
+                        <p className="text-sm text-amber-600">
+                          This is an add-on or upgrade and does not grant Festival admission.
+                        </p>
+                      )}
+                      <label className="block">
+                        Quantity
+                        <input
+                          aria-label={`Quantity for ${p.name}`}
+                          className="ml-2 w-16 rounded border bg-background p-2"
+                          type="number"
+                          min={1}
+                          max={salesOpen ? limit : undefined}
+                          aria-invalid={salesOpen && !validQuantity}
+                          value={quantities[p.id] ?? 1}
+                          disabled={!salesOpen || buy.isPending}
+                          onChange={(e) => setQuantities((previous) => ({ ...previous, [p.id]: Number(e.target.value) }))}
+                        />
+                      </label>
+                      {salesOpen && !validQuantity && <p role="alert">Enter a whole quantity from 1 to {limit}.</p>}
+                      {!user && salesOpen && (
+                        <Button asChild variant="outline"><Link to="/auth">Sign in to purchase</Link></Button>
+                      )}
+                      {user && <Button
+                        disabled={!canSubmit}
+                        onClick={() => {
+                          if (!canSubmit || !f.festivalLaunchId || purchaseInFlight.current) return;
+                          const idempotencyKey = crypto.randomUUID();
+                          purchaseInFlight.current = true;
+                          buy.reset();
+                          setActivePurchaseProductId(p.id);
+                          buy.mutate({
+                            festivalLaunchId: f.festivalLaunchId,
+                            ticketProductId: p.id,
+                            quantity,
+                            idempotencyKey,
+                          }, { onSettled: () => { purchaseInFlight.current = false; } });
+                        }}
+                      >
+                        {buy.isPending && activePurchaseProductId === p.id ? "Completing purchase…" : !hasPurchasingCharacter ? "Select a character" : !f.festivalLaunchId ? "Sales verification pending" : eventPhase === "dates_ended" ? "Festival ended" : p.availableQuantity === 0 || (f.soldOut && p.productClass === "admission") ? "Sold out" : !salesOpen ? "Sales unavailable" : "Confirm purchase"}
+                      </Button>}
+                      {buy.isError && activePurchaseProductId === p.id && <p role="alert">{buy.error.message.replaceAll("_", " ")}</p>}
+                      {buy.isSuccess && activePurchaseProductId === p.id && (
+                        <p role="status">Purchase complete. {buy.data.tickets.length} ticket(s) issued.</p>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </section>
           </TabsContent>
 

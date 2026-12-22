@@ -16,7 +16,7 @@ describe("public festival visitor-guide regressions", () => {
     expect(page).toContain("cancelled ? (");
     expect(page).toContain("This festival edition was cancelled.");
     expect(page).toContain("No refund is assumed");
-    expect(page).toContain("festivalVisitorSalesLabel(eventPhase, f.launchStatus)");
+    expect(page).toContain("festivalVisitorSalesLabel(eventPhase, f.launchStatus, f.soldOut)");
     expect(helpers).toContain('if (launchStatus === "cancelled_before_event") return "Festival cancelled"');
   });
 
