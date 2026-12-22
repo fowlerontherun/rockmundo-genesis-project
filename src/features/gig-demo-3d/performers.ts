@@ -16,6 +16,7 @@ import type { PerformanceAccent } from './performanceAccents';
 import { guitarSweep, singerFlourishTarget, type StageFlourish } from './stageFlourish';
 import { drumPhrase } from './drumPhrases';
 import { kneelGeometry } from './soloKneel';
+import { secondaryMotion, blendHem } from './secondaryMotion';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
@@ -490,6 +491,7 @@ export class Musician {
     stageFlourish: StageFlourish | null = null;
     stageTurn?: StageTurn;
     soloKneel = 0;
+    responsiveCloth = false;
     private portableRigRestY = 0;
     private scale: number;
     private bodyBuild = 1;
@@ -819,20 +821,25 @@ export class Musician {
                 if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = blink;
             }
         }
+        const accent = performing && !this.walking && !reduced ? this.performanceAccent : null;
+        const gesture = performing && !this.walking && !reduced ? this.stageFlourish : null;
+        const secondary = secondaryMotion(seconds,this.phase,this.travelSpeed,this.travelDistance,this.stageTurn,accent,gesture,this.soloKneel,
+            this.responsiveCloth && !reduced && this.role!=='fan' && (performing || this.walking || !!this.stageTurn));
         if (this.hairTargets.length) {
             const hair = stageHairMotion(seconds, this.phase, energy, this.walking, performing, reduced);
             for (const { mesh, sway, swing } of this.hairTargets) {
                 if (mesh.morphTargetInfluences) {
-                    mesh.morphTargetInfluences[sway] = hair[0];
-                    mesh.morphTargetInfluences[swing] = hair[1];
+                    mesh.morphTargetInfluences[sway] = T.MathUtils.lerp(hair[0],secondary.hairSide,secondary.blend);
+                    mesh.morphTargetInfluences[swing] = T.MathUtils.lerp(hair[1],secondary.hairBack,secondary.blend);
                 }
             }
         }
         for (const { mesh, side, rest } of this.hoodieCords) {
-            mesh.rotation.z = rest + hoodieCordSway(seconds, this.phase, side, energy, this.walking, performing, reduced);
+            mesh.rotation.z = rest + T.MathUtils.lerp(hoodieCordSway(seconds, this.phase, side, energy, this.walking, performing, reduced),secondary.cord,secondary.blend);
         }
         if (this.hemTargets.length) {
-            const hem = skirtHemMotion(seconds, this.phase, energy, this.walking, performing, reduced);
+            const baseHem = skirtHemMotion(seconds, this.phase, energy, this.walking, performing, reduced);
+            const hem = secondary.blend>0 ? blendHem(baseHem,secondary,seconds,this.phase) : baseHem;
             for (const { mesh, a, b } of this.hemTargets) {
                 if (mesh.morphTargetInfluences) {
                     mesh.morphTargetInfluences[a] = hem[0];
@@ -843,17 +850,16 @@ export class Musician {
         if (this.outerwearTargets.length) {
             const hemMotion = outerwearHemMotion(seconds, this.phase, energy, this.walking, performing, reduced);
             for (const { mesh, index } of this.outerwearTargets) {
-                if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = hemMotion;
+                if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = Math.min(1,hemMotion+secondary.hem*.35);
             }
         }
         if (this.necklaceTargets.length) {
             const chainSway = reduced || (!this.walking && !performing) ? 0 : Math.sin(seconds * (this.walking ? 6.2 : 3.1) + this.phase - .7) * (this.walking ? .8 : .5 * T.MathUtils.clamp(energy, 0, 1));
             for (const { mesh, index } of this.necklaceTargets) {
-                if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = chainSway;
+                if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = T.MathUtils.lerp(chainSway,secondary.necklace,secondary.blend);
             }
         }
-        const accent = performing && !this.walking && !reduced ? this.performanceAccent : null;
-        const gesture = performing && !this.walking && !reduced ? this.stageFlourish : null;
+
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
             performing && !reduced && !this.walking && !vocalActive && (this.role === 'guitar' || this.role === 'bass'), this.performanceGenre);
