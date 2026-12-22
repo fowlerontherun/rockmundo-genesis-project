@@ -80,7 +80,8 @@ describe("LuthieryWorkbench interactions", () => {
     expect(screen.getByRole("button", { name: /Hand-wound Boutique/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Tier 4" }));
-    expect(screen.queryAllByRole("button", { name: /Single Coil/i })[0]).not.toBeInTheDocument();
+    expect(screen.getByText(/Current selection outside this tier: Single Coil/i)).toBeInTheDocument();
+    expect(screen.queryAllByRole("button", { name: /Single Coil/i })).toHaveLength(0);
     expect(screen.getByRole("button", { name: /Hand-wound Boutique/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "All tiers" }));
