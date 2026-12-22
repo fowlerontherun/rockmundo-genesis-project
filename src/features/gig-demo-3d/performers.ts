@@ -870,6 +870,7 @@ export class Musician {
         if (torso && performing && !reduced) {
             torso.rotation.x += expression.torsoPitch + (accent?.pitch ?? 0) + (gesture?.torso ?? 0);
             torso.rotation.z += accent?.roll ?? 0;
+            torso.rotation.y += gesture?.torsoTurn ?? 0;
             const section = this.performanceSection;
             const sectionProgress = T.MathUtils.clamp(this.sectionProgress, 0, 1);
             if (section === 'chorus') {
@@ -1076,7 +1077,7 @@ export class Musician {
                 const fill = gesture?.drum ?? 0;
                 const sticks = rig.tools.filter(tool => tool.name.startsWith('playing-stick'));
                 const phraseId = String(rig.root.userData.instrumentId ?? '');
-                if (gesture && this.stageFlourish && (gesture.drum > 0 || gesture.head > 0)) {
+                if (gesture?.drumPhraseEnabled && crash < .05 && fill < .05) {
                     [rig.left, rig.right].forEach((grip,index) => {
                         const phrase = drumPhrase(t,index===0?1:-1,this.performanceSection ?? '',this.sectionProgress,energy,true,phraseId==='jazz_drums');
                         if (!phrase) return;
