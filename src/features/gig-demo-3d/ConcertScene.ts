@@ -29,6 +29,7 @@ import { ensembleJump, ensembleLightLift, songLightPalette } from './ensembleAcc
 import { stageFlourish } from './stageFlourish';
 import { soloKneelAmount, instrumentReflectionMultiplier } from './soloKneel';
 import { directGigCamera, gigTrackingOffset } from './gigCameraSequence';
+import { actionCameraSubjects, frameActionSolo } from './actionCamera';
 import { frameVenueBand, frameVenuePerformer } from './venueCameraAngles';
 import { frameTvPerformance, studioPerformerMotion, TV_PERFORMANCE_SHOTS } from './tvPerformanceDirection';
 import { buildFestivalOutdoorAtmosphere } from './festivalOutdoorAtmosphere';
@@ -392,6 +393,15 @@ export class ConcertScene {
       const ending=finalePresentation(this.playback.finaleProgress,reducedMotion);
       selected=ending.wide?'front':'band_medium';
     }
+    const actionSubjects = actionCameraSubjects(
+      this.actors.map(actor=>{
+        const state=this.playback?.performers.find(p=>p.id===actor.id);
+        return {id:actor.id,visible:actor.root.visible,role:actor.role,position:actor.root.position.toArray() as [number,number,number],
+          reservedRoute:state?.travelDistance!==undefined,partnerId:state?.partnerId,exchanging:state?.exchanging};
+      }),this.seconds,this.playback?.section,this.playback?.focusId,
+      camera==='director' && !reducedMotion && !!this.venueProfile && !!this.playback?.performing
+        && !this.options?.television && !this.options?.djClub && !entranceActor && this.playback?.finaleProgress===undefined);
+    if(actionSubjects.length) selected='band_medium';
     const shot = CAMERAS[selected];
     let shotFov: number = shot.fov;
     this.cameraPos.fromArray(shot.position); this.targetPos.fromArray(shot.target);
@@ -502,6 +512,12 @@ export class ConcertScene {
       const subject = entranceActor.root.position.toArray() as [number, number, number];
       const pose = frameVenueBand(this.venueProfile, [subject], this.camera.aspect);
       this.targetPos.fromArray(pose.target); this.cameraPos.fromArray(pose.position); shotFov = pose.fov;
+    }
+    if(actionSubjects.length && this.venueProfile){
+      const pose=actionSubjects.length===1
+        ? frameActionSolo(actionSubjects[0].position,this.venueProfile.stageHeight,this.camera.aspect)
+        : frameVenueBand(this.venueProfile,actionSubjects.map(s=>s.position),this.camera.aspect);
+      this.targetPos.fromArray(pose.target); this.cameraPos.fromArray(pose.position); shotFov=pose.fov;
     }
     if (!this.options && this.camera.aspect < 1.15 && selected === 'front') this.cameraPos.z += (1.15 - this.camera.aspect) * 8;
 
