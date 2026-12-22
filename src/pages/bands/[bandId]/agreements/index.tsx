@@ -154,7 +154,7 @@ function Workspace({ bandId, profileId }: { bandId: string; profileId: string })
 
       <div className="flex flex-wrap gap-2">
         <Link className="rounded-md border px-3 py-2" to={`/bands/${bandId}/agreements/new`}>Member agreement</Link>
-        <Link className="rounded-md border px-3 py-2" to={`/bands/${bandId}/leave`}>Departure notice</Link>
+        <Link className="rounded-md border px-3 py-2" to={`/bands/${bandId}/leave`}>Review departure</Link>
       </div>
 
       {data.permissions.canManage && (

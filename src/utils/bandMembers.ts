@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export async function leaveBand(userId: string, bandId: string) {
-  const { data, error } = await supabase.rpc('leave_band_atomic' as any, {
+  const { data, error } = await supabase.rpc('leave_band_atomic', {
     p_band_id: bandId,
   });
   if (error) throw error;
