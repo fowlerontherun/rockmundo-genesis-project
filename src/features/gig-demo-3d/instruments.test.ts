@@ -8,7 +8,8 @@ import { SKILL_TREE_DEFINITIONS } from '@/data/skillTree';
 import { disposeModel } from '@/features/player-model/model';
 import { STAGE_INSTRUMENTS, stageAssignment, type InstrumentId } from './instrumentCatalog';
 import { Musician } from './performers';
-import { buildInstrument, cymbalStrikeMotion, stringResonance } from './instruments';
+import { stageJump } from './performanceAccents';
+import { buildInstrument, cymbalStrikeMotion, stringResonance, stringStrokePosition } from './instruments';
 // Exercise both body frames in a DOM-enabled test environment.
 const models: T.Object3D[] = [];
 // Node Buffers and jsdom have different ArrayBuffer realms. Copy into the
@@ -242,4 +243,39 @@ it('animates anchored electric strings only during active picking', () => {
     rig.animate(.04, 1, true);
     expect(Array.from(positions.array)).toEqual(rest);
     disposeModel(rig.root);
+});
+
+
+it('maintains a continuous guitar stroke across subdivision boundaries', () => {
+    for (let step=1;step<=64;step++) {
+        const time=step/8;
+        expect(stringStrokePosition(time-.000001,false)).toBeCloseTo(stringStrokePosition(time,false),4);
+    }
+    expect(stringStrokePosition(.1,false)).toBeGreaterThan(.8);
+    expect(stringStrokePosition(.23,false)).toBeLessThan(0);
+});
+
+it('keeps guitar grips and a planted crouch finite during expressive jumps', () => {
+    for (const model of models) {
+        const actor = new Musician(model,'guitar',[0,0,0],0,undefined,undefined,'electric_guitar');
+        actor.performanceSection='chorus';
+        actor.sectionProgress=.5;
+        const rig=actor.instrumentRig!;
+        const pose=(t:number)=>{
+            actor.performanceAccent=stageJump(t,.19);
+            actor.root.position.y=actor.performanceAccent.lift;
+            actor.update(t,.9,false);
+            for (const [side,grip] of [['L',rig.left],['R',rig.right]] as const) {
+                const wrist=actor.bones.get(`Hand.${side}`)!.getWorldPosition(new T.Vector3());
+                expect(wrist.distanceTo(grip.getWorldPosition(new T.Vector3()))).toBeLessThan(.17);
+            }
+            return actor.bones.get('Hips')!.matrixWorld.toArray();
+        };
+        const first=pose(.115);
+        pose(.45);
+        pose(.85);
+        expect(pose(.115)).toEqual(first);
+        disposeModel(actor.root);
+        if(actor.equipment) disposeModel(actor.equipment);
+    }
 });
