@@ -112,12 +112,13 @@ export function concertLightingBalance(nightConcert: boolean) {
 export function nightSpotCue(p:VenueProfile, source:LightPosition, ordinal:number, count:number, seconds:number, section:PerformanceSection|undefined, progress:number, reduced:boolean, focus?:LightPosition, secondary?:LightPosition) {
   const t = reduced || !Number.isFinite(seconds) ? 0 : Math.max(0,seconds);
   const front = source[2] > .65-p.stageDepth*.40 || count<=2;
-  const weight = ease(progress/.18)*(1-ease((progress-.82)/.18));
+  const pProgress=Number.isFinite(progress)?progress:0;
+  const weight = ease(pProgress/.18)*(1-ease((pProgress-.82)/.18));
   const solo=section==='solo'?weight:0;
   const chorus=section==='chorus'?weight:0;
   const breakdown=section==='breakdown'?weight:0;
   const phase=t*.20+ordinal*1.63+p.seed*.017;
-  const preferred = ordinal%2===0 ? focus ?? secondary : secondary ?? focus;
+  const preferred = ordinal%2===0 || section==='solo' && ordinal%4===1 ? focus ?? secondary : secondary ?? focus;
   const movingTarget:LightPosition = front && preferred
     ? [preferred[0],preferred[1]+1.0,preferred[2]]
     : [source[0]*.63+Math.sin(phase)*Math.min(2.1,p.stageWidth*.09),p.stageHeight+.40,.65-p.stageDepth*(.34+.13*Math.cos(phase*.7))];
