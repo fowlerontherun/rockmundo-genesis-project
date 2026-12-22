@@ -34,7 +34,10 @@ export type CohesionEvent = {
 };
 
 export type BandLineupMember = {
+  id: string;
   profile_id: string;
+  instrument_roles?: string[] | null;
+  vocal_role?: string | null;
   role: string | null;
   instrument_role: string | null;
   profiles: { id: string; username: string | null; display_name: string | null } | null;
@@ -88,7 +91,7 @@ export function useBandObjectivesAndLineups(bandId: string) {
         client.from("band_objectives").select("id,band_id,objective_type,title,target_value,progress_value,status,deadline_at,completed_at,created_at").eq("band_id", bandId).order("created_at", { ascending: false }),
         client.from("band_cohesion_events").select("id,contribution_type,chemistry_delta,cohesion_delta,explanation,occurred_at").eq("band_id", bandId).order("occurred_at", { ascending: false }).limit(20),
         client.from("gigs").select("id,scheduled_date,status,started_at,completed_at").eq("band_id", bandId).order("scheduled_date", { ascending: true }).limit(25),
-        client.from("band_members").select("profile_id,role,instrument_role,profiles:profiles!band_members_profile_id_fkey(id,username,display_name)").eq("band_id", bandId).eq("member_status", "active"),
+        client.from("band_members").select("id,profile_id,role,instrument_role,instrument_roles,vocal_role,profiles:profiles!band_members_profile_id_fkey(id,username,display_name)").eq("band_id", bandId).eq("member_status", "active"),
         client.from("gig_performers").select("id,gig_id,profile_id,role_or_instrument,lineup_status").eq("band_id", bandId),
         client.from("gig_lineup_state").select("gig_id,status,version,finalised_at").eq("band_id", bandId),
         client.from("gig_lineup_correction_requests").select("id,gig_id,requester_profile_id,target_profile_id,requested_action,reason,status,resolution_note,created_at").eq("band_id", bandId).order("created_at", { ascending: false }).limit(30),

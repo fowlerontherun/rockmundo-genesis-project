@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { getPerformerCapabilities } from "@/features/stagecraft/rosterCapabilities";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -121,6 +122,33 @@ export function BandObjectivesLineupsTab({ bandId }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Musician capabilities</CardTitle>
+          <CardDescription>Current roster roles available for future song arrangements. These are not finalised gig assignments.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {data.members.length === 0 ? <p className="text-sm text-muted-foreground">No active musicians.</p> : null}
+          {data.members.map((member) => {
+            const capabilities = getPerformerCapabilities(member);
+            if (!capabilities) return null;
+            return (
+              <div key={member.id ?? capabilities.performerId} className="space-y-2 rounded-md border p-3">
+                <p className="font-medium break-words">{member.profiles?.display_name || member.profiles?.username || "Band member"}</p>
+                <div className="flex flex-wrap gap-1">
+                  {capabilities.options.map((option) => (
+                    <Badge key={option.role} variant="outline" className="whitespace-normal">{option.role}</Badge>
+                  ))}
+                  {!capabilities.options.length ? <span className="text-xs text-muted-foreground">No recognised musical roles</span> : null}
+                </div>
+                <p className="text-xs text-muted-foreground">Suggested default: {capabilities.defaultRoles.map((option) => option.role).join(" + ") || "Not assigned"}</p>
+                {capabilities.unsupportedRoles.length ? <p className="text-xs text-muted-foreground">Needs review: {capabilities.unsupportedRoles.join(", ")}</p> : null}
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Users className="h-5 w-5" /> Authoritative gig lineups</CardTitle><CardDescription>Leaders can edit a draft lineup. Once finalised, changes require an auditable correction request.</CardDescription></CardHeader>
