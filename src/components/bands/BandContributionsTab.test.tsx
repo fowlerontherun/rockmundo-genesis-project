@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-let queryState: any;
+import type { BandContributionEvent } from "@/lib/bandContributions";
+
+let queryState: { data?: BandContributionEvent[]; isLoading: boolean; isError: boolean; error: Error | null; refetch?: () => void };
 
 vi.mock("@/hooks/useBandContributions", () => ({
   useBandContributions: () => queryState,
@@ -32,7 +34,7 @@ describe("BandContributionsTab", () => {
 
     expect(screen.getByText("Recent contributions")).toBeInTheDocument();
     expect(screen.getAllByText("Riley Riff").length).toBeGreaterThan(0);
-    expect(screen.getByText("Rehearsal attendance")).toBeInTheDocument();
+    expect(screen.getByText("Attended rehearsal")).toBeInTheDocument();
     expect(screen.getByText("Member summary")).toBeInTheDocument();
     expect(screen.getByText("Verified participation")).toBeInTheDocument();
   });
@@ -45,24 +47,28 @@ describe("BandContributionsTab", () => {
   });
 
   it("renders backend error state", () => {
-    queryState = { data: undefined, isLoading: false, isError: true, error: new Error("denied") };
+    const refetch = vi.fn();
+    queryState = { refetch, data: [event], isLoading: false, isError: true, error: new Error("denied") };
     render(<BandContributionsTab bandId="band-1" />);
 
     expect(screen.getByText("Unable to load participation history")).toBeInTheDocument();
-    expect(screen.getByText("denied")).toBeInTheDocument();
+    expect(screen.queryByText("denied")).toBeNull();
+    expect(screen.queryByText("Riley Riff")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry participation history" }));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 
   it("renders loading state", () => {
     queryState = { data: undefined, isLoading: true, isError: false, error: null };
-    const { container } = render(<BandContributionsTab bandId="band-1" />);
+    render(<BandContributionsTab bandId="band-1" />);
 
-    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
+    expect(screen.getByRole("status", { name: "Loading participation history" })).toBeInTheDocument();
   });
 
   it("renders unsupported contribution type fallback", () => {
     queryState = { data: [{ ...event, contribution_type: "future_type", metadata: {} }], isLoading: false, isError: false, error: null };
     render(<BandContributionsTab bandId="band-1" />);
 
-    expect(screen.getByText("Band activity")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Recent band contribution events" })).getByText("Band activity")).toBeInTheDocument();
   });
 });
