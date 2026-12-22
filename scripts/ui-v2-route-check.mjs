@@ -35,3 +35,14 @@ const rows = read("docs/ui-v2/phase-20/routes.csv").trimEnd().split(/\r?\n/).sli
 assert.deepEqual(rows.map(row => row.split(",", 3).join(",")).sort(), routes.sort(),
   "Reconcile routes.csv with App.tsx before certifying this build");
 console.log("Matched %d route entries", routes.length);
+
+// A route can still match after a page has moved. Reject stale source links
+// and missing review tasks without parsing free-form evidence as columns.
+const sources = new Set();
+for (const row of rows) {
+  const match = row.match(/,(src\/[\w./[\]-]+\.tsx?),([^,]+),([^,]+)$/);
+  assert(match, "Missing source, indicator or next review for " + row.split(",")[0]);
+  sources.add(match[1]);
+}
+for (const file of sources) read(file);
+console.log("Verified %d distinct source paths", sources.size);
