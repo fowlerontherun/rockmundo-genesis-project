@@ -27,10 +27,10 @@ export function stageSegmentClear(a: StagePoint, b: StagePoint, obstacles: reado
 
 /** Choose alternate front, diagonal, side and rear lanes across successive
  * excursions. A blocked lane falls back to a shorter or different one. */
-export function stageRoamTarget(home: StagePoint, bounds: StageBounds, obstacles: readonly StageObstacle[], cycle: number, role: string, energetic: boolean): StagePoint | null {
+export function stageRoamTarget(home: StagePoint, bounds: StageBounds, obstacles: readonly StageObstacle[], cycle: number, role: string, energetic: boolean, cycleSeconds = STAGE_ROAM_SECONDS): StagePoint | null {
   const directions = [[0,1],[.8,.6],[-.8,.6],[1,0],[-1,0],[.8,-.6],[-.8,-.6],[0,-1]];
   const offset = ((Math.floor(cycle)*3 % directions.length)+directions.length)%directions.length;
-  const radius = energetic ? (role === 'vocals' ? 4.8 : 3.7) : role === 'bass' ? 1.9 : role === 'vocals' ? 3 : 2.6;
+  const radius = (energetic ? (role === 'vocals' ? 4.8 : 3.7) : role === 'bass' ? 1.9 : role === 'vocals' ? 3 : 2.6) * clamp(cycleSeconds/STAGE_ROAM_SECONDS);
   for (const scale of [1,.7,.45]) {
     for (let n=0;n<directions.length;n++) {
       const [dx,dz] = directions[(offset+n)%directions.length];
@@ -59,13 +59,14 @@ export function sampleStageTravel(from: StagePoint, to: StagePoint, elapsed: num
 
 /** A complete excursion fits within one song segment. Hold the destination
  * facing fans, then return; the next performer gets the next turn. */
-export function stageRoam(home: StagePoint, target: StagePoint | null, seconds: number): StageTravel {
+export function stageRoam(home: StagePoint, target: StagePoint | null, seconds: number, cycleSeconds = STAGE_ROAM_SECONDS): StageTravel {
   if (!target || !Number.isFinite(seconds)) return rest(home);
-  const t = ((seconds % STAGE_ROAM_SECONDS)+STAGE_ROAM_SECONDS)%STAGE_ROAM_SECONDS;
+  const scale = clamp(cycleSeconds/STAGE_ROAM_SECONDS,.5,1);
+  const t = ((seconds/scale % STAGE_ROAM_SECONDS)+STAGE_ROAM_SECONDS)%STAGE_ROAM_SECONDS;
   if (t < .5 || t >= 10.5) return rest(home);
-  if (t < 4.5) return sampleStageTravel(home,target,t-.5,4);
+  if (t < 4.5) return sampleStageTravel(home,target,(t-.5)*scale,4*scale);
   if (t < 6.5) return rest(target);
-  return sampleStageTravel(target,home,t-6.5,4,length(home,target));
+  return sampleStageTravel(target,home,(t-6.5)*scale,4*scale,length(home,target));
 }
 
 /** Foot cycle driven by distance rather than an unrelated animation clock.
