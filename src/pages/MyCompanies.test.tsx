@@ -55,7 +55,6 @@ vi.mock("@/features/festival-company", () => ({
 describe("My Companies", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    window.history.replaceState(null, "", "/my-companies");
     useCompanies.mockReturnValue({
       data: [],
       isLoading: false,
@@ -98,10 +97,10 @@ describe("My Companies", () => {
     expect(screen.getByText("Touring Holdings")).toBeInTheDocument();
     expect(screen.getByText("Roadrunner Records")).toBeInTheDocument();
     expect(
-      screen.getByRole("tab", { name: "Holding (1)" }),
+      screen.getByRole("tab", { name: /^Holding 1\b/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("tab", { name: "Subsidiaries (1)" }),
+      screen.getByRole("tab", { name: /^Subsidiaries 1\b/ }),
     ).toBeInTheDocument();
   });
 
@@ -124,13 +123,17 @@ describe("My Companies", () => {
     expect(screen.getByText("My Festivals")).toBeInTheDocument();
     expect(screen.getByText("Festival company: Shock Festival")).toBeInTheDocument();
     expect(
-      screen.getByRole("tab", { name: "Festivals (1)" }),
+      screen.getByRole("tab", { name: /^Festivals 1\b/ }),
     ).toHaveAttribute("data-state", "active");
     expect(screen.queryByText("Start Your Business Empire")).not.toBeInTheDocument();
   });
 
+  it("opens eligibility for a first-time owner via the tab parameter", () => {
+    baseRender(<MemoryRouter initialEntries={["/my-companies?tab=festivals"]}><MyCompanies /></MemoryRouter>);
+    expect(screen.getByText("Festival eligibility")).toBeInTheDocument();
+  });
+
   it("supports a direct Festivals deep link from Business navigation", () => {
-    window.history.replaceState(null, "", "/my-companies#festivals");
     useCompanies.mockReturnValue({
       data: [
         { id: "holding-1", name: "Touring Holdings", company_type: "holding" },
@@ -141,10 +144,10 @@ describe("My Companies", () => {
       refetch,
     });
 
-    render(<MyCompanies />);
+    baseRender(<MemoryRouter initialEntries={["/my-companies#festivals"]}><MyCompanies /></MemoryRouter>);
 
     expect(
-      screen.getByRole("tab", { name: "Festivals (0)" }),
+      screen.getByRole("tab", { name: /^Festivals 0\b/ }),
     ).toHaveAttribute("data-state", "active");
     expect(screen.getByText("Festival eligibility")).toBeInTheDocument();
   });
