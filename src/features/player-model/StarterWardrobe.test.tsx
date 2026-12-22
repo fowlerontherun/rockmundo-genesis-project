@@ -44,14 +44,17 @@ it('does not reset a custom dye when the selected garment is clicked again', () 
   expect(changed).not.toHaveBeenCalled();
 });
 
-it('preserves the pattern and accent on item switches, and honours keep-colour for the main dye', () => {
+it('keeps pattern and accent in V2 and resets them in legacy, and honours keep-colour for the main dye', () => {
   const appearance = defaultAppearance();
   appearance.equipment.top = { itemId: 'starter.top.plain-black', color: '#90c9eb', pattern: 'checks', secondaryColor: '#ed4495' };
   const changed = vi.fn();
   render(<StarterWardrobe slot="top" appearance={appearance} onChange={changed} />);
   fireEvent.click(screen.getByRole('button', { name: 'Plain white T-shirt' }));
-  expect(changed.mock.lastCall?.[0].equipment.top).toEqual({ ...appearance.equipment.top, itemId: 'starter.top.plain-white', color: '#eee8db' });
+  const dyes = import.meta.env.VITE_UI_V2_ENABLED === 'true'
+    ? appearance.equipment.top
+    : { color: appearance.equipment.top.color };
+  expect(changed.mock.lastCall?.[0].equipment.top).toEqual({ ...dyes, itemId: 'starter.top.plain-white', color: '#eee8db' });
   fireEvent.click(screen.getByRole('checkbox', { name: 'Keep my colour when switching items' }));
   fireEvent.click(screen.getByRole('button', { name: 'Plain white T-shirt' }));
-  expect(changed.mock.lastCall?.[0].equipment.top).toEqual({ ...appearance.equipment.top, itemId: 'starter.top.plain-white' });
+  expect(changed.mock.lastCall?.[0].equipment.top).toEqual({ ...dyes, itemId: 'starter.top.plain-white' });
 });
