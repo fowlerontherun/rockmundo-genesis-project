@@ -30,9 +30,9 @@ describe('individual stage flourishes',()=>{
     expect(sample(11.4,'guitar',1)).not.toEqual(sample(11.4,'guitar',0));
   });
   it('offers singer crowd gestures and staggered drum accents',()=>{
-    expect(sample(2.25,'vocals').singerKind).toBe('punch');
-    expect(sample(11.4,'vocals').singerKind).toBe('reach');
-    expect(sample(20.46,'vocals').singerKind).toBe('wave');
+    expect(sample(2.25,'vocals',0,'Rock').singerKind).toBe('punch');
+    expect(sample(11.4,'vocals',0,'Rock').singerKind).toBe('reach');
+    expect(sample(20.46,'vocals',0,'Rock').singerKind).toBe('wave');
     expect(sample(5.8,'drums').drum).toBeGreaterThan(.8);
     expect(sample(2.25,'drums').drum).toBe(0);
     expect(singerFlourishTarget('punch',0)[1]).toBeGreaterThan(1.8);
