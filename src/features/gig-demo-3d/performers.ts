@@ -1068,16 +1068,19 @@ export class Musician {
                 rig.right.position.z = T.MathUtils.lerp(rig.right.position.z, .225, releaseHold);
             }
             if (rig.family === 'kit' && !reduced && performing) {
-                const crash = Math.max(drumTransitionAccent(this.performanceSection ?? '', this.sectionProgress), (gesture?.drum ?? 0) * .72);
-                if (crash > 0) {
+                const crash = drumTransitionAccent(this.performanceSection ?? '', this.sectionProgress);
+                const fill = gesture?.drum ?? 0;
+                if (crash > 0 || fill > 0) {
                     const sticks = rig.tools.filter(tool => tool.name.startsWith('playing-stick'));
                     const targets = [new T.Vector3(.7, 1.46, 1), new T.Vector3(-.75, 1.3, .65)];
                     [rig.left, rig.right].forEach((grip, index) => {
                         const target = targets[index];
-                        grip.position.lerp(kitWristTarget(target, .16 * crash), crash);
+                        const pulse = .5 + .5 * Math.cos(t * Math.PI * 4 + index * Math.PI);
+                        const blend = Math.max(crash, fill * pulse * .72);
+                        grip.position.lerp(kitWristTarget(target, .16 * blend), blend);
                         const stick = sticks[index];
                         if (stick && stick.userData.strikeTarget instanceof T.Vector3) {
-                            stick.userData.strikeTarget = stick.userData.strikeTarget.clone().lerp(target, crash);
+                            stick.userData.strikeTarget = stick.userData.strikeTarget.clone().lerp(target, blend);
                         }
                     });
                 }
@@ -1176,11 +1179,7 @@ export class Musician {
                 this.hand('R', rightTarget, rightPole);
             }
             if (rig.family === 'voice' && !reduced && performing) {
-                if (gesture && gesture.singer > 0) {
-                    const base = this.point(...singerGesture(t, this.phase));
-                    base.lerp(this.point(...singerFlourishTarget(gesture.singerKind, gesture.arc)), gesture.singer);
-                    this.hand('L', base, this.point(.68, 1.37, .22));
-                } else if (this.performanceSection === 'chorus') {
+                if (this.performanceSection === 'chorus') {
                     // Keep the free left arm on its own side; smoothly vary the
                     // gesture instead of snapping it across the microphone arm.
                     const gesture = .5 + .5 * Math.sin(t * .7 + this.phase);
@@ -1194,6 +1193,14 @@ export class Musician {
                     this.hand('L', this.point(.34, height, .25), this.point(.67, 1.4, .18));
                 } else {
                     this.hand('L', this.point(...singerGesture(t, this.phase)), this.point(.68, 1.18, .12));
+                }
+                if (gesture && gesture.singer > 0) {
+                    const hand = this.bones.get('Hand.L');
+                    if (hand) {
+                        const base = hand.getWorldPosition(new T.Vector3());
+                        base.lerp(this.point(...singerFlourishTarget(gesture.singerKind, gesture.arc)), gesture.singer);
+                        this.hand('L', base, this.point(.68, 1.37, .22));
+                    }
                 }
             }
         }
