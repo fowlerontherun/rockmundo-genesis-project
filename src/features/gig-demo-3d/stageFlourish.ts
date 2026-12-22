@@ -66,14 +66,14 @@ export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:n
   const low=window(clock,5.1,7.8,.75)*amount;
   const leadStep=smooth((clock-5.1)/.75)-smooth((clock-7.05)/.75);
   const liftPhase=clock<5.85?(clock-5.1)/.75:clock>7.05?(clock-7.05)/.75:-1;
-  if (role==='guitar' && !quiet && (section==='solo'||section==='breakdown')) {
+  if (clock>=5.1 && clock<=7.8 && role==='guitar' && !quiet && (section==='solo'||section==='breakdown')) {
     out.lowPose=low*.15;
     out.side=slot%2===0?1:-1;
     out.forwardStep=leadStep*amount*.18;
     out.stepLift=liftPhase>=0&&liftPhase<=1?Math.sin(Math.PI*liftPhase)*.055*amount:0;
     out.torso=low*.12;
     out.neckRaise=low*.13;
-  } else if (role==='vocals' && (section==='chorus'||section==='outro')) {
+  } else if (clock>=5.1 && clock<=7.8 && role==='vocals' && (section==='chorus'||section==='outro')) {
     out.lowPose=low*.13;
     out.side=slot%2===0?1:-1;
     out.forwardStep=leadStep*amount*.19;
