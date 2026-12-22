@@ -1,3 +1,4 @@
+import { replayTreasury } from "./treasury.mjs";
 import { validateCurrency } from "./currency.mjs";
 // Deliberately in-memory only. Never accepts a database URL or writes migration files.
 import { PGlite } from "@electric-sql/pglite";
@@ -72,7 +73,7 @@ try {
     .replaceAll("pg_catalog, public, extensions", "pg_catalog, retired_banking, extensions")
     .replaceAll("search_path TO 'public'", "search_path TO 'retired_banking'");
   const foundation = migration("20260717090000_finance_phase1_ledger.sql");
-  const end = foundation.indexOf("CREATE TABLE IF NOT EXISTS public.financial_ledger_entries");
+  const end = foundation.indexOf("CREATE OR REPLACE FUNCTION public.prevent_completed_financial_transaction_update");
   assert(end > 0);
   await db.exec(`
     CREATE ROLE anon;
@@ -85,7 +86,22 @@ try {
     "20260803134801_d44510e0-4923-424b-905a-cbecf2cdfdae.sql",
     "20260803140316_fd04bd92-7312-4615-a142-e5bf0b7b8966.sql",
   ]) await db.exec(archive(migration(file)));
+  await replayTreasury(db, archive(migration("20260808070156_429de53b-327b-4cf9-9267-cdd87493aa0b.sql")));
+  const wallets = () => read(`SELECT p.cash, a.current_balance_minor AS balance
+    FROM retired_banking.profiles p JOIN retired_banking.financial_accounts a
+      ON a.owner_id=p.id AND a.owner_type='player' AND a.is_primary ORDER BY p.cash`);
+  const journals = () => read(`SELECT transaction_id, count(*) AS lines,
+      sum(CASE WHEN entry_direction='credit' THEN amount_minor ELSE -amount_minor END)::bigint AS net,
+      max(amount_minor) AS amount
+    FROM retired_banking.financial_ledger_entries GROUP BY transaction_id ORDER BY amount`);
   await db.exec(archive(repair));
+  assert.deepEqual(await wallets(), [{cash:100,balance:10000},{cash:200,balance:20000}]);
+  const posted = await journals();
+  assert.deepEqual(posted.map(({lines,net,amount})=>[lines,net,amount]), [[2,0,10000],[2,0,20000]]);
+  await db.exec(archive(repair));
+  assert.deepEqual(await journals(), posted);
+  assert.deepEqual(await wallets(), [{cash:100,balance:10000},{cash:200,balance:20000}]);
+  console.log("Verified balanced wallet journals and exact retry on two populated profiles");
   assert.deepEqual(await snapshot(), before);
   const [after] = await read(`SELECT
     to_regclass('retired_banking.bank_accounts_profile_opening_key_uidx') IS NOT NULL AS repaired,

@@ -371,6 +371,32 @@ describe("BandFinancesTab treasury regression handling", () => {
     expect(screen.getByRole("button", { name: /Preview band funding/i })).toBeDisabled();
   });
 
+  it.each([1, 2])("blocks a currency mismatch on preview request %i", async request => {
+    let calls = 0;
+    rpc.mockImplementation((fn: string) => {
+      if (fn === "get_band_treasury_dashboard") {
+        return Promise.resolve({ data: { status: "treasury_missing", canViewBalance: true, canViewDetails: false, primaryCurrencyCode: "GBP", treasuries: [], contributions: [] }, error: null });
+      }
+      if (fn === "get_my_band_funding_sources") {
+        return Promise.resolve({ data: { status: "ok", sources: [eligibleBankSource] }, error: null });
+      }
+      if (fn === "preview_my_band_funding") {
+        return Promise.resolve({ data: ++calls === request ? { ...firstFundingPreview, currencyCode: "USD" } : firstFundingPreview, error: null });
+      }
+      return Promise.resolve({ data: null, error: null });
+    });
+
+    render(<BandFinancesTab bandId="band-1" />);
+    await screen.findByText("Band treasury is not available yet.");
+    fireEvent.change(await screen.findByPlaceholderText("0.00"), { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: /Preview band funding/i }));
+
+    if (request === 2) fireEvent.click(await screen.findByRole("button", { name: /Confirm band funding/i }));
+    await screen.findByText(/Funding amounts or currency/);
+    expect(screen.queryByRole("button", { name: /Confirm band funding/i })).toBeNull();
+    expect(rpc.mock.calls.some(([name]) => name === "fund_my_band")).toBe(false);
+  });
+
   it("shows first-contribution previews with treasury creation semantics", async () => {
     rpc.mockImplementation((fn: string) => {
       if (fn === "get_band_treasury_dashboard") {

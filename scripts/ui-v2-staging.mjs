@@ -8,6 +8,8 @@ const full = [
   "recording-studio", "release-manager", "music/charts", "gigs", "stage-equipment",
   "tour-manager", "travel", "schedule", "education", "social/friends", "career",
   "finances", "finance/banking", "business", "crafting", "world-map", "cities",
+  "family/timeline", "character/agreements", "broadcast-consent", "housing",
+  "social/activities", "social/activities/new",
   "world/festivals", "media", "social", "inbox", "twaater",
 ].map(name => "/" + name);
 const companion = [
