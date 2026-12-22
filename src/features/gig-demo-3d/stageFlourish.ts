@@ -1,3 +1,4 @@
+import { performanceStyle } from './genrePerformance';
 /** Short, individual performance gestures. No accumulated transforms or random
  * state: the same replay timestamp always gives the same gesture. */
 export type StageFlourish = {
@@ -22,10 +23,11 @@ export function guitarSweep(progress:number): [number,number,number] {
 export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:number,role:string,section:string,progress:number,genre:string|null|undefined,enabled:boolean):StageFlourish {
   if (!enabled || ![seconds,rhythm,phase,energy,progress].every(Number.isFinite)) return neutral();
   const out=neutral();
-  const label=(genre??'').toLowerCase(), quiet=/jazz|folk|acoustic|classical/.test(label);
-  const heavy=/metal|punk|hardcore|hard rock/.test(label);
+  const style=performanceStyle(genre);
+  const label=(genre??'').toLowerCase(), quiet=style.id==='acoustic'||style.id==='jazz';
+  const heavy=style.id==='metal'||style.id==='punk'||/hard rock/.test(label);
   const power=section==='chorus'||section==='solo'||section==='outro'?1:section==='breakdown' ? .85:section==='verse' ? .38:0;
-  const amount=smooth((energy-.35)/.45)*power*smooth(progress/.1)*(1-smooth((progress-.88)/.12))*(quiet ? .25:1);
+  const amount=smooth((energy-.35)/.45)*power*smooth(progress/.1)*(1-smooth((progress-.88)/.12))*(quiet ? .25:style.gesture);
   // Same nine-second identity clock as stageJump. Reserve its first second
   // for takeoff/landing; flourishes cannot interrupt a jump or vice versa.
   const offset=((phase*1.71)%7+7)%7;
@@ -35,7 +37,7 @@ export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:n
   const beat=.5-.5*Math.cos(rhythm*Math.PI*(heavy?4:2)+phase);
   if (role==='guitar'||role==='bass') {
     if (variant===0) {
-      out.head=cue*beat*(heavy ? .32:.17);
+      out.head=cue*beat*(heavy ? .32:.17)*style.head;
       out.torso=cue*beat*(heavy ? .14:.075);
       out.torsoTurn=cue*Math.sin(clock*1.8+phase)*.16;
     } else if (variant===1) {
@@ -55,15 +57,15 @@ export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:n
       out.head=cue*beat*.10;
     }
   } else if (role==='vocals') {
-    out.singerKind=variant===0?'punch':variant===1?'reach':'wave';
-    out.singer=cue*(variant===0?(.4+.6*beat):1);
+    out.singerKind=style.singer==='mixed'?(variant===0?'punch':variant===1?'reach':'wave'):style.singer;
+    out.singer=cue*(out.singerKind==='punch'?(.4+.6*beat):1);
     out.arc=clock;
     out.torso=cue*.055;
     out.torsoTurn=cue*Math.sin(clock*1.4+phase)*.18;
   } else if (role==='drums') {
     out.drumPhraseEnabled=true;
     out.drum=window(clock,5.2,6.6,.22)*amount;
-    out.head=cue*beat*.07;
+    out.head=cue*beat*.07*style.head;
   }
   // A separate late-cycle phrase leaves room for the original gestures and jumps.
   const low=window(clock,5.1,7.8,.75)*amount;
@@ -82,7 +84,7 @@ export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:n
     out.forwardStep=leadStep*amount*.19;
     out.stepLift=liftPhase>=0&&liftPhase<=1?Math.sin(Math.PI*liftPhase)*.055*amount:0;
     out.torso=low*.13;
-    if(low>0){out.singerKind='reach';out.singer=low*.85;out.arc=clock;}
+    if(low>0){out.singerKind=style.singer==='mixed'?'reach':style.singer;out.singer=low*.85;out.arc=clock;}
   } else if (role==='bass') {
     out.side=slot%2===0?1:-1;
     out.toeTap=low*Math.pow(beat,3)*.034;

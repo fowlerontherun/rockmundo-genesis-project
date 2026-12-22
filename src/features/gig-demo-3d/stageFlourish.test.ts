@@ -30,9 +30,9 @@ describe('individual stage flourishes',()=>{
     expect(sample(11.4,'guitar',1)).not.toEqual(sample(11.4,'guitar',0));
   });
   it('offers singer crowd gestures and staggered drum accents',()=>{
-    expect(sample(2.25,'vocals').singerKind).toBe('punch');
-    expect(sample(11.4,'vocals').singerKind).toBe('reach');
-    expect(sample(20.46,'vocals').singerKind).toBe('wave');
+    expect(sample(2.25,'vocals',0,'Rock').singerKind).toBe('punch');
+    expect(sample(11.4,'vocals',0,'Rock').singerKind).toBe('reach');
+    expect(sample(20.46,'vocals',0,'Rock').singerKind).toBe('wave');
     expect(sample(5.8,'drums').drum).toBeGreaterThan(.8);
     expect(sample(2.25,'drums').drum).toBe(0);
     expect(singerFlourishTarget('punch',0)[1]).toBeGreaterThan(1.8);
@@ -63,7 +63,7 @@ describe('grounded performance poses',()=>{
     expect(sample(6.4,'guitar',0,'Jazz',true,'solo').lowPose).toBe(0);
   });
   it('allows a vocalist lunge and bassist tap without airborne movement',()=>{
-    const singer=sample(6.4,'vocals');
+    const singer=sample(6.4,'vocals',0,'Rock');
     expect(singer.lowPose).toBeGreaterThan(.1);
     expect(singer.singerKind).toBe('reach');
     expect(singer.forwardStep).toBeGreaterThan(.1);
