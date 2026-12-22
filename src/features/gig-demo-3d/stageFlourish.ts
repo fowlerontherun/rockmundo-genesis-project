@@ -4,11 +4,12 @@ export type StageFlourish = {
   head: number; torso: number; neckRaise: number; windmill: number; arc: number;
   stance: number; stepLift: number; side: number; singer: number;
   singerKind: 'punch' | 'reach' | 'wave'; drum: number;
+  lowPose: number; forwardStep: number; toeTap: number;
 };
 const smooth = (n:number) => { const t=Math.max(0,Math.min(1,n)); return t*t*(3-2*t); };
 const window = (t:number,start:number,end:number,fade:number) =>
   smooth((t-start)/fade)*(1-smooth((t-(end-fade))/fade));
-const neutral = ():StageFlourish => ({head:0,torso:0,neckRaise:0,windmill:0,arc:0,stance:0,stepLift:0,side:1,singer:0,singerKind:'reach',drum:0});
+const neutral = ():StageFlourish => ({head:0,torso:0,neckRaise:0,windmill:0,arc:0,stance:0,stepLift:0,side:1,singer:0,singerKind:'reach',drum:0,lowPose:0,forwardStep:0,toeTap:0});
 
 /** Conservative instrument-local sweep, not a full overhead arm rotation.
  * Starts/ends at the ordinary playing grip and stays in front of the body. */
@@ -60,6 +61,28 @@ export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:n
   } else if (role==='drums') {
     out.drum=window(clock,5.2,6.6,.22)*amount;
     out.head=cue*beat*.07;
+  }
+  // A separate late-cycle phrase leaves room for the original gestures and jumps.
+  const low=window(clock,5.1,7.8,.75)*amount;
+  const leadStep=smooth((clock-5.1)/.75)-smooth((clock-7.05)/.75);
+  const liftPhase=clock<5.85?(clock-5.1)/.75:clock>7.05?(clock-7.05)/.75:-1;
+  if (clock>=5.1 && clock<=7.8 && role==='guitar' && !quiet && (section==='solo'||section==='breakdown')) {
+    out.lowPose=low*.15;
+    out.side=slot%2===0?1:-1;
+    out.forwardStep=leadStep*amount*.18;
+    out.stepLift=liftPhase>=0&&liftPhase<=1?Math.sin(Math.PI*liftPhase)*.055*amount:0;
+    out.torso=low*.12;
+    out.neckRaise=low*.13;
+  } else if (clock>=5.1 && clock<=7.8 && role==='vocals' && (section==='chorus'||section==='outro')) {
+    out.lowPose=low*.13;
+    out.side=slot%2===0?1:-1;
+    out.forwardStep=leadStep*amount*.19;
+    out.stepLift=liftPhase>=0&&liftPhase<=1?Math.sin(Math.PI*liftPhase)*.055*amount:0;
+    out.torso=low*.13;
+    if(low>0){out.singerKind='reach';out.singer=low*.85;out.arc=clock;}
+  } else if (role==='bass') {
+    out.side=slot%2===0?1:-1;
+    out.toeTap=low*Math.pow(beat,3)*.034;
   }
   return out;
 }
