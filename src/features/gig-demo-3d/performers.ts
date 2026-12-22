@@ -17,6 +17,7 @@ import { guitarSweep, singerFlourishTarget, type StageFlourish } from './stageFl
 import { drumPhrase } from './drumPhrases';
 import { kneelGeometry } from './soloKneel';
 import { secondaryMotion, blendHem } from './secondaryMotion';
+import { guitarTechnique, frettedStringDeflection } from './guitarTechniques';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
@@ -492,6 +493,7 @@ export class Musician {
     stageTurn?: StageTurn;
     soloKneel = 0;
     responsiveCloth = false;
+    featuredGuitarSolo = false;
     private portableRigRestY = 0;
     private scale: number;
     private bodyBuild = 1;
@@ -1062,6 +1064,7 @@ export class Musician {
         }
         this.root.updateMatrixWorld(true);
         const rig = this.instrumentRig;
+        const technique = guitarTechnique(t,this.phase,energy,this.sectionProgress,this.featuredGuitarSolo && performing && !this.walking && !reduced && !this.action && rig?.root.userData.instrumentId==='electric_guitar');
         // The portable instrument follows the knee bend before grips and IK are evaluated.
         if (rig && !rig.stationary) rig.root.position.y = this.portableRigRestY - bodyDrop * .86;
         rig?.tools.forEach(tool => { tool.visible = this.root.visible && !this.walking; });
@@ -1078,6 +1081,26 @@ export class Musician {
                     rig.right.position.z += z * gesture.windmill;
                 }
                 rig.root.updateWorldMatrix(true, true);
+            }
+            if (rig.family==='strum' && rig.root.userData.instrumentId==='electric_guitar' && rig.left.parent) {
+                rig.left.position.y += technique.neckOffset;
+                rig.left.position.x += technique.lateral;
+                if (technique.bend>0) {
+                    const string=rig.left.parent.getObjectByName('instrument-string-'+technique.stringIndex);
+                    if(string instanceof T.Mesh) {
+                        const position=string.geometry.attributes.position;
+                        const rest=string.userData.stringRestPositions as number[]|undefined;
+                        if(rest && position) {
+                            const length=Math.hypot(1.17,.03), fret=(rig.left.position.y+.19)/1.17;
+                            for(let i=0;i<position.count;i++) {
+                                const u=rest[i*3+1]/length+.5;
+                                position.setX(i,position.getX(i)+frettedStringDeflection(u,fret,technique.bend));
+                            }
+                            position.needsUpdate=true;
+                        }
+                    }
+                }
+                rig.root.updateWorldMatrix(true,true);
             }
             // Only the opt-in DJ booth sends dj_* presentation actions. Reset
             // the grips each frame before applying the bounded visual pulse, so
@@ -1364,6 +1387,7 @@ export class Musician {
             energy: motionEnergy,
             reduced,
             phase: this.phase,
+            guitarTechnique: technique,
         });
 
         if (strum && (!this.walking || walkingWithInstrument)) {
