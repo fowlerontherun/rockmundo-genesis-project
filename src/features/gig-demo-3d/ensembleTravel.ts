@@ -1,7 +1,8 @@
 import { stageSegmentClear, stageRoamTarget, stageRoam, type StagePoint, type StageBounds, type StageObstacle, type StageTravel } from './stageLocomotion';
 
 export type EnsembleMember = { id:string; home:StagePoint; role:string; mobile:boolean; clearance:number };
-type Route = { member:EnsembleMember; target:StagePoint; delay:number };
+type Route = { member:EnsembleMember; target:StagePoint; delay:number; partnerId?:string };
+export type EnsembleTravel = StageTravel & { partnerId?:string; partnerBlend?:number };
 const distance=(a:StagePoint,b:StagePoint)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const pointSegment=(p:StagePoint,a:StagePoint,b:StagePoint)=>{
   const x=b[0]-a[0],z=b[2]-a[2],d=x*x+z*z;
@@ -42,15 +43,17 @@ export function planEnsembleRoutes(members:readonly EnsembleMember[],bounds:Stag
     for(let n=0;n<8;n++){
       const target=n===0&&preferred?preferred:stageRoamTarget(member.home,bounds,obstacles,cycle+i+n,member.role,energetic,cycleSeconds);
       if(!target || !routes.every(r=>ensembleRoutesClear(member.home,target,r.member.home,r.target,1.45))) continue;
-      routes.push({member,target,delay:routes.length*.65*cycleSeconds/12}); break;
+      routes.push({member,target,delay:routes.length*.65*cycleSeconds/12,partnerId:n===0&&preferred?partner?.id:undefined}); break;
     }
   }
   return routes;
 }
-export function sampleEnsembleRoutes(routes:readonly Route[],seconds:number,cycleSeconds:number):Map<string,StageTravel> {
-  return new Map(routes.map(({member,target,delay})=>{
+export function sampleEnsembleRoutes(routes:readonly Route[],seconds:number,cycleSeconds:number):Map<string,EnsembleTravel> {
+  return new Map(routes.map(({member,target,delay,partnerId})=>{
     const local=seconds-delay;
     const travel=local<0 || local>=cycleSeconds-delay?stageRoam(member.home,null,0,cycleSeconds):stageRoam(member.home,target,local,cycleSeconds);
-    return [member.id,travel];
+    const t=local*12/cycleSeconds;
+    const blend=partnerId?Math.max(0,Math.min(1,(t-4.5)/.4,(6.5-t)/.4)):0;
+    return [member.id,{...travel,partnerId,partnerBlend:blend}];
   }));
 }
