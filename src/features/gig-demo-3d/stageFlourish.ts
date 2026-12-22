@@ -24,8 +24,8 @@ export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:n
   if (!enabled || ![seconds,rhythm,phase,energy,progress].every(Number.isFinite)) return neutral();
   const out=neutral();
   const style=performanceStyle(genre);
-  const label=(genre??'').toLowerCase(), quiet=/jazz|folk|acoustic|classical/.test(label);
-  const heavy=/metal|punk|hardcore|hard rock/.test(label);
+  const label=(genre??'').toLowerCase(), quiet=style.id==='acoustic'||style.id==='jazz';
+  const heavy=style.id==='metal'||style.id==='punk'||/hard rock/.test(label);
   const power=section==='chorus'||section==='solo'||section==='outro'?1:section==='breakdown' ? .85:section==='verse' ? .38:0;
   const amount=smooth((energy-.35)/.45)*power*smooth(progress/.1)*(1-smooth((progress-.88)/.12))*(quiet ? .25:style.gesture);
   // Same nine-second identity clock as stageJump. Reserve its first second
@@ -58,7 +58,7 @@ export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:n
     }
   } else if (role==='vocals') {
     out.singerKind=style.singer==='mixed'?(variant===0?'punch':variant===1?'reach':'wave'):style.singer;
-    out.singer=cue*(variant===0?(.4+.6*beat):1);
+    out.singer=cue*(out.singerKind==='punch'?(.4+.6*beat):1);
     out.arc=clock;
     out.torso=cue*.055;
     out.torsoTurn=cue*Math.sin(clock*1.4+phase)*.18;
@@ -84,7 +84,7 @@ export function stageFlourish(seconds:number,rhythm:number,phase:number,energy:n
     out.forwardStep=leadStep*amount*.19;
     out.stepLift=liftPhase>=0&&liftPhase<=1?Math.sin(Math.PI*liftPhase)*.055*amount:0;
     out.torso=low*.13;
-    if(low>0){out.singerKind='reach';out.singer=low*.85;out.arc=clock;}
+    if(low>0){out.singerKind=style.singer==='mixed'?'reach':style.singer;out.singer=low*.85;out.arc=clock;}
   } else if (role==='bass') {
     out.side=slot%2===0?1:-1;
     out.toeTap=low*Math.pow(beat,3)*.034;
