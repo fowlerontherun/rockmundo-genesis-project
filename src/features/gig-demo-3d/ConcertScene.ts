@@ -1016,12 +1016,14 @@ export class ConcertScene {
     const secondaryActor = this.actors.find(actor => actor.root.visible && actor !== lead && (actor.role === 'guitar' || actor.role === 'bass')) ?? lead;
     const leadMark = lead?.root.position.toArray() as [number,number,number] | undefined;
     const secondaryMark = secondaryActor?.root.position.toArray() as [number,number,number] | undefined;
+    // Spare front keys illuminate other members rather than duplicating the lead spotlight.
+    const ensembleMarks = this.actors.filter(actor=>actor.root.visible && actor !== lead && actor !== secondaryActor).map(actor=>actor.root.position.toArray() as [number,number,number]);
     this.lights.forEach((light, i) => {
       const releaseLight = section === 'release' ? T.MathUtils.lerp(1, .72, smoothMotion(releaseProgress)) : 1;
       light.intensity = (i < 4 ? 90 : 72) * (this.venueProfile?.production === 'portable' ? .4 : this.venueProfile ? Math.pow((this.venueProfile.rigHeight - this.venueProfile.stageHeight) / 5.3, 1.3) : 1) * playbackLight * releaseLight * lightingShape.intensity * this.lightBalance.spotlight;
       if (this.nightConcert && this.venueProfile) {
         const cue = nightSpotCue(this.venueProfile, light.position.toArray() as [number,number,number], i, this.lights.length, t,
-          lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion, leadMark, secondaryMark);
+          lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion, leadMark, secondaryMark, ensembleMarks);
         light.target.position.set(...cue.target);
         light.intensity *= cue.strength * (1 + collectiveLight * (cue.front ? .10 : .24));
         light.angle = cue.angle; light.penumbra = cue.penumbra;
