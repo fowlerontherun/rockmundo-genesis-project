@@ -13,6 +13,7 @@ import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_L
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
 import { stageGait } from './stageLocomotion';
 import type { PerformanceAccent } from './performanceAccents';
+import { guitarSweep, singerFlourishTarget, type StageFlourish } from './stageFlourish';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
@@ -484,6 +485,7 @@ export class Musician {
     sectionProgress = 0;
     performanceGenre: string | null = null;
     performanceAccent: PerformanceAccent | null = null;
+    stageFlourish: StageFlourish | null = null;
     private portableRigRestY = 0;
     private scale: number;
     private bodyBuild = 1;
@@ -847,6 +849,7 @@ export class Musician {
             }
         }
         const accent = performing && !this.walking && !reduced ? this.performanceAccent : null;
+        const gesture = performing && !this.walking && !reduced ? this.stageFlourish : null;
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
             performing && !reduced && !this.walking && !vocalActive && (this.role === 'guitar' || this.role === 'bass'), this.performanceGenre);
@@ -864,7 +867,7 @@ export class Musician {
                 (Math.sin(bodyTime * 1.35 + this.phase) * .021 + Math.sin(bodyTime * .48 + this.phase * .5) * .012) * energy * performanceScale,
             )));
         if (torso && performing && !reduced) {
-            torso.rotation.x += expression.torsoPitch + (accent?.pitch ?? 0);
+            torso.rotation.x += expression.torsoPitch + (accent?.pitch ?? 0) + (gesture?.torso ?? 0);
             torso.rotation.z += accent?.roll ?? 0;
             const section = this.performanceSection;
             const sectionProgress = T.MathUtils.clamp(this.sectionProgress, 0, 1);
@@ -940,7 +943,7 @@ export class Musician {
                 interactionPitch = T.MathUtils.clamp(-Math.atan2(localTarget.y - 1.42, horizontal), -.14, .14) * this.interactionStrength;
             }
             head.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
-                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch,
+                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0),
                 Math.sin(t * 0.58 + this.phase) * (vocalActive ? .075 : .11) + glanceSide * glanceWindow * .18 + interactionYaw,
                 (vocalActive ? Math.sin(t * .42 + this.phase) * .018 : 0) + glanceSide * glanceWindow * .025,
             )));
@@ -991,7 +994,9 @@ export class Musician {
                     const sign = side === 'L' ? 1 : -1;
                     const stance = (voice ? .14 : bass ? .19 : .22) + expression.stanceWidth;
                     const forward = sign * weight * (bass ? .018 : .028) + settle * .014;
-                    const footTarget = this.point(sign * stance, .045 + (accent?.tuck ?? 0), .035 + forward - (accent?.tuck ?? 0) * .45);
+                    const stanceStep = gesture?.side === sign ? gesture.stance : 0;
+                    const stepLift = gesture?.side === sign ? gesture.stepLift : 0;
+                    const footTarget = this.point(sign * (stance + stanceStep), .045 + (accent?.tuck ?? 0) + stepLift, .035 + forward - (accent?.tuck ?? 0) * .45);
                     if (this.pairedStep) {
                         const step = pairedFootLock(this.sectionProgress, this.pairedStep.dx, this.pairedStep.dz, sign);
                         // Use stable stage axes rather than the rotating avatar frame.
@@ -1028,6 +1033,17 @@ export class Musician {
         if (rig && (!this.walking || !rig.stationary)) {
             const releaseHold = this.performanceSection === 'release' ? 1 - smoothMotion(this.sectionProgress) : 0;
             rig.animate(t, performing ? energy * (1 - releaseHold * .72) : 0, reduced || !performing);
+            if (rig.family === 'strum' && gesture && rig.left.parent === rig.right.parent && rig.left.parent) {
+                // Apply the instrument tilt before world-space grip IK, so the neck and fret hand move together.
+                rig.left.parent.rotation.z += gesture.neckRaise;
+                if (gesture.windmill > 0) {
+                    const [x,y,z] = guitarSweep(gesture.arc);
+                    rig.right.position.x += x * gesture.windmill;
+                    rig.right.position.y += y * gesture.windmill;
+                    rig.right.position.z += z * gesture.windmill;
+                }
+                rig.root.updateWorldMatrix(true, true);
+            }
             // Only the opt-in DJ booth sends dj_* presentation actions. Reset
             // the grips each frame before applying the bounded visual pulse, so
             // a replay seek or a paused tab never leaves a hand stuck on a knob.
@@ -1053,15 +1069,18 @@ export class Musician {
             }
             if (rig.family === 'kit' && !reduced && performing) {
                 const crash = drumTransitionAccent(this.performanceSection ?? '', this.sectionProgress);
-                if (crash > 0) {
+                const fill = gesture?.drum ?? 0;
+                if (crash > 0 || fill > 0) {
                     const sticks = rig.tools.filter(tool => tool.name.startsWith('playing-stick'));
                     const targets = [new T.Vector3(.7, 1.46, 1), new T.Vector3(-.75, 1.3, .65)];
                     [rig.left, rig.right].forEach((grip, index) => {
                         const target = targets[index];
-                        grip.position.lerp(kitWristTarget(target, .16 * crash), crash);
+                        const pulse = .5 + .5 * Math.cos(t * Math.PI * 4 + index * Math.PI);
+                        const blend = Math.max(crash, fill * pulse * .72);
+                        grip.position.lerp(kitWristTarget(target, .16 * blend), blend);
                         const stick = sticks[index];
                         if (stick && stick.userData.strikeTarget instanceof T.Vector3) {
-                            stick.userData.strikeTarget = stick.userData.strikeTarget.clone().lerp(target, crash);
+                            stick.userData.strikeTarget = stick.userData.strikeTarget.clone().lerp(target, blend);
                         }
                     });
                 }
@@ -1175,6 +1194,14 @@ export class Musician {
                 } else {
                     this.hand('L', this.point(...singerGesture(t, this.phase)), this.point(.68, 1.18, .12));
                 }
+                if (gesture && gesture.singer > 0) {
+                    const hand = this.bones.get('Hand.L');
+                    if (hand) {
+                        const base = hand.getWorldPosition(new T.Vector3());
+                        base.lerp(this.point(...singerFlourishTarget(gesture.singerKind, gesture.arc)), gesture.singer);
+                        this.hand('L', base, this.point(.68, 1.37, .22));
+                    }
+                }
             }
         }
         else {
@@ -1244,7 +1271,7 @@ export class Musician {
             const foot = this.bones.get('Foot.R');
             const target = marker?.getWorldPosition(new T.Vector3());
             const rest = foot?.getWorldPosition(new T.Vector3());
-            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && !this.pairedStep && performing && !this.action && !reduced && !(accent && (accent.lift > 0 || accent.crouch > .035)));
+            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && !this.pairedStep && performing && !this.action && !reduced && !(accent && (accent.lift > 0 || accent.crouch > .035)) && !(gesture && (gesture.stance > 0 || gesture.stepLift > 0)));
             const amount = pedalTap(seconds, available);
             if (target && rest && amount > 0) {
                 target.y += .035 + .045 * Math.sin(Math.PI * amount);
