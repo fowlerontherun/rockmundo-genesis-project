@@ -952,6 +952,7 @@ export class ConcertScene {
       const collective = collectiveElapsed !== undefined && state ? ensembleJump(collectiveElapsed, actor.phase, actor.role, actorEnergy,
         this.playback?.sectionProgress ?? 0, actor.performanceGenre, expressive && collectiveCue) : null;
       if (collective) actor.performanceAccent = collective;
+      actor.featuredGuitarSolo = expressive && focused && section==='solo' && !state?.exchanging && !collective;
       actor.responsiveCloth = !this.options?.television && !this.options?.djClub;
       actor.soloKneel = soloKneelAmount(section,this.playback?.sectionProgress ?? 0,actorEnergy,actor.performanceGenre,
         expressive && focused && !!state && state.travelDistance===undefined && !state.exchanging && !collective

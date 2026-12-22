@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { PlayingStyle } from './instrumentCatalog';
 import type { StageRole } from './liveTypes';
+import type { GuitarTechnique } from './guitarTechniques';
 
 export type HandSide = 'L' | 'R';
 export type FingerDigit = 'Thumb' | 'Index' | 'Middle' | 'Ring' | 'Pinky';
@@ -44,6 +45,7 @@ export interface InstrumentFingerPoseOptions {
   energy: number;
   reduced: boolean;
   phase?: number;
+  guitarTechnique?: GuitarTechnique;
 }
 
 /**
@@ -88,6 +90,12 @@ export function applyInstrumentFingerPose(
         const spread = digit === 'Index' ? -.055 : digit === 'Middle' ? -.018 : digit === 'Ring' ? .024 : .055;
         splay = spread * (side === 'L' ? 1 : -1);
         twist = (digit === 'Index' ? -.025 : digit === 'Pinky' ? .028 : 0);
+        const technique=options.guitarTechnique;
+        if(technique && !reduced && !bass) {
+          if(digit==='Ring') curl += .16*technique.hammer-.12*technique.pull;
+          if(digit==='Pinky') curl += .12*technique.pull-.08*technique.hammer;
+          if(digit==='Ring'||digit==='Middle') splay -= technique.bend*3;
+        }
       } else if (family === 'strum' && side === 'R') {
         if (bass) {
           const alternate = Math.sin(clock * Math.PI * 4 + phase) * motion;
