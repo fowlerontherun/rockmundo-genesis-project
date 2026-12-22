@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/ui-v2-integration.yml'
       - 'scripts/ui-v2-staging.mjs'
+      - 'scripts/ui-v2-route-check.mjs'
+      - 'docs/ui-v2/phase-20/routes.csv'
+      - 'src/App.tsx'
 permissions:
   contents: read
 jobs:
@@ -29,6 +32,7 @@ jobs:
       - run: npm install --global npm@10.9.2
       - id: install
         run: npm ci
+      - run: node scripts/ui-v2-route-check.mjs
       - run: node scripts/ui-v2-staging.mjs --list
       - run: npm run typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

@@ -12,10 +12,10 @@ src/lib/playerGoals.test.ts,> generatePlayerGoals > uses upcoming activities as 
 src/lib/timeAwayWellness.test.ts,> timeAwayWellness > keeps staycations affordable and effective without instant burnout cures,pending
 src/lib/timeAwayWellness.test.ts,> timeAwayWellness > derives sustainability from aggregate workload and treats missing history safely,pending
 src/lib/timeAwayWellness.test.ts,> timeAwayWellness > builds capped itineraries and return readiness restrictions,pending
-src/pages/BankingApply.test.tsx,> BankingApply request correctness (#4254) > prevents rapid duplicate application clicks while pending,pending
-src/pages/MyCompanies.test.tsx,> My Companies > renders existing holding companies and subsidiaries,pending
-src/pages/MyCompanies.test.tsx,> My Companies > keeps a Festival-only owner out of the create-first-company dead end,pending
-src/pages/MyCompanies.test.tsx,> My Companies > supports a direct Festivals deep link from Business navigation,pending
+src/pages/BankingApply.test.tsx,> BankingApply request correctness (#4254) > prevents rapid duplicate application clicks while pending,"Focused rerun passed #5492, integration pending"
+src/pages/MyCompanies.test.tsx,> My Companies > renders existing holding companies and subsidiaries,"Focused rerun passed #5498, integration pending"
+src/pages/MyCompanies.test.tsx,> My Companies > keeps a Festival-only owner out of the create-first-company dead end,"Focused rerun passed #5498, integration pending"
+src/pages/MyCompanies.test.tsx,> My Companies > supports a direct Festivals deep link from Business navigation,"Focused rerun passed #5498, integration pending"
 src/pages/WorldEnvironment.test.tsx,> Global Cities selected-character travel safety (#4231) > shows only the selected character's current city and links other cities to travel booking,local pass #5488
 src/pages/WorldEnvironment.test.tsx,> Global Cities selected-character travel safety (#4231) > updates the Current marker on character switches without account-wide profile queries,local pass #5488
 src/pages/WorldEnvironment.test.tsx,> Global Cities selected-character travel safety (#4231) > never lets a missing character location become a free city selection,local pass #5488
@@ -111,16 +111,16 @@ src/hooks/__tests__/useCompanies.founding-authority.test.ts,> useCreateCompany a
 src/hooks/__tests__/useCompanies.founding-authority.test.ts,> useCreateCompany authority boundary > uses UK currency presentation,pending
 src/hooks/__tests__/useCompanyFinance.profit-classification.test.ts,> company profit classification > classifies operating income and expenses by transaction type rather than amount sign,pending
 src/hooks/__tests__/useCompanyFinance.transfer-authority.test.ts,> company fund transfer authority boundary > uses UK currency formatting,pending
-src/hooks/__tests__/useFinances.authority.test.ts,> canonical Financial Command Center UI > loads the active-character command center instead of compatibility tables,pending
-src/hooks/__tests__/useFinances.authority.test.ts,> canonical Financial Command Center UI > keeps band treasuries separate from personal net worth,pending
+src/hooks/__tests__/useFinances.authority.test.ts,> canonical Financial Command Center UI > loads the active-character command center instead of compatibility tables,"Focused rerun passed #5492, integration pending"
+src/hooks/__tests__/useFinances.authority.test.ts,> canonical Financial Command Center UI > keeps band treasuries separate from personal net worth,"Focused rerun passed #5492, integration pending"
 src/hooks/__tests__/useTourCatchUp.test.tsx,> useTourCatchUp > uses the authoritative catch-up API,pending
 src/hooks/__tests__/useTourCatchUp.test.tsx,> useTourCatchUp > maps insufficient funds without implying a partial charge,pending
 src/hooks/__tests__/useTourTravelRepair.test.tsx,> useTourTravelRepair > regenerates travel through the authoritative API,pending
 src/hooks/__tests__/useTourTravelRepair.test.tsx,> useTourTravelRepair > syncs member travel through the authoritative API,pending
-src/lib/lottery/rules.test.tsx,> weekly lottery shared contract (#4223) > manual picker sends seven sorted numbers and the chosen bonus at $2,pending
-src/lib/lottery/rules.test.tsx,> weekly lottery shared contract (#4223) > quick pick submits a valid seven-number ticket without a manual bonus,pending
-src/lib/lottery/rules.test.tsx,> weekly lottery shared contract (#4223) > keeps selection and blocks repeat submit while the RPC is pending or rejects,pending
-src/lib/lottery/rules.test.tsx,> weekly lottery shared contract (#4223) > locks down the SQL and Edge Function award contract against drift,pending
+src/lib/lottery/rules.test.tsx,> weekly lottery shared contract (#4223) > manual picker sends seven sorted numbers and the chosen bonus at $2,"Focused rerun passed #5493, integration pending"
+src/lib/lottery/rules.test.tsx,> weekly lottery shared contract (#4223) > quick pick submits a valid seven-number ticket without a manual bonus,"Focused rerun passed #5493, integration pending"
+src/lib/lottery/rules.test.tsx,> weekly lottery shared contract (#4223) > keeps selection and blocks repeat submit while the RPC is pending or rejects,"Focused rerun passed #5493, integration pending"
+src/lib/lottery/rules.test.tsx,> weekly lottery shared contract (#4223) > locks down the SQL and Edge Function award contract against drift,"Focused rerun passed #5493, integration pending"
 src/mobile/pages/MobileGigDay.test.tsx,"> mobile gig-day companion > shows only a read-only booked gig, setlist and matching tour arrival",local pass #5489
 src/mobile/pages/MobileGigDay.test.tsx,> mobile gig-day companion > distinguishes unassigned setlist and unlinked tour from load failures,local pass #5489
 src/mobile/pages/MobileGigDay.test.tsx,> mobile gig-day companion > shows explicit errors rather than a false empty state,local pass #5489
@@ -129,8 +129,8 @@ src/mobile/pages/MobileSocialCheckin.test.tsx,> social companion check-in > show
 src/mobile/pages/MobileSocialCheckin.test.tsx,> social companion check-in > distinguishes a failed friendships load from an empty friend list,local pass #5489
 src/mobile/pages/MobileSocialCheckin.test.tsx,> social companion check-in > shows relationship XP activity as private shared interactions,local pass #5489
 src/pages/__tests__/Banking.personalTransfers.authority.test.ts,> Banking personal-transfer authority and retry contract > starts a new operation when transfer details change,pending
-src/pages/__tests__/RemainingPages.summary-navigation.test.ts,> remaining page section panels > keeps raw tab strips only for the Dashboard and Schedule day pickers,pending
-src/pages/__tests__/SpecialistBusiness.summary-navigation.test.ts,> Specialist business summary navigation > validates URL sections and preserves other parameters,pending
+src/pages/__tests__/RemainingPages.summary-navigation.test.ts,> remaining page section panels > keeps raw tab strips only for the Dashboard and Schedule day pickers,"Focused rerun passed #5495, integration pending"
+src/pages/__tests__/SpecialistBusiness.summary-navigation.test.ts,> Specialist business summary navigation > validates URL sections and preserves other parameters,"Focused rerun passed #5498, integration pending"
 src/pages/__tests__/dailyStipendAtomic.contract.test.ts,"> daily stipend production compatibility and integrity > rejects client-controlled SXP, AP, VIP and streak values",pending
 src/pages/__tests__/fiveOpenIssueRuntimeCorrections.test.ts,> five remaining open issue runtime corrections > #2002 preserves initial TOTP cues until approval catalogue loads and replays after rewind,pending
 src/pages/__tests__/fiveRemainingIssues.contract.test.ts,> remaining five-issue hardening regressions > #2002 loads crowd clips into state and pauses playback on visibility and navigation,pending
