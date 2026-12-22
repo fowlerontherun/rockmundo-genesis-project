@@ -111,3 +111,38 @@ export function suggestDefaultSongPlan(songId: string, roster: readonly RosterMe
   }
   return { schemaVersion: STAGECRAFT_SCHEMA_VERSION, songId, parts };
 }
+
+export type RosterPlanIssue = {
+  code: 'performer_not_in_roster' | 'role_not_available' | 'incompatible_live_vocals';
+  performerId: string;
+  partId?: string;
+};
+
+/** Validate draft choices against roster capabilities. Structural validation,
+ * consent, finalised attendance and server permissions remain separate gates. */
+export function validateRosterSongPlan(
+  plan: SongPerformancePlan, roster: readonly RosterMember[], mode: 'studio' | 'live',
+): RosterPlanIssue[] {
+  const capabilities = new Map<string, PerformerCapabilities>();
+  for (const member of roster) {
+    const capability = getPerformerCapabilities(member);
+    if (capability && !capabilities.has(capability.performerId)) capabilities.set(capability.performerId, capability);
+  }
+  const issues: RosterPlanIssue[] = [];
+  const vocalPerformers = new Set(plan.parts.filter(p => p.kind === 'vocal').map(p => p.performerId));
+  for (const part of plan.parts) {
+    const capability = capabilities.get(part.performerId);
+    if (!capability) {
+      issues.push({ code: 'performer_not_in_roster', performerId: part.performerId, partId: part.id });
+      continue;
+    }
+    const selected = capability.options.find(option => option.kind === part.kind && key(option.role) === key(part.role));
+    if (!selected) {
+      issues.push({ code: 'role_not_available', performerId: part.performerId, partId: part.id });
+      continue;
+    }
+    if (mode === 'live' && selected.kind === 'instrument' && !selected.canSingSimultaneously && vocalPerformers.has(part.performerId))
+      issues.push({ code: 'incompatible_live_vocals', performerId: part.performerId, partId: part.id });
+  }
+  return issues;
+}
