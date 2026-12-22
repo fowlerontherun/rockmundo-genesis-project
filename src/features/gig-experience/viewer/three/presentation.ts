@@ -4,6 +4,7 @@ import { houseLighting } from "./houseLighting";
 import { finaleCues } from "./finaleCues";
 import { crowdPresentation } from './crowdPresentation';
 import { rhythmSeconds } from '@/features/gig-demo-3d/showMotion';
+import { STAGE_ROAM_SECONDS, stageRoam, stageRoamTarget, type StageTravel } from '@/features/gig-demo-3d/stageLocomotion';
 import { stageAssignment } from '@/features/gig-demo-3d/instrumentCatalog';
 import type { GigViewerReplay } from '../../events/types';
 import type { GigExperienceDTO } from '../../types';
@@ -530,16 +531,34 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
   const available = performers.filter(p => p.visible && p.lifecycleState === 'performing');
   const mobile = available.filter(p => {
     const assignment = stageAssignment(p.instrument, roleMap[p.role]);
-    return !assignment.stationary && ['guitar', 'bass'].includes(assignment.role) && !p.activeMoveEventId;
+    return !assignment.stationary && ['vocals', 'guitar', 'bass'].includes(assignment.role)
+      && !(assignment.vocal && assignment.role !== 'vocals') && !p.activeMoveEventId;
   });
   const choreographyClock = Math.max(0, (positionMs - (recentSong?.scheduledOffsetMs ?? 0)) / 1000);
-  const mover = mobile[Math.floor(choreographyClock / 16) % mobile.length];
-  const partner = mobile.find(p => p.id !== mover?.id);
+  const cycle = Math.floor(choreographyClock / STAGE_ROAM_SECONDS);
+  const songOrdinal = recentSong?.visualPayload.type === 'song_start' ? recentSong.visualPayload.position : 0;
+  const mover = mobile[(cycle + songOrdinal) % mobile.length];
   const home = (p: typeof performers[number]) => stagePoint(plan, p.stageSlot, profile);
-  const approach = !reducedMotion && presentationMode === 'gig' && songPlaying && !releaseActive && !itemPayload && mover && partner
-    ? gigApproach(home(mover), home(partner), choreographyClock, available.filter(p => p.id !== mover.id).map(p => ({
-        position: stagePoint(plan, stageAssignment(p.instrument, roleMap[p.role]).stationary ? p.stageSlot : p.currentPosition, profile), clearance: stageAssignment(p.instrument, roleMap[p.role]).stationary ? 2.1 : 1.45,
-      }))) : null;
+  const cycleStart = (recentSong?.scheduledOffsetMs ?? 0) + cycle * STAGE_ROAM_SECONDS * 1000;
+  const cycleEnd = cycleStart + STAGE_ROAM_SECONDS * 1000;
+  const reserved = replay.events.some(e => (e.visualPayload.type === 'performance_item' || e.visualPayload.type === 'performer_move')
+    && e.scheduledOffsetMs < cycleEnd && e.scheduledOffsetMs + Math.max(1,e.durationMs) > cycleStart);
+  let roam: StageTravel | null = null;
+  // Complete the return before the next song/release rather than snapping
+  // a performer to their original mark when a cue ends.
+  if (!reducedMotion && presentationMode === 'gig' && songPlaying && !releaseActive && !finale && recentSong
+      && mover && !reserved && cycleEnd <= recentSongEndMs) {
+    const a = stagePosition(profile, 0, 0), b = stagePosition(profile, 1, 1);
+    const bounds = { minX: a[0]+.35, maxX: b[0]-.35, minZ: a[2]+.35, maxZ: b[2]-.35 };
+    const blockers = available.filter(p => p.id !== mover.id).map(p => {
+      const assignment = stageAssignment(p.instrument, roleMap[p.role]);
+      return { position: home(p), clearance: assignment.stationary ? 2.1 : 1.1 };
+    });
+    // Alternate brisk and restrained passages deterministically, scaled to the deck.
+    const energetic = (cycle + songOrdinal) % 3 !== 2;
+    const target = stageRoamTarget(home(mover), bounds, blockers, cycle + songOrdinal, roleMap[mover.role], energetic);
+    roam = stageRoam(home(mover), target, choreographyClock);
+  }
   return {
     positionMs,
     genre: recentSong?.visualPayload.type === 'song_start'
@@ -565,13 +584,15 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
     effect: fxPayload && fx ? { type: fxPayload.effect, intensity: clamp(fxPayload.intensity), progress: progress(fx) } : itemPayload?.action === 'special_effect' && item ? { type: 'special_effect', intensity: clamp(itemPayload.intensity), progress: progress(item) } : null,
     performers: performers.map(p => {
       const fixed = stageAssignment(p.instrument, roleMap[p.role]).stationary && p.lifecycleState === 'performing';
+      const movement = p.id === mover?.id ? roam : null;
+      const planted = p.lifecycleState === 'performing' && !p.activeMoveEventId;
       return {
         id: p.id,
         position: presentationMode === 'totp'
           ? totpStagePoint(plan, p.id, profile, totpStage, positionMs, songPlaying, totpLayoutSeed)
-          : approach && p.id === mover?.id && (approach.walking || approach.position.some((coordinate, index) => Math.abs(coordinate - home(p)[index]) > .0001)) ? approach.position : stagePoint(plan, fixed ? p.stageSlot : p.currentPosition, profile, presentationMode, totpStage),
+          : movement ? movement.position : stagePoint(plan, fixed || planted ? p.stageSlot : p.currentPosition, profile, presentationMode, totpStage),
         visible: p.visible && p.lifecycleState !== 'waiting_backstage',
-        walking: (approach?.walking === true && p.id === mover?.id) || ['entering', 'taking_position', 'exiting'].includes(p.lifecycleState)
+        walking: movement?.walking === true || ['entering', 'taking_position', 'exiting'].includes(p.lifecycleState)
           || (presentationMode === 'totp' && songPlaying && !fixed && (() => {
             const entity = plan.entities.find((candidate) => candidate.id === p.id);
             const home = totpFormation(plan, totpLayoutSeed).get(p.id) ?? { u: .5, v: .55 };
@@ -579,7 +600,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
               ? totpChoreographyState(entity.role, entity.instrument, home, positionMs, entity.idlePhase ?? 0, true).walking
               : false;
           })()),
-        ...(approach?.walking && p.id === mover?.id && 'walkProgress' in approach ? { walkProgress: approach.walkProgress, travelDirection: approach.travelDirection } : {}),
+        ...(movement ? { travelYaw: movement.travelYaw, travelSpeed: movement.travelSpeed, travelDistance: movement.travelDistance } : {}),
         action: finale?.acknowledging && !reducedMotion && p.visible && p.lifecycleState === "performing" && !itemPayload ? (["vocalist", "backing_vocals"].includes(p.role) && finale.progress < .25 ? "wave" : "finale_bow") : itemPayload && (!itemPayload.performerId ? p.id === (focusId ?? plan.entities.find(e => e.role === 'vocalist')?.id ?? plan.entities[0]?.id) : itemPayload.performerId === p.id) ? itemPayload.action : null,
         actionProgress: item ? progress(item) : finale?.progress ?? 0,
       };
