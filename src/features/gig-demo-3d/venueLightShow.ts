@@ -111,7 +111,7 @@ export function concertLightingBalance(nightConcert: boolean) {
  * lighting, with gentle cue changes rather than beat-rate flashing. */
 export function nightSpotCue(p:VenueProfile, source:LightPosition, ordinal:number, count:number, seconds:number, section:PerformanceSection|undefined, progress:number, reduced:boolean, focus?:LightPosition, secondary?:LightPosition) {
   const t = reduced || !Number.isFinite(seconds) ? 0 : Math.max(0,seconds);
-  const front = source[2] > .65-p.stageDepth*.40 || count<=2;
+  const front = source[2] > .65-p.stageDepth*.40 || count<=4;
   const pProgress=Number.isFinite(progress)?progress:0;
   const weight = ease(pProgress/.18)*(1-ease((pProgress-.82)/.18));
   const solo=section==='solo'?weight:0;
