@@ -25,11 +25,12 @@ import { useFestivalArtistProgramme } from "../application/useFestivalArtistProg
 import { useFestivalTicketPlan } from "../application/useFestivalTicketPlan";
 import type { OwnedFestivalCompanySummary } from "../data/festivalCompanyRepository";
 
-const formatCurrency = (amount: number) =>
+const formatCurrency = (amount: number, currency: string) =>
   new Intl.NumberFormat("en-GB", {
     style: "currency",
-    currency: "GBP",
-    maximumFractionDigits: 0,
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount);
 
 export const festivalCompanyNeedsSetup = (
@@ -162,7 +163,7 @@ export const FestivalCompanyCard = ({
           <div>
             <div className="text-muted-foreground">Company balance</div>
             <div className="font-semibold">
-              {formatCurrency(festival.companyBalance)}
+              {formatCurrency(festival.companyBalance, festival.currencyCode)}
             </div>
           </div>
           <div>

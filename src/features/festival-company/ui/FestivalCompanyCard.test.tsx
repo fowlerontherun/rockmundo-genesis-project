@@ -176,6 +176,11 @@ describe("FestivalCompanyCard owner next action", () => {
     expect(screen.getByText(/planning, line-up and tickets are ready/i)).toBeInTheDocument();
   });
 
+  it("preserves fractional major units for a euro balance", () => {
+    render(<FestivalCompanyCard festival={{ ...festival, companyBalance: 123.45, currencyCode: "EUR" }} />);
+    expect(screen.getByText("€123.45")).toBeInTheDocument();
+  });
+
   it("shows the Festival company balance in its authoritative currency", () => {
     render(<FestivalCompanyCard festival={festival} />);
 

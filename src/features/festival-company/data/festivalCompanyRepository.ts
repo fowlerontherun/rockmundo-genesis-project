@@ -138,6 +138,7 @@ export interface OwnedFestivalCompanySummary {
   configurationComplete: boolean;
   firstEditionExists: boolean;
   companyBalance: number;
+  currencyCode: string;
   managementEnabled: boolean;
 }
 

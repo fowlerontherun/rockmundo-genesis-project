@@ -188,7 +188,7 @@ const stateSchema = z
     festivalCompanyId: z.string().uuid(),
     catalogueVersion: z.number().int().positive(),
     companyVersion: z.number().int().nonnegative(),
-    currencyCode: z.string(),
+    currencyCode: z.string().regex(/^[A-Z]{3}$/),
     availableBalanceMinor: z.number(),
     purchaseWindow: windowSchema,
     categories: z.array(category).length(11),
