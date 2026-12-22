@@ -722,7 +722,7 @@ export class ConcertScene {
     const automaticState = automaticSinger ? states.get(automaticSinger.id) : undefined;
     const invitation = automaticSingalong(rhythm,section,this.playback?.sectionProgress??0,energy,this.playback?.genre,
       !!automaticState && !!this.playback?.performing && !this.options?.television && !this.options?.djClub && !this.settings.reducedMotion
-      && !this.playback?.ensembleAccentSeconds && this.playback?.ensembleAccentSeconds!==0
+      && this.playback?.ensembleAccentSeconds===undefined
       && automaticState.travelDistance===undefined && !automaticState.action && ![...states.values()].some(s=>!!s.action)
       && /^(bounce|cheer|roar)$/.test(this.playback?.crowdReaction??''));
     const drummer = visibleActors.find(actor => actor.role === 'drums');
