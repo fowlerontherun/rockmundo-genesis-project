@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stageGait, stageRoam, stageRoamTarget, stageSegmentClear, sampleStageTravel, type StagePoint } from './stageLocomotion';
+import { stageGait, stagePivotFoot, stageRoam, stageRoamTarget, stageSegmentClear, sampleStageTravel, type StagePoint } from './stageLocomotion';
 
 const home: StagePoint = [0,1,0];
 const bounds = { minX:-6, maxX:6, minZ:-5, maxZ:5 };
@@ -45,5 +45,33 @@ describe('directional stage locomotion', () => {
     expect(stageGait(.195,2.3,1).lift).toBeGreaterThan(stageGait(.195,1,1).lift);
     expect(stageGait(.195,0,1).lift).toBe(0);
     expect(stageGait(.195,1,-1).lift).toBe(0);
+  });
+});
+
+
+describe('stepped pivots and spins',()=>{
+  it('keeps feet grounded at endpoints, alternates lift and holds contact during the other foot swing',()=>{
+    const pose={fromYaw:0,toYaw:Math.PI*2,progress:0};
+    const a=stagePivotFoot(pose,1,.2);
+    expect(a.x).toBeCloseTo(.2);
+    expect(a.lift).toBeCloseTo(0);
+    expect(stagePivotFoot({...pose,progress:.0625},1,.2).lift).toBeGreaterThan(.04);
+    expect(stagePivotFoot({...pose,progress:.0625},-1,.2).lift).toBe(0);
+    expect(stagePivotFoot({...pose,progress:.1875},-1,.2).lift).toBeGreaterThan(.04);
+    const end=stagePivotFoot({...pose,progress:1},1,.2);
+    expect(end.x).toBeCloseTo(.2);
+    expect(end.z).toBeCloseTo(0);
+    expect(end.lift).toBeCloseTo(0);
+  });
+  it('turns at departure and arrival, and rotates without translating during an optional hold',()=>{
+    const home:[number,number,number]=[0,0,0],target:[number,number,number]=[3,0,0];
+    expect(sampleStageTravel(home,target,.25,4).turn).toBeDefined();
+    expect(sampleStageTravel(home,target,2,4).turn).toBeUndefined();
+    const spin=stageRoam(home,target,5.5,12,true);
+    expect(spin.position).toEqual(target);
+    expect(spin.travelYaw).toBeCloseTo(Math.PI);
+    expect(spin.walking).toBe(false);
+    expect(spin.turn?.toYaw).toBeCloseTo(2*Math.PI);
+    expect(stageRoam(home,target,5.5,12,false).travelYaw).toBe(0);
   });
 });

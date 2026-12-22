@@ -3,7 +3,7 @@ import { stageTravelYaw, approachTravelYaw } from "./finalePose";
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
 import { productionLayout, stageLightPositions } from './venueProduction';
 import { crowdMerchChance } from '@/features/player-model/merchWearables';
-import { concertLightingBalance, planVenueLighting, venueBeamCue, genreLightAccent, nightSpotCue, concertShadowIndices, concertAtmosphere } from './venueLightShow';
+import { concertLightingBalance, planVenueLighting, venueBeamCue, genreLightAccent, nightSpotCue, concertShadowIndices, concertAtmosphere, dramaticLightCue } from './venueLightShow';
 import { aimMotorizedHead } from './venueProductionQuality';
 import { updateTvStudioMonitors } from './tvStudioProduction';
 import { resolveTotpStudioStageGeometry, totpStudioStageCenter } from './totpStudioGeometry';
@@ -676,7 +676,7 @@ export class ConcertScene {
     const states = new Map(this.playback?.performers.map(p => [p.id, p]) ?? []);
     const visibleActors = this.actors.filter(actor => {
       const state = states.get(actor.id);
-      return state ? state.visible && !state.walking : actor.root.visible && !actor.walking;
+      return state ? state.visible && !state.walking && !state.turn : actor.root.visible && !actor.walking;
     });
     const singer = visibleActors.find(actor => actor.hasVocals()) ?? visibleActors.find(actor => actor.role === 'vocals');
     const drummer = visibleActors.find(actor => actor.role === 'drums');
@@ -822,6 +822,7 @@ export class ConcertScene {
         actor.walking = state.walking;
         actor.walkProgress = state.walkProgress;
         actor.travelSpeed = state.travelSpeed;
+        actor.stageTurn = state.turn;
         actor.travelDistance = state.travelDistance;
         actor.action = state.action;
         actor.actionProgress = state.actionProgress;
@@ -859,7 +860,7 @@ export class ConcertScene {
       actor.sectionProgress = this.playback?.sectionProgress ?? 0;
       const focused = !!this.playback?.focusId && actor.id === this.playback.focusId;
 
-      if (!this.options?.television && !this.settings.reducedMotion && actor.performing && !actor.walking && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001)) {
+      if (!this.options?.television && !this.settings.reducedMotion && actor.performing && !actor.walking && !state?.turn && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001)) {
         if (section === 'solo' && focused && !actor.instrumentRig?.stationary) {
           const step = smoothMotion(Math.min(1, (this.playback?.sectionProgress ?? 0) / .18))
             * (1 - smoothMotion(((this.playback?.sectionProgress ?? 0) - .82) / .18));
@@ -927,7 +928,7 @@ export class ConcertScene {
         && !this.options?.television && !this.options?.djClub && !actor.instrumentRig?.stationary && !actor.instrumentRig?.seated
         && !(state?.partnerBlend && state.partnerBlend > .01) && !actor.pairedStep && actor.sharedMicBlend <= .001 && !duelPair.has(actor.id) && !backPair.has(actor.id)
         && !(actor.hasVocals() && actor.instrumentRig?.family !== 'voice')
-        && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001);
+        && !state?.turn && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001);
       actor.performanceAccent = performanceAccent(t, rhythm, actor.phase, actorEnergy, actor.role, section,
         this.playback?.sectionProgress ?? ((t % 12) / 12), actor.performanceGenre, expressive, !!state);
       const collective = collectiveElapsed !== undefined && state ? ensembleJump(collectiveElapsed, actor.phase, actor.role, actorEnergy,
@@ -999,6 +1000,7 @@ export class ConcertScene {
       leftAccent.lerp(this.accentScratch.set(songPalette.left),songPalette.mix);
       rightAccent.lerp(this.accentScratch.set(songPalette.right),songPalette.mix);
     }
+    const dramatic = dramaticLightCue(lightingSection,this.playback?.sectionProgress ?? 0,this.settings.reducedMotion);
     const collectiveLight = collectiveCue ? ensembleLightLift(collectiveElapsed,this.settings.reducedMotion) : 0;
     // Preserve neutral front lights, and keep each physical beam matched to its lamp.
     this.lights.forEach((light, i) => {
@@ -1025,7 +1027,7 @@ export class ConcertScene {
         const cue = nightSpotCue(this.venueProfile, light.position.toArray() as [number,number,number], i, this.lights.length, t,
           lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion, leadMark, secondaryMark, ensembleMarks);
         light.target.position.set(...cue.target);
-        light.intensity *= cue.strength * (1 + collectiveLight * (cue.front ? .10 : .24));
+        light.intensity *= cue.strength * (cue.front ? dramatic.front : dramatic.rim) * (1 + collectiveLight * (cue.front ? .10 : .24));
         light.angle = cue.angle; light.penumbra = cue.penumbra;
         light.distance = light.position.distanceTo(light.target.position) * 1.18;
         // The shadow camera tracks the actual cone and cutoff in SpotLightShadow.updateMatrices.
@@ -1039,7 +1041,7 @@ export class ConcertScene {
           if (beam) {
             const uniforms = (beam.material as T.ShaderMaterial).uniforms;
             uniforms.color.value.copy(light.color);
-            uniforms.opacity.value = .035 * cue.beam * cue.strength * this.lightBalance.haze * Math.min(1,playbackLight);
+            uniforms.opacity.value = .035 * cue.beam * cue.strength * (cue.front ? dramatic.front : dramatic.rim * dramatic.beam) * this.lightBalance.haze * Math.min(1,playbackLight);
             const reach = light.position.distanceTo(light.target.position) / 5.6;
             const width = Math.max(.28, reach * Math.tan(light.angle) * 1.9);
             beam.scale.set(width,reach,width);

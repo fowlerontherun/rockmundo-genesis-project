@@ -11,7 +11,7 @@ import { buildInstrument, kitWristTarget, stringStrokePosition, type InstrumentR
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
-import { stageGait } from './stageLocomotion';
+import { stageGait, stagePivotFoot, type StageTurn } from './stageLocomotion';
 import type { PerformanceAccent } from './performanceAccents';
 import { guitarSweep, singerFlourishTarget, type StageFlourish } from './stageFlourish';
 import { drumPhrase } from './drumPhrases';
@@ -487,6 +487,7 @@ export class Musician {
     performanceGenre: string | null = null;
     performanceAccent: PerformanceAccent | null = null;
     stageFlourish: StageFlourish | null = null;
+    stageTurn?: StageTurn;
     private portableRigRestY = 0;
     private scale: number;
     private bodyBuild = 1;
@@ -1281,13 +1282,22 @@ export class Musician {
                 );
             }
         }
+        if (this.stageTurn && !this.walking && !reduced) {
+            for (const side of ['L','R'] as const) {
+                const sign=side==='L'?1:-1;
+                const stance=this.role==='vocals'?.14:this.role==='bass'?.19:.22;
+                const foot=stagePivotFoot(this.stageTurn,sign,stance);
+                reach(this.bones.get(`UpperLeg.${side}`),this.bones.get(`LowerLeg.${side}`),this.bones.get(`Foot.${side}`),
+                    this.point(foot.x,.045+foot.lift,foot.z+.035),this.point(sign*.24,.48,.42));
+            }
+        }
         if (this.stagePedalboard) {
             const marker = this.stagePedalboard.getObjectByName('pedalboard-tap-target');
             const indicators = this.stagePedalboard.getObjectByName('pedalboard-indicators') as T.Points<T.BufferGeometry, T.PointsMaterial> | undefined;
             const foot = this.bones.get('Foot.R');
             const target = marker?.getWorldPosition(new T.Vector3());
             const rest = foot?.getWorldPosition(new T.Vector3());
-            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && !this.pairedStep && performing && !this.action && !reduced && !(accent && (accent.lift > 0 || accent.crouch > .035)) && !(gesture && (gesture.stance > 0 || gesture.stepLift > 0 || gesture.lowPose > 0 || gesture.forwardStep > 0 || gesture.toeTap > 0)));
+            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && !this.stageTurn && !this.pairedStep && performing && !this.action && !reduced && !(accent && (accent.lift > 0 || accent.crouch > .035)) && !(gesture && (gesture.stance > 0 || gesture.stepLift > 0 || gesture.lowPose > 0 || gesture.forwardStep > 0 || gesture.toeTap > 0)));
             const amount = pedalTap(seconds, available);
             if (target && rest && amount > 0) {
                 target.y += .035 + .045 * Math.sin(Math.PI * amount);
@@ -1358,7 +1368,7 @@ export class Musician {
                 .applyQuaternion(instrumentSurface.getWorldQuaternion(new T.Quaternion()))
                 .normalize();
 
-            const keepVisibleHandOutside = (side: 'L' | 'R', minimumKnuckleZ: number, minimumForearmZ: number) => {
+            const keepVisibleHandOutside = (side: 'L' | 'R', minimumKnuckleZ: number, minimumForearmZ: number, minimumWristZ: number) => {
                 const hand = this.bones.get(`Hand.${side}`);
                 const elbow = this.bones.get(`LowerArm.${side}`);
                 const shoulder = this.bones.get(`UpperArm.${side}`);
@@ -1374,7 +1384,8 @@ export class Musician {
                         minimumZ = Math.min(minimumZ, local.z);
                     }
                     const elbowZ = instrumentSurface.worldToLocal(elbow.getWorldPosition(new T.Vector3())).z;
-                    const knuckleCorrection = Math.max(0, minimumKnuckleZ - minimumZ);
+                    const wristZ = instrumentSurface.worldToLocal(hand.getWorldPosition(new T.Vector3())).z;
+                    const knuckleCorrection = Math.max(0, minimumKnuckleZ - minimumZ, minimumWristZ - wristZ);
                     const elbowCorrection = Math.max(0, minimumForearmZ + .006 - elbowZ);
                     if (knuckleCorrection <= .002 && elbowCorrection <= .002) break;
 
@@ -1395,8 +1406,8 @@ export class Musician {
                 }
             };
 
-            keepVisibleHandOutside('L', acoustic ? .145 : .135, acoustic ? .12 : .105);
-            keepVisibleHandOutside('R', acoustic ? .255 : instrumentId === 'bass_guitar' ? .215 : .225, acoustic ? .17 : .145);
+            keepVisibleHandOutside('L', acoustic ? .145 : .135, acoustic ? .12 : .105, acoustic ? .224 : instrumentId === 'bass_guitar' ? .204 : .209);
+            keepVisibleHandOutside('R', acoustic ? .255 : instrumentId === 'bass_guitar' ? .215 : .225, acoustic ? .17 : .145, acoustic ? .344 : .304);
 
             if (this.guitarPick) {
                 const pickContact = handContactPoint(this.bones, 'R', ['Thumb', 'Index'])
