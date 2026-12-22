@@ -1,0 +1,1 @@
+{"name":"phase20-replay","private":true,"scripts":{"test":"node replay.mjs"},"dependencies":{"@electric-sql/pglite":"0.6.4"}}
