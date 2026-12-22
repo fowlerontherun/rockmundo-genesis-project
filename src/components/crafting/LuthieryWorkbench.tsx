@@ -115,6 +115,16 @@ export const LuthieryWorkbench = ({
     return resolveCatalogMaterial(option, materialsCatalog)?.quality_tier === materialTierFilter;
   };
 
+  const visibleParts = LUTHIERY_MATERIAL_OPTIONS.filter(option => option.slot === activePart && matchesMaterialTier(option));
+  const visibleFinishes = LUTHIERY_MATERIAL_OPTIONS.filter(option => option.slot === "finish" && matchesMaterialTier(option));
+  const installed = getMaterialOption(selection.parts[activePart]);
+  const installedFinish = getMaterialOption(selection.finishId);
+  const clearFilter = (
+    <Button type="button" size="sm" variant="outline" onClick={() => setMaterialTierFilter("all")}>
+      Clear tier filter
+    </Button>
+  );
+
   const changeInstrument = (instrumentKind: LuthieryInstrumentKind) => {
     setSelection((current) => {
       const currentShape = LUTHIERY_SHAPES.find((candidate) => candidate.id === current.shapeId);
@@ -310,7 +320,13 @@ export const LuthieryWorkbench = ({
             <div>
               <p className="mb-2 text-xs font-medium">Finish</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {LUTHIERY_MATERIAL_OPTIONS.filter((option) => option.slot === "finish" && matchesMaterialTier(option)).map((option) => {
+                {installedFinish && !matchesMaterialTier(installedFinish) && (
+                  <p className="col-span-full text-xs text-muted-foreground">Current finish outside this tier: {installedFinish.label}</p>
+                )}
+                {!visibleFinishes.length && <div className="col-span-full flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
+                  <span>No finishes in this tier.</span>{clearFilter}
+                </div>}
+                {visibleFinishes.map((option) => {
                   const unlocked = isLuthieryRequirementMet(option.requirement, progress);
                   const material = resolveCatalogMaterial(option, materialsCatalog);
                   const owned = ownedQuantity(material);
@@ -503,7 +519,7 @@ export const LuthieryWorkbench = ({
                     >
                       <span className="block text-[10px] text-muted-foreground">Part {index + 1}</span>
                       <span className="block break-words text-xs font-medium">{LUTHIERY_PART_LABELS[slot]}</span>
-                      <span className="mt-1 block break-words text-xs text-muted-foreground">{selected?.label ?? "Choose"}</span>
+                      <span className="mt-1 block break-words text-xs text-muted-foreground">{selected && !matchesMaterialTier(selected) ? "Outside filter" : selected?.label ?? "Choose"}</span>
                     </button>
                   );
                 })}
@@ -519,7 +535,13 @@ export const LuthieryWorkbench = ({
                 </div>
 
                 <div className="grid gap-2">
-                  {LUTHIERY_MATERIAL_OPTIONS.filter((option) => option.slot === activePart && matchesMaterialTier(option)).map((option) => {
+                  {installed && !matchesMaterialTier(installed) && (
+                    <p role="status" className="text-xs text-muted-foreground">Current selection outside this tier: {installed.label}</p>
+                  )}
+                  {!visibleParts.length && <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
+                    <span>No matching parts in this tier.</span>{clearFilter}
+                  </div>}
+                  {visibleParts.map((option) => {
                     const unlocked = isLuthieryRequirementMet(option.requirement, progress);
                     const material = resolveCatalogMaterial(option, materialsCatalog);
                     const owned = ownedQuantity(material);
