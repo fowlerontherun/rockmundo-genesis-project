@@ -62,11 +62,11 @@ export function planEnsembleRoutes(members:readonly EnsembleMember[],bounds:Stag
 }
 export function sampleEnsembleRoutes(routes:readonly Route[],seconds:number,cycleSeconds:number):Map<string,EnsembleTravel> {
   return new Map<string,EnsembleTravel>(routes.map(({member,target,delay,partnerId,spin,exchange}): [string,EnsembleTravel]=>{
-    if(exchange) return [member.id,{...sampleStageExchange(exchange,member,seconds,cycleSeconds),exchanging:true}] as const;
+    if(exchange) return [member.id,{...sampleStageExchange(exchange,member,seconds,cycleSeconds),exchanging:true}];
     const local=seconds-delay;
     const travel=local<0 || local>=cycleSeconds-delay?stageRoam(member.home,null,0,cycleSeconds):stageRoam(member.home,target,local,cycleSeconds,spin);
     const t=local*12/cycleSeconds;
     const blend=partnerId?Math.max(0,Math.min(1,(t-4.5)/.4,(6.5-t)/.4)):0;
-    return [member.id,{...travel,partnerId,partnerBlend:blend}] as const;
+    return [member.id,{...travel,partnerId,partnerBlend:blend}];
   }));
 }
