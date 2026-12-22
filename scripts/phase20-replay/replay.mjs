@@ -49,7 +49,7 @@ try {
   const isolated = facade.replaceAll("public.", "retired_banking.")
     .replaceAll("search_path = public", "search_path = retired_banking");
   await db.exec(`
-    CREATE TABLE retired_banking.profiles (LIKE public.profiles);
+    CREATE TABLE retired_banking.profiles (LIKE public.profiles INCLUDING INDEXES);
     CREATE TABLE retired_banking.band_members (LIKE public.band_members);
     CREATE TABLE retired_banking.bands (id uuid PRIMARY KEY);
     ${isolated}
@@ -62,6 +62,49 @@ try {
     to_regclass('retired_banking.idx_bank_accounts_profile') IS NOT NULL AS indexed`);
   assert.deepEqual(rights, { exposed: false, writable: false, leaked: false, indexed: true });
   console.log("Isolated facade replayed with unchanged canonical account, balance and permissions");
+  const repair = migration("20260827180000_repair_player_banking_finance_journal.sql");
+  // The original August repair assumes the facade is public. Moving just
+  // the July tables leaves a dangling ALTER TABLE in a clean bootstrap.
+  await assert.rejects(db.exec(repair), error =>
+    error.code === "42P01" && error.message.includes("bank_transactions"));
+  const archive = sql => sql.replaceAll("public.", "retired_banking.")
+    .replaceAll("table_schema = 'public'", "table_schema = 'retired_banking'")
+    .replaceAll("pg_catalog, public, extensions", "pg_catalog, retired_banking, extensions")
+    .replaceAll("search_path TO 'public'", "search_path TO 'retired_banking'");
+  const foundation = migration("20260717090000_finance_phase1_ledger.sql");
+  const end = foundation.indexOf("CREATE TABLE IF NOT EXISTS public.financial_ledger_entries");
+  assert(end > 0);
+  await db.exec(`
+    CREATE ROLE anon;
+    CREATE TABLE auth.users(id uuid PRIMARY KEY);
+    ALTER TABLE retired_banking.profiles ADD died_at timestamptz,
+      ADD created_at timestamptz, ADD updated_at timestamptz;
+    ${archive(foundation.slice(0, end))}
+  `);
+  for (const file of [
+    "20260803134801_d44510e0-4923-424b-905a-cbecf2cdfdae.sql",
+    "20260803140316_fd04bd92-7312-4615-a142-e5bf0b7b8966.sql",
+  ]) await db.exec(archive(migration(file)));
+  await db.exec(archive(repair));
+  assert.deepEqual(await snapshot(), before);
+  const [after] = await read(`SELECT
+    to_regclass('retired_banking.bank_accounts_profile_opening_key_uidx') IS NOT NULL AS repaired,
+    to_regclass('public.player_banking_operations') IS NOT NULL AS leaked,
+    has_schema_privilege('authenticated','retired_banking','USAGE') AS exposed,
+    EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid IN ('public.profiles'::regclass,
+      'public.financial_accounts'::regclass) AND NOT tgisinternal) AS wallet_trigger`);
+  assert.deepEqual(after, { repaired: true, leaked: false, exposed: false, wallet_trigger: false });
+  const reader = "SELECT retired_banking.get_my_finance_command_center(1)";
+  await assert.rejects(read(reader), error => error.code === "28000");
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("SET ROLE " + role);
+    try {
+      await assert.rejects(read(reader), error => error.code === "42501" && error.message.includes("schema"));
+    } finally {
+      await db.exec("RESET ROLE");
+    }
+  }
+  console.log("August finance readers and wallet repair installed only in the isolated schema");
   await validateCurrency(db, migration("20291218245100_festival_upgrade_catalogue_v2_realign.sql"));
 } finally {
   await db.close();
