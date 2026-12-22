@@ -11,10 +11,11 @@ import { buildVenueIdentitySignage } from './venueIdentitySignage';
 export const metal = (color = '#6e7581', roughness = 0.3) => new T.MeshStandardMaterial({ color, metalness: 0.78, roughness });
 export const matte = (color: string, roughness = 0.8) => new T.MeshStandardMaterial({ color, roughness });
 /** Static detail shares a draw call per material; named/animated parts stay addressable. */
-export function batchStaticMeshes(root: T.Group) {
+export function batchStaticMeshes(root: T.Group, directOnly = false) {
   root.updateWorldMatrix(true, true);
   const inverse = root.matrixWorld.clone().invert(), groups = new Map<string, T.Mesh[]>();
   root.traverse(object => {
+    if (directOnly && object.parent !== root) return;
     if (!(object instanceof T.Mesh) || object.name || Array.isArray(object.material) || object.material.transparent || object.userData.animated) return;
     const key = `${object.material.uuid}:${object.castShadow}:${object.receiveShadow}`;
     groups.set(key, [...(groups.get(key) ?? []), object]);

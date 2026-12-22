@@ -1,7 +1,6 @@
 import * as T from 'three';
 import { box, rod, cylinder, matte, metal } from './stage';
 import type { VenueProfile } from './venueProfile';
-import { buildTvStudioProduction } from './tvStudioProduction';
 /** Recognisable silhouettes and ceiling structures are visible from stage-facing cameras. */
 export function venueArchitecture(root: T.Group, p: VenueProfile, wood: T.Material) {
     const half = p.roomWidth / 2, back = .65 - p.stageDepth - 1.4, pale = matte('#dbd0af'), dark = matte('#212830'), brass = metal('#a78950');
@@ -124,5 +123,4 @@ export function venueArchitecture(root: T.Group, p: VenueProfile, wood: T.Materi
             const sail = new T.Mesh(new T.ConeGeometry(2.7, .8, 3, 1, true), new T.MeshStandardMaterial({ color: '#dfcaa1', side: T.DoubleSide, roughness: .9 }));
             sail.position.set(x, 5, z); root.add(sail);
         }
-    buildTvStudioProduction(root, p);
 }

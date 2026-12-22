@@ -20,6 +20,12 @@ export interface InstrumentRig {
     tools: T.Object3D[];
     animate: (seconds: number, energy: number, reduced: boolean) => void;
 }
+/** Aim the stick up at high cymbals while keeping the seated wrist within reach. */
+export function kitWristTarget(target: T.Vector3, lift: number) {
+    const high = smoothMotion((target.y - 1.12) / .34);
+    return new T.Vector3(target.x * (.72 - .24 * high), target.y + lift - .32 * high, target.z - .37 - .26 * high);
+}
+
 /** Shared strike schedule for grip targets and cymbal resonance. */
 export function kitStrikeTarget(id: InstrumentId, t: number, sign: number): T.Vector3 {
     const barTime = ((t % 8) + 8) % 8;
@@ -366,17 +372,22 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         }
         // Keep the instrument body in front of the torso. The previous .16 depth
         // could put acoustic/electric bodies inside broader player-model chests.
-        g.position.set(-.07, 1.10, .29);
-        g.rotation.set(.035, -.045, -1.01);
+        const compact = g.scale.x < .5;
+        const tilt = compact ? .035 : -.30;
+        const yaw = electric || compact ? 0 : .045;
+        g.position.set(compact ? -.07 : -.14, 1.10, compact ? .29 : electric ? .18 : .17);
+        g.rotation.set(tilt, yaw, -1.01);
         root.add(g);
         // Keep wrist centres on the audience side of the strings/body. Acoustic
         // instruments have a deeper body, so their picking hand needs more space.
         const bass = id === 'bass_guitar';
         const acoustic = !electric;
-        const leftRestZ = acoustic ? .17 : bass ? .165 : .17;
-        const rightRestZ = acoustic ? .265 : bass ? .245 : .255;
+        const leftRestZ = acoustic ? .18 : .17;
+        const rightRestZ = acoustic ? .335 : .298;
         const left = marker(g, 'grip-left', [.015, .71, leftRestZ]);
-        const right = marker(g, 'grip-right', [0, .03, rightRestZ]);
+        // The wrist sits above the strings. The thumb and pick extend to the contact point.
+        const wristX = -.045;
+        const right = marker(g, 'grip-right', [wristX, .03, rightRestZ]);
         if (['electric_guitar', 'bass_guitar', 'acoustic_guitar'].includes(id)) {
             marker(g, 'strap-upper-anchor', [-.16, .24, .035]);
             marker(g, 'strap-lower-anchor', [0, -.32, .035]);
@@ -401,11 +412,11 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
             left.position.y = .71 + (fretPosition(t, bass) - .71) * e;
             left.position.x = .015 + (Math.cos(t * .72) * .009 + Math.sin(t * 1.37) * .004) * e;
             left.position.z = leftRestZ + Math.sin(t * .58 + .8) * .004 * e;
-            right.position.x = direction * pulse * accent * (bass ? .045 : .082) * e;
+            right.position.x = wristX + direction * pulse * accent * (bass ? .045 : .082) * e;
             right.position.y = .03 + pulse * accent * (bass ? .012 : .026) * e;
             right.position.z = rightRestZ + (Math.sin(t * .9) * .006 + pulse * accent * .005) * e;
-            g.rotation.y = -.045 + (Math.sin(t * .55) * .018 + Math.sin(t * .21 + 1.4) * .01) * e;
-            g.rotation.x = .035 + Math.cos(t * .7) * .009 * e;
+            g.rotation.y = yaw + (Math.sin(t * .55) * .018 + Math.sin(t * .21 + 1.4) * .01) * e;
+            g.rotation.x = tilt + Math.cos(t * .7) * .009 * e;
         });
         return finish(left, right);
     }
@@ -732,7 +743,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
             rod(root, [.46, .98, .54], [.46, 1.63, .54], .008, chrome);
             tube(root, [[-.4, 1.02, .5], [-.67, 1.02, .5], [-.67, 1.02, .75], [-.4, 1.02, .75]], .008, chrome);
         }
-        l = spec.family === 'theremin' ? [.37, 1.47, .51] : spec.family === 'modular' ? [.25, 1.25, .61] : [.26, 1.04, .44];
+        l = spec.family === 'theremin' ? [.37, 1.47, .51] : spec.family === 'modular' ? [.25, 1.25, .61] : [.26, 1.04, .39];
         r = spec.family === 'theremin' ? [-.5, 1.18, .5] : [-.25, l[1], l[2]];
     }
     else if (spec.family === 'keytar') {
@@ -810,7 +821,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                     const target = kitStrikeTarget(id, t, sign);
                     stick.userData.strikeTarget = target;
                     const lift = .09 + hit * accent * e + (fill > .05 ? .035 * e : 0);
-                    grip.position.set(target.x * .72, target.y + lift, target.z - .37);
+                    grip.position.copy(kitWristTarget(target, lift));
                 }
             });
         }

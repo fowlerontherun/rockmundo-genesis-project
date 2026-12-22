@@ -18,6 +18,22 @@ beforeAll(async () => { for (const name of ['casual', 'female-casual']) {
     models.push((await new GLTFLoader().parseAsync(new Uint8Array(file).buffer as ArrayBuffer, '')).scene);
 } });
 describe('complete stage instrument coverage', () => {
+    it('keeps cymbal accents within reach on both seated rigs', () => {
+        for (const model of models) {
+            const actor = new Musician(model, 'drums', [0, 0, 0], 0, undefined, undefined, 'rock_drums');
+            actor.performanceSection = 'chorus';
+            actor.sectionProgress = .05;
+            actor.update(2, .9, false);
+            const rig = actor.instrumentRig!;
+            for (const [side, grip] of [['L', rig.left], ['R', rig.right]] as const) {
+                const wrist = actor.bones.get(`Hand.${side}`)!.getWorldPosition(new T.Vector3());
+                expect(wrist.distanceTo(grip.getWorldPosition(new T.Vector3()))).toBeLessThan(.13);
+            }
+            disposeModel(actor.root);
+            disposeModel(rig.root);
+        }
+    });
+
     it('covers every instrument skill, tier, and displayed name', () => {
         const skills = SKILL_TREE_DEFINITIONS.filter(s => /^instruments_basic_/.test(s.slug));
         expect(skills).toHaveLength(98);
@@ -79,8 +95,9 @@ describe('complete stage instrument coverage', () => {
             expect(leftForearm.z, `${id} fretting forearm clearance`).toBeGreaterThan(id === 'acoustic_guitar' ? .12 : .105);
             expect(rightForearm.z, `${id} picking forearm clearance`).toBeGreaterThan(id === 'acoustic_guitar' ? .17 : .145);
 
-            const firstKnuckleZ = (side: 'L' | 'R') => ['Index1', 'Middle1', 'Ring1', 'Pinky1', 'Thumb1']
-                .map(name => actor.bones.get(`${name}.${side}`))
+            // Shipped casual fingers start at joint 2, other rigs start at 1.
+            const firstKnuckleZ = (side: 'L' | 'R') => ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']
+                .map(name => actor.bones.get(`${name}1.${side}`) ?? actor.bones.get(`${name}2.${side}`))
                 .filter((bone): bone is T.Bone => !!bone)
                 .map(bone => instrument.worldToLocal(bone.getWorldPosition(new T.Vector3())).z);
             const leftKnuckles = firstKnuckleZ('L');

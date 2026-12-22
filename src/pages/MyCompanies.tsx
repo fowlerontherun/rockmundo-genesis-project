@@ -86,10 +86,9 @@ export const CompanyDashboardContent = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const requested = new URLSearchParams(location.search).get("tab");
-  const activeTab = location.hash === "#festivals" ? "festivals" :
+  const activeTab = location.hash === "#festivals" || requested === "festivals" ? "festivals" :
     !hasCompanies ? (requested === "all" ? "all" : hasFestivalCompanies ? "festivals" : "all") :
-    ["all", "holding", "subsidiaries", "synergies", "finances", "reports", "festivals"].includes(requested ?? "") ? requested! :
-    !hasCompanies && hasFestivalCompanies ? "festivals" : "all";
+    ["all", "holding", "subsidiaries", "synergies", "finances", "reports", "festivals"].includes(requested ?? "") ? requested! : "all";
   const changeTab = (value: string) => {
     const next = new URLSearchParams(location.search);
     if (value === "festivals") next.delete("tab"); else next.set("tab", value);

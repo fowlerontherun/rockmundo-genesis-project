@@ -216,7 +216,6 @@ export function resolveAppearance(value: unknown, seed = ''): PlayerAppearance {
 }
 const STARTER_VISUAL_STYLE_OVERRIDES: Partial<Record<string, Style>> = {
   'starter.top.vintage-charcoal': 'casual',
-  'starter.bottom.punk': 'casual',
   'starter.bottom.black-jeans': 'casual',
   'starter.bottom.dark-slim-jeans': 'casual',
   'starter.bottom.black-ripped-skinny-jeans': 'casual',
@@ -224,9 +223,10 @@ const STARTER_VISUAL_STYLE_OVERRIDES: Partial<Record<string, Style>> = {
 
 export function equipmentStyle(appearance: PlayerAppearance, slot: EquipmentSlot): Style {
   const item = visualEquipmentItem(appearance, slot);
-  if (item.id === 'starter.bottom.black-ripped-skinny-jeans') return appearance.body.frame === 'masculine' ? 'suit' : 'casual';
   // The masculine casual donor wears knee-length shorts, not trousers.
-  // Respect the selected garment's visual style; only suit garments use the suit donor.
+  if (item.id === 'starter.bottom.punk' || item.id === 'starter.bottom.black-ripped-skinny-jeans') {
+    return appearance.body.frame === 'masculine' ? 'suit' : 'casual';
+  }
   if (slot === 'footwear' && /boots$/.test(item.id)) return 'punk';
   return STARTER_VISUAL_STYLE_OVERRIDES[item.id] ?? item.style;
 }

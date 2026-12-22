@@ -68,7 +68,7 @@ const replacement = `export const useCreateCompany = () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       toast({
         title: "Company Created",
-        description: \\`${data.name} has been successfully registered with £${Number(data.balance).toLocaleString("en-GB")} starting capital.\\`,
+        description: \`\${data.name} has been successfully registered with £\${Number(data.balance).toLocaleString("en-GB")} starting capital.\`,
       });
     },
     onError: (error: Error) => {
