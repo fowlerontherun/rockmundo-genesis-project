@@ -24,6 +24,7 @@ import type { ConcertOptions, ConcertFrame } from './liveTypes';
 import type { AvatarVisualQuality } from '@/features/player-model/avatarVisualQuality';
 import { DEFAULT_SETTINGS, LOOKS, seededRandom, type DemoSettings, type DemoStats, type CameraShot } from './config';
 import { sectionLight } from './showMotion';
+import { buildStageMist, stageMistCue } from './stageAtmosphere';
 import { performanceAccent } from './performanceAccents';
 import { ensembleJump, ensembleLightLift, songLightPalette } from './ensembleAccents';
 import { stageFlourish } from './stageFlourish';
@@ -96,6 +97,7 @@ export class ConcertScene {
   private lenses: T.MeshStandardMaterial[] = [];
   private cymbals: T.Object3D[] = [];
   private particles: T.Points;
+  private updateStageMist: ReturnType<typeof buildStageMist> | null = null;
   private raf = 0;
   private seconds = 0;
   private last = 0;
@@ -176,6 +178,9 @@ export class ConcertScene {
     this.cameraCollision = options?.television ? null : new CameraCollisionWorld(this.scene);
     if (this.venueProfile && options?.externalClock && !options.television && !options.djClub) this.updateCurtain = buildFrontCurtain(this.scene, this.venueProfile);
     this.buildLighting(); this.particles = this.buildParticles();
+    if(this.nightConcert && this.venueProfile && options?.externalClock && this.venueProfile.production!=='portable') {
+      this.updateStageMist=buildStageMist(this.scene,this.venueProfile);
+    }
     this.composer = new EffectComposer(this.renderer); this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.2, 0.4, 1.18); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
     this.camera.position.set(...CAMERAS.front.position); this.camera.lookAt(this.lookAt);
@@ -1060,6 +1065,12 @@ export class ConcertScene {
       leftAccent.lerp(this.accentScratch.set('#ffe1b5'),endingWarmth*.8);
       rightAccent.lerp(this.accentScratch.set('#ffd49a'),endingWarmth*.8);
     }
+    const smokeEffect = this.playback?.effect;
+    const explicitSmoke = this.effectsEnabled && smokeEffect && /^(smoke|fog|stage_smoke|dry_ice|haze)$/.test(smokeEffect.type)
+      ? Math.sin(Math.PI*T.MathUtils.clamp(smokeEffect.progress,0,1))*smokeEffect.intensity*this.effectsIntensity : 0;
+    const mist=stageMistCue(lightingSection,this.playback?.sectionProgress??0,energy,playbackLight,this.playback?.genre,this.settings.quality,
+      !!this.updateStageMist && this.settings.haze && !this.settings.reducedMotion && this.playback?.finaleProgress===undefined && !!this.playback?.performing,explicitSmoke);
+    this.updateStageMist?.(t,mist,leftAccent,rightAccent);
     const dramatic = dramaticLightCue(lightingSection,this.playback?.sectionProgress ?? 0,this.settings.reducedMotion);
     const collectiveLight = collectiveCue ? ensembleLightLift(collectiveElapsed,this.settings.reducedMotion) : 0;
     // Preserve neutral front lights, and keep each physical beam matched to its lamp.
@@ -1101,7 +1112,7 @@ export class ConcertScene {
           if (beam) {
             const uniforms = (beam.material as T.ShaderMaterial).uniforms;
             uniforms.color.value.copy(light.color);
-            uniforms.opacity.value = .035 * cue.beam * cue.strength * (cue.front ? dramatic.front : dramatic.rim * dramatic.beam) * this.lightBalance.haze * Math.min(1,playbackLight);
+            uniforms.opacity.value = .035 * cue.beam * cue.strength * (cue.front ? dramatic.front : dramatic.rim * dramatic.beam * mist.beam) * this.lightBalance.haze * Math.min(1,playbackLight);
             const reach = light.position.distanceTo(light.target.position) / 5.6;
             const width = Math.max(.28, reach * Math.tan(light.angle) * 1.9);
             beam.scale.set(width,reach,width);
@@ -1137,7 +1148,7 @@ export class ConcertScene {
       const width = this.nightConcert ? Math.max(.32,reach*.36) : Math.max(1,reach*.52);
       beam.scale.set(width, reach, width);
       beam.quaternion.setFromUnitVectors(this.beamDown, target.sub(beam.position).normalize());
-      (beam.material as T.ShaderMaterial).uniforms.opacity.value = cue.opacity * this.lightBalance.haze * (this.nightConcert ? dramatic.rim * dramatic.beam : 1);
+      (beam.material as T.ShaderMaterial).uniforms.opacity.value = cue.opacity * this.lightBalance.haze * (this.nightConcert ? dramatic.rim * dramatic.beam * mist.beam : 1);
     });
     this.cymbals.forEach((object, i) => { object.rotation.z = this.settings.reducedMotion ? 0 : Math.sin(rhythm * 12.56 + i) * 0.012 * this.settings.energy; });
     this.particles.rotation.y = t * 0.008; this.moveCamera(dt);
