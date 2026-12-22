@@ -49,3 +49,27 @@ describe('individual stage flourishes',()=>{
     }
   });
 });
+
+
+describe('grounded performance poses',()=>{
+  it('lowers guitarists during solos with one forward step, then returns to normal',()=>{
+    const at=(t:number)=>sample(t,'guitar',0,'Heavy Metal',true,'solo');
+    expect(at(5.45).stepLift).toBeGreaterThan(0);
+    expect(at(6.4).lowPose).toBeCloseTo(.15);
+    expect(at(6.4).forwardStep).toBeCloseTo(.18);
+    expect(at(6.4).stepLift).toBe(0);
+    expect(at(7.4).stepLift).toBeGreaterThan(0);
+    expect(at(8).lowPose+at(8).forwardStep+at(8).stepLift).toBe(0);
+    expect(sample(6.4,'guitar',0,'Jazz',true,'solo').lowPose).toBe(0);
+  });
+  it('allows a vocalist lunge and bassist tap without airborne movement',()=>{
+    const singer=sample(6.4,'vocals');
+    expect(singer.lowPose).toBeGreaterThan(.1);
+    expect(singer.singerKind).toBe('reach');
+    expect(singer.forwardStep).toBeGreaterThan(.1);
+    const taps=Array.from({length:45},(_,i)=>sample(5.2+i*.05,'bass'));
+    expect(taps.some(p=>p.toeTap>.02)).toBe(true);
+    expect(taps.every(p=>p.toeTap>=0&&p.toeTap<=.034&&p.lowPose===0)).toBe(true);
+    expect(sample(6.4,'vocals',0,'Heavy Metal',false).lowPose).toBe(0);
+  });
+});

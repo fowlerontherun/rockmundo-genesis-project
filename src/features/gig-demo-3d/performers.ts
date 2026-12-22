@@ -971,9 +971,10 @@ export class Musician {
             this.mouth.scale.x *= vocals.width * (1 - opening * .10);
         }
         const hips = this.bones.get('Hips');
-        if (hips && accent && accent.crouch > 0) {
+        const bodyDrop = Math.min(.19,(accent?.crouch ?? 0)+(gesture?.lowPose ?? 0));
+        if (hips && bodyDrop > 0) {
             const p = hips.getWorldPosition(new T.Vector3());
-            p.y -= accent.crouch * this.root.scale.y;
+            p.y -= bodyDrop * this.root.scale.y;
             hips.position.copy(hips.parent!.worldToLocal(p));
             hips.updateWorldMatrix(false, true);
         }
@@ -996,7 +997,9 @@ export class Musician {
                     const forward = sign * weight * (bass ? .018 : .028) + settle * .014;
                     const stanceStep = gesture?.side === sign ? gesture.stance : 0;
                     const stepLift = gesture?.side === sign ? gesture.stepLift : 0;
-                    const footTarget = this.point(sign * (stance + stanceStep), .045 + (accent?.tuck ?? 0) + stepLift, .035 + forward - (accent?.tuck ?? 0) * .45);
+                    const forwardStep = gesture?.side === sign ? gesture.forwardStep : 0;
+                    const tap = gesture?.side === sign ? gesture.toeTap : 0;
+                    const footTarget = this.point(sign * (stance + stanceStep), .045 + (accent?.tuck ?? 0) + stepLift + tap, .035 + forward + forwardStep - (accent?.tuck ?? 0) * .45);
                     if (this.pairedStep) {
                         const step = pairedFootLock(this.sectionProgress, this.pairedStep.dx, this.pairedStep.dz, sign);
                         // Use stable stage axes rather than the rotating avatar frame.
@@ -1028,7 +1031,7 @@ export class Musician {
         this.root.updateMatrixWorld(true);
         const rig = this.instrumentRig;
         // The portable instrument follows the knee bend before grips and IK are evaluated.
-        if (rig && !rig.stationary) rig.root.position.y = this.portableRigRestY - (accent?.crouch ?? 0) * .78;
+        if (rig && !rig.stationary) rig.root.position.y = this.portableRigRestY - bodyDrop * .86;
         rig?.tools.forEach(tool => { tool.visible = this.root.visible && !this.walking; });
         if (rig && (!this.walking || !rig.stationary)) {
             const releaseHold = this.performanceSection === 'release' ? 1 - smoothMotion(this.sectionProgress) : 0;
@@ -1271,7 +1274,7 @@ export class Musician {
             const foot = this.bones.get('Foot.R');
             const target = marker?.getWorldPosition(new T.Vector3());
             const rest = foot?.getWorldPosition(new T.Vector3());
-            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && !this.pairedStep && performing && !this.action && !reduced && !(accent && (accent.lift > 0 || accent.crouch > .035)) && !(gesture && (gesture.stance > 0 || gesture.stepLift > 0)));
+            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && !this.pairedStep && performing && !this.action && !reduced && !(accent && (accent.lift > 0 || accent.crouch > .035)) && !(gesture && (gesture.stance > 0 || gesture.stepLift > 0 || gesture.lowPose > 0 || gesture.forwardStep > 0 || gesture.toeTap > 0)));
             const amount = pedalTap(seconds, available);
             if (target && rest && amount > 0) {
                 target.y += .035 + .045 * Math.sin(Math.PI * amount);
