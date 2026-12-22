@@ -1,9 +1,13 @@
+import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { asAny } from "@/lib/type-helpers";
-import { useOptionalGameData } from "@/hooks/useGameData";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePlayerChildren, useChildRequests } from "@/hooks/useChildPlanning";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -84,34 +88,41 @@ const requestColor = (type: string) => {
 type Scope = string;
 
 export default function FamilyTimeline() {
-  const gameData = useOptionalGameData();
-  const profileId = gameData?.profile?.id;
-  const { data: children = [] } = usePlayerChildren(profileId);
-  const { data: activeRequests = [] } = useChildRequests(profileId);
+  const { profileId, isLoading, error } = useActiveProfile();
+  if (isLoading) return <p role="status">Loading character…</p>;
+  if (!profileId || error) return <p role="alert">Select a character to view family history.</p>;
+  return <Timeline key={profileId} profileId={profileId} />;
+}
+
+function Timeline({ profileId }: { profileId: string }) {
+  const { data: children = [], ...family } = usePlayerChildren(profileId);
+  const { data: activeRequests = [], ...requests } = useChildRequests(profileId);
 
   const childIds = useMemo(() => children.map((c) => c.id), [children]);
 
   // Pull all child_request_events for any request connected to this player
-  const { data: requestEvents = [] } = useQuery({
+  const { data: requestEvents = [], ...history } = useQuery({
     queryKey: ["family-timeline-requests", profileId],
     enabled: !!profileId,
     queryFn: async () => {
       if (!profileId) return [];
-      const { data: requests } = await supabase
+      const { data: requests, error: requestsError } = await supabase
         .from(asAny("child_requests"))
         .select("id, pathway")
         .or(`parent_a_id.eq.${profileId},parent_b_id.eq.${profileId}`);
+      if (requestsError) throw requestsError;
       const reqRows = (requests ?? []) as any[];
       if (reqRows.length === 0) return [];
       const ids = reqRows.map((r) => r.id);
       const pathwayById = new Map(reqRows.map((r) => [r.id, r.pathway]));
 
-      const { data: events } = await supabase
+      const { data: events, error } = await supabase
         .from(asAny("child_request_events"))
         .select("*")
         .in("request_id", ids)
         .order("created_at", { ascending: false });
 
+      if (error) throw error;
       return ((events ?? []) as any[]).map((ev) => ({
         ...ev,
         pathway: pathwayById.get(ev.request_id),
@@ -119,21 +130,22 @@ export default function FamilyTimeline() {
     },
   });
 
-  const { data: interactions = [] } = useQuery({
-    queryKey: ["family-timeline-interactions", childIds.join(",")],
+  const { data: interactions = [], ...care } = useQuery({
+    queryKey: ["family-timeline-interactions", childIds.join(","), profileId],
     enabled: childIds.length > 0,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from(asAny("child_interactions"))
         .select("*")
         .in("child_id", childIds)
         .order("created_at", { ascending: false })
         .limit(500);
+      if (error) throw error;
       return (data ?? []) as any[];
     },
   });
 
-  const { data: schoolEvents = [] } = useChildrenSchoolEvents(childIds);
+  const { data: schoolEvents = [], ...school } = useChildrenSchoolEvents(childIds, profileId);
   useAutoGenerateMilestones(childIds);
 
   const childById = useMemo(() => {
@@ -290,8 +302,13 @@ export default function FamilyTimeline() {
     return "All";
   }, [scope, children, activeRequests]);
 
+  const sources = [family, requests, history, care, school];
+  const failed = sources.filter(source => source.isError);
+  const loading = sources.some(source => source.isLoading);
   return (
-    <div className="container mx-auto max-w-3xl p-4 space-y-4">
+    <div className={uiV2Class ? "rm-ui-v2 mx-auto max-w-3xl space-y-3 p-3 text-fm-fg [overflow-wrap:anywhere]" : "container mx-auto max-w-3xl p-4 space-y-4"}>
+      {uiV2Class ? <PageHeader title="Family timeline" icon={Clock} backTo="/social/relationships?tab=legacy" backLabel="Family"
+        subtitle="Review adoption milestones, care and school events." /> :
       <div className="flex items-center gap-2">
         <Button asChild size="sm" variant="ghost">
           <Link to="/social/relationships?tab=legacy">
@@ -307,7 +324,12 @@ export default function FamilyTimeline() {
             order.
           </p>
         </div>
-      </div>
+      </div>}
+      {loading && <Skeleton className="h-16 w-full" role="status" aria-label="Loading family timeline" />}
+      {failed.length > 0 && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+        Some family history is unavailable.
+        <Button variant="outline" onClick={() => failed.forEach(source => void source.refetch())}>Retry</Button>
+      </div>}
 
       <Card>
         <CardHeader className="pb-2">
@@ -431,7 +453,8 @@ export default function FamilyTimeline() {
         </CardContent>
       </Card>
 
-      {grouped.length === 0 && (
+      {!loading && failed.length === 0 && grouped.length === 0 && (uiV2Class ?
+        <EmptyState icon={Clock} title="No events yet" description="Try another filter or check back after a family activity." /> :
         <Card>
           <CardContent className="py-10 text-center text-muted-foreground">
             <Clock className="h-8 w-8 mx-auto mb-2 opacity-30" />

@@ -26,10 +26,10 @@ export interface ChildInteraction {
   created_at: string;
 }
 
-export function useChildInteractions(childId: string | undefined) {
+export function useChildInteractions(childId: string, profileId: string) {
   return useQuery({
-    queryKey: ["child-interactions", childId],
-    enabled: !!childId,
+    queryKey: ["child-interactions", childId, profileId],
+    enabled: !!childId && !!profileId,
     queryFn: async (): Promise<ChildInteraction[]> => {
       if (!childId) return [];
       const { data, error } = await supabase
@@ -76,17 +76,18 @@ export function useApplyChildInteraction(childId: string | undefined) {
   });
 }
 
-export function usePlayerChild(childId: string | undefined) {
+export function usePlayerChild(childId: string | undefined, profileId: string | null) {
   return useQuery({
-    queryKey: ["player-child", childId],
-    enabled: !!childId,
+    queryKey: ["player-child", childId, profileId],
+    enabled: !!childId && !!profileId,
     queryFn: async () => {
-      if (!childId) return null;
+      if (!childId || !profileId) return null;
       const { data, error } = await supabase
         .from(asAny("player_children"))
         .select("*")
         .eq("id", childId)
-        .single();
+        .or(`parent_a_id.eq.${profileId},parent_b_id.eq.${profileId}`)
+        .maybeSingle();
       if (error) throw error;
       return data as any;
     },

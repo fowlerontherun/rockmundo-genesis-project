@@ -1,3 +1,7 @@
+import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { uiV2Class } from "@/config/uiV2";
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -207,9 +211,40 @@ const NEED_KEYS = ["food", "sleep", "affection", "learning"] as const;
 export default function ChildDetail() {
   const { childId } = useParams<{ childId: string }>();
   const navigate = useNavigate();
-  const { data: child, isLoading } = usePlayerChild(childId);
-  const { data: interactions = [] } = useChildInteractions(childId);
-  const { data: schoolEvents = [] } = useChildSchoolEvents(childId);
+  const profile = useActiveProfile();
+  const query = usePlayerChild(childId, profile.profileId);
+  if (profile.isLoading || query.isLoading) {
+    return <div role="status" aria-label="Loading family details" className="mx-auto max-w-3xl space-y-4 p-4">
+      <Skeleton className="h-10 w-40" />
+      <Skeleton className="h-48 w-full" />
+    </div>;
+  }
+  const child = query.data;
+  const profileId = profile.profileId;
+  if (!childId || !profileId || profile.error || query.isError || !child || child.id !== childId ||
+      (child.parent_a_id !== profileId && child.parent_b_id !== profileId)) {
+    const action = <div className="flex flex-wrap justify-center gap-2">
+      <Button variant="outline" onClick={() => navigate("/social/relationships?tab=legacy")}>Family</Button>
+      {query.isError && profileId && <Button onClick={() => query.refetch()}>Retry</Button>}
+    </div>;
+    return <div role="alert" className={`${uiV2Class ?? ""} mx-auto max-w-3xl space-y-3 p-4`}>
+      {uiV2Class ? <EmptyState icon={Baby} title="Family details unavailable" action={action} /> :
+        <><p>Family details unavailable</p>{action}</>}
+    </div>;
+  }
+  return <ChildWorkspace key={profileId + childId} child={child} profileId={profileId} childId={childId} />;
+}
+
+function ChildWorkspace({ child, profileId, childId }: {
+  child: NonNullable<ReturnType<typeof usePlayerChild>["data"]>;
+  profileId: string;
+  childId: string;
+}) {
+  const navigate = useNavigate();
+  const interactionsQuery = useChildInteractions(childId, profileId);
+  const interactions = interactionsQuery.data ?? [];
+  const schoolQuery = useChildSchoolEvents(childId, profileId);
+  const schoolEvents = schoolQuery.data ?? [];
   const apply = useApplyChildInteraction(childId);
   const progression = useChildAgeProgression(child);
   const generateMilestones = useGenerateSchoolMilestones();
@@ -220,32 +255,6 @@ export default function ChildDetail() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [childId, liveAgeForGen]);
-
-  if (isLoading) {
-    return (
-      <div className="container max-w-3xl mx-auto p-4 space-y-4">
-        <Skeleton className="h-10 w-40" />
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-32 w-full" />
-      </div>
-    );
-  }
-
-  if (!child) {
-    return (
-      <div className="container max-w-3xl mx-auto p-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
-          <ArrowLeft className="h-4 w-4 mr-1" /> Back
-        </Button>
-        <Card className="mt-4">
-          <CardContent className="py-10 text-center text-muted-foreground">
-            <Baby className="h-10 w-10 mx-auto mb-3 opacity-30" />
-            <p>Child not found.</p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   const liveAge = progression?.liveAge ?? child.current_age ?? 0;
   const stageMeta = progression?.stageMeta ?? SCHOOL_STAGES[0];
@@ -304,28 +313,25 @@ export default function ChildDetail() {
   );
 
   return (
-    <div className="container max-w-3xl mx-auto p-4 space-y-4">
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => navigate(-1)}
-        className="-ml-2"
-      >
-        <ArrowLeft className="h-4 w-4 mr-1" /> Back
-      </Button>
+    <div className={uiV2Class ? "rm-ui-v2 mx-auto min-w-0 max-w-3xl space-y-3 p-3 text-fm-fg [overflow-wrap:anywhere]" : "container max-w-3xl mx-auto p-4 space-y-4"}>
+      {uiV2Class ? <PageHeader title={`${child.name} ${child.surname}`} icon={Baby} backTo="/family/timeline" backLabel="Family timeline" /> :
+        <Button variant="ghost" size="sm" onClick={() => navigate("/family/timeline")} className="-ml-2">
+          <ArrowLeft className="h-4 w-4 mr-1" /> Family timeline
+        </Button>}
+      {interactionsQuery.isError && <p role="alert">Care history unavailable. <Button variant="outline" onClick={() => interactionsQuery.refetch()}>Retry</Button></p>}
 
       {/* Header */}
       <Card className="border-social-loyalty/30 bg-gradient-to-br from-social-loyalty/5 to-transparent">
         <CardContent className="p-5">
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="rounded-full bg-social-loyalty/15 p-3">
+              {!uiV2Class && <div className="rounded-full bg-social-loyalty/15 p-3">
                 <Baby className="h-6 w-6 text-social-loyalty" />
-              </div>
+              </div>}
               <div>
-                <h1 className="text-xl font-bold">
+                {!uiV2Class && <h1 className="text-xl font-bold">
                   {child.name} {child.surname}
-                </h1>
+                </h1>}
                 <p className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
                   Age {liveAge}
                   <Badge variant="outline" className="text-[10px] gap-1">
@@ -713,7 +719,9 @@ export default function ChildDetail() {
             />
           </CardHeader>
           <CardContent className="space-y-2">
-            {schoolEvents.length === 0 ? (
+            {schoolQuery.isLoading ? <p role="status">Loading school events…</p> :
+            schoolQuery.isError ? <p role="alert">School events unavailable. <Button variant="outline" onClick={() => schoolQuery.refetch()}>Retry</Button></p> :
+            schoolEvents.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-3">
                 No school events yet.
               </p>

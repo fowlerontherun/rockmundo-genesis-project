@@ -20,9 +20,9 @@ export interface ChildSchoolEvent {
   created_at: string;
 }
 
-export function useChildSchoolEvents(childId: string | undefined) {
+export function useChildSchoolEvents(childId: string, profileId: string) {
   return useQuery({
-    queryKey: ["child-school-events", childId],
+    queryKey: ["child-school-events", childId, profileId],
     enabled: !!childId,
     queryFn: async (): Promise<ChildSchoolEvent[]> => {
       if (!childId) return [];
@@ -38,9 +38,9 @@ export function useChildSchoolEvents(childId: string | undefined) {
   });
 }
 
-export function useChildrenSchoolEvents(childIds: string[]) {
+export function useChildrenSchoolEvents(childIds: string[], profileId: string) {
   return useQuery({
-    queryKey: ["children-school-events", childIds.join(",")],
+    queryKey: ["children-school-events", childIds.join(","), profileId],
     enabled: childIds.length > 0,
     queryFn: async (): Promise<ChildSchoolEvent[]> => {
       const { data, error } = await supabase
