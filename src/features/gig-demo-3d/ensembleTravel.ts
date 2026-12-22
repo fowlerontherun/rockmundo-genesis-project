@@ -1,8 +1,9 @@
+import { planStageExchange, sampleStageExchange, type StageExchange } from './stageExchange';
 import { stageSegmentClear, stageRoamTarget, stageRoam, type StagePoint, type StageBounds, type StageObstacle, type StageTravel } from './stageLocomotion';
 
 export type EnsembleMember = { id:string; home:StagePoint; role:string; mobile:boolean; clearance:number };
-type Route = { member:EnsembleMember; target:StagePoint; delay:number; partnerId?:string; spin?:boolean };
-export type EnsembleTravel = StageTravel & { partnerId?:string; partnerBlend?:number };
+type Route = { member:EnsembleMember; target:StagePoint; delay:number; partnerId?:string; spin?:boolean; exchange?:StageExchange };
+export type EnsembleTravel = StageTravel & { partnerId?:string; partnerBlend?:number; exchanging?:boolean };
 const distance=(a:StagePoint,b:StagePoint)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const pointSegment=(p:StagePoint,a:StagePoint,b:StagePoint)=>{
   const x=b[0]-a[0],z=b[2]-a[2],d=x*x+z*z;
@@ -32,6 +33,13 @@ function approach(home:StagePoint,partner:StagePoint,bounds:StageBounds,obstacle
 export function planEnsembleRoutes(members:readonly EnsembleMember[],bounds:StageBounds,cycle:number,cycleSeconds:number,energetic:boolean):Route[] {
   const mobile=members.filter(m=>m.mobile);
   if(!mobile.length) return [];
+  if (cycle%4===2) {
+    const exchange=planStageExchange(members,bounds,cycle,cycleSeconds);
+    if(exchange) return [
+      {member:exchange.first,target:exchange.second.home,delay:0,exchange},
+      {member:exchange.second,target:exchange.first.home,delay:0,exchange},
+    ];
+  }
   const routes:Route[]=[];
   const limit=bounds.maxX-bounds.minX>=9 && bounds.maxZ-bounds.minZ>=4.5?2:1;
   for(let i=0;i<mobile.length && routes.length<limit;i++){
@@ -53,7 +61,8 @@ export function planEnsembleRoutes(members:readonly EnsembleMember[],bounds:Stag
   return routes;
 }
 export function sampleEnsembleRoutes(routes:readonly Route[],seconds:number,cycleSeconds:number):Map<string,EnsembleTravel> {
-  return new Map(routes.map(({member,target,delay,partnerId,spin})=>{
+  return new Map(routes.map(({member,target,delay,partnerId,spin,exchange})=>{
+    if(exchange) return [member.id,{...sampleStageExchange(exchange,member,seconds,cycleSeconds),exchanging:true}] as const;
     const local=seconds-delay;
     const travel=local<0 || local>=cycleSeconds-delay?stageRoam(member.home,null,0,cycleSeconds):stageRoam(member.home,target,local,cycleSeconds,spin);
     const t=local*12/cycleSeconds;
