@@ -535,12 +535,13 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
       && !(assignment.vocal && assignment.role !== 'vocals') && !p.activeMoveEventId;
   });
   const choreographyClock = Math.max(0, (positionMs - (recentSong?.scheduledOffsetMs ?? 0)) / 1000);
-  const cycle = Math.floor(choreographyClock / STAGE_ROAM_SECONDS);
+  const cycleSeconds = Math.min(STAGE_ROAM_SECONDS, Math.max(6,(recentSongEndMs-(recentSong?.scheduledOffsetMs ?? 0))/1000));
+  const cycle = Math.floor(choreographyClock / cycleSeconds);
   const songOrdinal = recentSong?.visualPayload.type === 'song_start' ? recentSong.visualPayload.position : 0;
   const mover = mobile[(cycle + songOrdinal) % mobile.length];
   const home = (p: typeof performers[number]) => stagePoint(plan, p.stageSlot, profile);
-  const cycleStart = (recentSong?.scheduledOffsetMs ?? 0) + cycle * STAGE_ROAM_SECONDS * 1000;
-  const cycleEnd = cycleStart + STAGE_ROAM_SECONDS * 1000;
+  const cycleStart = (recentSong?.scheduledOffsetMs ?? 0) + cycle * cycleSeconds * 1000;
+  const cycleEnd = cycleStart + cycleSeconds * 1000;
   const reserved = replay.events.some(e => (e.visualPayload.type === 'performance_item' || e.visualPayload.type === 'performer_move')
     && e.scheduledOffsetMs < cycleEnd && e.scheduledOffsetMs + Math.max(1,e.durationMs) > cycleStart);
   let roam: StageTravel | null = null;
@@ -556,8 +557,8 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
     });
     // Alternate brisk and restrained passages deterministically, scaled to the deck.
     const energetic = (cycle + songOrdinal) % 3 !== 2;
-    const target = stageRoamTarget(home(mover), bounds, blockers, cycle + songOrdinal, roleMap[mover.role], energetic);
-    roam = stageRoam(home(mover), target, choreographyClock);
+    const target = stageRoamTarget(home(mover), bounds, blockers, cycle + songOrdinal, roleMap[mover.role], energetic, cycleSeconds);
+    roam = stageRoam(home(mover), target, choreographyClock, cycleSeconds);
   }
   return {
     positionMs,
