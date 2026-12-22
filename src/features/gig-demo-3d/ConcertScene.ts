@@ -3,7 +3,7 @@ import { stageTravelYaw, approachTravelYaw } from "./finalePose";
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
 import { productionLayout, stageLightPositions } from './venueProduction';
 import { crowdMerchChance } from '@/features/player-model/merchWearables';
-import { concertLightingBalance, planVenueLighting, venueBeamCue, genreLightAccent, nightSpotCue, concertShadowIndices, concertAtmosphere } from './venueLightShow';
+import { concertLightingBalance, planVenueLighting, venueBeamCue, genreLightAccent, nightSpotCue, concertShadowIndices, concertAtmosphere, dramaticLightCue } from './venueLightShow';
 import { aimMotorizedHead } from './venueProductionQuality';
 import { updateTvStudioMonitors } from './tvStudioProduction';
 import { resolveTotpStudioStageGeometry, totpStudioStageCenter } from './totpStudioGeometry';
@@ -1000,6 +1000,7 @@ export class ConcertScene {
       leftAccent.lerp(this.accentScratch.set(songPalette.left),songPalette.mix);
       rightAccent.lerp(this.accentScratch.set(songPalette.right),songPalette.mix);
     }
+    const dramatic = dramaticLightCue(lightingSection,this.playback?.sectionProgress ?? 0,this.settings.reducedMotion);
     const collectiveLight = collectiveCue ? ensembleLightLift(collectiveElapsed,this.settings.reducedMotion) : 0;
     // Preserve neutral front lights, and keep each physical beam matched to its lamp.
     this.lights.forEach((light, i) => {
@@ -1026,7 +1027,7 @@ export class ConcertScene {
         const cue = nightSpotCue(this.venueProfile, light.position.toArray() as [number,number,number], i, this.lights.length, t,
           lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion, leadMark, secondaryMark, ensembleMarks);
         light.target.position.set(...cue.target);
-        light.intensity *= cue.strength * (1 + collectiveLight * (cue.front ? .10 : .24));
+        light.intensity *= cue.strength * (cue.front ? dramatic.front : dramatic.rim) * (1 + collectiveLight * (cue.front ? .10 : .24));
         light.angle = cue.angle; light.penumbra = cue.penumbra;
         light.distance = light.position.distanceTo(light.target.position) * 1.18;
         // The shadow camera tracks the actual cone and cutoff in SpotLightShadow.updateMatrices.
@@ -1040,7 +1041,7 @@ export class ConcertScene {
           if (beam) {
             const uniforms = (beam.material as T.ShaderMaterial).uniforms;
             uniforms.color.value.copy(light.color);
-            uniforms.opacity.value = .035 * cue.beam * cue.strength * this.lightBalance.haze * Math.min(1,playbackLight);
+            uniforms.opacity.value = .035 * cue.beam * cue.strength * (cue.front ? dramatic.front : dramatic.rim * dramatic.beam) * this.lightBalance.haze * Math.min(1,playbackLight);
             const reach = light.position.distanceTo(light.target.position) / 5.6;
             const width = Math.max(.28, reach * Math.tan(light.angle) * 1.9);
             beam.scale.set(width,reach,width);
