@@ -793,6 +793,8 @@ export class ConcertScene {
         actor.root.position.copy(nextPosition);
         actor.walking = state.walking;
         actor.walkProgress = state.walkProgress;
+        actor.travelSpeed = state.travelSpeed;
+        actor.travelDistance = state.travelDistance;
         actor.action = state.action;
         actor.actionProgress = state.actionProgress;
         actor.root.rotation.set(0, 0, 0);
@@ -800,7 +802,9 @@ export class ConcertScene {
         // When the television blocking moves a performer, turn them into the
         // direction of travel so the existing leg cycle reads as walking rather
         // than a character sliding sideways across the studio floor.
-        if (state.walking && !this.settings.reducedMotion) {
+        if (state.travelYaw !== undefined && !this.settings.reducedMotion && !this.options?.television) {
+          actor.root.rotation.y = state.travelYaw;
+        } else if (state.walking && !this.settings.reducedMotion) {
           const travel = nextPosition.clone().sub(previousPosition);
           travel.y = 0;
           actor.root.rotation.y = state.travelDirection && state.walkProgress !== undefined && !this.options?.television
@@ -820,7 +824,7 @@ export class ConcertScene {
       actor.sectionProgress = this.playback?.sectionProgress ?? 0;
       const focused = !!this.playback?.focusId && actor.id === this.playback.focusId;
 
-      if (!this.options?.television && !this.settings.reducedMotion && actor.performing && !actor.walking) {
+      if (!this.options?.television && !this.settings.reducedMotion && actor.performing && !actor.walking && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001)) {
         if (section === 'solo' && focused && !actor.instrumentRig?.stationary) {
           const step = smoothMotion(Math.min(1, (this.playback?.sectionProgress ?? 0) / .18))
             * (1 - smoothMotion(((this.playback?.sectionProgress ?? 0) - .82) / .18));
