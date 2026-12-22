@@ -1,3 +1,6 @@
+import { useAuth } from "@/hooks/use-auth-context";
+import { uiV2Class } from "@/config/uiV2";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,18 +28,28 @@ function formatWhen(value: string | null) {
 }
 
 export default function BroadcastConsent() {
+  const { user, loading } = useAuth();
+  if (loading) return <p role="status">Loading your choice…</p>;
+  if (!user) return <p role="alert">Sign in to review broadcast permission.</p>;
+  return <AccountConsent key={user.id} accountId={user.id} />;
+}
+
+function AccountConsent({ accountId }: { accountId: string }) {
+  const key = ["totp", "my-consent", accountId];
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const consent = useQuery({
-    queryKey: ["totp", "my-consent"],
+    queryKey: key,
+    placeholderData: undefined,
     queryFn: getMyTotpBroadcastConsent,
   });
 
   const update = useMutation({
     mutationFn: (granted: boolean) => setMyTotpBroadcastConsent(granted),
-    onSuccess: (data) => {
-      queryClient.setQueryData(["totp", "my-consent"], data);
+    onSuccess: async (data) => {
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      queryClient.setQueryData(key, data);
       toast({
         title: data.granted ? "Permission given" : "Permission withdrawn",
         description: data.granted
@@ -51,7 +64,9 @@ export default function BroadcastConsent() {
   const granted = consent.data?.granted ?? false;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
+    <div className={uiV2Class ? "rm-ui-v2 mx-auto w-full max-w-3xl space-y-3 p-3 text-fm-fg sm:p-5" : "mx-auto max-w-3xl space-y-6 p-4 md:p-6"}>
+      {uiV2Class ? <PageHeader eyebrow="Television" icon={Tv} title="Broadcast permission"
+        subtitle="Top of the Pops episodes can be published as videos outside the game. Your acts appear only with your permission." /> :
       <div>
         <div className="mb-1 flex items-center gap-2 text-sm text-muted-foreground">
           <Tv className="h-4 w-4" /> Television
@@ -61,36 +76,40 @@ export default function BroadcastConsent() {
           Top of the Pops episodes can be published outside the game as videos. Nothing of yours is used out there
           unless you say yes here.
         </p>
-      </div>
+      </div>}
 
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 [&>div]:min-w-0 [&>div:first-child]:flex-1 [&>div:first-child]:basis-56">
             <div>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <ShieldCheck className="h-4 w-4" /> Your choice
               </CardTitle>
               <CardDescription>You can change this at any time, and it applies to all of your characters.</CardDescription>
             </div>
-            <Badge variant={granted ? "secondary" : "outline"}>{granted ? "Permission given" : "Not given"}</Badge>
+            {consent.isSuccess && <Badge variant={granted ? "secondary" : "outline"}>{granted ? "Permission given" : "Not given"}</Badge>}
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {consent.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading your choice…</p>
+            <p role="status" className="text-sm text-muted-foreground">Loading your choice…</p>
           ) : consent.isError ? (
-            <p className="text-sm text-destructive">{(consent.error as Error).message}</p>
+            <div role="alert" className="space-y-2">
+              <p className="text-sm text-destructive">Could not load your broadcast permission.</p>
+              <Button variant="outline" onClick={() => consent.refetch()}>Retry</Button>
+            </div>
           ) : (
             <>
               <div className="flex items-center justify-between gap-4 rounded-md bg-muted/40 p-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium">Let my acts appear in published episodes</p>
+                  <p id="permission-label" className="text-sm font-medium">Let my acts appear in published episodes</p>
                   <p className="text-xs text-muted-foreground">
                     Without this, your band is left out of any episode published outside the game, and you keep every
                     reward you earned in the game.
                   </p>
                 </div>
                 <Switch
+                  aria-labelledby="permission-label"
                   checked={granted}
                   disabled={update.isPending}
                   onCheckedChange={(next) => update.mutate(next)}
@@ -127,9 +146,6 @@ export default function BroadcastConsent() {
                 </p>
               </div>
 
-              <Button variant="outline" size="sm" disabled={update.isPending} onClick={() => update.mutate(!granted)}>
-                {granted ? "Withdraw permission" : "Give permission"}
-              </Button>
             </>
           )}
         </CardContent>
