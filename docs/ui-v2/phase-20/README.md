@@ -17,6 +17,39 @@ Run `node scripts/ui-v2-route-check.mjs` to check the full route, view and bound
 
 [Responsive CI](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/50907284488) passed both modes. Offline captures comprise 150 synthetic workspace fixtures and 30 isolated signed-out account screens. No authenticated acceptance credit. Keep all visual cells pending until staging review.
 
+### Combined candidate on 79f689f
+
+[Run 51048880943](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51048880943) on fe2aef8 merged the following PR heads on a separate validation branch. No overlapping paths among these fourteen diffs and no Git conflicts. This is an integration order, not merge clearance. Require each PR's own gates and a rerun after rebasing. In particular validate SQL inputs before relying on downstream festival tests.
+
+| Batch | PR and abbreviated head in applied order | Remaining risk |
+|---|---|---|
+| Inventory and tooling | #5500 5eac613, #5497 4ef3665 | Raw ESLint still fails locally with 2,853 errors and 253 warnings on Node 24 |
+| SQL references, reconciliation and currency | #5507 ce6d36f, #5508 26af578, #5509 be4c480 | Full clean replay, authoritative balances, upgrade and licence transactions |
+| Entry and routing | #5498 c4c9e69, #5499 e1b266b, #5501 390d3d8, #5502 06ea159 | Deep links, real outfits, recovery on mobile |
+| Stage | #5503 7538ca9, #5504 d1b682c | TV studio still has 394 meshes against a strict limit below 45 |
+| Attendance and news | #5505 864425f, #5506 9346709, #5510 1c858cc | Double submission, nested membership permissions, local midnight rollover |
+
+Both flags passed route inventory, TypeScript, baseline lint and production builds. Each failed **113 of 6,987 cases in 87 of 1,216 files**. 6,874 passed in each mode. [The exact failure sets](candidate-b-failures.csv) match. The smaller candidate A had 123 failures per mode with a different suite and TV check. Do not infer ten confirmed fixes from aggregate counts.
+
+[Run 51050909853](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51050909853) on 510e0c7 added #5511–5514 without merge conflicts. Both modes reached unit tests after typecheck, lint and build. Track subsequent changes separately.
+
+| Follow-up | Local evidence | Open gate |
+|---|---|---|
+| #5511 replay probe | In-memory reproduction of 42703 and isolated schema and currency experiments | Full historical replay and review of deployed dependencies before any corrective migration |
+| #5512 festival shell | 32 passed and 2 failed per flag | Resolve pre-read reconciliation expectations against scheduler authority, verify cancellation and refunds |
+| #5513 account links and About | 2 passed per flag and signed-out captures at five widths | Complete registration, reset and resume |
+| #5514 agreements | 5 passed per flag including mismatched profile rejection and fee currency | Two-character server authorization, acceptance and settlement |
+| #5515 broadcast | 2 passed per flag including retry and account isolation | Confirm withdrawal and publication scope |
+| #5516 social activities | 12 passed and 1 failed per flag including all four form tests passing | Validate invitations, blocked accounts, group cost metadata, plans beyond the 200-row read limit and quality thresholds |
+
+The matrix's next review column covers every entry, including direct dialog, form, tab and table references found in the view source. Jobs and Premium Store delegate to redirects, Wellness re-exports the flagged implementation and three hubs delegate to CategoryHub. Check inherited UI, dynamic content and runtime access manually. Static indicators describe the original main snapshot. Visual and gameplay acceptance remain pending.
+
+### Main integration at e5ebb62
+
+All PRs #5497–5516 merged. The route review update 2001512 and replay follow-up f775bd1 missed the merges. This patch restores the former. #5517 carries the latter. [Main validation](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51053172555) must be assessed independently.
+
+Local Chromium rendered agreements, consent, social lists, activity details and invitations with synthetic query data. Both flags at 390, 768, 1280, 1440 and 1920 px on original 79f689f and integrated e7e262b yielded 100 captures. Agreements measured 398 px across at 390 before. No document overflow was detected after. No authenticated credit. Participant, contribution and artwork tests passed 17/17 per flag on the attendance patch. Verify RSVP, finalisation, reduced motion and reader announcements in staging.
+
 ## Master checklist
 
 [Route matrix](routes.csv) covers 497 JSX entries including layouts, index children, redirects, catchalls and admin boundaries. Paths include parent scopes and festival patterns. Boundary describes JSX nesting only. For each row record legacy, enabled and responsive results with SHA, evidence link or blocking issue. Test cold deep link, back, reload, query persistence, missing or inaccessible IDs, empty/error/retry and normal actions. A redirect passes only if its final target preserves the intended action and state.

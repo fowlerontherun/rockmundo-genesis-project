@@ -1,498 +1,498 @@
-Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static indicator
-/,Landing,public,pending,pending,pending,,src/pages/Landing.tsx,inspect composition
-/auth,Auth,public,pending,pending,pending,,src/pages/Auth.tsx,direct flag
-/about,About,public,pending,pending,pending,,src/pages/About.tsx,inspect composition
-/internal/totp-render-frame,TotpRenderFrame,public,pending,pending,pending,,src/pages/internal/TotpRenderFrame.tsx,inspect composition
-/song/:songId,PublicSong,public,pending,pending,pending,,src/pages/PublicSong.tsx,inspect composition
-/mobile,MobileLayout,MobileLayout,pending,pending,pending,,src/mobile/shell/MobileLayout.tsx,inspect composition
-/mobile,MobileHome,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileHome.tsx,direct flag
-/mobile/inbox,MobileSocial,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileSocial.tsx,shared scaffold
-/mobile/chat,MobileSocial,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileSocial.tsx,shared scaffold
-/mobile/social-checkin,MobileSocialCheckin,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileSocialCheckin.tsx,shared scaffold
-/mobile/conversation/:friendProfileId,MobileConversation,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileConversation.tsx,direct flag
-/mobile/results,MobileResults,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileResults.tsx,inspect composition
-/mobile/band,MobileBand,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileBand.tsx,shared scaffold
-/mobile/gig-day,MobileGigDay,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileGigDay.tsx,direct flag
-/mobile/music-progress,MobileMusicProgress,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileMusicProgress.tsx,direct flag
-/mobile/feedback,MobileFeedback,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileFeedback.tsx,shared scaffold
-/mobile/share,MobileShare,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileShare.tsx,shared scaffold
-/mobile/alerts,MobileAlerts,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileAlerts.tsx,shared scaffold
-/mobile/money,MobileMoney,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileMoney.tsx,shared scaffold
-/mobile/charts,MobileCharts,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileCharts.tsx,shared scaffold
-/mobile/songs,MobileSongs,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileSongs.tsx,direct flag
-/mobile/health,MobileHealth,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileHealth.tsx,shared scaffold
-/mobile/travel,MobileTravel,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileTravel.tsx,direct flag
-/mobile/progression,MobileProgression,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileProgression.tsx,inspect composition
-/mobile/education,MobileEducation,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileEducation.tsx,direct flag
-/mobile/festivals,MobileFestivals,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileFestivals.tsx,direct flag
-/mobile/festivals/:festivalCompanyIdentifier,MobileFestivalDetail,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileFestivals.tsx,direct flag
-/mobile/university/:id,UniversityDetail,MobileLayout,pending,pending,pending,,src/pages/UniversityDetail.tsx,direct flag
-/mobile/*,Navigate,MobileLayout,pending,pending,pending,,src/App.tsx,redirect
-/home,Dashboard,Layout,pending,pending,pending,,src/pages/Dashboard.tsx,direct flag
-/inbox,Inbox,Layout,pending,pending,pending,,src/pages/Inbox.tsx,direct flag
-/my-bug-reports,MyBugReportsPage,Layout,pending,pending,pending,,src/pages/MyBugReports.tsx,shared scaffold
-/broadcast-consent,BroadcastConsentPage,Layout,pending,pending,pending,,src/pages/BroadcastConsent.tsx,inspect composition
-/todays-news,TodaysNewsPage,Layout,pending,pending,pending,,src/pages/TodaysNews.tsx,direct flag
-/character,CharacterOverview,Layout,pending,pending,pending,,src/pages/CharacterOverview.tsx,direct flag
-/character/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/character/profile/edit,PlayerProfileEdit,Layout,pending,pending,pending,,src/pages/PlayerProfileEdit.tsx,shared scaffold
-/character/agreements,CharacterAgreementsPage,Layout,pending,pending,pending,,src/pages/character/agreements/index.tsx,inspect composition
-/character/wellness,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/character/skills,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/character/inventory,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/character/wardrobe,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/wellness,WellnessPage,Layout,pending,pending,pending,,src/pages/Wellness.tsx,inspect composition
-/underworld,UnderworldNew,Layout,pending,pending,pending,,src/pages/UnderworldNew.tsx,shared scaffold
-/dikcok,DikCok,Layout,pending,pending,pending,,src/pages/DikCok.tsx,direct flag
-/tour-manager,TourManager,Layout,pending,pending,pending,,src/pages/TourManager.tsx,direct flag
-/streaming,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/streaming/dashboard,StreamingRevenueDashboard,Layout,pending,pending,pending,,src/pages/StreamingRevenueDashboard.tsx,shared scaffold
-/music/charts,ChartsPage,Layout,pending,pending,pending,,src/pages/music/charts.tsx,inspect composition
-/top-of-the-pops,TopOfThePops,Layout,pending,pending,pending,,src/pages/TopOfThePops.tsx,inspect composition
-/christmas-charts,ChristmasCharts,Layout,pending,pending,pending,,src/pages/ChristmasCharts.tsx,shared scaffold
-/seasonal-events,SeasonalEventsCalendar,Layout,pending,pending,pending,,src/pages/SeasonalEventsCalendar.tsx,shared scaffold
-/dashboard,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/offers-dashboard,OffersDashboard,Layout,pending,pending,pending,,src/pages/OffersDashboard.tsx,shared scaffold
-/vip-subscribe,VipSubscribe,Layout,pending,pending,pending,,src/pages/VipSubscribe.tsx,shared scaffold
-/vip-success,VipSuccess,Layout,pending,pending,pending,,src/pages/VipSuccess.tsx,shared scaffold
-/checkout-receipt,CheckoutReceipt,Layout,pending,pending,pending,,src/pages/CheckoutReceipt.tsx,shared scaffold
-/subscription,SubscriptionStatus,Layout,pending,pending,pending,,src/pages/SubscriptionStatus.tsx,shared scaffold
-/subscription-status,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/shop,Shop,Layout,pending,pending,pending,,src/pages/Shop.tsx,shared scaffold
-/premium-store,PremiumStoreHub,Layout,pending,pending,pending,,src/pages/hubs/PremiumStoreHub.tsx,inspect composition
-/blind-boxes,BlindBoxStore,Layout,pending,pending,pending,,src/pages/BlindBoxStore.tsx,shared scaffold
-/blind-boxes/analytics,BlindBoxAnalytics,Layout,pending,pending,pending,,src/pages/BlindBoxAnalytics.tsx,shared scaffold
-/blind-boxes/inventory,BlindBoxInventory,Layout,pending,pending,pending,,src/pages/BlindBoxInventory.tsx,shared scaffold
-/family/child/:childId,ChildDetail,Layout,pending,pending,pending,,src/pages/family/ChildDetail.tsx,inspect composition
-/family/timeline,FamilyTimeline,Layout,pending,pending,pending,,src/pages/family/FamilyTimeline.tsx,inspect composition
-/buy-character-slot,BuyCharacterSlot,Layout,pending,pending,pending,,src/pages/BuyCharacterSlot.tsx,shared scaffold
-/characters,Characters,Layout,pending,pending,pending,,src/pages/Characters.tsx,shared scaffold
-/characters/new,CreateCharacter,Layout,pending,pending,pending,,src/pages/CreateCharacter.tsx,direct flag
-/slot-purchase-success,SlotPurchaseSuccess,Layout,pending,pending,pending,,src/pages/SlotPurchaseSuccess.tsx,shared scaffold
-/onboarding,Onboarding,Layout,pending,pending,pending,,src/pages/Onboarding.tsx,direct flag
-/band,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag
-/band/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/band/members,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag
-/band/fame,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag
-/band/repertoire,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag
-/band/history,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag
-/band/finances,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag
-/band/chemistry,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag
-/band/settings,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag
-/band/rehearsals,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/band/setlists,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/band/gigs,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/band/tours,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/band/equipment,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/bands/:bandId/management,BandManagementPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/management.tsx,direct flag
-/bands/:bandId/chemistry,BandChemistry,Layout,pending,pending,pending,,src/pages/BandChemistry.tsx,shared scaffold
-/bands/:bandId/manage/roles,BandManagementPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/management.tsx,direct flag
-/bands/:bandId/recruitment,BandRecruitmentManagement,Layout,pending,pending,pending,,src/pages/bands/[bandId]/recruitment.tsx,direct flag
-/bands/:bandId/recruitment/new,BandRecruitmentManagement,Layout,pending,pending,pending,,src/pages/bands/[bandId]/recruitment.tsx,direct flag
-/bands/:bandId/governance,BandGovernanceDashboard,Layout,pending,pending,pending,,src/pages/bands/[bandId]/governance/index.tsx,inspect composition
-/bands/:bandId/agreements,BandAgreementsDashboard,Layout,pending,pending,pending,,src/pages/bands/[bandId]/agreements/index.tsx,inspect composition
-/bands/:bandId/agreements/new,NewBandAgreementPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/agreements/new.tsx,inspect composition
-/bands/:bandId/leave,BandLeavePage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/leave.tsx,inspect composition
-/bands/:bandId/governance/proposals/new,NewBandProposalPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/governance/new.tsx,inspect composition
-/bands/:bandId/governance/proposals/:proposalId,BandProposalDetailPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/governance/detail.tsx,inspect composition
-/gigs,GigBooking,Layout,pending,pending,pending,,src/pages/GigBooking.tsx,direct flag
-/jams,JamSessions,Layout,pending,pending,pending,,src/components/jam-sessions/JamSessionsEnhanced.tsx,shared scaffold
-/gigs/perform/:gigId,PerformGig,Layout,pending,pending,pending,,src/pages/PerformGig.tsx,direct flag
-/gigs/live,LiveGigs,Layout,pending,pending,pending,,src/pages/LiveGigs.tsx,direct flag
-/busking,Busking,Layout,pending,pending,pending,,src/pages/Busking.tsx,shared scaffold
-/song-manager,SongManager,Layout,pending,pending,pending,,src/pages/SongManager.tsx,direct flag
-/cover-songs,CoverSongs,Layout,pending,pending,pending,,src/pages/CoverSongs.tsx,shared scaffold
-/music/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/music/songs,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/music/songwriting,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/music/practice,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/music/rehearsals,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/music/jam-sessions,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/music/recording,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/music/releases,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/music/setlists,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/streaming-platforms,StreamingPlatforms,Layout,pending,pending,pending,,src/pages/StreamingPlatforms.tsx,shared scaffold
-/streaming/:platformId,StreamingPlatformDetail,Layout,pending,pending,pending,,src/pages/StreamingPlatformDetail.tsx,shared scaffold
-/advisor,AdvisorPage,Layout,pending,pending,pending,,src/pages/advisor/index.tsx,inspect composition
-/competitive-charts,CompetitiveCharts,Layout,pending,pending,pending,,src/pages/CompetitiveCharts.tsx,shared scaffold
-/country-charts,CountryCharts,Layout,pending,pending,pending,,src/pages/CountryCharts.tsx,shared scaffold
-/schedule,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition
-/schedule/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/schedule/today,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition
-/schedule/week,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition
-/schedule/calendar,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition
-/schedule/current,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition
-/schedule/book,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition
-/schedule/upcoming,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition
-/schedule/history,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition
-/booking/education,EducationBooking,Layout,pending,pending,pending,,src/pages/booking/EducationBooking.tsx,shared scaffold
-/booking/performance,PerformanceBooking,Layout,pending,pending,pending,,src/pages/booking/PerformanceBooking.tsx,shared scaffold
-/booking/work,WorkBooking,Layout,pending,pending,pending,,src/pages/booking/WorkBooking.tsx,shared scaffold
-/booking/songwriting,SongwritingBooking,Layout,pending,pending,pending,,src/pages/booking/SongwritingBooking.tsx,shared scaffold
-/world-pulse,WorldPulsePage,Layout,pending,pending,pending,,src/pages/WorldPulse.tsx,direct flag
-/gettit,Gettit,Layout,pending,pending,pending,,src/pages/Gettit.tsx,direct flag
-/community/feed,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/gig-booking,GigBooking,Layout,pending,pending,pending,,src/pages/GigBooking.tsx,direct flag
-/jam-sessions,JamSessions,Layout,pending,pending,pending,,src/components/jam-sessions/JamSessionsEnhanced.tsx,shared scaffold
-/rehearsals,Rehearsals,Layout,pending,pending,pending,,src/pages/Rehearsals.tsx,direct flag
-/open-mic,OpenMicNights,Layout,pending,pending,pending,,src/pages/OpenMicNights.tsx,shared scaffold
-/battle-of-the-bands,BattleOfTheBands,Layout,pending,pending,pending,,src/pages/BattleOfTheBands.tsx,shared scaffold
-/open-mic/perform/:performanceId,PerformOpenMic,Layout,pending,pending,pending,,src/pages/PerformOpenMic.tsx,shared scaffold
-/major-events,MajorEvents,Layout,pending,pending,pending,,src/pages/MajorEvents.tsx,shared scaffold
-/major-events/perform/:performanceId,PerformMajorEvent,Layout,pending,pending,pending,,src/pages/PerformMajorEvent.tsx,shared scaffold
-/band-riders,BandRiders,Layout,pending,pending,pending,,src/pages/BandRiders.tsx,shared scaffold
-/radio,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/radio-stations,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/media/radio,RadioBrowser,Layout,pending,pending,pending,,src/pages/media/RadioBrowser.tsx,direct flag
-/radio/:stationId,RadioStationDetail,Layout,pending,pending,pending,,src/pages/RadioStationDetail.tsx,shared scaffold
-/music-videos,MusicVideos,Layout,pending,pending,pending,,src/pages/MusicVideos.tsx,shared scaffold
-/media/tv-shows,TVShowsBrowser,Layout,pending,pending,pending,,src/pages/media/TVShowsBrowser.tsx,direct flag
-/media/newspapers,NewspapersBrowser,Layout,pending,pending,pending,,src/pages/media/NewspapersBrowser.tsx,direct flag
-/media/newspapers/:id,NewspaperDetail,Layout,pending,pending,pending,,src/pages/media/NewspaperDetail.tsx,shared scaffold
-/media/magazines,MagazinesBrowser,Layout,pending,pending,pending,,src/pages/media/MagazinesBrowser.tsx,direct flag
-/media/magazines/:id,MagazineDetail,Layout,pending,pending,pending,,src/pages/media/MagazineDetail.tsx,shared scaffold
-/media/podcasts,PodcastsBrowser,Layout,pending,pending,pending,,src/pages/media/PodcastsBrowser.tsx,direct flag
-/media/podcasts/:id,PodcastDetail,Layout,pending,pending,pending,,src/pages/media/PodcastDetail.tsx,shared scaffold
-/media/films,FilmsBrowser,Layout,pending,pending,pending,,src/pages/media/FilmsBrowser.tsx,direct flag
-/media/films/:id,FilmDetail,Layout,pending,pending,pending,,src/pages/media/FilmDetail.tsx,shared scaffold
-/acting,ActingCareer,Layout,pending,pending,pending,,src/pages/ActingCareer.tsx,shared scaffold
-/media/acting,ActingCareer,Layout,pending,pending,pending,,src/pages/ActingCareer.tsx,shared scaffold
-/media/websites,WebsitesBrowser,Layout,pending,pending,pending,,src/pages/media/WebsitesBrowser.tsx,direct flag
-/media/self-promotion,SelfPromotionBrowser,Layout,pending,pending,pending,,src/pages/media/SelfPromotionBrowser.tsx,direct flag
-/media/pr-history,PRSubmissionsHistory,Layout,pending,pending,pending,,src/pages/media/PRSubmissionsHistory.tsx,direct flag
-/world,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/world/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/world/current-city,CurrentCityRedirect,Layout,pending,pending,pending,,src/App.tsx,redirect
-/world/travel,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/world/cities,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/world/cities/:cityId,City,Layout,pending,pending,pending,,src/pages/City.tsx,direct flag
-/world/treasuries,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/world/venues,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/world/studios,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/world/companies,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/world/events,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/world/pulse,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/world/leaderboards,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/cities,WorldEnvironment,Layout,pending,pending,pending,,src/pages/WorldEnvironment.tsx,direct flag
-/cities/treasury,CitiesTreasury,Layout,pending,pending,pending,,src/pages/CitiesTreasury.tsx,direct flag
-/cities/:cityId,City,Layout,pending,pending,pending,,src/pages/City.tsx,direct flag
-/cities/:cityId/scene-challenges,CitySceneChallenges,Layout,pending,pending,pending,,src/pages/CitySceneChallenges.tsx,shared scaffold
-/cities/:cityId/election,CityElection,Layout,pending,pending,pending,,src/pages/CityElection.tsx,direct flag
-/cities/:cityId/mayor-dashboard,MayorDashboard,Layout,pending,pending,pending,,src/pages/MayorDashboard.tsx,direct flag
-/world-parliament,WorldParliament,Layout,pending,pending,pending,,src/pages/WorldParliament.tsx,shared scaffold
-/political-party,PoliticalParty,Layout,pending,pending,pending,,src/pages/PoliticalParty.tsx,shared scaffold
-/political-party/standings,PartyStandings,Layout,pending,pending,pending,,src/pages/PartyStandings.tsx,shared scaffold
-/politics-career,PoliticsCareer,Layout,pending,pending,pending,,src/pages/PoliticsCareer.tsx,shared scaffold
-/setlists,SetlistManager,Layout,pending,pending,pending,,src/pages/SetlistManager.tsx,direct flag
-/travel,Travel,Layout,pending,pending,pending,,src/pages/Travel.tsx,direct flag
-/band-vehicles,BandVehicles,Layout,pending,pending,pending,,src/pages/BandVehicles.tsx,shared scaffold
-/relationships,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/public-relations,PublicRelations,Layout,pending,pending,pending,,src/pages/PublicRelations.tsx,direct flag
-/pr,PublicRelations,Layout,pending,pending,pending,,src/pages/PublicRelations.tsx,direct flag
-/legacy,Legacy,Layout,pending,pending,pending,,src/pages/legacy/index.tsx,inspect composition
-/journal,Journal,Layout,pending,pending,pending,,src/pages/Journal.tsx,shared scaffold
-/version-history,VersionHistory,Layout,pending,pending,pending,,src/pages/VersionHistory.tsx,shared scaffold
-/donation-success,DonationSuccess,Layout,pending,pending,pending,,src/pages/DonationSuccess.tsx,shared scaffold
-/business,BusinessOverview,Layout,pending,pending,pending,,src/pages/BusinessOverview.tsx,direct flag
-/business/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/business/companies,MyCompanies,Layout,pending,pending,pending,,src/pages/MyCompanies.tsx,direct flag
-/business/staff,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/business/recruitment,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/business/job-adverts,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/business/finances,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/business/advertising,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/business/labels,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/business/reports,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/career,CareerOverviewPage,Layout,pending,pending,pending,,src/pages/CareerOverview.tsx,inspect composition
-/career/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/career/employment,Employment,Layout,pending,pending,pending,,src/pages/Employment.tsx,direct flag
-/career/finances,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/career/fame,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/career/charts,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/career/awards,Awards,Layout,pending,pending,pending,,src/pages/Awards.tsx,direct flag
-/career/achievements,AchievementsProgress,Layout,pending,pending,pending,,src/pages/AchievementsProgress.tsx,inspect composition
-/achievements,AchievementsProgress,Layout,pending,pending,pending,,src/pages/AchievementsProgress.tsx,inspect composition
-/career/discography,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/career/history,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/my-companies,MyCompanies,Layout,pending,pending,pending,,src/pages/MyCompanies.tsx,direct flag
-/companies/festivals/:festivalCompanyId/setup,LegacyFestivalSetupRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect
-/festival-opportunities,FestivalArtistOpportunitiesPage,Layout,pending,pending,pending,,src/features/festival-company/ui/FestivalArtistOpportunitiesPage.tsx,direct flag
-/world/festivals,PublicFestivalDirectory,Layout,pending,pending,pending,,src/features/festival-company/ui/PublicFestivalDirectory.tsx,direct flag
-/world/festivals/:festivalCompanyIdentifier,PublicFestivalPage,Layout,pending,pending,pending,,src/features/festival-company/ui/PublicFestivalPage.tsx,direct flag
-/world/festivals/:festivalCompanyIdentifier/editions/:editionIdentifier,PublicFestivalEditionPage,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/new,FestivalFoundingPage,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId,FestivalCompanyHome,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/upgrades,FestivalUpgradesPage,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions,FestivalCompanyHome,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId,FestivalEditionShell,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/schedule,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/site,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/sponsorship,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/applications,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/contracts,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/operations,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/finance,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/launch,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/live,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/settlement,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/festival-company/:festivalCompanyId/editions/:editionId/history,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag
-/venues,VenueManagement,Layout,pending,pending,pending,,src/pages/VenueManagement.tsx,direct flag
-/festivals,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/festivals/marketplace,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/festivals/directory,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/festivals/results,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition
-/festivals/results/:resultId,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition
-/festivals/history,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition
-/festivals/awards,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition
-/festivals/hall-of-fame,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition
-/festivals/records,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition
-/festivals/statistics,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition
-/festivals/:festivalId,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect
-/festivals/simulation,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/festivals/perform/:participationId,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/festivals/:festivalId/manage,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect
-/festivals/:festivalId/manage/editions/:editionId,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect
-/festivals/sessions/:sessionId,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/festivals/:festivalId/calendar,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect
-/festivals/:festivalId/run,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect
-/awards,Awards,Layout,pending,pending,pending,,src/pages/Awards.tsx,direct flag
-/chemistry,BandChemistry,Layout,pending,pending,pending,,src/pages/BandChemistry.tsx,shared scaffold
-/bands/finder,BandFinder,Layout,pending,pending,pending,,src/pages/BandFinder.tsx,shared scaffold
-/stage-setup,StageSetup,Layout,pending,pending,pending,,src/pages/StageSetup.tsx,shared scaffold
-/stage-equipment,StageEquipmentSystem,Layout,pending,pending,pending,,src/pages/StageEquipmentSystem.tsx,direct flag
-/band-crew,BandCrewManagement,Layout,pending,pending,pending,,src/pages/BandCrewManagement.tsx,direct flag
-/finances,Finances,Layout,pending,pending,pending,,src/pages/Finances.tsx,direct flag
-/finance/banking,Banking,Layout,pending,pending,pending,,src/pages/Banking.tsx,direct flag
-/finance/properties,PropertyHub,Layout,pending,pending,pending,,src/pages/PropertyHub.tsx,shared scaffold
-/finance/properties/:propertyId,PropertyDetailPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold
-/finance/properties/:propertyId/mortgage,MortgageApplicationPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold
-/finance/mortgage-applications/:applicationId,MortgageApplicationResultPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold
-/finance/mortgage-offers/:offerId,MortgageOfferPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold
-/finance/mortgages,MortgagesPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold
-/finance/mortgages/:mortgageId,MortgageDashboardPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold
-/finance/banking/apply,BankingApply,Layout,pending,pending,pending,,src/pages/BankingApply.tsx,shared scaffold
-/finance/banking/loans/:loanId,BankingLoanDetail,Layout,pending,pending,pending,,src/pages/BankingLoanDetail.tsx,shared scaffold
-/sponsorships,Sponsorships,Layout,pending,pending,pending,,src/pages/Sponsorships.tsx,direct flag
-/gear,Gear,Layout,pending,pending,pending,,src/pages/Gear.tsx,direct flag
-/education,Education,Layout,pending,pending,pending,,src/pages/Education.tsx,direct flag
-/teaching,Teaching,Layout,pending,pending,pending,,src/pages/Teaching.tsx,shared scaffold
-/songwriting,Songwriting,Layout,pending,pending,pending,,src/pages/Songwriting.tsx,direct flag
-/stage-practice,StagePractice,Layout,pending,pending,pending,,src/pages/StagePractice.tsx,shared scaffold
-/song-market,SongMarket,Layout,pending,pending,pending,,src/pages/SongMarket.tsx,shared scaffold
-/song-rankings,SongRankings,Layout,pending,pending,pending,,src/pages/SongRankings.tsx,shared scaffold
-/recording-studio,RecordingStudio,Layout,pending,pending,pending,,src/pages/RecordingStudio.tsx,direct flag
-/release-manager,ReleaseManager,Layout,pending,pending,pending,,src/pages/ReleaseManager.tsx,direct flag
-/music-hub,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/music,MusicOverview,Layout,pending,pending,pending,,src/pages/hubs/MusicOverview.tsx,inspect composition
-/music-studio,MusicStudio,Layout,pending,pending,pending,,src/pages/MusicStudio.tsx,shared scaffold
-/skills,SkillsPage,Layout,pending,pending,pending,,src/pages/SkillsPage.tsx,direct flag
-/prison,Prison,Layout,pending,pending,pending,,src/pages/Prison.tsx,shared scaffold
-/jobs,Jobs,Layout,pending,pending,pending,,src/pages/Jobs.tsx,inspect composition
-/release/:id,ReleaseDetail,Layout,pending,pending,pending,,src/pages/ReleaseDetail.tsx,shared scaffold
-/twaater,Twaater,Layout,pending,pending,pending,,src/pages/Twaater.tsx,direct flag
-/social/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/social/friends,FriendsPage,Layout,pending,pending,pending,,src/pages/Friends.tsx,direct flag
-/social/relationships,Relationships,Layout,pending,pending,pending,,src/pages/Relationships.tsx,direct flag
-/social/players,PlayersBrowser,Layout,pending,pending,pending,,src/pages/PlayersBrowser.tsx,shared scaffold
-/social/players/discover,PlayerDiscovery,Layout,pending,pending,pending,,src/pages/PlayerDiscovery.tsx,shared scaffold
-/social/messages,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag
-/social/invitations,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag
-/social/referrals,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag
-/social/contracts,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag
-/social/activities,SocialActivities,Layout,pending,pending,pending,,src/pages/SocialActivities.tsx,inspect composition
-/social/activities/new,NewSocialActivity,Layout,pending,pending,pending,,src/pages/NewSocialActivity.tsx,inspect composition
-/social/activities/:activityId,SocialActivityDetail,Layout,pending,pending,pending,,src/pages/SocialActivityDetail.tsx,inspect composition
-/social/recruitment,BandRecruitmentDiscovery,Layout,pending,pending,pending,,src/pages/community/BandRecruitment.tsx,direct flag
-/social/share-studio,ShareStudio,Layout,pending,pending,pending,,src/pages/ShareStudio.tsx,direct flag
-/social/roleplay,RoleplayHub,Layout,pending,pending,pending,,src/pages/RoleplayHub.tsx,shared scaffold
-/social/twaater,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/twaater/notifications,TwaaterNotifications,Layout,pending,pending,pending,,src/pages/TwaaterNotifications.tsx,direct flag
-/twaater/analytics,TwaaterAnalytics,Layout,pending,pending,pending,,src/pages/TwaaterAnalytics.tsx,shared scaffold
-/twaater/tag/:hashtag,TwaaterHashtagView,Layout,pending,pending,pending,,src/pages/TwaaterHashtagView.tsx,shared scaffold
-/twaater/twaat/:twaatId,TwaaterTwaatView,Layout,pending,pending,pending,,src/pages/TwaaterTwaatView.tsx,shared scaffold
-/twaater/messages,TwaaterMessagesPage,Layout,pending,pending,pending,,src/pages/TwaaterMessagesPage.tsx,direct flag
-/twaater/:handle,TwaaterProfileView,Layout,pending,pending,pending,,src/pages/TwaaterProfileView.tsx,direct flag
-/events/eurovision,EurovisionPage,Layout,pending,pending,pending,,src/pages/Eurovision.tsx,shared scaffold
-/events/narratives/:storyId,NarrativeStoryPage,Layout,pending,pending,pending,,src/pages/events/narratives/[storyId].tsx,shared scaffold
-/employment,Employment,Layout,pending,pending,pending,,src/pages/Employment.tsx,direct flag
-/inventory,InventoryManager,Layout,pending,pending,pending,,src/pages/InventoryManager.tsx,direct flag
-/players/search,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/community/friends,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/settings/privacy/blocked-players,BlockedPlayersPage,Layout,pending,pending,pending,,src/pages/settings/BlockedPlayers.tsx,shared scaffold
-/settings/safety/reports,MyReportsPage,Layout,pending,pending,pending,,src/pages/settings/MyReports.tsx,shared scaffold
-/community/players,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/community/bands/recruitment,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/community/invitations,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/player/:playerId,PlayerProfile,Layout,pending,pending,pending,,src/pages/PlayerProfile.tsx,shared scaffold
-/players/:playerId,PlayerProfile,Layout,pending,pending,pending,,src/pages/PlayerProfile.tsx,shared scaffold
-/bands/browse,BandBrowser,Layout,pending,pending,pending,,src/pages/BandBrowser.tsx,shared scaffold
-/bands/search,BandSearch,Layout,pending,pending,pending,,src/pages/BandSearch.tsx,shared scaffold
-/band-rankings,BandRankings,Layout,pending,pending,pending,,src/pages/BandRankings.tsx,shared scaffold
-/band-fame-map,BandFameMap,Layout,pending,pending,pending,,src/pages/BandFameMap.tsx,direct flag
-/band/:bandId,BandProfile,Layout,pending,pending,pending,,src/pages/BandProfile.tsx,shared scaffold
-/merchandise,Merchandise,Layout,pending,pending,pending,,src/pages/Merchandise.tsx,direct flag
-/avatar-designer,AvatarDesigner,Layout,pending,pending,pending,,src/pages/AvatarDesigner.tsx,direct flag
-/skin-store,SkinStore,Layout,pending,pending,pending,,src/pages/SkinStore.tsx,shared scaffold
-/labels,RecordLabel,Layout,pending,pending,pending,,src/pages/RecordLabel.tsx,shared scaffold
-/labels/:labelId/manage,LabelManagement,Layout,pending,pending,pending,,src/pages/LabelManagement.tsx,direct flag
-/world-companies,WorldCompanies,Layout,pending,pending,pending,,src/pages/WorldCompanies.tsx,direct flag
-/companies/directory,WorldCompanies,Layout,pending,pending,pending,,src/pages/WorldCompanies.tsx,direct flag
-/company/:companyId,CompanyDetail,Layout,pending,pending,pending,,src/pages/CompanyDetail.tsx,direct flag
-/security-firm/:companyId,SecurityFirmManagement,Layout,pending,pending,pending,,src/pages/SecurityFirmManagement.tsx,shared scaffold
-/merch-factory/:companyId,MerchFactoryManagement,Layout,pending,pending,pending,,src/pages/MerchFactoryManagement.tsx,direct flag
-/logistics-company/:companyId,LogisticsCompanyManagement,Layout,pending,pending,pending,,src/pages/LogisticsCompanyManagement.tsx,shared scaffold
-/venue-business/:venueId,VenueBusinessManagement,Layout,pending,pending,pending,,src/pages/VenueBusinessManagement.tsx,direct flag
-/rehearsal-studio-business/:studioId,RehearsalStudioBusinessManagement,Layout,pending,pending,pending,,src/pages/RehearsalStudioBusinessManagement.tsx,direct flag
-/recording-studio-business/:studioId,RecordingStudioBusinessManagement,Layout,pending,pending,pending,,src/pages/RecordingStudioBusinessManagement.tsx,direct flag
-/lottery,Lottery,Layout,pending,pending,pending,,src/pages/Lottery.tsx,direct flag
-/housing,Housing,Layout,pending,pending,pending,,src/pages/Housing.tsx,direct flag
-/personal-vehicles,PersonalVehicles,Layout,pending,pending,pending,,src/pages/PersonalVehicles.tsx,direct flag
-/casino,CasinoLobby,Layout,pending,pending,pending,,src/pages/Casino.tsx,shared scaffold
-/casino/blackjack,CasinoBlackjack,Layout,pending,pending,pending,,src/pages/casino/Blackjack.tsx,shared scaffold
-/casino/roulette,CasinoRoulette,Layout,pending,pending,pending,,src/pages/casino/Roulette.tsx,shared scaffold
-/casino/slots,CasinoSlots,Layout,pending,pending,pending,,src/pages/casino/Slots.tsx,shared scaffold
-/hub/character,CharacterHub,Layout,pending,pending,pending,,src/pages/hubs/CharacterHub.tsx,inspect composition
-/hub/music,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/hub/band-live,BandLiveHub,Layout,pending,pending,pending,,src/pages/hubs/BandLiveHub.tsx,inspect composition
-/hub/career-business,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/social,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag
-/landmarks,CityLandmarks,Layout,pending,pending,pending,,src/pages/CityLandmarks.tsx,shared scaffold
-/hub,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/hub/world,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/hub/social,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/media,MediaHub,Layout,pending,pending,pending,,src/pages/hubs/MediaHub.tsx,inspect composition
-/hub/media,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/hub/band,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/hub/live,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/hub/events,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/hub/world-social,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/hub/career,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/hub/commerce,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect
-/modeling,Modeling,Layout,pending,pending,pending,,src/pages/Modeling.tsx,shared scaffold
-/luthier,LuthierCareer,Layout,pending,pending,pending,,src/pages/LuthierCareer.tsx,direct flag
-/cooking,CookingCareer,Layout,pending,pending,pending,,src/pages/CookingCareer.tsx,direct flag
-/producer-career,ProducerCareer,Layout,pending,pending,pending,,src/pages/ProducerCareer.tsx,shared scaffold
-/clothing-designer,ClothingDesigner,Layout,pending,pending,pending,,src/pages/ClothingDesigner.tsx,shared scaffold
-/clothing-shop,ClothingShop,Layout,pending,pending,pending,,src/pages/ClothingShop.tsx,direct flag
-/record-label,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect
-/gigs/advanced/:gigId,AdvancedGigSystem,Layout,pending,pending,pending,,src/pages/AdvancedGigSystem.tsx,shared scaffold
-/university/:id,UniversityDetail,Layout,pending,pending,pending,,src/pages/UniversityDetail.tsx,direct flag
-/admin,Admin,AdminRouteBoundary,pending,pending,pending,,src/pages/Admin.tsx,admin boundary
-/admin/players,AdminPlayerManagement,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PlayerManagement.tsx,admin boundary
-/admin/player-reports,AdminPlayerReports,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PlayerReports.tsx,admin boundary
-/admin/achievements,AdminAchievements,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Achievements.tsx,admin boundary
-/admin/analytics,AdminAnalytics,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Analytics.tsx,admin boundary
-/admin/universities,AdminUniversities,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Universities.tsx,admin boundary
-/admin/courses,AdminCourses,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Courses.tsx,admin boundary
-/admin/cities,AdminCities,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Cities.tsx,admin boundary
-/admin/city-governance,CityGovernanceAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CityGovernanceAdmin.tsx,admin boundary
-/admin/city-treasuries,CityTreasuryAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CityTreasuryAdmin.tsx,admin boundary
-/admin/city-treasuries/:cityId,CityTreasuryDetail,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CityTreasuryDetail.tsx,admin boundary
-/admin/districts,AdminDistricts,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Districts.tsx,admin boundary
-/admin/city-studios,AdminCityStudios,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CityStudios.tsx,admin boundary
-/admin/production-notes,AdminProductionNotes,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ProductionNotes.tsx,admin boundary
-/admin/skill-books,AdminSkillBooks,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SkillBooks.tsx,admin boundary
-/admin/night-clubs,AdminNightClubs,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/NightClubs.tsx,admin boundary
-/admin/game-calendar,AdminGameCalendar,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GameCalendar.tsx,admin boundary
-/admin/mentors,AdminMentors,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Mentors.tsx,admin boundary
-/admin/player-survey,PlayerSurveyAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PlayerSurveyAdmin.tsx,admin boundary
-/admin/jobs,AdminJobs,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Jobs.tsx,admin boundary
-/admin/venues,AdminVenues,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Venues.tsx,admin boundary
-/admin/rehearsal-rooms,AdminRehearsalRooms,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/RehearsalRooms.tsx,admin boundary
-/admin/travel,AdminTravel,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Travel.tsx,admin boundary
-/admin/song-gifts,AdminSongGifts,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SongGifts.tsx,admin boundary
-/admin/music-videos,MusicVideosAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/MusicVideosAdmin.tsx,admin boundary
-/admin/festivals,FestivalsAdminPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FestivalsAdmin.tsx,admin boundary
-/admin/festivals/:festivalCompanyId,FestivalsAdminPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FestivalsAdmin.tsx,admin boundary
-/admin/festivals/:festivalCompanyId/editions/:editionId,FestivalsAdminPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FestivalsAdmin.tsx,admin boundary
-/admin/festival,Navigate,AdminRouteBoundary,pending,pending,pending,,src/App.tsx,admin boundary
-/admin/festival-admin,Navigate,AdminRouteBoundary,pending,pending,pending,,src/App.tsx,admin boundary
-/admin/city-festivals,Navigate,AdminRouteBoundary,pending,pending,pending,,src/App.tsx,admin boundary
-/admin/system-status,SystemStatusAdminPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SystemStatus.tsx,admin boundary
-/admin/eurovision,EurovisionAdminPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/EurovisionAdmin.tsx,admin boundary
-/admin/awards,AwardsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/AwardsAdmin.tsx,admin boundary
-/admin/advisor,AdvisorAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/AdvisorAdmin.tsx,admin boundary
-/admin/pr,PublicRelationsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PublicRelationsAdmin.tsx,admin boundary
-/admin/media-outlets,MediaOutletsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/MediaOutletsAdmin.tsx,admin boundary
-/admin/underworld,UnderworldAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/UnderworldAdmin.tsx,admin boundary
-/admin/stage-equipment,AdminStageEquipmentCatalog,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/StageEquipmentCatalog.tsx,admin boundary
-/admin/stage-templates,StageTemplatesAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/StageTemplatesAdmin.tsx,admin boundary
-/admin/gear-items,GearItemsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GearItemsAdmin.tsx,admin boundary
-/admin/page-graphics,PageGraphicsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PageGraphicsAdmin.tsx,admin boundary
-/admin/release-pump,AdminReleasePump,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ReleasePump.tsx,admin boundary
-/admin/crew,AdminCrewCatalog,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CrewCatalog.tsx,admin boundary
-/admin/producers,AdminProducers,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Producers.tsx,admin boundary
-/admin/streaming-platforms,AdminStreamingPlatforms,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/StreamingPlatforms.tsx,admin boundary
-/admin/marketplace,AdminMarketplace,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Marketplace.tsx,admin boundary
-/admin/twaater-moderation,AdminTwaaterModeration,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TwaaterModeration.tsx,admin boundary
-/admin/cron-monitor,AdminCronMonitor,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CronMonitor.tsx,admin boundary
-/admin/gig-job-monitor,AdminGigJobMonitor,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GigJobMonitor.tsx,admin boundary
-/admin/world-reset,AdminWorldReset,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/WorldReset.tsx,admin boundary
-/admin/debug-panel,AdminDebugPanel,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/DebugPanel.tsx,admin boundary
-/admin/finance-diagnostics,AdminFinanceDiagnostics,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FinanceDiagnostics.tsx,admin boundary
-/admin/stripe-audit,AdminStripeAudit,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/StripeAudit.tsx,admin boundary
-/admin/balance-versions,AdminBalanceVersions,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/BalanceVersions.tsx,admin boundary
-/admin/referrals,AdminReferralAudit,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ReferralAudit.tsx,admin boundary
-/admin/death-system,AdminDeathSystem,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/DeathSystemAdmin.tsx,admin boundary
-/admin/character-recovery,AdminCharacterRecovery,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CharacterRecoveryAdmin.tsx,admin boundary
-/admin/offer-automation,AdminOfferAutomation,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/OfferAutomation.tsx,admin boundary
-/admin/release-config,AdminReleaseConfig,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ReleaseConfig.tsx,admin boundary
-/admin/radio-stations,AdminRadioStations,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/RadioStations.tsx,admin boundary
-/admin/radio-content,AdminRadioContent,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/RadioContent.tsx,admin boundary
-/admin/experience-rewards,AdminExperienceRewards,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ExperienceRewards.tsx,admin boundary
-/admin/youtube-videos,AdminYoutubeVideos,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/YoutubeVideos.tsx,admin boundary
-/admin/songwriting,SongwritingAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SongwritingAdmin.tsx,admin boundary
-/admin/ai-song-generation,AISongGeneration,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/AISongGeneration.tsx,admin boundary
-/admin/gigs,GigsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GigsAdmin.tsx,admin boundary
-/admin/gig-viewer-demo,AdminGigViewerDemo,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GigViewerDemo.tsx,admin boundary
-/admin/luthiery-workbench-demo,AdminLuthieryWorkbenchDemo,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/LuthieryWorkbenchDemo.tsx,admin boundary
-/admin/gig-viewer-replays,AdminGigViewerReplayAudit,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GigViewerReplayAudit.tsx,admin boundary
-/admin/top-of-the-pops,TopOfThePopsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TopOfThePopsAdmin.tsx,admin boundary
-/admin/top-of-the-pops/schedule,TopOfThePopsSchedule,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TopOfThePopsSchedule.tsx,admin boundary
-/admin/top-of-the-pops/control-room,TopOfThePopsControlRoom,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TopOfThePopsControlRoom.tsx,admin boundary
-/admin/charts,ChartsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ChartsAdmin.tsx,admin boundary
-/admin/twaater,TwaaterAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TwaaterAdmin.tsx,admin boundary
-/admin/brands,BrandsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/BrandsAdmin.tsx,admin boundary
-/admin/labels,LabelsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/LabelsAdmin.tsx,admin boundary
-/admin/bands,BandAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/BandAdmin.tsx,admin boundary
-/admin/fame-fans-gifting,FameFansGifting,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FameFansGifting.tsx,admin boundary
-/admin/fame-fans-attribution,FameFansAttribution,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FameFansAttribution.tsx,admin boundary
-/admin/releases,ReleasesAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ReleasesAdmin.tsx,admin boundary
-/admin/dashboard,AdminDashboard,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/AdminDashboard.tsx,admin boundary
-/admin/user-roles,AdminUserRolesPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/AdminUserRoles.tsx,admin boundary
-/admin/game-balance,GameBalanceAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GameBalanceAdmin.tsx,admin boundary
-/admin/sales-balance,SalesBalanceAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SalesBalanceAdmin.tsx,admin boundary
-/admin/tutorials,TutorialsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TutorialsAdmin.tsx,admin boundary
-/admin/vip,VipManagement,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/VipManagement.tsx,admin boundary
-/admin/companies,CompanyAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CompanyAdmin.tsx,admin boundary
-/admin/security-firms,SecurityFirmsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SecurityFirmsAdmin.tsx,admin boundary
-/admin/merch-factories,MerchFactoriesAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/MerchFactoriesAdmin.tsx,admin boundary
-/admin/logistics-companies,LogisticsCompaniesAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/LogisticsCompaniesAdmin.tsx,admin boundary
-/admin/skin-collections,SkinCollectionsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SkinCollectionsAdmin.tsx,admin boundary
-/admin/garment-upload,GarmentUploadAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GarmentUploadAdmin.tsx,admin boundary
-/admin/skin-collections/:collectionId/items,CollectionItemsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CollectionItemsAdmin.tsx,admin boundary
-/admin/random-events,RandomEventsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/RandomEventsAdmin.tsx,admin boundary
-/admin/skill-definitions,SkillDefinitionsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SkillDefinitions.tsx,admin boundary
-/admin/stream-multiplier,StreamMultiplier,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/StreamMultiplier.tsx,admin boundary
-/admin/band-avatars,BandAvatarsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/BandAvatarsAdmin.tsx,admin boundary
-/admin/crowd-behavior,CrowdBehaviorAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CrowdBehaviorAdmin.tsx,admin boundary
-/admin/crowd-sounds,CrowdSoundsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CrowdSoundsAdmin.tsx,admin boundary
-/admin/practice-tracks,PracticeTracksAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PracticeTracksAdmin.tsx,admin boundary
-/admin/dj-audio-library,AdminDjAudioLibrary,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/DjAudioLibraryAdmin.tsx,admin boundary
-/performance/gig/:gigId,PerformGig,Layout,pending,pending,pending,,src/pages/PerformGig.tsx,direct flag
-/world-map,WorldMap,Layout,pending,pending,pending,,src/pages/WorldMap.tsx,direct flag
-/nightclubs,NightclubHub,Layout,pending,pending,pending,,src/pages/NightclubHub.tsx,direct flag
-/nightclub/:clubId,NightClubDetail,Layout,pending,pending,pending,,src/pages/NightClubDetail.tsx,shared scaffold
-/nightclub-management,NightclubManagement,Layout,pending,pending,pending,,src/pages/NightclubManagement.tsx,shared scaffold
-/crafting,CraftingWorkshop,Layout,pending,pending,pending,,src/pages/CraftingWorkshop.tsx,direct flag
-/tattoo-parlour,TattooParlour,Layout,pending,pending,pending,,src/pages/TattooParlour.tsx,shared scaffold
-/gear-shop,EnhancedEquipmentStore,Layout,pending,pending,pending,,src/pages/EnhancedEquipmentStore.tsx,shared scaffold
-/statistics,PlayerStatistics,Layout,pending,pending,pending,,src/pages/PlayerStatistics.tsx,shared scaffold
-/progression,ProgressionPanel,Layout,pending,pending,pending,,src/pages/ProgressionPanel.tsx,shared scaffold
-/hall-of-immortals,HallOfImmortals,Layout,pending,pending,pending,,src/pages/HallOfImmortals.tsx,shared scaffold
-/my-character,MyCharacterEdit,Layout,pending,pending,pending,,src/pages/MyCharacterEdit.tsx,shared scaffold
-/my-character/edit,MyCharacterEdit,Layout,pending,pending,pending,,src/pages/MyCharacterEdit.tsx,shared scaffold
-/gear-history/:kind/:id,GearHistoryPublic,Layout,pending,pending,pending,,src/pages/GearHistoryPublic.tsx,inspect composition
-/*,NotFound,Layout,pending,pending,pending,,src/pages/NotFound.tsx,inspect composition
-/*,NotFound,public,pending,pending,pending,,src/pages/NotFound.tsx,inspect composition
+Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static indicator,Next review
+/,Landing,public,pending,pending,pending,#5513 sign-up and recovery,src/pages/Landing.tsx,inspect composition,Review missing V2 treatment / Dialog + form
+/auth,Auth,public,pending,pending,pending,,src/pages/Auth.tsx,direct flag,Compare both layouts and nested controls / form + Tabs
+/about,About,public,pending,pending,pending,#5513 signed-out layout,src/pages/About.tsx,inspect composition,Review missing V2 treatment
+/internal/totp-render-frame,TotpRenderFrame,public,pending,pending,pending,,src/pages/internal/TotpRenderFrame.tsx,inspect composition,Preserve special render frame without HUD
+/song/:songId,PublicSong,public,pending,pending,pending,,src/pages/PublicSong.tsx,inspect composition,Review missing V2 treatment
+/mobile,MobileLayout,MobileLayout,pending,pending,pending,,src/mobile/shell/MobileLayout.tsx,inspect composition,Compare companion navigation and full desktop switch
+/mobile,MobileHome,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileHome.tsx,direct flag,Compare both layouts and nested controls
+/mobile/inbox,MobileSocial,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileSocial.tsx,shared scaffold,Verify inherited styling and nested controls
+/mobile/chat,MobileSocial,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileSocial.tsx,shared scaffold,Verify inherited styling and nested controls
+/mobile/social-checkin,MobileSocialCheckin,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileSocialCheckin.tsx,shared scaffold,Verify inherited styling and nested controls
+/mobile/conversation/:friendProfileId,MobileConversation,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileConversation.tsx,direct flag,Compare both layouts and nested controls
+/mobile/results,MobileResults,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileResults.tsx,inspect composition,Compare companion navigation and full desktop switch
+/mobile/band,MobileBand,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileBand.tsx,shared scaffold,Verify inherited styling and nested controls
+/mobile/gig-day,MobileGigDay,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileGigDay.tsx,direct flag,Compare both layouts and nested controls
+/mobile/music-progress,MobileMusicProgress,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileMusicProgress.tsx,direct flag,Compare both layouts and nested controls
+/mobile/feedback,MobileFeedback,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileFeedback.tsx,shared scaffold,Verify inherited styling and nested controls / form
+/mobile/share,MobileShare,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileShare.tsx,shared scaffold,Verify inherited styling and nested controls
+/mobile/alerts,MobileAlerts,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileAlerts.tsx,shared scaffold,Verify inherited styling and nested controls
+/mobile/money,MobileMoney,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileMoney.tsx,shared scaffold,Verify inherited styling and nested controls
+/mobile/charts,MobileCharts,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileCharts.tsx,shared scaffold,Verify inherited styling and nested controls
+/mobile/songs,MobileSongs,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileSongs.tsx,direct flag,Compare both layouts and nested controls / form
+/mobile/health,MobileHealth,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileHealth.tsx,shared scaffold,Verify inherited styling and nested controls
+/mobile/travel,MobileTravel,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileTravel.tsx,direct flag,Compare both layouts and nested controls
+/mobile/progression,MobileProgression,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileProgression.tsx,inspect composition,Compare companion navigation and full desktop switch
+/mobile/education,MobileEducation,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileEducation.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/mobile/festivals,MobileFestivals,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileFestivals.tsx,direct flag,Compare both layouts and nested controls
+/mobile/festivals/:festivalCompanyIdentifier,MobileFestivalDetail,MobileLayout,pending,pending,pending,,src/mobile/pages/MobileFestivals.tsx,direct flag,Compare both layouts and nested controls
+/mobile/university/:id,UniversityDetail,MobileLayout,pending,pending,pending,,src/pages/UniversityDetail.tsx,direct flag,Compare both layouts and nested controls
+/mobile/*,Navigate,MobileLayout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/home,Dashboard,Layout,pending,pending,pending,#5512 festival mode,src/pages/Dashboard.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/inbox,Inbox,Layout,pending,pending,pending,,src/pages/Inbox.tsx,direct flag,Compare both layouts and nested controls
+/my-bug-reports,MyBugReportsPage,Layout,pending,pending,pending,,src/pages/MyBugReports.tsx,shared scaffold,Verify inherited styling and nested controls
+/broadcast-consent,BroadcastConsentPage,Layout,pending,pending,pending,#5515 account permission,src/pages/BroadcastConsent.tsx,inspect composition,Review missing V2 treatment
+/todays-news,TodaysNewsPage,Layout,pending,pending,pending,,src/pages/TodaysNews.tsx,direct flag,Compare both layouts and nested controls
+/character,CharacterOverview,Layout,pending,pending,pending,,src/pages/CharacterOverview.tsx,direct flag,Compare both layouts and nested controls
+/character/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/character/profile/edit,PlayerProfileEdit,Layout,pending,pending,pending,,src/pages/PlayerProfileEdit.tsx,shared scaffold,Verify inherited styling and nested controls
+/character/agreements,CharacterAgreementsPage,Layout,pending,pending,pending,#5514 profile isolation and fee,src/pages/character/agreements/index.tsx,inspect composition,Review missing V2 treatment
+/character/wellness,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/character/skills,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/character/inventory,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/character/wardrobe,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/wellness,WellnessPage,Layout,pending,pending,pending,,src/pages/Wellness.tsx,inspect composition,Check re-exported wellness tabs under both flags
+/underworld,UnderworldNew,Layout,pending,pending,pending,,src/pages/UnderworldNew.tsx,shared scaffold,Verify inherited styling and nested controls / Table + Tabs
+/dikcok,DikCok,Layout,pending,pending,pending,,src/pages/DikCok.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/tour-manager,TourManager,Layout,pending,pending,pending,,src/pages/TourManager.tsx,direct flag,Compare both layouts and nested controls / Dialog + AlertDialog + Tabs
+/streaming,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/streaming/dashboard,StreamingRevenueDashboard,Layout,pending,pending,pending,,src/pages/StreamingRevenueDashboard.tsx,shared scaffold,Verify inherited styling and nested controls / Table
+/music/charts,ChartsPage,Layout,pending,pending,pending,,src/pages/music/charts.tsx,inspect composition,Review missing V2 treatment / Table
+/top-of-the-pops,TopOfThePops,Layout,pending,pending,pending,,src/pages/TopOfThePops.tsx,inspect composition,Review missing V2 treatment
+/christmas-charts,ChristmasCharts,Layout,pending,pending,pending,,src/pages/ChristmasCharts.tsx,shared scaffold,Verify inherited styling and nested controls
+/seasonal-events,SeasonalEventsCalendar,Layout,pending,pending,pending,,src/pages/SeasonalEventsCalendar.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/dashboard,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/offers-dashboard,OffersDashboard,Layout,pending,pending,pending,,src/pages/OffersDashboard.tsx,shared scaffold,Verify inherited styling and nested controls / Table
+/vip-subscribe,VipSubscribe,Layout,pending,pending,pending,,src/pages/VipSubscribe.tsx,shared scaffold,Verify inherited styling and nested controls
+/vip-success,VipSuccess,Layout,pending,pending,pending,,src/pages/VipSuccess.tsx,shared scaffold,Verify inherited styling and nested controls
+/checkout-receipt,CheckoutReceipt,Layout,pending,pending,pending,,src/pages/CheckoutReceipt.tsx,shared scaffold,Verify inherited styling and nested controls
+/subscription,SubscriptionStatus,Layout,pending,pending,pending,,src/pages/SubscriptionStatus.tsx,shared scaffold,Verify inherited styling and nested controls
+/subscription-status,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/shop,Shop,Layout,pending,pending,pending,,src/pages/Shop.tsx,shared scaffold,Verify inherited styling and nested controls
+/premium-store,PremiumStoreHub,Layout,pending,pending,pending,,src/pages/hubs/PremiumStoreHub.tsx,inspect composition,Verify delegated redirect and URL state
+/blind-boxes,BlindBoxStore,Layout,pending,pending,pending,,src/pages/BlindBoxStore.tsx,shared scaffold,Verify inherited styling and nested controls
+/blind-boxes/analytics,BlindBoxAnalytics,Layout,pending,pending,pending,,src/pages/BlindBoxAnalytics.tsx,shared scaffold,Verify inherited styling and nested controls / Table
+/blind-boxes/inventory,BlindBoxInventory,Layout,pending,pending,pending,,src/pages/BlindBoxInventory.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/family/child/:childId,ChildDetail,Layout,pending,pending,pending,,src/pages/family/ChildDetail.tsx,inspect composition,Review family privacy and responsive details
+/family/timeline,FamilyTimeline,Layout,pending,pending,pending,,src/pages/family/FamilyTimeline.tsx,inspect composition,Review family privacy and responsive details
+/buy-character-slot,BuyCharacterSlot,Layout,pending,pending,pending,,src/pages/BuyCharacterSlot.tsx,shared scaffold,Verify inherited styling and nested controls
+/characters,Characters,Layout,pending,pending,pending,,src/pages/Characters.tsx,shared scaffold,Verify inherited styling and nested controls / AlertDialog
+/characters/new,CreateCharacter,Layout,pending,pending,pending,,src/pages/CreateCharacter.tsx,direct flag,Compare both layouts and nested controls
+/slot-purchase-success,SlotPurchaseSuccess,Layout,pending,pending,pending,,src/pages/SlotPurchaseSuccess.tsx,shared scaffold,Verify inherited styling and nested controls
+/onboarding,Onboarding,Layout,pending,pending,pending,,src/pages/Onboarding.tsx,direct flag,Compare both layouts and nested controls
+/band,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/band/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/band/members,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/band/fame,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/band/repertoire,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/band/history,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/band/finances,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/band/chemistry,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/band/settings,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/band/rehearsals,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/band/setlists,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/band/gigs,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/band/tours,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/band/equipment,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/bands/:bandId/management,BandManagementPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/management.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/bands/:bandId/chemistry,BandChemistry,Layout,pending,pending,pending,,src/pages/BandChemistry.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/bands/:bandId/manage/roles,BandManagementPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/management.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/bands/:bandId/recruitment,BandRecruitmentManagement,Layout,pending,pending,pending,,src/pages/bands/[bandId]/recruitment.tsx,direct flag,Compare both layouts and nested controls
+/bands/:bandId/recruitment/new,BandRecruitmentManagement,Layout,pending,pending,pending,,src/pages/bands/[bandId]/recruitment.tsx,direct flag,Compare both layouts and nested controls
+/bands/:bandId/governance,BandGovernanceDashboard,Layout,pending,pending,pending,,src/pages/bands/[bandId]/governance/index.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/agreements,BandAgreementsDashboard,Layout,pending,pending,pending,,src/pages/bands/[bandId]/agreements/index.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/agreements/new,NewBandAgreementPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/agreements/new.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/leave,BandLeavePage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/leave.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/governance/proposals/new,NewBandProposalPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/governance/new.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/governance/proposals/:proposalId,BandProposalDetailPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/governance/detail.tsx,inspect composition,Review management controls and permission states
+/gigs,GigBooking,Layout,pending,pending,pending,,src/pages/GigBooking.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/jams,JamSessions,Layout,pending,pending,pending,,src/components/jam-sessions/JamSessionsEnhanced.tsx,shared scaffold,Verify inherited styling and nested controls
+/gigs/perform/:gigId,PerformGig,Layout,pending,pending,pending,b00f3ba attendance rows,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
+/gigs/live,LiveGigs,Layout,pending,pending,pending,,src/pages/LiveGigs.tsx,direct flag,Compare both layouts and nested controls
+/busking,Busking,Layout,pending,pending,pending,,src/pages/Busking.tsx,shared scaffold,Verify inherited styling and nested controls
+/song-manager,SongManager,Layout,pending,pending,pending,,src/pages/SongManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/cover-songs,CoverSongs,Layout,pending,pending,pending,,src/pages/CoverSongs.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog + Tabs
+/music/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/music/songs,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/music/songwriting,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/music/practice,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/music/rehearsals,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/music/jam-sessions,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/music/recording,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/music/releases,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/music/setlists,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/streaming-platforms,StreamingPlatforms,Layout,pending,pending,pending,,src/pages/StreamingPlatforms.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/streaming/:platformId,StreamingPlatformDetail,Layout,pending,pending,pending,,src/pages/StreamingPlatformDetail.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/advisor,AdvisorPage,Layout,pending,pending,pending,,src/pages/advisor/index.tsx,inspect composition,Review missing V2 treatment / form
+/competitive-charts,CompetitiveCharts,Layout,pending,pending,pending,,src/pages/CompetitiveCharts.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/country-charts,CountryCharts,Layout,pending,pending,pending,,src/pages/CountryCharts.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/schedule,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition,Verify nested hub controls and navigation / Tabs
+/schedule/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/schedule/today,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition,Verify nested hub controls and navigation / Tabs
+/schedule/week,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition,Verify nested hub controls and navigation / Tabs
+/schedule/calendar,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition,Verify nested hub controls and navigation / Tabs
+/schedule/current,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition,Verify nested hub controls and navigation / Tabs
+/schedule/book,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition,Verify nested hub controls and navigation / Tabs
+/schedule/upcoming,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition,Verify nested hub controls and navigation / Tabs
+/schedule/history,Schedule,Layout,pending,pending,pending,,src/pages/Schedule.tsx,inspect composition,Verify nested hub controls and navigation / Tabs
+/booking/education,EducationBooking,Layout,pending,pending,pending,,src/pages/booking/EducationBooking.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/booking/performance,PerformanceBooking,Layout,pending,pending,pending,,src/pages/booking/PerformanceBooking.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/booking/work,WorkBooking,Layout,pending,pending,pending,,src/pages/booking/WorkBooking.tsx,shared scaffold,Verify inherited styling and nested controls
+/booking/songwriting,SongwritingBooking,Layout,pending,pending,pending,,src/pages/booking/SongwritingBooking.tsx,shared scaffold,Verify inherited styling and nested controls
+/world-pulse,WorldPulsePage,Layout,pending,pending,pending,,src/pages/WorldPulse.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/gettit,Gettit,Layout,pending,pending,pending,,src/pages/Gettit.tsx,direct flag,Compare both layouts and nested controls / Dialog + Tabs
+/community/feed,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/gig-booking,GigBooking,Layout,pending,pending,pending,,src/pages/GigBooking.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/jam-sessions,JamSessions,Layout,pending,pending,pending,,src/components/jam-sessions/JamSessionsEnhanced.tsx,shared scaffold,Verify inherited styling and nested controls
+/rehearsals,Rehearsals,Layout,pending,pending,pending,b00f3ba attendance rows,src/pages/Rehearsals.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/open-mic,OpenMicNights,Layout,pending,pending,pending,,src/pages/OpenMicNights.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/battle-of-the-bands,BattleOfTheBands,Layout,pending,pending,pending,,src/pages/BattleOfTheBands.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog + Tabs
+/open-mic/perform/:performanceId,PerformOpenMic,Layout,pending,pending,pending,,src/pages/PerformOpenMic.tsx,shared scaffold,Verify inherited styling and nested controls
+/major-events,MajorEvents,Layout,pending,pending,pending,,src/pages/MajorEvents.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/major-events/perform/:performanceId,PerformMajorEvent,Layout,pending,pending,pending,,src/pages/PerformMajorEvent.tsx,shared scaffold,Verify inherited styling and nested controls
+/band-riders,BandRiders,Layout,pending,pending,pending,,src/pages/BandRiders.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog + Tabs
+/radio,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/radio-stations,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/media/radio,RadioBrowser,Layout,pending,pending,pending,,src/pages/media/RadioBrowser.tsx,direct flag,Compare both layouts and nested controls / Dialog + Tabs
+/radio/:stationId,RadioStationDetail,Layout,pending,pending,pending,,src/pages/RadioStationDetail.tsx,shared scaffold,Verify inherited styling and nested controls
+/music-videos,MusicVideos,Layout,pending,pending,pending,,src/pages/MusicVideos.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog + Tabs
+/media/tv-shows,TVShowsBrowser,Layout,pending,pending,pending,,src/pages/media/TVShowsBrowser.tsx,direct flag,Compare both layouts and nested controls
+/media/newspapers,NewspapersBrowser,Layout,pending,pending,pending,,src/pages/media/NewspapersBrowser.tsx,direct flag,Compare both layouts and nested controls
+/media/newspapers/:id,NewspaperDetail,Layout,pending,pending,pending,,src/pages/media/NewspaperDetail.tsx,shared scaffold,Verify inherited styling and nested controls
+/media/magazines,MagazinesBrowser,Layout,pending,pending,pending,,src/pages/media/MagazinesBrowser.tsx,direct flag,Compare both layouts and nested controls
+/media/magazines/:id,MagazineDetail,Layout,pending,pending,pending,,src/pages/media/MagazineDetail.tsx,shared scaffold,Verify inherited styling and nested controls
+/media/podcasts,PodcastsBrowser,Layout,pending,pending,pending,,src/pages/media/PodcastsBrowser.tsx,direct flag,Compare both layouts and nested controls
+/media/podcasts/:id,PodcastDetail,Layout,pending,pending,pending,,src/pages/media/PodcastDetail.tsx,shared scaffold,Verify inherited styling and nested controls
+/media/films,FilmsBrowser,Layout,pending,pending,pending,,src/pages/media/FilmsBrowser.tsx,direct flag,Compare both layouts and nested controls
+/media/films/:id,FilmDetail,Layout,pending,pending,pending,,src/pages/media/FilmDetail.tsx,shared scaffold,Verify inherited styling and nested controls
+/acting,ActingCareer,Layout,pending,pending,pending,,src/pages/ActingCareer.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/media/acting,ActingCareer,Layout,pending,pending,pending,,src/pages/ActingCareer.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/media/websites,WebsitesBrowser,Layout,pending,pending,pending,,src/pages/media/WebsitesBrowser.tsx,direct flag,Compare both layouts and nested controls
+/media/self-promotion,SelfPromotionBrowser,Layout,pending,pending,pending,,src/pages/media/SelfPromotionBrowser.tsx,direct flag,Compare both layouts and nested controls
+/media/pr-history,PRSubmissionsHistory,Layout,pending,pending,pending,,src/pages/media/PRSubmissionsHistory.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/world,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/world/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/world/current-city,CurrentCityRedirect,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/world/travel,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/world/cities,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/world/cities/:cityId,City,Layout,pending,pending,pending,,src/pages/City.tsx,direct flag,Compare both layouts and nested controls
+/world/treasuries,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/world/venues,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/world/studios,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/world/companies,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/world/events,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/world/pulse,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/world/leaderboards,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/cities,WorldEnvironment,Layout,pending,pending,pending,,src/pages/WorldEnvironment.tsx,direct flag,Compare both layouts and nested controls
+/cities/treasury,CitiesTreasury,Layout,pending,pending,pending,,src/pages/CitiesTreasury.tsx,direct flag,Compare both layouts and nested controls / Table
+/cities/:cityId,City,Layout,pending,pending,pending,,src/pages/City.tsx,direct flag,Compare both layouts and nested controls
+/cities/:cityId/scene-challenges,CitySceneChallenges,Layout,pending,pending,pending,,src/pages/CitySceneChallenges.tsx,shared scaffold,Verify inherited styling and nested controls
+/cities/:cityId/election,CityElection,Layout,pending,pending,pending,,src/pages/CityElection.tsx,direct flag,Compare both layouts and nested controls
+/cities/:cityId/mayor-dashboard,MayorDashboard,Layout,pending,pending,pending,,src/pages/MayorDashboard.tsx,direct flag,Compare both layouts and nested controls
+/world-parliament,WorldParliament,Layout,pending,pending,pending,,src/pages/WorldParliament.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/political-party,PoliticalParty,Layout,pending,pending,pending,,src/pages/PoliticalParty.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/political-party/standings,PartyStandings,Layout,pending,pending,pending,,src/pages/PartyStandings.tsx,shared scaffold,Verify inherited styling and nested controls
+/politics-career,PoliticsCareer,Layout,pending,pending,pending,,src/pages/PoliticsCareer.tsx,shared scaffold,Verify inherited styling and nested controls
+/setlists,SetlistManager,Layout,pending,pending,pending,,src/pages/SetlistManager.tsx,direct flag,Compare both layouts and nested controls / AlertDialog
+/travel,Travel,Layout,pending,pending,pending,,src/pages/Travel.tsx,direct flag,Compare both layouts and nested controls / Dialog + Tabs
+/band-vehicles,BandVehicles,Layout,pending,pending,pending,,src/pages/BandVehicles.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog + Tabs
+/relationships,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/public-relations,PublicRelations,Layout,pending,pending,pending,,src/pages/PublicRelations.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/pr,PublicRelations,Layout,pending,pending,pending,,src/pages/PublicRelations.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/legacy,Legacy,Layout,pending,pending,pending,,src/pages/legacy/index.tsx,inspect composition,Review missing V2 treatment
+/journal,Journal,Layout,pending,pending,pending,,src/pages/Journal.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/version-history,VersionHistory,Layout,pending,pending,pending,,src/pages/VersionHistory.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/donation-success,DonationSuccess,Layout,pending,pending,pending,,src/pages/DonationSuccess.tsx,shared scaffold,Verify inherited styling and nested controls
+/business,BusinessOverview,Layout,pending,pending,pending,,src/pages/BusinessOverview.tsx,direct flag,Compare both layouts and nested controls
+/business/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/business/companies,MyCompanies,Layout,pending,pending,pending,,src/pages/MyCompanies.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/business/staff,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/business/recruitment,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/business/job-adverts,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/business/finances,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/business/advertising,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/business/labels,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/business/reports,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/career,CareerOverviewPage,Layout,pending,pending,pending,,src/pages/CareerOverview.tsx,inspect composition,Verify nested hub controls and navigation
+/career/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/career/employment,Employment,Layout,pending,pending,pending,,src/pages/Employment.tsx,direct flag,Compare both layouts and nested controls / AlertDialog + Tabs
+/career/finances,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/career/fame,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/career/charts,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/career/awards,Awards,Layout,pending,pending,pending,,src/pages/Awards.tsx,direct flag,Compare both layouts and nested controls / Dialog + Tabs
+/career/achievements,AchievementsProgress,Layout,pending,pending,pending,,src/pages/AchievementsProgress.tsx,inspect composition,Review missing V2 treatment / Tabs
+/achievements,AchievementsProgress,Layout,pending,pending,pending,,src/pages/AchievementsProgress.tsx,inspect composition,Review missing V2 treatment / Tabs
+/career/discography,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/career/history,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/my-companies,MyCompanies,Layout,pending,pending,pending,,src/pages/MyCompanies.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/companies/festivals/:festivalCompanyId/setup,LegacyFestivalSetupRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect,Check target and history with query and fragment
+/festival-opportunities,FestivalArtistOpportunitiesPage,Layout,pending,pending,pending,,src/features/festival-company/ui/FestivalArtistOpportunitiesPage.tsx,direct flag,Compare both layouts and nested controls
+/world/festivals,PublicFestivalDirectory,Layout,pending,pending,pending,#5505 admission gates,src/features/festival-company/ui/PublicFestivalDirectory.tsx,direct flag,Compare both layouts and nested controls
+/world/festivals/:festivalCompanyIdentifier,PublicFestivalPage,Layout,pending,pending,pending,,src/features/festival-company/ui/PublicFestivalPage.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/world/festivals/:festivalCompanyIdentifier/editions/:editionIdentifier,PublicFestivalEditionPage,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/new,FestivalFoundingPage,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId,FestivalCompanyHome,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/upgrades,FestivalUpgradesPage,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions,FestivalCompanyHome,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId,FestivalEditionShell,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/schedule,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/site,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/sponsorship,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/applications,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/contracts,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/operations,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/finance,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/launch,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/live,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/settlement,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/festival-company/:festivalCompanyId/editions/:editionId/history,FestivalEditionWorkspace,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
+/venues,VenueManagement,Layout,pending,pending,pending,,src/pages/VenueManagement.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/festivals,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/festivals/marketplace,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/festivals/directory,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/festivals/results,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
+/festivals/results/:resultId,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
+/festivals/history,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
+/festivals/awards,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
+/festivals/hall-of-fame,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
+/festivals/records,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
+/festivals/statistics,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
+/festivals/:festivalId,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect,Check target and history with query and fragment
+/festivals/simulation,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/festivals/perform/:participationId,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/festivals/:festivalId/manage,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect,Check target and history with query and fragment
+/festivals/:festivalId/manage/editions/:editionId,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect,Check target and history with query and fragment
+/festivals/sessions/:sessionId,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/festivals/:festivalId/calendar,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect,Check target and history with query and fragment
+/festivals/:festivalId/run,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect,Check target and history with query and fragment
+/awards,Awards,Layout,pending,pending,pending,,src/pages/Awards.tsx,direct flag,Compare both layouts and nested controls / Dialog + Tabs
+/chemistry,BandChemistry,Layout,pending,pending,pending,,src/pages/BandChemistry.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/bands/finder,BandFinder,Layout,pending,pending,pending,,src/pages/BandFinder.tsx,shared scaffold,Verify inherited styling and nested controls
+/stage-setup,StageSetup,Layout,pending,pending,pending,,src/pages/StageSetup.tsx,shared scaffold,Verify inherited styling and nested controls / Table
+/stage-equipment,StageEquipmentSystem,Layout,pending,pending,pending,,src/pages/StageEquipmentSystem.tsx,direct flag,Compare both layouts and nested controls / Dialog + Table + Tabs
+/band-crew,BandCrewManagement,Layout,pending,pending,pending,,src/pages/BandCrewManagement.tsx,direct flag,Compare both layouts and nested controls / Dialog + Tabs
+/finances,Finances,Layout,pending,pending,pending,,src/pages/Finances.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/finance/banking,Banking,Layout,pending,pending,pending,,src/pages/Banking.tsx,direct flag,Compare both layouts and nested controls / Dialog + Tabs
+/finance/properties,PropertyHub,Layout,pending,pending,pending,,src/pages/PropertyHub.tsx,shared scaffold,Verify inherited styling and nested controls
+/finance/properties/:propertyId,PropertyDetailPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold,Verify inherited styling and nested controls
+/finance/properties/:propertyId/mortgage,MortgageApplicationPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold,Verify inherited styling and nested controls
+/finance/mortgage-applications/:applicationId,MortgageApplicationResultPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold,Verify inherited styling and nested controls
+/finance/mortgage-offers/:offerId,MortgageOfferPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold,Verify inherited styling and nested controls
+/finance/mortgages,MortgagesPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold,Verify inherited styling and nested controls
+/finance/mortgages/:mortgageId,MortgageDashboardPage,Layout,pending,pending,pending,,src/pages/MortgageJourney.tsx,shared scaffold,Verify inherited styling and nested controls
+/finance/banking/apply,BankingApply,Layout,pending,pending,pending,,src/pages/BankingApply.tsx,shared scaffold,Verify inherited styling and nested controls
+/finance/banking/loans/:loanId,BankingLoanDetail,Layout,pending,pending,pending,,src/pages/BankingLoanDetail.tsx,shared scaffold,Verify inherited styling and nested controls
+/sponsorships,Sponsorships,Layout,pending,pending,pending,,src/pages/Sponsorships.tsx,direct flag,Compare both layouts and nested controls / Dialog + Table + Tabs
+/gear,Gear,Layout,pending,pending,pending,,src/pages/Gear.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/education,Education,Layout,pending,pending,pending,,src/pages/Education.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/teaching,Teaching,Layout,pending,pending,pending,,src/pages/Teaching.tsx,shared scaffold,Verify inherited styling and nested controls / AlertDialog + Tabs
+/songwriting,Songwriting,Layout,pending,pending,pending,,src/pages/Songwriting.tsx,direct flag,Compare both layouts and nested controls / Dialog + form + Tabs
+/stage-practice,StagePractice,Layout,pending,pending,pending,,src/pages/StagePractice.tsx,shared scaffold,Verify inherited styling and nested controls
+/song-market,SongMarket,Layout,pending,pending,pending,,src/pages/SongMarket.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/song-rankings,SongRankings,Layout,pending,pending,pending,,src/pages/SongRankings.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/recording-studio,RecordingStudio,Layout,pending,pending,pending,,src/pages/RecordingStudio.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/release-manager,ReleaseManager,Layout,pending,pending,pending,,src/pages/ReleaseManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/music-hub,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/music,MusicOverview,Layout,pending,pending,pending,,src/pages/hubs/MusicOverview.tsx,inspect composition,Verify nested hub controls and navigation
+/music-studio,MusicStudio,Layout,pending,pending,pending,,src/pages/MusicStudio.tsx,shared scaffold,Verify inherited styling and nested controls
+/skills,SkillsPage,Layout,pending,pending,pending,,src/pages/SkillsPage.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/prison,Prison,Layout,pending,pending,pending,,src/pages/Prison.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog
+/jobs,Jobs,Layout,pending,pending,pending,,src/pages/Jobs.tsx,inspect composition,Verify delegated redirect and URL state
+/release/:id,ReleaseDetail,Layout,pending,pending,pending,,src/pages/ReleaseDetail.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/twaater,Twaater,Layout,pending,pending,pending,,src/pages/Twaater.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/social/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/social/friends,FriendsPage,Layout,pending,pending,pending,,src/pages/Friends.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/social/relationships,Relationships,Layout,pending,pending,pending,,src/pages/Relationships.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/social/players,PlayersBrowser,Layout,pending,pending,pending,,src/pages/PlayersBrowser.tsx,shared scaffold,Verify inherited styling and nested controls
+/social/players/discover,PlayerDiscovery,Layout,pending,pending,pending,,src/pages/PlayerDiscovery.tsx,shared scaffold,Verify inherited styling and nested controls / Sheet
+/social/messages,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
+/social/invitations,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
+/social/referrals,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
+/social/contracts,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
+/social/activities,SocialActivities,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/SocialActivities.tsx,inspect composition,Review invite limits and unavailable activity states
+/social/activities/new,NewSocialActivity,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/NewSocialActivity.tsx,inspect composition,Review invite limits and unavailable activity states
+/social/activities/:activityId,SocialActivityDetail,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/SocialActivityDetail.tsx,inspect composition,Review invite limits and unavailable activity states
+/social/recruitment,BandRecruitmentDiscovery,Layout,pending,pending,pending,,src/pages/community/BandRecruitment.tsx,direct flag,Compare both layouts and nested controls / Dialog
+/social/share-studio,ShareStudio,Layout,pending,pending,pending,,src/pages/ShareStudio.tsx,direct flag,Compare both layouts and nested controls
+/social/roleplay,RoleplayHub,Layout,pending,pending,pending,,src/pages/RoleplayHub.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/social/twaater,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/twaater/notifications,TwaaterNotifications,Layout,pending,pending,pending,,src/pages/TwaaterNotifications.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/twaater/analytics,TwaaterAnalytics,Layout,pending,pending,pending,,src/pages/TwaaterAnalytics.tsx,shared scaffold,Verify inherited styling and nested controls
+/twaater/tag/:hashtag,TwaaterHashtagView,Layout,pending,pending,pending,,src/pages/TwaaterHashtagView.tsx,shared scaffold,Verify inherited styling and nested controls
+/twaater/twaat/:twaatId,TwaaterTwaatView,Layout,pending,pending,pending,,src/pages/TwaaterTwaatView.tsx,shared scaffold,Verify inherited styling and nested controls
+/twaater/messages,TwaaterMessagesPage,Layout,pending,pending,pending,,src/pages/TwaaterMessagesPage.tsx,direct flag,Compare both layouts and nested controls
+/twaater/:handle,TwaaterProfileView,Layout,pending,pending,pending,,src/pages/TwaaterProfileView.tsx,direct flag,Compare both layouts and nested controls
+/events/eurovision,EurovisionPage,Layout,pending,pending,pending,,src/pages/Eurovision.tsx,shared scaffold,Verify inherited styling and nested controls / Table
+/events/narratives/:storyId,NarrativeStoryPage,Layout,pending,pending,pending,,src/pages/events/narratives/[storyId].tsx,shared scaffold,Verify inherited styling and nested controls
+/employment,Employment,Layout,pending,pending,pending,,src/pages/Employment.tsx,direct flag,Compare both layouts and nested controls / AlertDialog + Tabs
+/inventory,InventoryManager,Layout,pending,pending,pending,,src/pages/InventoryManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/players/search,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/community/friends,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/settings/privacy/blocked-players,BlockedPlayersPage,Layout,pending,pending,pending,,src/pages/settings/BlockedPlayers.tsx,shared scaffold,Verify inherited styling and nested controls
+/settings/safety/reports,MyReportsPage,Layout,pending,pending,pending,,src/pages/settings/MyReports.tsx,shared scaffold,Verify inherited styling and nested controls
+/community/players,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/community/bands/recruitment,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/community/invitations,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/player/:playerId,PlayerProfile,Layout,pending,pending,pending,,src/pages/PlayerProfile.tsx,shared scaffold,Verify inherited styling and nested controls
+/players/:playerId,PlayerProfile,Layout,pending,pending,pending,,src/pages/PlayerProfile.tsx,shared scaffold,Verify inherited styling and nested controls
+/bands/browse,BandBrowser,Layout,pending,pending,pending,,src/pages/BandBrowser.tsx,shared scaffold,Verify inherited styling and nested controls
+/bands/search,BandSearch,Layout,pending,pending,pending,,src/pages/BandSearch.tsx,shared scaffold,Verify inherited styling and nested controls
+/band-rankings,BandRankings,Layout,pending,pending,pending,,src/pages/BandRankings.tsx,shared scaffold,Verify inherited styling and nested controls
+/band-fame-map,BandFameMap,Layout,pending,pending,pending,,src/pages/BandFameMap.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/band/:bandId,BandProfile,Layout,pending,pending,pending,,src/pages/BandProfile.tsx,shared scaffold,Verify inherited styling and nested controls / AlertDialog
+/merchandise,Merchandise,Layout,pending,pending,pending,,src/pages/Merchandise.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/avatar-designer,AvatarDesigner,Layout,pending,pending,pending,,src/pages/AvatarDesigner.tsx,direct flag,Compare both layouts and nested controls
+/skin-store,SkinStore,Layout,pending,pending,pending,,src/pages/SkinStore.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/labels,RecordLabel,Layout,pending,pending,pending,,src/pages/RecordLabel.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/labels/:labelId/manage,LabelManagement,Layout,pending,pending,pending,,src/pages/LabelManagement.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/world-companies,WorldCompanies,Layout,pending,pending,pending,,src/pages/WorldCompanies.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/companies/directory,WorldCompanies,Layout,pending,pending,pending,,src/pages/WorldCompanies.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/company/:companyId,CompanyDetail,Layout,pending,pending,pending,,src/pages/CompanyDetail.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/security-firm/:companyId,SecurityFirmManagement,Layout,pending,pending,pending,,src/pages/SecurityFirmManagement.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/merch-factory/:companyId,MerchFactoryManagement,Layout,pending,pending,pending,,src/pages/MerchFactoryManagement.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/logistics-company/:companyId,LogisticsCompanyManagement,Layout,pending,pending,pending,,src/pages/LogisticsCompanyManagement.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/venue-business/:venueId,VenueBusinessManagement,Layout,pending,pending,pending,,src/pages/VenueBusinessManagement.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/rehearsal-studio-business/:studioId,RehearsalStudioBusinessManagement,Layout,pending,pending,pending,,src/pages/RehearsalStudioBusinessManagement.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/recording-studio-business/:studioId,RecordingStudioBusinessManagement,Layout,pending,pending,pending,,src/pages/RecordingStudioBusinessManagement.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/lottery,Lottery,Layout,pending,pending,pending,,src/pages/Lottery.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/housing,Housing,Layout,pending,pending,pending,,src/pages/Housing.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/personal-vehicles,PersonalVehicles,Layout,pending,pending,pending,,src/pages/PersonalVehicles.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/casino,CasinoLobby,Layout,pending,pending,pending,,src/pages/Casino.tsx,shared scaffold,Verify inherited styling and nested controls
+/casino/blackjack,CasinoBlackjack,Layout,pending,pending,pending,,src/pages/casino/Blackjack.tsx,shared scaffold,Verify inherited styling and nested controls
+/casino/roulette,CasinoRoulette,Layout,pending,pending,pending,,src/pages/casino/Roulette.tsx,shared scaffold,Verify inherited styling and nested controls
+/casino/slots,CasinoSlots,Layout,pending,pending,pending,,src/pages/casino/Slots.tsx,shared scaffold,Verify inherited styling and nested controls
+/hub/character,CharacterHub,Layout,pending,pending,pending,,src/pages/hubs/CharacterHub.tsx,inspect composition,Check shared hub tiles and artwork
+/hub/music,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/hub/band-live,BandLiveHub,Layout,pending,pending,pending,,src/pages/hubs/BandLiveHub.tsx,inspect composition,Check shared hub tiles and artwork
+/hub/career-business,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/social,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
+/landmarks,CityLandmarks,Layout,pending,pending,pending,,src/pages/CityLandmarks.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog + Tabs
+/hub,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/hub/world,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/hub/social,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/media,MediaHub,Layout,pending,pending,pending,,src/pages/hubs/MediaHub.tsx,inspect composition,Check shared hub tiles and artwork
+/hub/media,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/hub/band,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/hub/live,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/hub/events,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/hub/world-social,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/hub/career,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/hub/commerce,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
+/modeling,Modeling,Layout,pending,pending,pending,,src/pages/Modeling.tsx,shared scaffold,Verify inherited styling and nested controls
+/luthier,LuthierCareer,Layout,pending,pending,pending,,src/pages/LuthierCareer.tsx,direct flag,Compare both layouts and nested controls
+/cooking,CookingCareer,Layout,pending,pending,pending,,src/pages/CookingCareer.tsx,direct flag,Compare both layouts and nested controls
+/producer-career,ProducerCareer,Layout,pending,pending,pending,,src/pages/ProducerCareer.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/clothing-designer,ClothingDesigner,Layout,pending,pending,pending,,src/pages/ClothingDesigner.tsx,shared scaffold,Verify inherited styling and nested controls
+/clothing-shop,ClothingShop,Layout,pending,pending,pending,,src/pages/ClothingShop.tsx,direct flag,Compare both layouts and nested controls
+/record-label,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
+/gigs/advanced/:gigId,AdvancedGigSystem,Layout,pending,pending,pending,,src/pages/AdvancedGigSystem.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/university/:id,UniversityDetail,Layout,pending,pending,pending,,src/pages/UniversityDetail.tsx,direct flag,Compare both layouts and nested controls
+/admin,Admin,AdminRouteBoundary,pending,pending,pending,,src/pages/Admin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/players,AdminPlayerManagement,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PlayerManagement.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/player-reports,AdminPlayerReports,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PlayerReports.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/achievements,AdminAchievements,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Achievements.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/analytics,AdminAnalytics,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Analytics.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/universities,AdminUniversities,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Universities.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/courses,AdminCourses,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Courses.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/cities,AdminCities,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Cities.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/city-governance,CityGovernanceAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CityGovernanceAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/city-treasuries,CityTreasuryAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CityTreasuryAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/city-treasuries/:cityId,CityTreasuryDetail,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CityTreasuryDetail.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/districts,AdminDistricts,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Districts.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/city-studios,AdminCityStudios,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CityStudios.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/production-notes,AdminProductionNotes,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ProductionNotes.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/skill-books,AdminSkillBooks,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SkillBooks.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/night-clubs,AdminNightClubs,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/NightClubs.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/game-calendar,AdminGameCalendar,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GameCalendar.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/mentors,AdminMentors,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Mentors.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/player-survey,PlayerSurveyAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PlayerSurveyAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/jobs,AdminJobs,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Jobs.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/venues,AdminVenues,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Venues.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/rehearsal-rooms,AdminRehearsalRooms,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/RehearsalRooms.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/travel,AdminTravel,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Travel.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/song-gifts,AdminSongGifts,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SongGifts.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/music-videos,MusicVideosAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/MusicVideosAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/festivals,FestivalsAdminPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FestivalsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/festivals/:festivalCompanyId,FestivalsAdminPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FestivalsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/festivals/:festivalCompanyId/editions/:editionId,FestivalsAdminPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FestivalsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/festival,Navigate,AdminRouteBoundary,pending,pending,pending,,src/App.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/festival-admin,Navigate,AdminRouteBoundary,pending,pending,pending,,src/App.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/city-festivals,Navigate,AdminRouteBoundary,pending,pending,pending,,src/App.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/system-status,SystemStatusAdminPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SystemStatus.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/eurovision,EurovisionAdminPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/EurovisionAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/awards,AwardsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/AwardsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/advisor,AdvisorAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/AdvisorAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/pr,PublicRelationsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PublicRelationsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/media-outlets,MediaOutletsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/MediaOutletsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/underworld,UnderworldAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/UnderworldAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/stage-equipment,AdminStageEquipmentCatalog,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/StageEquipmentCatalog.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/stage-templates,StageTemplatesAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/StageTemplatesAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/gear-items,GearItemsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GearItemsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/page-graphics,PageGraphicsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PageGraphicsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/release-pump,AdminReleasePump,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ReleasePump.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/crew,AdminCrewCatalog,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CrewCatalog.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/producers,AdminProducers,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Producers.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/streaming-platforms,AdminStreamingPlatforms,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/StreamingPlatforms.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/marketplace,AdminMarketplace,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/Marketplace.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/twaater-moderation,AdminTwaaterModeration,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TwaaterModeration.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/cron-monitor,AdminCronMonitor,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CronMonitor.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/gig-job-monitor,AdminGigJobMonitor,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GigJobMonitor.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/world-reset,AdminWorldReset,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/WorldReset.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/debug-panel,AdminDebugPanel,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/DebugPanel.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/finance-diagnostics,AdminFinanceDiagnostics,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FinanceDiagnostics.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/stripe-audit,AdminStripeAudit,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/StripeAudit.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/balance-versions,AdminBalanceVersions,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/BalanceVersions.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/referrals,AdminReferralAudit,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ReferralAudit.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/death-system,AdminDeathSystem,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/DeathSystemAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/character-recovery,AdminCharacterRecovery,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CharacterRecoveryAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/offer-automation,AdminOfferAutomation,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/OfferAutomation.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/release-config,AdminReleaseConfig,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ReleaseConfig.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/radio-stations,AdminRadioStations,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/RadioStations.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/radio-content,AdminRadioContent,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/RadioContent.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/experience-rewards,AdminExperienceRewards,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ExperienceRewards.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/youtube-videos,AdminYoutubeVideos,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/YoutubeVideos.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/songwriting,SongwritingAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SongwritingAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/ai-song-generation,AISongGeneration,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/AISongGeneration.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/gigs,GigsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GigsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/gig-viewer-demo,AdminGigViewerDemo,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GigViewerDemo.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/luthiery-workbench-demo,AdminLuthieryWorkbenchDemo,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/LuthieryWorkbenchDemo.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/gig-viewer-replays,AdminGigViewerReplayAudit,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GigViewerReplayAudit.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/top-of-the-pops,TopOfThePopsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TopOfThePopsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/top-of-the-pops/schedule,TopOfThePopsSchedule,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TopOfThePopsSchedule.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/top-of-the-pops/control-room,TopOfThePopsControlRoom,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TopOfThePopsControlRoom.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/charts,ChartsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ChartsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/twaater,TwaaterAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TwaaterAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/brands,BrandsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/BrandsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/labels,LabelsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/LabelsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/bands,BandAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/BandAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/fame-fans-gifting,FameFansGifting,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FameFansGifting.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/fame-fans-attribution,FameFansAttribution,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/FameFansAttribution.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/releases,ReleasesAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/ReleasesAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/dashboard,AdminDashboard,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/AdminDashboard.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/user-roles,AdminUserRolesPage,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/AdminUserRoles.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/game-balance,GameBalanceAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GameBalanceAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/sales-balance,SalesBalanceAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SalesBalanceAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/tutorials,TutorialsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/TutorialsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/vip,VipManagement,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/VipManagement.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/companies,CompanyAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CompanyAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/security-firms,SecurityFirmsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SecurityFirmsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/merch-factories,MerchFactoriesAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/MerchFactoriesAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/logistics-companies,LogisticsCompaniesAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/LogisticsCompaniesAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/skin-collections,SkinCollectionsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SkinCollectionsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/garment-upload,GarmentUploadAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/GarmentUploadAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/skin-collections/:collectionId/items,CollectionItemsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CollectionItemsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/random-events,RandomEventsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/RandomEventsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/skill-definitions,SkillDefinitionsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/SkillDefinitions.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/stream-multiplier,StreamMultiplier,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/StreamMultiplier.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/band-avatars,BandAvatarsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/BandAvatarsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/crowd-behavior,CrowdBehaviorAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CrowdBehaviorAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/crowd-sounds,CrowdSoundsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CrowdSoundsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/practice-tracks,PracticeTracksAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PracticeTracksAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/admin/dj-audio-library,AdminDjAudioLibrary,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/DjAudioLibraryAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
+/performance/gig/:gigId,PerformGig,Layout,pending,pending,pending,b00f3ba attendance rows,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
+/world-map,WorldMap,Layout,pending,pending,pending,,src/pages/WorldMap.tsx,direct flag,Compare both layouts and nested controls
+/nightclubs,NightclubHub,Layout,pending,pending,pending,,src/pages/NightclubHub.tsx,direct flag,Compare both layouts and nested controls
+/nightclub/:clubId,NightClubDetail,Layout,pending,pending,pending,,src/pages/NightClubDetail.tsx,shared scaffold,Verify inherited styling and nested controls
+/nightclub-management,NightclubManagement,Layout,pending,pending,pending,,src/pages/NightclubManagement.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog
+/crafting,CraftingWorkshop,Layout,pending,pending,pending,,src/pages/CraftingWorkshop.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/tattoo-parlour,TattooParlour,Layout,pending,pending,pending,,src/pages/TattooParlour.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog + Tabs
+/gear-shop,EnhancedEquipmentStore,Layout,pending,pending,pending,,src/pages/EnhancedEquipmentStore.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/statistics,PlayerStatistics,Layout,pending,pending,pending,,src/pages/PlayerStatistics.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
+/progression,ProgressionPanel,Layout,pending,pending,pending,,src/pages/ProgressionPanel.tsx,shared scaffold,Verify inherited styling and nested controls
+/hall-of-immortals,HallOfImmortals,Layout,pending,pending,pending,,src/pages/HallOfImmortals.tsx,shared scaffold,Verify inherited styling and nested controls
+/my-character,MyCharacterEdit,Layout,pending,pending,pending,,src/pages/MyCharacterEdit.tsx,shared scaffold,Verify inherited styling and nested controls / form
+/my-character/edit,MyCharacterEdit,Layout,pending,pending,pending,,src/pages/MyCharacterEdit.tsx,shared scaffold,Verify inherited styling and nested controls / form
+/gear-history/:kind/:id,GearHistoryPublic,Layout,pending,pending,pending,,src/pages/GearHistoryPublic.tsx,inspect composition,Review missing V2 treatment
+/*,NotFound,Layout,pending,pending,pending,#5502 route recovery,src/pages/NotFound.tsx,inspect composition,Review missing V2 treatment
+/*,NotFound,public,pending,pending,pending,#5502 route recovery,src/pages/NotFound.tsx,inspect composition,Review missing V2 treatment
