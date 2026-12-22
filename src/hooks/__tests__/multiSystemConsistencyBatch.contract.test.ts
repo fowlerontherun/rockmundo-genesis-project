@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const load = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
-const approvals = load("supabase/migrations/20300106180000_correct_recruitment_approvals_and_departures.sql");
-const notifySchema = load("supabase/migrations/20300106181000_character_scoped_notification_archive.sql");
-const chartSchema = load("supabase/migrations/20300106182000_atomic_chart_entry_notifications.sql");
+const approvals = load("supabase/migrations/20261013210924_correct_recruitment_approvals_and_departures.sql");
+const notifySchema = load("supabase/migrations/20261013211010_character_scoped_notification_archive.sql");
+const chartSchema = load("supabase/migrations/20261013211126_atomic_chart_entry_notifications.sql");
 const feed = load("src/hooks/useNotificationsFeed.ts");
 const unified = load("src/hooks/useUnifiedInbox.ts");
 const events = load("src/hooks/useGameEventNotifications.ts");
