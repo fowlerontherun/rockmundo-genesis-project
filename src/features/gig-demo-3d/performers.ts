@@ -789,7 +789,7 @@ export class Musician {
         reach(this.bones.get(`UpperArm.${side}`), this.bones.get(`LowerArm.${side}`), this.bones.get(`Hand.${side}`), target, pole);
     }
     update(seconds: number, energy: number, reduced: boolean, rhythm = seconds) {
-        const t = reduced ? 0 : rhythm, beat = t * Math.PI * 4;
+        const t = reduced ? 0 : rhythm;
         // Portable string instruments can remain in playing position during stage travel.
         const walkingWithInstrument = this.walking && this.instrumentRig?.family === 'strum';
         const performing = this.performing && (!this.walking || walkingWithInstrument);
