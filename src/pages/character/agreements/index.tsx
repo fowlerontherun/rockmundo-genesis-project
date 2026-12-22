@@ -1,3 +1,4 @@
+import { formatCollaborationFee } from "@/features/band-agreements/formatCollaborationFee";
 import { FileSignature } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -19,14 +20,6 @@ const labels: Record<string, string> = {
   tour_participation: "Tour participation",
   live_guest: "Live guest",
 };
-
-function money(minor: number, code?: string) {
-  const currency = code?.trim().toUpperCase();
-  const amount = (minor / 100).toFixed(2);
-  return currency && /^[A-Z]{3}$/.test(currency)
-    ? `${currency} ${amount}`
-    : `${amount} (currency unavailable)`;
-}
 
 export default function CharacterAgreementsPage() {
   const query = useMyMusicCollaborationContracts();
@@ -91,7 +84,7 @@ export default function CharacterAgreementsPage() {
               <div className="grid gap-2 rounded-md bg-muted p-3 md:grid-cols-3">
                 <div><div className="text-muted-foreground">Credit</div><strong>{myCredit?.creditRole ?? myParty?.role ?? "Participant"}</strong></div>
                 <div><div className="text-muted-foreground">Royalty</div><strong>{((myCredit?.royaltyBasisPoints ?? myParty?.paymentTerms.royaltyBasisPoints ?? 0) / 100).toFixed(2)}%</strong></div>
-                <div><div className="text-muted-foreground">Fixed fee</div><strong>{money(myCredit?.fixedFeeMinor ?? myParty?.paymentTerms.fixedFeeMinor ?? 0, myEscrow?.currencyCode ?? myParty?.paymentTerms.currencyCode)}</strong>{myEscrow && <div className="text-xs text-muted-foreground">Escrow: {myEscrow.status}</div>}</div>
+                <div><div className="text-muted-foreground">Fixed fee</div><strong>{formatCollaborationFee(myCredit?.fixedFeeMinor ?? myParty?.paymentTerms.fixedFeeMinor ?? 0, myEscrow?.currencyCode ?? myParty?.paymentTerms.currencyCode)}</strong>{myEscrow && <div className="text-xs text-muted-foreground">Escrow: {myEscrow.status}</div>}</div>
               </div>
 
               <div>

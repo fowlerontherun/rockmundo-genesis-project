@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-const db = supabase as any;
+
 
 export type MusicCollaborationType =
   | "guest_feature"
@@ -131,14 +131,21 @@ function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
   ]);
 }
 
-export function useBandMusicCollaborationWorkspace(bandId?: string) {
+export function useBandMusicCollaborationWorkspace(bandId: string, profileId: string) {
   return useQuery({
-    queryKey: ["music-collaboration", "band", bandId],
-    enabled: Boolean(bandId),
+    queryKey: ["music-collaboration", "band", bandId, profileId],
+    enabled: Boolean(bandId && profileId),
+    placeholderData: undefined,
     queryFn: async () => {
-      const { data, error } = await db.rpc("get_band_music_collaboration_workspace", { p_band_id: bandId });
+      const { data, error } = await supabase.rpc("get_band_music_collaboration_workspace", { p_band_id: bandId });
       if (error) throw error;
-      return data as MusicCollaborationWorkspace;
+      const workspace = data as unknown as MusicCollaborationWorkspace;
+      if (!profileId || workspace?.permissions?.profileId !== profileId ||
+          typeof workspace.permissions.canManage !== "boolean" ||
+          !Array.isArray(workspace.contracts) || workspace.contracts.some(contract => contract.bandId !== bandId)) {
+        throw new Error("Band agreements unavailable for this character.");
+      }
+      return workspace;
     },
   });
 }
@@ -150,12 +157,13 @@ export function useMyMusicCollaborationContracts() {
     enabled: Boolean(profile.profileId),
     placeholderData: undefined,
     queryFn: async () => {
-      const { data, error } = await db.rpc("get_my_music_collaboration_contracts");
+      const { data, error } = await supabase.rpc("get_my_music_collaboration_contracts");
       if (error) throw error;
-      if (!profile.profileId || data?.profileId !== profile.profileId || !Array.isArray(data.contracts)) {
+      const result = data as unknown as { profileId: string; contracts: MusicCollaborationContract[] };
+      if (!profile.profileId || result?.profileId !== profile.profileId || !Array.isArray(result.contracts)) {
         throw new Error("Agreements unavailable for this character.");
       }
-      return data as { profileId: string; contracts: MusicCollaborationContract[] };
+      return result;
     },
   });
   return { ...query, profileLoading: profile.isLoading, profileUnavailable: !profile.profileId || !!profile.error };
@@ -165,12 +173,12 @@ export function useCreateMusicCollaborationContract() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (payload: CreateMusicCollaborationPayload) => {
-      const { data, error } = await db.rpc("create_music_collaboration_contract", {
-        p_payload: payload,
+      const { data, error } = await supabase.rpc("create_music_collaboration_contract", {
+        p_payload: { ...payload },
         p_client_idempotency_key: crypto.randomUUID(),
       });
       if (error) throw error;
-      return data as MusicCollaborationContract;
+      return data as unknown as MusicCollaborationContract;
     },
     onSuccess: async () => {
       toast.success("Collaboration offer created and fixed fees escrowed");
@@ -184,13 +192,13 @@ export function useRespondToMusicCollaborationContract() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ contractId, accept }: { contractId: string; accept: boolean }) => {
-      const { data, error } = await db.rpc("respond_to_music_collaboration_contract", {
+      const { data, error } = await supabase.rpc("respond_to_music_collaboration_contract", {
         p_contract_id: contractId,
         p_accept: accept,
         p_idempotency_key: crypto.randomUUID(),
       });
       if (error) throw error;
-      return data as MusicCollaborationContract;
+      return data as unknown as MusicCollaborationContract;
     },
     onSuccess: async (_, variables) => {
       toast.success(variables.accept ? "Collaboration accepted" : "Collaboration declined");
@@ -204,12 +212,12 @@ export function useCancelMusicCollaborationContract() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (contractId: string) => {
-      const { data, error } = await db.rpc("cancel_music_collaboration_contract", {
+      const { data, error } = await supabase.rpc("cancel_music_collaboration_contract", {
         p_contract_id: contractId,
         p_idempotency_key: crypto.randomUUID(),
       });
       if (error) throw error;
-      return data as MusicCollaborationContract;
+      return data as unknown as MusicCollaborationContract;
     },
     onSuccess: async () => {
       toast.success("Collaboration offer cancelled and funded fees refunded");
@@ -223,12 +231,12 @@ export function useSettleMusicCollaborationContract() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (contractId: string) => {
-      const { data, error } = await db.rpc("settle_music_collaboration_contract", {
+      const { data, error } = await supabase.rpc("settle_music_collaboration_contract", {
         p_contract_id: contractId,
         p_idempotency_key: crypto.randomUUID(),
       });
       if (error) throw error;
-      return data as MusicCollaborationContract;
+      return data as unknown as MusicCollaborationContract;
     },
     onSuccess: async () => {
       toast.success("Collaboration settled from verified gameplay evidence");
