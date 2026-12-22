@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { getSubstanceState, listSubstances, useSubstance } from "./service";
+import { getSubstanceState, listSubstances, useSubstance as consumeSubstance } from "./service";
 import type { PlayerSubstanceState, SubstanceCatalogItem } from "./types";
 
 interface Props {
@@ -57,7 +57,7 @@ export function SubstancePanel({ profileId, age }: Props) {
   const catalog = useQuery({ queryKey: ["substance-catalog"], queryFn: listSubstances });
   const state = useQuery({ queryKey: ["substance-state", profileId], queryFn: () => getSubstanceState(profileId) });
   const mutation = useMutation({
-    mutationFn: (slug: string) => useSubstance(profileId, slug),
+    mutationFn: (slug: string) => consumeSubstance(profileId, slug),
     onSuccess: (result) => {
       if (!result.ok) {
         if (result.reason === "age_restricted") toast.error("Adult nightlife choices are restricted to characters aged 18+.");
