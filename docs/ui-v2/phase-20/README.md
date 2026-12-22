@@ -50,6 +50,33 @@ All PRs #5497–5516 merged. The route review update 2001512 and replay follow-u
 
 Local Chromium rendered agreements, consent, social lists, activity details and invitations with synthetic query data. Both flags at 390, 768, 1280, 1440 and 1920 px on original 79f689f and integrated e7e262b yielded 100 captures. Agreements measured 398 px across at 390 before. No document overflow was detected after. No authenticated credit. Participant, contribution and artwork tests passed 17/17 per flag on the attendance patch. Verify RSVP, finalisation, reduced motion and reader announcements in staging.
 
+### Merged baseline f8b4d80
+
+Main now includes #5517–5521, recovering the two previously missed changes. The tree equals c4ad4ea from [run 51125853182](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51125853182). Both modes passed route checks, TypeScript, baseline-aware lint, production builds and 5/5 Chromium entry checks with simulated sessions. The latter cover the production width gate, deep links and explicit full-game entry. They do not verify account authentication or live data.
+
+Both modes passed 6,902 of 7,005 cases. The [failure register](candidate-b-failures.csv) marks 103 identical remaining failures across 81 files and ten cleared since fe2aef8. Two outstanding messaging contracts assume older pagination and group subscription designs. Retain character checks and private group refresh hints during review. Raw lint on e5ebb62 reported 2,853 errors and 253 warnings.
+
+The family patch separates unavailable history from an empty result, waits for a matching parent before mounting care and school hooks, and reads the stored interaction notes column. Verify the server denies unrelated profiles across direct navigation, sibling switches and revoked access. Exercise co-parent, milestone, school and coming-of-age paths on an isolated fixture.
+
+### Draft integration register
+
+[Candidate 6e2ecf2](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51148280833) combines #5522–5524. Both flags passed typecheck, baseline lint, builds and all five simulated browser entry checks. Each ran 7,021 cases with 6,918 passing. All 103 failures match f8b4d80 by test name. No failure was excluded.
+
+| Draft | Evidence per flag unless specified | Open release checks |
+| --- | --- | --- |
+| #5522 family | 8 targeted passes | Parent and co-parent revocation, school and milestone writes |
+| #5523 band offers | 16 targeted passes | Escrow amounts, permissions, profile transitions |
+| #5524 departure | 18 targeted passes | Confirm with expendable fixtures and verify leadership restrictions |
+| #5525 crafting | 15 targeted passes | Recheck tier filtering in the combined suite |
+| #5526 housing | 96 targeted passes | Inspect artwork and expanded catalogue performance |
+| #5527 governance | 25 targeted passes | Historical RPC identity is ambiguous. Multi-character writes blocked pending verified SQL. Posting and draft editing unavailable |
+| #5528 funding | 33 targeted passes | Confirm real wallet, currency, member scope and ledger conservation |
+| #5529 historical replay | Two synthetic profiles and balanced retry in PGlite | Separate archived and canonical currency policies. Full restore and deployed objects unverified |
+
+The #5523 and #5524 agreement changes merged cleanly in that order. [Candidate 376386b](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51150934305) adds #5525–5527. Validate #5528 and the isolated #5529 lab separately before retesting the whole set.
+
+The family and band capture archive contains 80 Chromium images comparing f8b4d80 with 6e2ecf2. Child detail, family timeline, band agreement dashboard and departure were mounted with synthetic state in both modes at five widths. No document overflow was measured. Authenticated shell, artwork approval and real device checks remain pending.
+
 ## Master checklist
 
 [Route matrix](routes.csv) covers 497 JSX entries including layouts, index children, redirects, catchalls and admin boundaries. Paths include parent scopes and festival patterns. Boundary describes JSX nesting only. For each row record legacy, enabled and responsive results with SHA, evidence link or blocking issue. Test cold deep link, back, reload, query persistence, missing or inaccessible IDs, empty/error/retry and normal actions. A redirect passes only if its final target preserves the intended action and state.
@@ -92,4 +119,4 @@ The integration workflow also runs the normal production view-entry browser regr
 
 Run node scripts/ui-v2-staging.mjs --list to verify the capture inventory offline. For each deployed staging build, install Playwright Chromium, use a dedicated staging character and export its Playwright storage state outside the checkout. Set RM_STAGING_ORIGIN to the exact approved staging origin without a trailing slash, RM_STORAGE_STATE to that private absolute file, RM_EVIDENCE_DIR to a new restricted absolute directory outside the checkout, and VITE_UI_V2_ENABLED to the expected true or false string. Run node scripts/ui-v2-staging.mjs. Do not use production sessions or publish raw evidence. Opening pages can trigger normal application effects including read receipts.
 
-The script checks 28 full workspaces and 19 companion destinations at five sizes, validates the rendered flag, waits for shell content and the enabled HUD, records errors, document and main overflow, REST request counts and shell latency. Review all images manually for incomplete loading, errors, clipped controls, stale characters and missing content. A review status means capture succeeded only. Use actual devices separately. The script cannot verify financial outcomes, private messaging or signed-out journeys. Record those separately in the matrix.
+The script checks 34 full workspaces and 19 companion destinations at five sizes, validates the rendered flag, waits for shell content and the enabled HUD, records errors, document and main overflow, REST request counts and shell latency. Review all images manually for incomplete loading, errors, clipped controls, stale characters and missing content. A review status means capture succeeded only. Use actual devices separately. The script cannot verify financial outcomes, private messaging or signed-out journeys. Record those separately in the matrix.

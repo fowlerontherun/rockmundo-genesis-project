@@ -1,7 +1,7 @@
 Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static indicator,Next review
-/,Landing,public,pending,pending,pending,#5513 sign-up and recovery,src/pages/Landing.tsx,inspect composition,Review missing V2 treatment / Dialog + form
+/,Landing,public,pending,pending,pending,#5513 sign-up and recovery,src/pages/Landing.tsx,direct flag,Check responsive layout and deep links / Dialog + form
 /auth,Auth,public,pending,pending,pending,,src/pages/Auth.tsx,direct flag,Compare both layouts and nested controls / form + Tabs
-/about,About,public,pending,pending,pending,#5513 signed-out layout,src/pages/About.tsx,inspect composition,Review missing V2 treatment
+/about,About,public,pending,pending,pending,#5513 signed-out layout,src/pages/About.tsx,direct flag,Check responsive layout and deep links
 /internal/totp-render-frame,TotpRenderFrame,public,pending,pending,pending,,src/pages/internal/TotpRenderFrame.tsx,inspect composition,Preserve special render frame without HUD
 /song/:songId,PublicSong,public,pending,pending,pending,,src/pages/PublicSong.tsx,inspect composition,Review missing V2 treatment
 /mobile,MobileLayout,MobileLayout,pending,pending,pending,,src/mobile/shell/MobileLayout.tsx,inspect composition,Compare companion navigation and full desktop switch
@@ -31,12 +31,12 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /home,Dashboard,Layout,pending,pending,pending,#5512 festival mode,src/pages/Dashboard.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /inbox,Inbox,Layout,pending,pending,pending,,src/pages/Inbox.tsx,direct flag,Compare both layouts and nested controls
 /my-bug-reports,MyBugReportsPage,Layout,pending,pending,pending,,src/pages/MyBugReports.tsx,shared scaffold,Verify inherited styling and nested controls
-/broadcast-consent,BroadcastConsentPage,Layout,pending,pending,pending,#5515 account permission,src/pages/BroadcastConsent.tsx,inspect composition,Review missing V2 treatment
+/broadcast-consent,BroadcastConsentPage,Layout,pending,pending,pending,#5515 account permission,src/pages/BroadcastConsent.tsx,direct flag,Check responsive layout and deep links
 /todays-news,TodaysNewsPage,Layout,pending,pending,pending,,src/pages/TodaysNews.tsx,direct flag,Compare both layouts and nested controls
 /character,CharacterOverview,Layout,pending,pending,pending,,src/pages/CharacterOverview.tsx,direct flag,Compare both layouts and nested controls
 /character/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
 /character/profile/edit,PlayerProfileEdit,Layout,pending,pending,pending,,src/pages/PlayerProfileEdit.tsx,shared scaffold,Verify inherited styling and nested controls
-/character/agreements,CharacterAgreementsPage,Layout,pending,pending,pending,#5514 profile isolation and fee,src/pages/character/agreements/index.tsx,inspect composition,Review missing V2 treatment
+/character/agreements,CharacterAgreementsPage,Layout,pending,pending,pending,#5514 profile isolation and fee,src/pages/character/agreements/index.tsx,direct flag,Check responsive layout and deep links
 /character/wellness,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
 /character/skills,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
 /character/inventory,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
@@ -63,14 +63,14 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /blind-boxes,BlindBoxStore,Layout,pending,pending,pending,,src/pages/BlindBoxStore.tsx,shared scaffold,Verify inherited styling and nested controls
 /blind-boxes/analytics,BlindBoxAnalytics,Layout,pending,pending,pending,,src/pages/BlindBoxAnalytics.tsx,shared scaffold,Verify inherited styling and nested controls / Table
 /blind-boxes/inventory,BlindBoxInventory,Layout,pending,pending,pending,,src/pages/BlindBoxInventory.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
-/family/child/:childId,ChildDetail,Layout,pending,pending,pending,,src/pages/family/ChildDetail.tsx,inspect composition,Review family privacy and responsive details
-/family/timeline,FamilyTimeline,Layout,pending,pending,pending,,src/pages/family/FamilyTimeline.tsx,inspect composition,Review family privacy and responsive details
+/family/child/:childId,ChildDetail,Layout,pending,pending,pending,#5522 history and 5 synthetic widths,src/pages/family/ChildDetail.tsx,direct flag,Verify both parents and unrelated sibling access / school events / care notes
+/family/timeline,FamilyTimeline,Layout,pending,pending,pending,#5522 parent access and 5 synthetic widths,src/pages/family/FamilyTimeline.tsx,direct flag,Verify both parents and unrelated sibling access / school events / care notes
 /buy-character-slot,BuyCharacterSlot,Layout,pending,pending,pending,,src/pages/BuyCharacterSlot.tsx,shared scaffold,Verify inherited styling and nested controls
 /characters,Characters,Layout,pending,pending,pending,,src/pages/Characters.tsx,shared scaffold,Verify inherited styling and nested controls / AlertDialog
 /characters/new,CreateCharacter,Layout,pending,pending,pending,,src/pages/CreateCharacter.tsx,direct flag,Compare both layouts and nested controls
 /slot-purchase-success,SlotPurchaseSuccess,Layout,pending,pending,pending,,src/pages/SlotPurchaseSuccess.tsx,shared scaffold,Verify inherited styling and nested controls
 /onboarding,Onboarding,Layout,pending,pending,pending,,src/pages/Onboarding.tsx,direct flag,Compare both layouts and nested controls
-/band,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/band,BandManager,Layout,pending,pending,pending,#5528 funding integrity and #5524 settings exit,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /band/overview,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
 /band/members,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /band/fame,BandManager,Layout,pending,pending,pending,,src/pages/BandManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
@@ -89,15 +89,15 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /bands/:bandId/manage/roles,BandManagementPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/management.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /bands/:bandId/recruitment,BandRecruitmentManagement,Layout,pending,pending,pending,,src/pages/bands/[bandId]/recruitment.tsx,direct flag,Compare both layouts and nested controls
 /bands/:bandId/recruitment/new,BandRecruitmentManagement,Layout,pending,pending,pending,,src/pages/bands/[bandId]/recruitment.tsx,direct flag,Compare both layouts and nested controls
-/bands/:bandId/governance,BandGovernanceDashboard,Layout,pending,pending,pending,,src/pages/bands/[bandId]/governance/index.tsx,inspect composition,Review management controls and permission states
-/bands/:bandId/agreements,BandAgreementsDashboard,Layout,pending,pending,pending,,src/pages/bands/[bandId]/agreements/index.tsx,inspect composition,Review management controls and permission states
-/bands/:bandId/agreements/new,NewBandAgreementPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/agreements/new.tsx,inspect composition,Review management controls and permission states
-/bands/:bandId/leave,BandLeavePage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/leave.tsx,inspect composition,Review management controls and permission states
-/bands/:bandId/governance/proposals/new,NewBandProposalPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/governance/new.tsx,inspect composition,Review management controls and permission states
-/bands/:bandId/governance/proposals/:proposalId,BandProposalDetailPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/governance/detail.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/governance,BandGovernanceDashboard,Layout,pending,pending,pending,#5527 restricted draft list,src/pages/bands/[bandId]/governance/index.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/agreements,BandAgreementsDashboard,Layout,pending,pending,pending,#5523 profile cache and 5 synthetic widths,src/pages/bands/[bandId]/agreements/index.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/agreements/new,NewBandAgreementPage,Layout,pending,pending,pending,#5523 scoped offer and totals,src/pages/bands/[bandId]/agreements/new.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/leave,BandLeavePage,Layout,pending,pending,pending,#5524 confirmed exit and 5 synthetic widths,src/pages/bands/[bandId]/leave.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/governance/proposals/new,NewBandProposalPage,Layout,pending,pending,pending,#5527 rule lookup and preview,src/pages/bands/[bandId]/governance/new.tsx,inspect composition,Review management controls and permission states
+/bands/:bandId/governance/proposals/:proposalId,BandProposalDetailPage,Layout,pending,pending,pending,#5527 vote eligibility and ambiguous identity blocked,src/pages/bands/[bandId]/governance/detail.tsx,inspect composition,Review management controls and permission states
 /gigs,GigBooking,Layout,pending,pending,pending,,src/pages/GigBooking.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /jams,JamSessions,Layout,pending,pending,pending,,src/components/jam-sessions/JamSessionsEnhanced.tsx,shared scaffold,Verify inherited styling and nested controls
-/gigs/perform/:gigId,PerformGig,Layout,pending,pending,pending,b00f3ba attendance rows,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
+/gigs/perform/:gigId,PerformGig,Layout,pending,pending,pending,#5518 participants and #5520 report,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
 /gigs/live,LiveGigs,Layout,pending,pending,pending,,src/pages/LiveGigs.tsx,direct flag,Compare both layouts and nested controls
 /busking,Busking,Layout,pending,pending,pending,,src/pages/Busking.tsx,shared scaffold,Verify inherited styling and nested controls
 /song-manager,SongManager,Layout,pending,pending,pending,,src/pages/SongManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
@@ -300,9 +300,9 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /social/invitations,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
 /social/referrals,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
 /social/contracts,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
-/social/activities,SocialActivities,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/SocialActivities.tsx,inspect composition,Review invite limits and unavailable activity states
-/social/activities/new,NewSocialActivity,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/NewSocialActivity.tsx,inspect composition,Review invite limits and unavailable activity states
-/social/activities/:activityId,SocialActivityDetail,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/SocialActivityDetail.tsx,inspect composition,Review invite limits and unavailable activity states
+/social/activities,SocialActivities,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/SocialActivities.tsx,direct flag,Review invite limits and unavailable activity states
+/social/activities/new,NewSocialActivity,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/NewSocialActivity.tsx,direct flag,Review invite limits and unavailable activity states
+/social/activities/:activityId,SocialActivityDetail,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/SocialActivityDetail.tsx,direct flag,Review invite limits and unavailable activity states
 /social/recruitment,BandRecruitmentDiscovery,Layout,pending,pending,pending,,src/pages/community/BandRecruitment.tsx,direct flag,Compare both layouts and nested controls / Dialog
 /social/share-studio,ShareStudio,Layout,pending,pending,pending,,src/pages/ShareStudio.tsx,direct flag,Compare both layouts and nested controls
 /social/roleplay,RoleplayHub,Layout,pending,pending,pending,,src/pages/RoleplayHub.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
@@ -346,7 +346,7 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /rehearsal-studio-business/:studioId,RehearsalStudioBusinessManagement,Layout,pending,pending,pending,,src/pages/RehearsalStudioBusinessManagement.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /recording-studio-business/:studioId,RecordingStudioBusinessManagement,Layout,pending,pending,pending,,src/pages/RecordingStudioBusinessManagement.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /lottery,Lottery,Layout,pending,pending,pending,,src/pages/Lottery.tsx,direct flag,Compare both layouts and nested controls / Tabs
-/housing,Housing,Layout,pending,pending,pending,,src/pages/Housing.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/housing,Housing,Layout,pending,pending,pending,#5526 deferred dog portraits,src/pages/Housing.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /personal-vehicles,PersonalVehicles,Layout,pending,pending,pending,,src/pages/PersonalVehicles.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /casino,CasinoLobby,Layout,pending,pending,pending,,src/pages/Casino.tsx,shared scaffold,Verify inherited styling and nested controls
 /casino/blackjack,CasinoBlackjack,Layout,pending,pending,pending,,src/pages/casino/Blackjack.tsx,shared scaffold,Verify inherited styling and nested controls
@@ -480,12 +480,12 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /admin/crowd-sounds,CrowdSoundsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CrowdSoundsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
 /admin/practice-tracks,PracticeTracksAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PracticeTracksAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
 /admin/dj-audio-library,AdminDjAudioLibrary,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/DjAudioLibraryAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
-/performance/gig/:gigId,PerformGig,Layout,pending,pending,pending,b00f3ba attendance rows,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
+/performance/gig/:gigId,PerformGig,Layout,pending,pending,pending,#5518 participants and #5520 report,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
 /world-map,WorldMap,Layout,pending,pending,pending,,src/pages/WorldMap.tsx,direct flag,Compare both layouts and nested controls
 /nightclubs,NightclubHub,Layout,pending,pending,pending,,src/pages/NightclubHub.tsx,direct flag,Compare both layouts and nested controls
 /nightclub/:clubId,NightClubDetail,Layout,pending,pending,pending,,src/pages/NightClubDetail.tsx,shared scaffold,Verify inherited styling and nested controls
 /nightclub-management,NightclubManagement,Layout,pending,pending,pending,,src/pages/NightclubManagement.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog
-/crafting,CraftingWorkshop,Layout,pending,pending,pending,,src/pages/CraftingWorkshop.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/crafting,CraftingWorkshop,Layout,pending,pending,pending,#5525 material filters,src/pages/CraftingWorkshop.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /tattoo-parlour,TattooParlour,Layout,pending,pending,pending,,src/pages/TattooParlour.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog + Tabs
 /gear-shop,EnhancedEquipmentStore,Layout,pending,pending,pending,,src/pages/EnhancedEquipmentStore.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
 /statistics,PlayerStatistics,Layout,pending,pending,pending,,src/pages/PlayerStatistics.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
@@ -494,5 +494,5 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /my-character,MyCharacterEdit,Layout,pending,pending,pending,,src/pages/MyCharacterEdit.tsx,shared scaffold,Verify inherited styling and nested controls / form
 /my-character/edit,MyCharacterEdit,Layout,pending,pending,pending,,src/pages/MyCharacterEdit.tsx,shared scaffold,Verify inherited styling and nested controls / form
 /gear-history/:kind/:id,GearHistoryPublic,Layout,pending,pending,pending,,src/pages/GearHistoryPublic.tsx,inspect composition,Review missing V2 treatment
-/*,NotFound,Layout,pending,pending,pending,#5502 route recovery,src/pages/NotFound.tsx,inspect composition,Review missing V2 treatment
-/*,NotFound,public,pending,pending,pending,#5502 route recovery,src/pages/NotFound.tsx,inspect composition,Review missing V2 treatment
+/*,NotFound,Layout,pending,pending,pending,#5502 route recovery,src/pages/NotFound.tsx,direct flag,Check responsive layout and deep links
+/*,NotFound,public,pending,pending,pending,#5502 route recovery,src/pages/NotFound.tsx,direct flag,Check responsive layout and deep links
