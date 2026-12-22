@@ -808,6 +808,13 @@ export class ConcertScene {
         actor.action = state.action;
         actor.actionProgress = state.actionProgress;
         actor.root.rotation.set(0, 0, 0);
+        if (state.partnerId && (state.partnerBlend ?? 0) > 0 && !this.settings.reducedMotion && !this.options?.television) {
+          const partner = states.get(state.partnerId);
+          if (partner?.visible && !partner.walking) {
+            actor.interactionTarget = new T.Vector3(...partner.position).add(new T.Vector3(0,1.35,0));
+            actor.interactionStrength = (state.partnerBlend ?? 0) * .85;
+          }
+        }
 
         // When the television blocking moves a performer, turn them into the
         // direction of travel so the existing leg cycle reads as walking rather
@@ -900,7 +907,7 @@ export class ConcertScene {
       }
       const expressive = actor.root.visible && actor.performing && !actor.walking && !actor.action && !this.settings.reducedMotion
         && !this.options?.television && !this.options?.djClub && !actor.instrumentRig?.stationary && !actor.instrumentRig?.seated
-        && !actor.pairedStep && actor.sharedMicBlend <= .001 && !duelPair.has(actor.id) && !backPair.has(actor.id)
+        && !(state?.partnerBlend && state.partnerBlend > .01) && !actor.pairedStep && actor.sharedMicBlend <= .001 && !duelPair.has(actor.id) && !backPair.has(actor.id)
         && !(actor.hasVocals() && actor.instrumentRig?.family !== 'voice')
         && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001);
       actor.performanceAccent = performanceAccent(t, rhythm, actor.phase, actorEnergy, actor.role, section,
@@ -1027,7 +1034,8 @@ export class ConcertScene {
       const cue = venueBeamCue(p, beam.position.toArray() as [number, number, number], baseBeamCount + i, t, playbackLight, this.settings.reducedMotion, lightingSection, this.playback?.sectionProgress, focus);
       const target = this.beamDirection.set(...cue.target);
       const reach = beam.position.distanceTo(target) / 5.6;
-      beam.scale.set(Math.max(1, reach * .52), reach, Math.max(1, reach * .52));
+      const width = this.nightConcert ? Math.max(.32,reach*.36) : Math.max(1,reach*.52);
+      beam.scale.set(width, reach, width);
       beam.quaternion.setFromUnitVectors(this.beamDown, target.sub(beam.position).normalize());
       (beam.material as T.ShaderMaterial).uniforms.opacity.value = cue.opacity * this.lightBalance.haze;
     });
