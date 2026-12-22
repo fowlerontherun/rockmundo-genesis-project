@@ -68,7 +68,7 @@ function validateFriendRequestInput(addresseeProfileId: string | null | undefine
 
 function friendlyFriendRequestError(message?: string) {
   if (!message) return "We couldn't send that friend request. Please try again.";
-  if (/not available|permission denied|row-level security|42501/i.test(message)) {
+  if (/player is unavailable|not available|permission denied|row-level security|42501/i.test(message)) {
     return "This player is not available for friend requests.";
   }
   if (/active character|active player profile|not authenticated|jwt|auth/i.test(message)) {
@@ -78,8 +78,11 @@ function friendlyFriendRequestError(message?: string) {
   if (/declined recently|cancelled recently|request cooling down|42901/i.test(message)) {
     return "That friend request was declined recently. Please wait before trying again.";
   }
+  if (/could not find the function (public\.)?send_friend_request/i.test(message)) {
+    return "Friend requests are temporarily unavailable. Support code: send_friend_request.";
+  }
   if (/not found/i.test(message)) return "That player could not be found.";
-  return message;
+  return "We couldn't send that friend request. Please try again.";
 }
 
 export const sendFriendRequest = async ({
