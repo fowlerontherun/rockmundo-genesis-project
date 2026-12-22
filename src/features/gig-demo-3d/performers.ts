@@ -17,6 +17,7 @@ import { guitarSweep, singerFlourishTarget, type StageFlourish } from './stageFl
 import { drumPhrase } from './drumPhrases';
 import { kneelGeometry } from './soloKneel';
 import { secondaryMotion, blendHem } from './secondaryMotion';
+import { expressiveVocal, stickFlourish } from './expressivePerformance';
 import { guitarTechnique, frettedStringDeflection } from './guitarTechniques';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
@@ -494,6 +495,7 @@ export class Musician {
     soloKneel = 0;
     responsiveCloth = false;
     featuredGuitarSolo = false;
+    expressiveVocals = false;
     private portableRigRestY = 0;
     private scale: number;
     private bodyBuild = 1;
@@ -865,7 +867,12 @@ export class Musician {
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
             performing && !reduced && !this.walking && !vocalActive && (this.role === 'guitar' || this.role === 'bass'), this.performanceGenre);
-        const vocals = ensembleVocalPhrase(t, this.phase, this.performanceSection, this.sectionProgress, this.vocalRole);
+        const baseVocals = ensembleVocalPhrase(t, this.phase, this.performanceSection, this.sectionProgress, this.vocalRole);
+        const vocals = expressiveVocal(baseVocals,t,this.phase,this.performanceSection,this.sectionProgress,energy,
+            this.expressiveVocals && vocalActive && !reduced && !this.walking && !this.action && this.instrumentRig?.family==='voice' && this.sharedMicBlend<.01);
+        const stickCue = stickFlourish(t,this.phase,this.performanceSection,this.sectionProgress,energy,
+            !!gesture?.drumPhraseEnabled && (gesture?.drum ?? 0)<.01 && drumTransitionAccent(this.performanceSection,this.sectionProgress)<.01
+            && this.instrumentRig?.family==='kit' && this.instrumentRig.root.userData.instrumentId!=='electronic_drums');
         const phrase = Math.sin(t * .54 + this.phase);
         const vocalAccent = vocalActive ? Math.max(0, Math.sin(t * 1.08 + this.phase)) : 0;
         const emphasis = performing && !reduced ? Math.pow(Math.max(0, Math.sin(t * .71 + this.phase)), 3) * energy : 0;
@@ -879,7 +886,7 @@ export class Musician {
                 (Math.sin(bodyTime * 1.35 + this.phase) * .021 + Math.sin(bodyTime * .48 + this.phase * .5) * .012) * energy * performanceScale,
             )));
         if (torso && performing && !reduced) {
-            torso.rotation.x += expression.torsoPitch + (accent?.pitch ?? 0) + (gesture?.torso ?? 0);
+            torso.rotation.x += expression.torsoPitch + (accent?.pitch ?? 0) + (gesture?.torso ?? 0) - vocals.chest;
             torso.rotation.z += accent?.roll ?? 0;
             torso.rotation.y += gesture?.torsoTurn ?? 0;
             const section = this.performanceSection;
@@ -956,7 +963,7 @@ export class Musician {
                 interactionPitch = T.MathUtils.clamp(-Math.atan2(localTarget.y - 1.42, horizontal), -.14, .14) * this.interactionStrength;
             }
             head.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
-                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0),
+                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0) + vocals.head,
                 Math.sin(t * 0.58 + this.phase) * (vocalActive ? .075 : .11) + glanceSide * glanceWindow * .18 + interactionYaw,
                 (vocalActive ? Math.sin(t * .42 + this.phase) * .018 : 0) + glanceSide * glanceWindow * .025,
             )));
@@ -1140,6 +1147,11 @@ export class Musician {
                         if (stick?.userData.strikeTarget instanceof T.Vector3) stick.userData.strikeTarget = stick.userData.strikeTarget.clone().lerp(target,phrase.strength);
                     });
                 }
+                if (stickCue) {
+                    const grip=stickCue.side==='L'?rig.left:rig.right;
+                    grip.position.y += stickCue.lift;
+                    grip.position.z -= .035*stickCue.weight;
+                }
                 if (crash > 0 || fill > 0) {
                     const targets = [new T.Vector3(.7, 1.46, 1), new T.Vector3(-.75, 1.3, .65)];
                     [rig.left, rig.right].forEach((grip, index) => {
@@ -1156,7 +1168,7 @@ export class Musician {
             }
             if (rig.family === 'voice' && this.mouth) {
                 const target = this.mouth.getWorldPosition(new T.Vector3());
-                const offset = new T.Vector3(-.015, -.025 - (vocalActive ? vocals.breath * .08 * motionEnergy : .25), .14);
+                const offset = new T.Vector3(-.015, -.025 - (vocalActive ? vocals.breath * .08 * motionEnergy : .25), .14 + vocals.micDistance);
                 offset.applyQuaternion(this.root.getWorldQuaternion(new T.Quaternion()));
                 target.add(offset);
                 if (this.sharedMicTarget && this.sharedMicBlend > 0) {
@@ -1517,7 +1529,16 @@ export class Musician {
 
                 const shaftAxis = (stick.userData.shaftAxis as T.Vector3 | undefined)
                     ?? new T.Vector3(0, 0, 1);
-                aimAttachedTool(stick, shaftAxis, rig.root.localToWorld(target.clone()));
+                const strikeWorld=rig.root.localToWorld(target.clone());
+                if (stickCue?.side===side) {
+                    // Keep the shaft anchored in the finger grip. Raise its tip along
+                    // an arc in front of the player, without passing behind the head.
+                    const normal=strikeWorld.clone().sub(gripWorld).normalize();
+                    const flourish=forward.clone().multiplyScalar(Math.cos(stickCue.angle)).addScaledVector(up,Math.sin(stickCue.angle));
+                    normal.lerp(flourish,stickCue.weight).normalize();
+                    strikeWorld.copy(gripWorld).add(normal);
+                }
+                aimAttachedTool(stick, shaftAxis, strikeWorld);
             }
         }
         if (this.guitarCable && rig) {
