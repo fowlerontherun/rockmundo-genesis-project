@@ -6,3 +6,9 @@ Run `npm ci --prefix scripts/phase20-replay` then `npm test --prefix scripts/pha
 * The second check compiles the catalogue upgrade function with stubbed dependencies and demonstrates the GBP label on a EUR balance. It changes only the projection in memory, preserves all other result fields and exercises the denial path. It does not validate deployed role policies. Verify the actual ledger currency, licence debits, fee catalogue and settlement units on an approved clone. If denominations disagree, block the affected action until reconciled. Do not infer conversion from the festival city.
 
 Keep deployment blocked until a full empty reset and an upgrade from a sanitized clone pass with identical journal totals, owner visibility, function grants and policy checks. Never run the fixture transformations against a hosted database.
+
+### August dependency check
+
+Moving the July facade alone exposes a second failure. The August 27 wallet repair assumes public.bank_transactions exists (42P01). The probe installs the two August 3 finance readers and the complete August 27 repair against a private copy of the Phase 1 account and transaction DDL. It checks the opening index, the absence of public wallet triggers and operation tables, unchanged public balances, authentication rejection and schema denial for both client roles.
+
+This validates a partial restore with empty historical profiles. It does not migrate real data, run journal reconciliation on populated accounts or install a replacement public RPC. Keep the archived clients and repair together in any separate bootstrap experiment. Check all other dependencies including August 8 band treasuries, reconcile balances by owner and currency, validate public RPC replacements and run a full Supabase reset before proposing deployment.
