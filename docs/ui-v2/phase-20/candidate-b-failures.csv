@@ -4,9 +4,9 @@ src/components/crafting/LuthieryWorkbench.test.tsx > LuthieryWorkbench interacti
 src/components/gig/GigOutcomeReport.test.tsx > GigOutcomeReport rebuild > renders the headline result without requiring story details,yes,yes,open
 src/components/gig/GigOutcomeReport.test.tsx > GigOutcomeReport rebuild > supports legacy reports with missing song data,yes,yes,open
 src/components/map/__tests__/WorldAtlasTour.contract.test.ts > World Atlas tour integration contract > passes unfiltered city coordinates to the globe while filtering visible pins,yes,yes,open
-"src/components/social/ParticipantStatusList.test.tsx > GigPerformersSection > renders empty, unavailable, backend error, and loading states",yes,yes,open
-"src/components/social/ParticipantStatusList.test.tsx > RehearsalParticipantsSection > renders empty, unavailable, backend error, and loading states",yes,yes,open
-src/components/social/ParticipantStatusList.test.tsx > RehearsalParticipantsSection > renders upcoming expected participants without edit controls,yes,yes,open
+"src/components/social/ParticipantStatusList.test.tsx > GigPerformersSection > renders empty, unavailable, backend error, and loading states",yes,yes,b00f3ba targeted pass both flags pending full suite
+"src/components/social/ParticipantStatusList.test.tsx > RehearsalParticipantsSection > renders empty, unavailable, backend error, and loading states",yes,yes,b00f3ba targeted pass both flags pending full suite
+src/components/social/ParticipantStatusList.test.tsx > RehearsalParticipantsSection > renders upcoming expected participants without edit controls,yes,yes,b00f3ba targeted pass both flags pending full suite
 src/features/clothing-preview/__tests__/richGarmentVisuals.test.ts > richGarmentVisuals > clamps unsafe imported render values,yes,yes,open
 src/features/clothing-preview/__tests__/richGarmentVisuals.test.ts > richGarmentVisuals > normalizes creator percentage sliders before rendering,yes,yes,open
 src/features/clothing-preview/proceduralGarmentRenderer.test.ts > procedural garment stage rig anchors > places sleeve details on the matching arm anchor,yes,yes,open

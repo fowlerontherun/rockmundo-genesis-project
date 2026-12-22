@@ -97,7 +97,7 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /bands/:bandId/governance/proposals/:proposalId,BandProposalDetailPage,Layout,pending,pending,pending,,src/pages/bands/[bandId]/governance/detail.tsx,inspect composition,Review management controls and permission states
 /gigs,GigBooking,Layout,pending,pending,pending,,src/pages/GigBooking.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /jams,JamSessions,Layout,pending,pending,pending,,src/components/jam-sessions/JamSessionsEnhanced.tsx,shared scaffold,Verify inherited styling and nested controls
-/gigs/perform/:gigId,PerformGig,Layout,pending,pending,pending,,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
+/gigs/perform/:gigId,PerformGig,Layout,pending,pending,pending,b00f3ba attendance rows,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
 /gigs/live,LiveGigs,Layout,pending,pending,pending,,src/pages/LiveGigs.tsx,direct flag,Compare both layouts and nested controls
 /busking,Busking,Layout,pending,pending,pending,,src/pages/Busking.tsx,shared scaffold,Verify inherited styling and nested controls
 /song-manager,SongManager,Layout,pending,pending,pending,,src/pages/SongManager.tsx,direct flag,Compare both layouts and nested controls / Tabs
@@ -134,7 +134,7 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /community/feed,Navigate,Layout,pending,pending,pending,,src/App.tsx,redirect,Check target and history with query and fragment
 /gig-booking,GigBooking,Layout,pending,pending,pending,,src/pages/GigBooking.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /jam-sessions,JamSessions,Layout,pending,pending,pending,,src/components/jam-sessions/JamSessionsEnhanced.tsx,shared scaffold,Verify inherited styling and nested controls
-/rehearsals,Rehearsals,Layout,pending,pending,pending,,src/pages/Rehearsals.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/rehearsals,Rehearsals,Layout,pending,pending,pending,b00f3ba attendance rows,src/pages/Rehearsals.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /open-mic,OpenMicNights,Layout,pending,pending,pending,,src/pages/OpenMicNights.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs
 /battle-of-the-bands,BattleOfTheBands,Layout,pending,pending,pending,,src/pages/BattleOfTheBands.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog + Tabs
 /open-mic/perform/:performanceId,PerformOpenMic,Layout,pending,pending,pending,,src/pages/PerformOpenMic.tsx,shared scaffold,Verify inherited styling and nested controls
@@ -480,7 +480,7 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /admin/crowd-sounds,CrowdSoundsAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/CrowdSoundsAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
 /admin/practice-tracks,PracticeTracksAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PracticeTracksAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
 /admin/dj-audio-library,AdminDjAudioLibrary,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/DjAudioLibraryAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
-/performance/gig/:gigId,PerformGig,Layout,pending,pending,pending,,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
+/performance/gig/:gigId,PerformGig,Layout,pending,pending,pending,b00f3ba attendance rows,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
 /world-map,WorldMap,Layout,pending,pending,pending,,src/pages/WorldMap.tsx,direct flag,Compare both layouts and nested controls
 /nightclubs,NightclubHub,Layout,pending,pending,pending,,src/pages/NightclubHub.tsx,direct flag,Compare both layouts and nested controls
 /nightclub/:clubId,NightClubDetail,Layout,pending,pending,pending,,src/pages/NightClubDetail.tsx,shared scaffold,Verify inherited styling and nested controls

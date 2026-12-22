@@ -44,6 +44,12 @@ Both flags passed route inventory, TypeScript, baseline lint and production buil
 
 The matrix's next review column covers every entry, including direct dialog, form, tab and table references found in the view source. Jobs and Premium Store delegate to redirects, Wellness re-exports the flagged implementation and three hubs delegate to CategoryHub. Check inherited UI, dynamic content and runtime access manually. Static indicators describe the original main snapshot. Visual and gameplay acceptance remain pending.
 
+### Main integration at e5ebb62
+
+All PRs #5497–5516 merged. The route review update 2001512 and replay follow-up f775bd1 missed the merges. This patch restores the former. #5517 carries the latter. [Main validation](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51053172555) must be assessed independently.
+
+Local Chromium rendered agreements, consent, social lists, activity details and invitations with synthetic query data. Both flags at 390, 768, 1280, 1440 and 1920 px on original 79f689f and integrated e7e262b yielded 100 captures. Agreements measured 398 px across at 390 before. No document overflow was detected after. No authenticated credit. Participant, contribution and artwork tests passed 17/17 per flag on the attendance patch. Verify RSVP, finalisation, reduced motion and reader announcements in staging.
+
 ## Master checklist
 
 [Route matrix](routes.csv) covers 497 JSX entries including layouts, index children, redirects, catchalls and admin boundaries. Paths include parent scopes and festival patterns. Boundary describes JSX nesting only. For each row record legacy, enabled and responsive results with SHA, evidence link or blocking issue. Test cold deep link, back, reload, query persistence, missing or inaccessible IDs, empty/error/retry and normal actions. A redirect passes only if its final target preserves the intended action and state.
