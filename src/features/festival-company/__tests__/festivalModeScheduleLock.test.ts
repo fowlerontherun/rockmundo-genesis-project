@@ -27,8 +27,8 @@ describe("Festival Mode shell and schedule authority", () => {
   it("activates the reduced shell from authoritative attending state above desktop/mobile shells", () => {
     expect(layout).toContain("useMyFestivalAttendance");
     expect(layout).toContain('attendance.status === "attending"');
-    expect(layout).toContain("<FestivalModeShell attendance={activeFestivalAttendance}>");
-    expect(layout.indexOf("if (activeFestivalAttendance)")).toBeLessThan(layout.indexOf("if (isMobile)"));
+    expect(layout).toMatch(/<FestivalModeShell[^>]*attendance=\{activeFestivalAttendance\}/);
+    expect(layout.indexOf("<FestivalModeShell")).toBeLessThan(layout.indexOf("if (isMobile &&"));
   });
 
   it("provides the bounded Festival navigation without exposing unfinished gameplay", () => {
@@ -38,14 +38,13 @@ describe("Festival Mode shell and schedule authority", () => {
       "Stages",
       "Food & Drink",
       "Activities",
-      "Social",
-      "Campsite",
-      "Festival Map",
-      "My Character",
+      "Moments",
+      "Rewards & memories",
     ]) {
       expect(shell).toContain(`"${label}"`);
     }
-    expect(shell).toContain("disabled={index !== 0}");
+    expect(shell).not.toContain("Coming in later attendee phases");
+    expect(shell).toContain("selectFestivalSection(section.id)");
     expect(shell).toContain("Leave festival");
     expect(home).toContain("normal RockMundo schedule is reserved");
   });

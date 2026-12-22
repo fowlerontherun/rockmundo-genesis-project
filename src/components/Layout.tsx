@@ -53,7 +53,7 @@ const Layout = () => {
   } = useMyFestivalAttendance(Boolean(user && profileId));
   const activeFestivalAttendance = festivalAttendance.find((attendance) => attendance.status === "attending");
   const festivalSupportRoute = isFestivalModeSupportPath(location.pathname);
-  const wasFestivalModeRef = useRef(false);
+  const festivalProfileRef = useRef<string | null>(null);
 
   // Server cron owns periodic gig starts, rehearsal completion, recording completion,
   // and release manufacturing. Do not run those world-simulation loops in every
@@ -79,24 +79,24 @@ const Layout = () => {
     if (!profileId || festivalAttendanceLoading || festivalAttendanceError) return;
 
     if (activeFestivalAttendance) {
-      if (!wasFestivalModeRef.current) {
+      if (festivalProfileRef.current !== profileId) {
         rememberFestivalModeReturnPath(window.sessionStorage, profileId, {
           pathname: location.pathname,
           search: location.search,
           hash: location.hash,
         });
-        wasFestivalModeRef.current = true;
+        festivalProfileRef.current = profileId;
       }
       return;
     }
 
-    if (!wasFestivalModeRef.current) {
+    if (festivalProfileRef.current !== profileId) {
       clearFestivalModeReturnPath(window.sessionStorage, profileId);
       return;
     }
 
     const returnPath = readFestivalModeReturnPath(window.sessionStorage, profileId) ?? "/home";
-    wasFestivalModeRef.current = false;
+    festivalProfileRef.current = null;
     clearFestivalModeReturnPath(window.sessionStorage, profileId);
 
     const currentPath = `${location.pathname}${location.search}${location.hash}`;
@@ -135,6 +135,7 @@ const Layout = () => {
   if (activeFestivalAttendance) {
     return (
       <FestivalModeShell
+        key={activeFestivalAttendance.id}
         attendance={activeFestivalAttendance}
         isMobile={isMobile}
         supportContent={festivalSupportRoute ? <Outlet /> : undefined}

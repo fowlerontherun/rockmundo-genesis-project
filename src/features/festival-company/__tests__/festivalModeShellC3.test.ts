@@ -96,7 +96,7 @@ describe("Festival Mode C3 shell", () => {
   });
 
   it("preserves inbox, safety and bug-report access while attending", () => {
-    expect(shellSource).toContain('to="/inbox"');
+    expect(shellSource).toContain('to: "/inbox"');
     expect(shellSource).toContain('to: "/settings/safety/reports"');
     expect(shellSource).toContain('to: "/settings/privacy/blocked-players"');
     expect(shellSource).toContain("<BugReportButton />");

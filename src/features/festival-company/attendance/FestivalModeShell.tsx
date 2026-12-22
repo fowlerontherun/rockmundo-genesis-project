@@ -4,6 +4,10 @@ import { useResponsiveViewport } from "@/mobile/hooks/useResponsiveViewport";
 import { CareerLevelIndicator } from "@/features/progression/CareerLevelIndicator";
 import { type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BugReportButton } from "@/components/bug-report/BugReportButton";
@@ -28,8 +32,6 @@ const festivalSections: Array<{ id: FestivalModeSection; label: string; mobileLa
   { id: "rewards", label: "Rewards & memories", mobileLabel: "Rewards" },
 ];
 
-const futureSections = ["Festival Map"];
-
 const supportLinks = [
   { to: "/inbox", label: "Inbox" },
   { to: "/settings/safety/reports", label: "Safety & reports" },
@@ -41,7 +43,7 @@ const FestivalHeader = ({ attendance, leavePending, onLeave }: { attendance: Fes
     <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-3 md:px-5">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge className="bg-fuchsia-700">Festival Mode</Badge>
+          <Badge className={uiV2Class ? "bg-primary text-primary-foreground" : "bg-fuchsia-700"}>Festival Mode</Badge>
           <span className="truncate font-semibold">{attendance.festivalName}</span>
         </div>
         <p className="mt-1 truncate text-xs text-muted-foreground">
@@ -49,7 +51,21 @@ const FestivalHeader = ({ attendance, leavePending, onLeave }: { attendance: Fes
         </p>
       </div>
       <CareerLevelIndicator />
-      <Button variant="outline" size="sm" disabled={leavePending} onClick={onLeave}>{leavePending ? "Leaving…" : "Leave festival"}</Button>
+      <AlertDialog key={attendance.id}>
+        <AlertDialogTrigger asChild>
+          <Button variant="outline" size="sm" disabled={leavePending}>{leavePending ? "Leaving…" : "Leave festival"}</Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Leave {attendance.festivalName} early?</AlertDialogTitle>
+            <AlertDialogDescription>Festival Mode will end immediately. You will lose access to the remaining activities at this festival.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Stay at festival</AlertDialogCancel>
+            <AlertDialogAction disabled={leavePending} onClick={onLeave}>Leave festival</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   </header>
 );
@@ -60,7 +76,7 @@ const SupportLinks = ({ pathname, compact = false }: { pathname: string; compact
       const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
       return (
         <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined} className={[
-          compact ? "rounded-full border px-3 py-1.5 text-xs font-medium" : "block rounded-lg px-3 py-2 text-sm transition",
+          compact ? "inline-flex min-h-11 items-center rounded-md border px-3 text-xs font-medium" : "block rounded-lg px-3 py-2 text-sm transition",
           active ? "bg-primary text-primary-foreground" : "hover:bg-muted",
         ].join(" ")}>{item.label}</Link>
       );
@@ -78,14 +94,13 @@ export const FestivalModeShell = ({ attendance, children, supportContent, isMobi
   const supportRoute = isFestivalModeSupportPath(location.pathname);
 
   const confirmLeave = () => {
-    const confirmed = window.confirm("Leave this festival early? Your Festival Mode session will end immediately and future festival activities will no longer be available.");
-    if (confirmed) leaveEarly.mutate({ attendanceId: attendance.id });
+    if (!leaveEarly.isPending) leaveEarly.mutate({ attendanceId: attendance.id });
   };
 
   const selectFestivalSection = (section: FestivalModeSection) => {
-    const next = new URLSearchParams(searchParams);
+    const next = new URLSearchParams(supportRoute ? undefined : searchParams);
     next.set("festivalTab", section);
-    if (supportRoute) navigate(`/?${next.toString()}`, { replace: false });
+    if (supportRoute) navigate(`/home?${next.toString()}`, { replace: false });
     else setSearchParams(next);
   };
 
@@ -120,7 +135,6 @@ export const FestivalModeShell = ({ attendance, children, supportContent, isMobi
               const isCurrent = !supportRoute && section.id === activeSection;
               return <button key={section.id} type="button" aria-current={isCurrent ? "page" : undefined} onClick={() => selectFestivalSection(section.id)} className={[uiV2Class ? "min-h-11 min-w-[62px] rounded-md px-2 py-2 text-center text-xs font-medium" : "min-w-[62px] rounded-lg px-2 py-2 text-center text-[11px] font-medium transition", isCurrent ? "bg-primary text-primary-foreground" : "hover:bg-muted"].join(" ")}>{section.mobileLabel}</button>;
             })}
-            <Link to="/inbox" aria-current={location.pathname === "/inbox" ? "page" : undefined} className={[uiV2Class ? "min-h-11 min-w-[62px] rounded-md px-2 py-2 text-center text-xs font-medium" : "min-w-[62px] rounded-lg px-2 py-2 text-center text-[11px] font-medium transition", location.pathname === "/inbox" ? "bg-primary text-primary-foreground" : "hover:bg-muted"].join(" ")}>Inbox</Link>
           </div>
         </nav>
         <BugReportButton />
@@ -144,8 +158,6 @@ export const FestivalModeShell = ({ attendance, children, supportContent, isMobi
           <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Account & support</p>
           <SupportLinks pathname={location.pathname} />
           <div className="my-3 border-t" />
-          <p className="px-3 pb-1 text-xs text-muted-foreground">Coming in later attendee phases</p>
-          <div className="px-3 text-xs text-muted-foreground opacity-70">{futureSections.join(" · ")}</div>
           <p className="mt-3 px-3 text-xs text-muted-foreground">While checked in, normal RockMundo gameplay navigation is intentionally unavailable.</p>
         </nav>
         <main id="festival-main-content" className="min-w-0">
