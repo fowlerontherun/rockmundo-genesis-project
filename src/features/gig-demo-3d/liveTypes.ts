@@ -1,3 +1,4 @@
+import type { StageTurn } from './stageLocomotion';
 import type { InstrumentId, VocalRole } from './instrumentCatalog';
 import type { PlayerAppearance } from '@/features/player-model/appearance';
 import type { ResolvedEquippedClothing } from '@/features/clothing-preview/equippedClothing';
@@ -65,7 +66,7 @@ export interface ConcertFrame {
   entranceFocusId?: string;
   focusId: string | null;
   effect: { type: string; intensity: number; progress: number } | null;
-  performers: { id: string; position: [number, number, number]; visible: boolean; walking: boolean; walkProgress?: number; travelDirection?: [number, number]; travelYaw?: number; travelSpeed?: number; travelDistance?: number; partnerId?: string; partnerBlend?: number; action: string | null; actionProgress: number }[];
+  performers: { id: string; position: [number, number, number]; visible: boolean; walking: boolean; walkProgress?: number; travelDirection?: [number, number]; travelYaw?: number; turn?: StageTurn; travelSpeed?: number; travelDistance?: number; partnerId?: string; partnerBlend?: number; action: string | null; actionProgress: number }[];
 }
 export interface MerchCrowdSignal { designId: string; fameScore: number; merchPopularityScore: number; onSale: boolean; }
 export interface ConcertOptions {
