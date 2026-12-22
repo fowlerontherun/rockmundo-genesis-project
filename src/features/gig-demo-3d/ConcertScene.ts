@@ -3,7 +3,7 @@ import { stageTravelYaw, approachTravelYaw } from "./finalePose";
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
 import { productionLayout, stageLightPositions } from './venueProduction';
 import { crowdMerchChance } from '@/features/player-model/merchWearables';
-import { concertLightingBalance, planVenueLighting, venueBeamCue, genreLightAccent, nightSpotCue } from './venueLightShow';
+import { concertLightingBalance, planVenueLighting, venueBeamCue, genreLightAccent, nightSpotCue, concertShadowIndices, concertAtmosphere } from './venueLightShow';
 import { aimMotorizedHead } from './venueProductionQuality';
 import { updateTvStudioMonitors } from './tvStudioProduction';
 import { resolveTotpStudioStageGeometry, totpStudioStageCenter } from './totpStudioGeometry';
@@ -233,6 +233,8 @@ export class ConcertScene {
       this.venueProfile, positions,
       this.venueProfile ? productionLayout(this.venueProfile).tier : 2, 'high',
     );
+    const shadowIndices = this.nightConcert && this.venueProfile
+      ? concertShadowIndices(this.venueProfile, plan.spotlightIndices.map(i=>positions[i])) : [4,7];
     for (let i = 0; i < plan.physicalSpotlightCount; i++) {
       const back = i < 4, x = -4.4 + (i % 4) * 2.95, z = back ? -4.3 : 0.6;
       const light = new T.SpotLight('#ffe0b8', back ? 90 : 72, 16, back ? 0.24 : 0.34, 0.72, 1.55);
@@ -244,7 +246,13 @@ export class ConcertScene {
         light.distance = light.position.distanceTo(light.target.position) * 1.35;
         if (this.venueProfile.production === 'portable') rod(this.scene, [light.position.x, 0, light.position.z], light.position.toArray(), .025, matte('#343b43'));
       }
-      if (i === 4 || i === 7) { light.castShadow = true; light.shadow.mapSize.set(1024, 1024); light.shadow.bias = -0.0005; light.shadow.normalBias = 0.035; }
+      if (shadowIndices.includes(i)) {
+        light.castShadow = true; light.shadow.mapSize.set(1024, 1024);
+        light.shadow.bias = -.0004; light.shadow.normalBias = .025;
+        light.shadow.camera.near = .25;
+        light.shadow.camera.far = light.distance;
+        light.shadow.camera.updateProjectionMatrix();
+      }
       this.scene.add(light, light.target); this.lights.push(light);
       const movingHead = this.venueProfile && this.venueProfile.kind !== 'tv_studio'
         ? this.scene.getObjectByName('production-light-' + plan.spotlightIndices[i] + '-head')
@@ -961,6 +969,9 @@ export class ConcertScene {
     const baseBeamCount = Math.min(4, this.lights.length);
     const lightingSection = this.options?.television ? undefined : this.playback?.entranceFocusId ? 'solo' : section;
     const lightingShape = lightingSection ? sectionLight(lightingSection, this.playback?.sectionProgress) : { intensity: 1 };
+    if (this.nightConcert && this.venueProfile && !this.outdoorAtmosphere) {
+      this.fog.density = concertAtmosphere(this.venueProfile, this.settings.reducedMotion ? undefined : lightingSection, this.playback?.sectionProgress ?? 0);
+    }
     const accent = genreLightAccent(this.options?.television ? null : this.playback?.genre, lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion);
     const look = LOOKS[this.settings.look];
     const leftAccent = this.leftLightAccent.set(look.left), rightAccent = this.rightLightAccent.set(look.right);
@@ -994,6 +1005,8 @@ export class ConcertScene {
         light.intensity *= cue.strength;
         light.angle = cue.angle; light.penumbra = cue.penumbra;
         light.distance = light.position.distanceTo(light.target.position) * 1.18;
+        // The shadow camera tracks the actual cone and cutoff in SpotLightShadow.updateMatrices.
+        // Avoid shadow maps extending far beyond the illuminated stage.
         if (cue.color) light.color.set(cue.color); else light.color.copy(i % 2 === 0 ? leftAccent : rightAccent);
         this.lenses[i]?.emissive.copy(light.color);
         const movingHead = this.motorizedHeads[i];
