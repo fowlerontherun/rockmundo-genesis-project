@@ -1368,7 +1368,7 @@ export class Musician {
                 .applyQuaternion(instrumentSurface.getWorldQuaternion(new T.Quaternion()))
                 .normalize();
 
-            const keepVisibleHandOutside = (side: 'L' | 'R', minimumKnuckleZ: number, minimumForearmZ: number) => {
+            const keepVisibleHandOutside = (side: 'L' | 'R', minimumKnuckleZ: number, minimumForearmZ: number, minimumWristZ: number) => {
                 const hand = this.bones.get(`Hand.${side}`);
                 const elbow = this.bones.get(`LowerArm.${side}`);
                 const shoulder = this.bones.get(`UpperArm.${side}`);
@@ -1384,7 +1384,8 @@ export class Musician {
                         minimumZ = Math.min(minimumZ, local.z);
                     }
                     const elbowZ = instrumentSurface.worldToLocal(elbow.getWorldPosition(new T.Vector3())).z;
-                    const knuckleCorrection = Math.max(0, minimumKnuckleZ - minimumZ);
+                    const wristZ = instrumentSurface.worldToLocal(hand.getWorldPosition(new T.Vector3())).z;
+                    const knuckleCorrection = Math.max(0, minimumKnuckleZ - minimumZ, minimumWristZ - wristZ);
                     const elbowCorrection = Math.max(0, minimumForearmZ + .006 - elbowZ);
                     if (knuckleCorrection <= .002 && elbowCorrection <= .002) break;
 
@@ -1405,8 +1406,8 @@ export class Musician {
                 }
             };
 
-            keepVisibleHandOutside('L', acoustic ? .145 : .135, acoustic ? .12 : .105);
-            keepVisibleHandOutside('R', acoustic ? .255 : instrumentId === 'bass_guitar' ? .215 : .225, acoustic ? .17 : .145);
+            keepVisibleHandOutside('L', acoustic ? .145 : .135, acoustic ? .12 : .105, acoustic ? .224 : instrumentId === 'bass_guitar' ? .204 : .209);
+            keepVisibleHandOutside('R', acoustic ? .255 : instrumentId === 'bass_guitar' ? .215 : .225, acoustic ? .17 : .145, acoustic ? .344 : .304);
 
             if (this.guitarPick) {
                 const pickContact = handContactPoint(this.bones, 'R', ['Thumb', 'Index'])
