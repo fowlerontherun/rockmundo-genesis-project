@@ -63,7 +63,7 @@ describe('grounded performance poses',()=>{
     expect(sample(6.4,'guitar',0,'Jazz',true,'solo').lowPose).toBe(0);
   });
   it('allows a vocalist lunge and bassist tap without airborne movement',()=>{
-    const singer=sample(6.4,'vocals');
+    const singer=sample(6.4,'vocals',0,'Rock');
     expect(singer.lowPose).toBeGreaterThan(.1);
     expect(singer.singerKind).toBe('reach');
     expect(singer.forwardStep).toBeGreaterThan(.1);
