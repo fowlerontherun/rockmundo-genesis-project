@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useQuery, useInfiniteQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -38,7 +38,7 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
   const queryClient = useQueryClient();
   const retryIdentities = useRef(new MessageRetryIdentities());
   const { userId, profileId: activeProfileId } = useActiveProfile();
-  const isCurrentCharacter = Boolean(myProfileId && activeProfileId === myProfileId);
+  const isCurrentCharacter = Boolean(userId && myProfileId && activeProfileId === myProfileId);
   const verifyCharacter = async () => {
     if (!userId || !myProfileId || !isCurrentCharacter || (await getActiveProfile(userId))?.id !== myProfileId) throw new Error("Active character changed. Reopen this conversation.");
   };
@@ -249,20 +249,27 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
     },
   });
 
+  // A failed refresh can leave cached pages behind after group membership
+  // changes. Never show them while authorization is uncertain.
+  const pages = isCurrentCharacter && !messagesQuery.isError && !messagesQuery.isPlaceholderData
+    ? messagesQuery.data?.pages
+    : undefined;
+  const messages = useMemo(() => pages ? mergeMessagePages(pages) : [], [pages]);
+
   return {
-    channelId,
+    channelId: isCurrentCharacter ? channelId : null,
     otherAvatarUrl: isCurrentCharacter && !groupConversationId ? conversationQuery.data?.other_avatar_url ?? null : null,
-    messages: isCurrentCharacter && !messagesQuery.isError ? mergeMessagePages(messagesQuery.data?.pages ?? []) : [],
-    hasOlderMessages: isCurrentCharacter && Boolean(messagesQuery.hasNextPage),
-    isLoadingOlderMessages: messagesQuery.isFetchingNextPage,
+    messages: isCurrentCharacter ? messages : [],
+    hasOlderMessages: Boolean(pages && messagesQuery.hasNextPage),
+    isLoadingOlderMessages: isCurrentCharacter && messagesQuery.isFetchingNextPage,
     loadOlderMessages: () => isCurrentCharacter
       ? messagesQuery.fetchNextPage()
       : Promise.reject(new Error("Active character changed during message paging.")),
     conversationId: isCurrentCharacter ? conversationId : null,
     isGroupConversation: Boolean(groupConversationId),
     isLoading: isCurrentCharacter && (messagesQuery.isLoading || conversationQuery.isLoading),
-    error: messagesQuery.error ?? conversationQuery.error,
-    isError: messagesQuery.isError || conversationQuery.isError,
+    error: isCurrentCharacter ? messagesQuery.error ?? conversationQuery.error : null,
+    isError: isCurrentCharacter && (messagesQuery.isError || conversationQuery.isError),
     retry: () => isCurrentCharacter
       ? Promise.all([messagesQuery.refetch(), conversationQuery.refetch()])
       : Promise.reject(new Error("Active character changed during message retrieval.")),
