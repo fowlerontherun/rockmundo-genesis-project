@@ -88,6 +88,7 @@ export class ConcertScene {
   private nightConcert = false;
   private houseFill = new T.HemisphereLight('#fff0d9', '#33303b', 0);
   private motorizedHeads: Array<T.Object3D | null> = [];
+  private supplementaryHeads = new Map<number,T.Object3D>();
   private beams: T.Mesh[] = [];
   private lenses: T.MeshStandardMaterial[] = [];
   private cymbals: T.Object3D[] = [];
@@ -288,6 +289,10 @@ export class ConcertScene {
         beam.position.set(...positions[index]);
         beam.userData.extraProductionBeam = true;
         beam.userData.fixtureIndex = index;
+        if(this.venueProfile.kind !== 'tv_studio') {
+          const head=this.scene.getObjectByName('production-light-' + index + '-head');
+          if(head) this.supplementaryHeads.set(index,head);
+        }
         this.scene.add(beam); this.beams.push(beam);
       }
     }
@@ -1071,11 +1076,13 @@ export class ConcertScene {
       const p = this.venueProfile!;
       const cue = venueBeamCue(p, beam.position.toArray() as [number, number, number], baseBeamCount + i, t, playbackLight, this.settings.reducedMotion, lightingSection, this.playback?.sectionProgress, focus);
       const target = this.beamDirection.set(...cue.target);
+      const head=this.supplementaryHeads.get(beam.userData.fixtureIndex);
+      if(head && beam.visible && this.nightConcert) aimMotorizedHead(head,beam.position,target);
       const reach = beam.position.distanceTo(target) / 5.6;
       const width = this.nightConcert ? Math.max(.32,reach*.36) : Math.max(1,reach*.52);
       beam.scale.set(width, reach, width);
       beam.quaternion.setFromUnitVectors(this.beamDown, target.sub(beam.position).normalize());
-      (beam.material as T.ShaderMaterial).uniforms.opacity.value = cue.opacity * this.lightBalance.haze;
+      (beam.material as T.ShaderMaterial).uniforms.opacity.value = cue.opacity * this.lightBalance.haze * (this.nightConcert ? dramatic.rim * dramatic.beam : 1);
     });
     this.cymbals.forEach((object, i) => { object.rotation.z = this.settings.reducedMotion ? 0 : Math.sin(rhythm * 12.56 + i) * 0.012 * this.settings.energy; });
     this.particles.rotation.y = t * 0.008; this.moveCamera(dt);
