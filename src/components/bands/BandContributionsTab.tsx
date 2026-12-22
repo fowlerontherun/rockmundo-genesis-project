@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,12 +38,12 @@ function formatTimestamp(value: string) {
 }
 
 export function BandContributionsTab({ bandId }: BandContributionsTabProps) {
-  const { data: events = [], isLoading, isError, error } = useBandContributions(bandId);
-  const summary = summarizeContributions(events);
+  const { data: events = [], isLoading, isError, refetch } = useBandContributions(bandId);
+  const summary = useMemo(() => summarizeContributions(events), [events]);
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+      <div role="status" aria-label="Loading participation history" className="grid gap-4 lg:grid-cols-[1fr_2fr]">
         <Skeleton className="h-48" />
         <Skeleton className="h-72" />
       </div>
@@ -50,10 +52,11 @@ export function BandContributionsTab({ bandId }: BandContributionsTabProps) {
 
   if (isError) {
     return (
-      <Card className="border-destructive/40">
+      <Card role="alert" className="border-destructive/40">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-destructive"><AlertCircle className="h-5 w-5" /> Unable to load participation history</CardTitle>
-          <CardDescription>{error instanceof Error ? error.message : "Please try again later."}</CardDescription>
+          <CardDescription>Check that your active character is a current member of this band.</CardDescription>
+          {refetch && <Button variant="outline" onClick={() => void refetch()}>Retry participation history</Button>}
         </CardHeader>
       </Card>
     );
