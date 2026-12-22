@@ -676,7 +676,7 @@ export class ConcertScene {
     const states = new Map(this.playback?.performers.map(p => [p.id, p]) ?? []);
     const visibleActors = this.actors.filter(actor => {
       const state = states.get(actor.id);
-      return state ? state.visible && !state.walking : actor.root.visible && !actor.walking;
+      return state ? state.visible && !state.walking && !state.turn : actor.root.visible && !actor.walking;
     });
     const singer = visibleActors.find(actor => actor.hasVocals()) ?? visibleActors.find(actor => actor.role === 'vocals');
     const drummer = visibleActors.find(actor => actor.role === 'drums');
@@ -822,6 +822,7 @@ export class ConcertScene {
         actor.walking = state.walking;
         actor.walkProgress = state.walkProgress;
         actor.travelSpeed = state.travelSpeed;
+        actor.stageTurn = state.turn;
         actor.travelDistance = state.travelDistance;
         actor.action = state.action;
         actor.actionProgress = state.actionProgress;
@@ -859,7 +860,7 @@ export class ConcertScene {
       actor.sectionProgress = this.playback?.sectionProgress ?? 0;
       const focused = !!this.playback?.focusId && actor.id === this.playback.focusId;
 
-      if (!this.options?.television && !this.settings.reducedMotion && actor.performing && !actor.walking && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001)) {
+      if (!this.options?.television && !this.settings.reducedMotion && actor.performing && !actor.walking && !state?.turn && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001)) {
         if (section === 'solo' && focused && !actor.instrumentRig?.stationary) {
           const step = smoothMotion(Math.min(1, (this.playback?.sectionProgress ?? 0) / .18))
             * (1 - smoothMotion(((this.playback?.sectionProgress ?? 0) - .82) / .18));
@@ -927,7 +928,7 @@ export class ConcertScene {
         && !this.options?.television && !this.options?.djClub && !actor.instrumentRig?.stationary && !actor.instrumentRig?.seated
         && !(state?.partnerBlend && state.partnerBlend > .01) && !actor.pairedStep && actor.sharedMicBlend <= .001 && !duelPair.has(actor.id) && !backPair.has(actor.id)
         && !(actor.hasVocals() && actor.instrumentRig?.family !== 'voice')
-        && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001);
+        && !state?.turn && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001);
       actor.performanceAccent = performanceAccent(t, rhythm, actor.phase, actorEnergy, actor.role, section,
         this.playback?.sectionProgress ?? ((t % 12) / 12), actor.performanceGenre, expressive, !!state);
       const collective = collectiveElapsed !== undefined && state ? ensembleJump(collectiveElapsed, actor.phase, actor.role, actorEnergy,
