@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getPerformerCapabilities, resolveRosterRole, suggestDefaultSongPlan, type RosterMember } from './rosterCapabilities';
+import { getPerformerCapabilities, resolveRosterRole, suggestDefaultSongPlan, validateRosterSongPlan, type RosterMember } from './rosterCapabilities';
 import { validatePerformancePlan } from './performancePlan';
 
 const member = (overrides: Partial<RosterMember> = {}): RosterMember => ({
@@ -48,5 +48,28 @@ describe('Stagecraft roster projection', () => {
     expect(plan.parts).toHaveLength(2);
     expect(plan.parts.every(p => p.equipment === undefined)).toBe(true);
     expect(validatePerformancePlan(plan,'live')).toEqual([]);
+  });
+});
+
+describe('Stagecraft selected song roles', () => {
+  it('permits a musician to switch from guitar to keys and keep singing', () => {
+    const roster = [member()];
+    const first = suggestDefaultSongPlan('first', roster);
+    const next = { ...first, songId: 'second', parts: first.parts.map(p => p.kind === 'instrument' ? { ...p, role: 'Keyboards' } : p) };
+    expect(validateRosterSongPlan(first, roster, 'live')).toEqual([]);
+    expect(validateRosterSongPlan(next, roster, 'live')).toEqual([]);
+  });
+  it('rejects undeclared or absent musicians and role-kind mismatches', () => {
+    const roster = [member()];
+    const plan = suggestDefaultSongPlan('song', roster);
+    expect(validateRosterSongPlan({ ...plan, parts: [{ ...plan.parts[0], role: 'Drums' }, { ...plan.parts[1], performerId: 'stranger' }] }, roster, 'live').map(i => i.code)).toEqual(['role_not_available','performer_not_in_roster']);
+    expect(validateRosterSongPlan({ ...plan, parts: [{ ...plan.parts[0], role: 'Lead Vocals' }] }, roster, 'live')[0].code).toBe('role_not_available');
+  });
+  it('allows wind and vocal overdubs but rejects simultaneous live use', () => {
+    const roster = [member({ instrument_role: 'Trumpet', instrument_roles: ['Trumpet'] })];
+    const plan = suggestDefaultSongPlan('song', roster);
+    const combined = { ...plan, parts: [...plan.parts, { id: 'v', performerId: 'p1', kind: 'vocal' as const, role: 'Lead Vocals' }] };
+    expect(validateRosterSongPlan(combined, roster, 'studio')).toEqual([]);
+    expect(validateRosterSongPlan(combined, roster, 'live')[0].code).toBe('incompatible_live_vocals');
   });
 });
