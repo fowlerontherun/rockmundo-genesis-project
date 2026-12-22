@@ -30,29 +30,29 @@ export function performanceAccent(seconds:number, rhythm:number, phase:number, e
   const label=(genre??'').toLowerCase();
   const quiet=/jazz|acoustic|folk|classical/.test(label);
   const heavy=/metal|hardcore|punk|rock/.test(label);
-  const sectionPower=section==='chorus'?1:section==='outro'?.85:section==='solo'?.8:section==='breakdown'?.75:section==='verse'?.45:0;
+  const sectionPower=section==='chorus'?1:section==='outro' ? .85:section==='solo' ? .8:section==='breakdown' ? .75:section==='verse' ? .45:0;
   const envelope=smooth(progress/.12)*(1-smooth((progress-.86)/.14));
-  const strength=clamp(energy)*sectionPower*envelope*(quiet?.35:1);
+  const strength=clamp(energy)*sectionPower*envelope*(quiet ? .35:1);
   const groovePhase=rhythm*Math.PI*(role==='bass'?4:role==='vocals'?2:4)+phase*.75;
   const pocket=.55+.45*Math.sin(seconds*.9+phase*2)**2;
   const knee=(.5-.5*Math.cos(groovePhase))**1.7;
-  const crouch=(role==='bass'?.065:.09)*strength*knee*pocket;
+  const crouch=(role==='bass' ? .065:.09)*strength*knee*pocket;
   const roll=Math.sin(rhythm*Math.PI*(role==='bass'?1:2)+phase)*.075*strength;
-  const pitch=(role==='guitar'?.14:.09)*strength*knee;
+  const pitch=(role==='guitar' ? .14:.09)*strength*knee;
   const offset=((phase*1.71)%7+7)%7;
   const clock=((seconds+offset)%9+9)%9;
-  const canJump=allowJump && !quiet && (section==='chorus'||section==='outro') && energy>=.64
-    && role!=='bass' && progress>=.16 && progress<=.82;
-  const jump=canJump?stageJump(clock,(role==='vocals'?.24:.19)*(heavy?1:.8)):zero();
+  const canJump=allowJump && !quiet && (section==='chorus'||section==='outro') && role!=='bass';
+  const jumpStrength=canJump?smooth((energy-.58)/.15)*smooth((progress-.08)/.14)*(1-smooth((progress-.76)/.18)):0;
+  const jump=jumpStrength>0?stageJump(clock,(role==='vocals' ? .24 : .19)*(heavy?1:.8)):zero();
   // During a jump, use its crouch/landing rather than stacking another bounce.
-  const weight=smooth(clock/.12)*(1-smooth((clock-.82)/.14))*(canJump?1:0);
-  return { crouch: crouch*(1-weight)+jump.crouch, lift:jump.lift, tuck:jump.tuck, pitch:pitch*(1-weight)+jump.pitch, roll:roll*(1-weight) };
+  const weight=smooth(clock/.12)*(1-smooth((clock-.82)/.14))*jumpStrength;
+  return { crouch: crouch*(1-weight)+jump.crouch*jumpStrength, lift:jump.lift*jumpStrength, tuck:jump.tuck*jumpStrength, pitch:pitch*(1-weight)+jump.pitch*jumpStrength, roll:roll*(1-weight) };
 }
 
 /** Pick/strum movement travels between opposite ends of the stroke, instead of
  * resetting to the middle after each note. The accent controls stroke width. */
 export function continuousStringStroke(direction:number, accent:number, fraction:number, previousEnd:number, bass:boolean) {
   const end=accent>0?direction*Math.min(1,accent):previousEnd;
-  const u=smooth(fraction/(bass?.5:.72));
+  const u=smooth(fraction/(bass ? .5:.72));
   return previousEnd+(end-previousEnd)*u;
 }
