@@ -22,16 +22,12 @@ describe('built venue architecture', () => {
       }
     });
     const studio = root.getObjectByName('totp-production');
-    let studioMeshes = 0;
     if (p.kind === 'tv_studio') {
       expect(studio?.getObjectByName('totp-camera-jib')).toBeTruthy();
-      studio!.traverse(node => { if (node instanceof T.Mesh) studioMeshes++; });
-      // Separate moving TV production from the static venue budget.
-      expect(studioMeshes).toBeLessThan(400);
       expect(studio!.getObjectByName('totp-studio-drape-rear')?.children).toHaveLength(3);
       expect(studio!.getObjectByName('totp-audio-rack')?.children).toHaveLength(4);
     }
-    expect(draws - studioMeshes).toBeLessThan(45);
+    expect(draws).toBeLessThan(45);
     if (p.seating || p.capacity > 3000) expect(root.getObjectByName('venue-distant-audience')).toBeDefined();
     if (['cafe_stage','jazz_lounge','dive_bar','rock_club','live_house','university_union'].includes(p.kind)) {
       const dressing = root.getObjectByName(`venue-dressing-${p.kind}`);
