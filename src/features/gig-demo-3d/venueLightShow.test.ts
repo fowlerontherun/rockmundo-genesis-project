@@ -4,7 +4,7 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { disposeModel } from '@/features/player-model/model';
 import { buildVenueProduction, productionLayout, stageLightPositions } from './venueProduction';
-import { planVenueLighting, venueBeamCue } from './venueLightShow';
+import { planVenueLighting, venueBeamCue, nightSpotCue } from './venueLightShow';
 import { resolveVenueProfile, VENUE_TYPES, type VenueKind } from './venueProfile';
 
 const label = () => new T.Mesh(new T.PlaneGeometry(1, .3), new T.MeshBasicMaterial());
@@ -124,5 +124,38 @@ describe('concert lighting balance', () => {
     }
     expect(original.spotlight).toBe(1);
     expect(original.environment).toBe(1);
+  });
+});
+
+
+describe('cinematic nighttime lights',()=>{
+  it('separates warm stage keys from narrower colored rim beams',()=>{
+    const p=resolveVenueProfile({type:'live_house',capacity:900});
+    const front:[number,number,number]=[2,p.rigHeight,.65-p.stageDepth*.1];
+    const rear:[number,number,number]=[-2,p.rigHeight,.65-p.stageDepth*.8];
+    const focus:[number,number,number]=[1,p.stageHeight,.65-p.stageDepth*.3];
+    const key=nightSpotCue(p,front,0,8,12,'solo',.5,false,focus);
+    const rim=nightSpotCue(p,rear,2,8,12,'solo',.5,false,focus);
+    expect(key.front).toBe(true);
+    expect(key.target).toEqual([focus[0],focus[1]+1,focus[2]]);
+    expect(key.strength).toBeGreaterThan(rim.strength);
+    expect(key.color).toBeTruthy();
+    expect(rim.color).toBeNull();
+    expect(rim.angle).toBeLessThan(key.angle);
+    expect(key.angle).toBeLessThan(.3);
+  });
+  it('keeps targets on stage, freezes sweeps in reduced motion and dims breakdowns',()=>{
+    const p=resolveVenueProfile({type:'stadium',seed:7});
+    const source:[number,number,number]=[0,p.rigHeight,.65-p.stageDepth*.8];
+    const cue=(t:number,reduced:boolean,section:'chorus'|'breakdown')=>nightSpotCue(p,source,0,8,t,section,.5,reduced);
+    expect(cue(0,true,'chorus')).toEqual(cue(100,true,'chorus'));
+    expect(cue(1,false,'chorus')).not.toEqual(cue(10,false,'chorus'));
+    expect(cue(0,false,'chorus').strength).toBeGreaterThan(cue(0,false,'breakdown').strength);
+    for(let t=0;t<100;t+=.5){
+      const target=cue(t,false,'chorus').target;
+      expect(Math.abs(target[0])).toBeLessThanOrEqual(p.stageWidth*.4+.0001);
+      expect(target[2]).toBeLessThan(.65);
+      expect(target[2]).toBeGreaterThan(.65-p.stageDepth);
+    }
   });
 });
