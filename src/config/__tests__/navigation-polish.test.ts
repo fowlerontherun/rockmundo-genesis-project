@@ -6,9 +6,13 @@ import { socialHubNavigation, worldHubNavigation } from "../hubNavigation";
 const primaryModules = () => FM_MODULES.filter((module) => module.primary ?? true);
 const socialItem = (id: string) => socialHubNavigation.find((entry) => entry.id === id)!;
 
+const v2 = import.meta.env.VITE_UI_V2_ENABLED === "true";
+
 describe("navigation polish regression coverage", () => {
   it("keeps the final primary navigation concise and permission-ready", () => {
-    expect(primaryModules().map((module) => module.label)).toEqual([
+    expect(primaryModules().map((module) => module.label)).toEqual(v2 ? [
+      "Dashboard", "My Life", "Band", "Music", "Career", "Business", "World", "Social", "Media", "Admin",
+    ] : [
       "Home",
       "Character",
       "Music",
@@ -33,9 +37,11 @@ describe("navigation polish regression coverage", () => {
     expect(FM_MODULES.find((module) => module.id === "business")?.rootPath).toBe("/business");
     expect(FM_MODULES.find((module) => module.id === "world")?.rootPath).toBe("/world-map");
     expect(FM_MODULES.find((module) => module.id === "social")?.rootPath).toBe("/social");
-    expect(FM_MODULES.find((module) => module.id === "schedule")?.rootPath).toBe("/schedule");
+    if (v2) expect(findModuleForPath("/schedule").id).toBe("overview");
+    else expect(FM_MODULES.find((module) => module.id === "schedule")?.rootPath).toBe("/schedule");
     expect(FM_MODULES.find((module) => module.id === "career")?.rootPath).toBe("/career");
-    expect(FM_MODULES.find((module) => module.id === "shop")?.rootPath).toBe("/shop");
+    if (v2) expect(findModuleForPath("/shop").id).toBe("character");
+    else expect(FM_MODULES.find((module) => module.id === "shop")?.rootPath).toBe("/shop");
     expect(FM_MODULES.find((module) => module.id === "admin")?.rootPath).toBe("/admin");
   });
 
