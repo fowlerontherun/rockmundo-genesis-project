@@ -185,3 +185,16 @@ describe('concert atmosphere and shadow allocation',()=>{
     expect(concertAtmosphere(large,'solo',Number.NaN)).toBe(concertAtmosphere(large,undefined,0));
   });
 });
+
+
+it('uses spare front keys to illuminate additional band members outside solos',()=>{
+  const p=resolveVenueProfile({type:'stadium'});
+  const source:[number,number,number]=[5,p.rigHeight,.65-p.stageDepth*.1];
+  const lead:[number,number,number]=[-3,p.stageHeight,.65-p.stageDepth*.3];
+  const other:[number,number,number]=[3,p.stageHeight,.65-p.stageDepth*.3];
+  const drummer:[number,number,number]=[0,p.stageHeight,.65-p.stageDepth*.6];
+  const band=nightSpotCue(p,source,6,8,12,'chorus',.5,false,lead,other,[drummer]);
+  const solo=nightSpotCue(p,source,6,8,12,'solo',.5,false,lead,other,[drummer]);
+  expect(band.target[2]).toBe(drummer[2]);
+  expect(solo.target[0]).toBe(lead[0]);
+});
