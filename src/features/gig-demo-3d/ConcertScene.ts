@@ -25,6 +25,7 @@ import type { AvatarVisualQuality } from '@/features/player-model/avatarVisualQu
 import { DEFAULT_SETTINGS, LOOKS, seededRandom, type DemoSettings, type DemoStats, type CameraShot } from './config';
 import { sectionLight } from './showMotion';
 import { buildStageMist, stageMistCue } from './stageAtmosphere';
+import { audienceSweepFixture, audienceSweepCue } from './audienceLighting';
 import { performanceAccent } from './performanceAccents';
 import { ensembleJump, ensembleLightLift, songLightPalette } from './ensembleAccents';
 import { stageFlourish } from './stageFlourish';
@@ -90,6 +91,7 @@ export class ConcertScene {
   private updateCurtain: ((opening: number) => void) | null = null;
   private lightBalance = concertLightingBalance(false);
   private nightConcert = false;
+  private audienceSweepIndex = -1;
   private houseFill = new T.HemisphereLight('#fff0d9', '#33303b', 0);
   private motorizedHeads: Array<T.Object3D | null> = [];
   private supplementaryHeads = new Map<number,T.Object3D>();
@@ -257,6 +259,7 @@ export class ConcertScene {
     );
     const shadowIndices = this.nightConcert && this.venueProfile
       ? concertShadowIndices(this.venueProfile, plan.spotlightIndices.map(i=>positions[i])) : [4,7];
+    if(this.nightConcert && this.venueProfile) this.audienceSweepIndex=audienceSweepFixture(this.venueProfile,plan.spotlightIndices.map(i=>positions[i]),shadowIndices,plan.baseBeamCount);
     for (let i = 0; i < plan.physicalSpotlightCount; i++) {
       const back = i < 4, x = -4.4 + (i % 4) * 2.95, z = back ? -4.3 : 0.6;
       const light = new T.SpotLight('#ffe0b8', back ? 90 : 72, 16, back ? 0.24 : 0.34, 0.72, 1.55);
@@ -1072,6 +1075,8 @@ export class ConcertScene {
       !!this.updateStageMist && this.settings.haze && !this.settings.reducedMotion && this.playback?.finaleProgress===undefined && !!this.playback?.performing,explicitSmoke);
     this.updateStageMist?.(t,mist,leftAccent,rightAccent);
     const dramatic = dramaticLightCue(lightingSection,this.playback?.sectionProgress ?? 0,this.settings.reducedMotion);
+    const audienceSweep=this.venueProfile && this.audienceSweepIndex>=0 ? audienceSweepCue(this.venueProfile,t,section,this.playback?.sectionProgress??0,energy,this.playback?.occupancy??0,
+      this.nightConcert && !!this.playback?.performing && this.settings.quality!=='low' && !this.settings.reducedMotion && !collectiveCue && this.playback?.finaleProgress===undefined) : null;
     const collectiveLight = collectiveCue ? ensembleLightLift(collectiveElapsed,this.settings.reducedMotion) : 0;
     // Preserve neutral front lights, and keep each physical beam matched to its lamp.
     this.lights.forEach((light, i) => {
@@ -1099,11 +1104,19 @@ export class ConcertScene {
           lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion, leadMark, secondaryMark, ensembleMarks);
         light.target.position.set(...cue.target);
         light.intensity *= cue.strength * (cue.front ? dramatic.front : dramatic.rim) * (1 + collectiveLight * (cue.front ? .10 : .24));
-        light.angle = cue.angle; light.penumbra = cue.penumbra;
+        const sweep = i===this.audienceSweepIndex && !cue.front ? audienceSweep : null;
+        if(sweep){
+          light.target.position.lerp(this.beamDirection.set(...sweep.target),sweep.blend);
+          // Limit output as the cone enters the audience; never increase global fill.
+          light.intensity *= T.MathUtils.lerp(1,sweep.intensity,sweep.blend);
+        }
+        light.angle = sweep ? T.MathUtils.lerp(cue.angle,sweep.angle,sweep.blend) : cue.angle;
+        light.penumbra = sweep ? T.MathUtils.lerp(cue.penumbra,sweep.penumbra,sweep.blend) : cue.penumbra;
         light.distance = light.position.distanceTo(light.target.position) * 1.18;
         // The shadow camera tracks the actual cone and cutoff in SpotLightShadow.updateMatrices.
         // Avoid shadow maps extending far beyond the illuminated stage.
         if (cue.color) light.color.set(cue.color); else light.color.copy(i % 2 === 0 ? leftAccent : rightAccent);
+        if(sweep) light.color.lerp(this.accentScratch.set('#c0cde2'),sweep.blend*.55);
         this.lenses[i]?.emissive.copy(light.color);
         const movingHead = this.motorizedHeads[i];
         if (movingHead) aimMotorizedHead(movingHead, light.position, light.target.position);
@@ -1113,6 +1126,7 @@ export class ConcertScene {
             const uniforms = (beam.material as T.ShaderMaterial).uniforms;
             uniforms.color.value.copy(light.color);
             uniforms.opacity.value = .035 * cue.beam * cue.strength * (cue.front ? dramatic.front : dramatic.rim * dramatic.beam * mist.beam) * this.lightBalance.haze * Math.min(1,playbackLight);
+            if(sweep) uniforms.opacity.value *= T.MathUtils.lerp(1,.58,sweep.blend);
             const reach = light.position.distanceTo(light.target.position) / 5.6;
             const width = Math.max(.28, reach * Math.tan(light.angle) * 1.9);
             beam.scale.set(width,reach,width);
