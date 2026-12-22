@@ -901,7 +901,7 @@ export class ConcertScene {
         && !actor.walking && !actor.action && !this.settings.reducedMotion && !this.options?.television && !this.options?.djClub;
       actor.stageFlourish = stageFlourish(t, rhythm, actor.phase, actorEnergy, actor.role, section,
         this.playback?.sectionProgress ?? ((t % 12) / 12), actor.performanceGenre,
-        (expressive && actor.performanceAccent.lift === 0 && actor.performanceAccent.crouch < .075) || drummerFlourish);
+        expressive || drummerFlourish);
       // Only replay-driven roots have an immutable base Y each frame. Never accumulate lift in the demo.
       if (state) actor.root.position.y += actor.performanceAccent.lift;
       actor.update(this.playback && !this.playback.performing && !actor.walking ? 0 : t, actorEnergy, this.settings.reducedMotion, this.playback && !this.playback.performing && !actor.walking ? 0 : rhythm);
