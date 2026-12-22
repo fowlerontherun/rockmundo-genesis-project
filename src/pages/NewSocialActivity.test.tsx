@@ -10,9 +10,9 @@ vi.mock("@/features/social-activities/service", () => ({ createSocialActivity: s
 vi.mock("@/hooks/useActiveProfile", () => ({ useActiveProfile: () => state }));
 afterEach(() => { cleanup(); state.profileId = "host"; state.create.mockReset(); state.search.mockReset(); });
 
-function page() {
+function page(url = "/") {
   const client = new QueryClient();
-  const tree = () => <MemoryRouter><QueryClientProvider client={client}><NewSocialActivity /></QueryClientProvider></MemoryRouter>;
+  const tree = () => <MemoryRouter initialEntries={[url]}><QueryClientProvider client={client}><NewSocialActivity /></QueryClientProvider></MemoryRouter>;
   const rendered = render(tree());
   return () => rendered.rerender(tree());
 }
@@ -58,4 +58,9 @@ it("only searches on explicit V2 submission and excludes the host", async () => 
   fireEvent.click(add);
   send();
   await waitFor(() => expect(state.create).toHaveBeenCalledWith(expect.objectContaining({ participantIds: ["guest"] })));
+});
+
+it("preselects an enabled activity from Plan this", () => {
+  page("/social/activities/new?type=meal");
+  expect(screen.getByRole("combobox", { name: "Activity" }).textContent).toContain("Meal");
 });

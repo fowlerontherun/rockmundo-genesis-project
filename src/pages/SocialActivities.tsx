@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { uiV2Class } from "@/config/uiV2";
 import { Link } from "react-router-dom";
@@ -60,6 +61,7 @@ function Section({
   rows: SocialActivityDetailRow[];
   render?: (row: SocialActivityDetailRow) => React.ReactNode;
 }) {
+  const [expanded, setExpanded] = useState(false);
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -73,8 +75,11 @@ function Section({
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing here yet.</p>
         ) : (
-          rows.slice(0, 6).map((row) => <ActivityRow key={`${title}-${row.id}`} row={row} actions={render?.(row)} />)
+          (expanded ? rows : rows.slice(0, 6)).map((row) => <ActivityRow key={`${title}-${row.id}`} row={row} actions={render?.(row)} />)
         )}
+        {rows.length > 6 && <Button variant="ghost" size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Show fewer" : `Show all ${rows.length}`}
+        </Button>}
       </CardContent>
     </Card>
   );

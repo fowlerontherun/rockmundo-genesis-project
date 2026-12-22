@@ -36,6 +36,7 @@ export default function SocialActivityDetail() {
 
   const participants = activity.social_activity_participants ?? [];
   const mine = participants.find((p) => p.player_id === profileId) ?? null;
+  const cost = activity.actual_cost ?? activity.estimated_cost;
   const isHost = activity.host_player_id === profileId;
   const isOpen = !["completed", "cancelled", "expired"].includes(activity.status);
   const canRespond = mine?.invitation_status === "pending" && isOpen;
@@ -68,8 +69,9 @@ export default function SocialActivityDetail() {
             <div><span className="text-muted-foreground">Cost split: </span><span className="capitalize">{activity.cost_payer.replace(/_/g, " ")}</span></div>
             <div>
               <span className="text-muted-foreground">Cost: </span>
-              ${Number(activity.actual_cost ?? activity.estimated_cost ?? 0).toLocaleString()}
-              {activity.actual_cost == null ? " (estimated)" : ""}
+              {cost == null ? "Unavailable" : Number(cost).toLocaleString()}
+              {cost != null && activity.actual_cost == null ? " (estimated)" : ""}
+              {cost != null && <span className="text-muted-foreground"> · Currency unspecified</span>}
             </div>
           </div>
 
