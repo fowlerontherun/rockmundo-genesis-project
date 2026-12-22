@@ -41,6 +41,10 @@ const companyRepository = read(
 );
 
 describe("Festival owner currency consistency", () => {
+  it("keeps the isolated reconciliation SQL identical to the reviewed migrations", () => {
+    expect(reconciliationCurrency).toBe(canonicalCurrency);
+    expect(reconciliationSecurity).toBe(canonicalSecurity);
+  });
   it("projects city-derived currency into owner planning and directory RPCs", () => {
     for (const sql of [canonicalCurrency, reconciliationCurrency]) {
       expect(sql).toContain("'currencyCode'");
