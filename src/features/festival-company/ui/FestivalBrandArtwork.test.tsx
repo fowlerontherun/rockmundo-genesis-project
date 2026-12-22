@@ -9,6 +9,18 @@ const festival = {
 
 afterEach(cleanup);
 
+const v2 = import.meta.env.VITE_UI_V2_ENABLED === "true";
+
+function expectPosterFallback(container: HTMLElement) {
+  const images = container.querySelectorAll("img");
+  expect(images).toHaveLength(v2 ? 1 : 0);
+  if (v2) {
+    expect(images[0]).toHaveAttribute("data-scene", "festival");
+    expect(images[0]).toHaveAttribute("alt", "");
+    expect(images[0].getAttribute("src")).toMatch(/^\/(?!\/)/);
+  }
+}
+
 describe("published festival art", () => {
   it("renders a curated image as decorative and leaves text readable when the image fails", () => {
     const { container } = render(<FestivalBrandArtwork festival={festival} />);
@@ -16,16 +28,16 @@ describe("published festival art", () => {
     expect(image).toHaveAttribute("src", "/festival-poster.webp");
     expect(image).toHaveAttribute("alt", "");
     fireEvent.error(image!);
-    expect(container.querySelector("img")).toBeNull();
+    expectPosterFallback(container);
     expect(container).toHaveTextContent("Moonlight Festival");
     expect(container).toHaveTextContent("Rock · City");
   });
 
   it("rejects executable and protocol-relative image references without hiding the poster", () => {
     const { container, rerender } = render(<FestivalBrandArtwork festival={{ ...festival, heroImageReference: "javascript:alert(1)" }} />);
-    expect(container.querySelector("img")).toBeNull();
+    expectPosterFallback(container);
     rerender(<FestivalBrandArtwork festival={{ ...festival, heroImageReference: "//example.com/art.png" }} />);
-    expect(container.querySelector("img")).toBeNull();
+    expectPosterFallback(container);
     expect(container).toHaveTextContent("Moonlight Festival");
   });
 
