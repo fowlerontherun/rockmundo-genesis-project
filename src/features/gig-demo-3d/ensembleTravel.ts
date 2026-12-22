@@ -1,3 +1,4 @@
+import { performanceStyle, genreTravelAllowed, type PerformanceStyle } from './genrePerformance';
 import { planStageExchange, sampleStageExchange, type StageExchange } from './stageExchange';
 import { stageSegmentClear, stageRoamTarget, stageRoam, type StagePoint, type StageBounds, type StageObstacle, type StageTravel } from './stageLocomotion';
 
@@ -30,10 +31,10 @@ function approach(home:StagePoint,partner:StagePoint,bounds:StageBounds,obstacle
 
 /** Deterministic planning from stable cycle-start marks. A larger deck can
  * support two independent paths; cramped stages stay single-performer. */
-export function planEnsembleRoutes(members:readonly EnsembleMember[],bounds:StageBounds,cycle:number,cycleSeconds:number,energetic:boolean):Route[] {
+export function planEnsembleRoutes(members:readonly EnsembleMember[],bounds:StageBounds,cycle:number,cycleSeconds:number,energetic:boolean,style:PerformanceStyle=performanceStyle(null)):Route[] {
   const mobile=members.filter(m=>m.mobile);
-  if(!mobile.length) return [];
-  if (cycle%4===2) {
+  if(!mobile.length || !genreTravelAllowed(style,cycle)) return [];
+  if (style.exchanges && cycle%4===2) {
     const exchange=planStageExchange(members,bounds,cycle,cycleSeconds);
     if(exchange) return [
       {member:exchange.first,target:exchange.second.home,delay:0,exchange},
@@ -41,18 +42,19 @@ export function planEnsembleRoutes(members:readonly EnsembleMember[],bounds:Stag
     ];
   }
   const routes:Route[]=[];
-  const limit=bounds.maxX-bounds.minX>=9 && bounds.maxZ-bounds.minZ>=4.5?2:1;
+  const limit=Math.min(style.maxRoamers,bounds.maxX-bounds.minX>=9 && bounds.maxZ-bounds.minZ>=4.5?2:1);
   for(let i=0;i<mobile.length && routes.length<limit;i++){
     const member=mobile[((cycle+i)%mobile.length+mobile.length)%mobile.length];
     if(routes.some(r=>r.partnerId===member.id)) continue;
     const obstacles=members.filter(m=>m.id!==member.id).map(m=>({position:m.home,clearance:m.clearance}));
     const partners=members.filter(m=>m.id!==member.id&&m.mobile&&!routes.some(r=>r.member.id===m.id));
     const partner=partners[(cycle+i)%Math.max(1,partners.length)];
-    const preferred=cycle%3===1&&partner?approach(member.home,partner.home,bounds,obstacles,3.6*cycleSeconds/12):null;
+    const preferred=cycle%3===1&&partner?approach(member.home,partner.home,bounds,obstacles,3.6*cycleSeconds/12*style.travelScale):null;
     for(let n=0;n<8;n++){
-      const target=n===0&&preferred?preferred:stageRoamTarget(member.home,bounds,obstacles,cycle+i+n,member.role,energetic,cycleSeconds);
+      const rawTarget=n===0&&preferred?preferred:stageRoamTarget(member.home,bounds,obstacles,cycle+i+n,member.role,energetic,cycleSeconds);
+      const target:StagePoint|null=rawTarget && !(n===0&&preferred) ? [member.home[0]+(rawTarget[0]-member.home[0])*style.travelScale,member.home[1],member.home[2]+(rawTarget[2]-member.home[2])*style.travelScale] : rawTarget;
       if(!target || !routes.every(r=>ensembleRoutesClear(member.home,target,r.member.home,r.target,r.spin?2:1.45))) continue;
-      const spin=member.role==='vocals' && energetic && cycleSeconds>=10 && limit===2 && cycle%4===0 && !(n===0&&preferred)
+      const spin=style.spins && member.role==='vocals' && energetic && cycleSeconds>=10 && limit===2 && cycle%4===0 && !(n===0&&preferred)
         && obstacles.every(o=>distance(target,o.position)>=Math.max(1.85,o.clearance+.55))
         && routes.every(r=>ensembleRoutesClear(member.home,target,r.member.home,r.target,2));
       routes.push({member,target,delay:routes.length*.65*cycleSeconds/12,partnerId:n===0&&preferred?partner?.id:undefined,spin}); break;
