@@ -3,7 +3,7 @@ import { stageTravelYaw, approachTravelYaw } from "./finalePose";
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
 import { productionLayout, stageLightPositions } from './venueProduction';
 import { crowdMerchChance } from '@/features/player-model/merchWearables';
-import { concertLightingBalance, planVenueLighting, venueBeamCue, genreLightAccent } from './venueLightShow';
+import { concertLightingBalance, planVenueLighting, venueBeamCue, genreLightAccent, nightSpotCue } from './venueLightShow';
 import { aimMotorizedHead } from './venueProductionQuality';
 import { updateTvStudioMonitors } from './tvStudioProduction';
 import { resolveTotpStudioStageGeometry, totpStudioStageCenter } from './totpStudioGeometry';
@@ -84,6 +84,7 @@ export class ConcertScene {
   private lights: T.SpotLight[] = [];
   private updateCurtain: ((opening: number) => void) | null = null;
   private lightBalance = concertLightingBalance(false);
+  private nightConcert = false;
   private houseFill = new T.HemisphereLight('#fff0d9', '#33303b', 0);
   private motorizedHeads: Array<T.Object3D | null> = [];
   private beams: T.Mesh[] = [];
@@ -143,13 +144,14 @@ export class ConcertScene {
     const pmrem = new T.PMREMGenerator(this.renderer), room = new RoomEnvironment();
     this.environment = pmrem.fromScene(room, 0.04); this.scene.environment = this.environment.texture; room.dispose(); pmrem.dispose();
     const daylight = options?.outdoorDaylight && this.venueProfile?.outdoor;
-    this.lightBalance = concertLightingBalance(!daylight && !options?.television && !options?.djClub);
+    this.nightConcert = !daylight && !options?.television && !options?.djClub;
+    this.lightBalance = concertLightingBalance(this.nightConcert);
     this.renderer.toneMappingExposure = this.lightBalance.exposure;
     this.scene.background = new T.Color(daylight ? '#8db9d2' : '#010205'); this.scene.fog = this.fog;
-    this.scene.add(new T.HemisphereLight(daylight ? '#c3e6ff' : '#526070', daylight ? '#626b49' : '#050406', daylight ? .85 : .18 * (this.lightBalance.spotlight)));
+    this.scene.add(new T.HemisphereLight(daylight ? '#c3e6ff' : '#526070', daylight ? '#626b49' : '#050406', daylight ? .85 : this.nightConcert ? .065 : .18));
     if (!daylight && !options?.television && !options?.djClub) this.scene.add(this.houseFill);
-    const key = new T.DirectionalLight('#f4d5b3', daylight ? 1.5 : .22); key.position.set(0, 5, 6); this.scene.add(key);
-    const backFill = new T.DirectionalLight('#5f7390', 0.08); backFill.position.set(0, 5, -7); this.scene.add(backFill);
+    const key = new T.DirectionalLight('#f4d5b3', daylight ? 1.5 : this.nightConcert ? (this.venueProfile && this.venueProfile.capacity <= 500 ? .14 : .065) : .22); key.position.set(0, 5, 6); this.scene.add(key);
+    const backFill = new T.DirectionalLight('#5f7390', this.nightConcert ? .028 : .08); backFill.position.set(0, 5, -7); this.scene.add(backFill);
     const crowdSignal = options?.merchCrowdSignal ?? null;
     const distantMerch = crowdSignal
       ? options?.performers?.find(p => p.merchWearable?.design_id === crowdSignal.designId)?.merchWearable ?? null
@@ -203,13 +205,19 @@ export class ConcertScene {
       // Three r160 uses per-material environment intensity. Apply once after all scene assets load.
       if (this.lightBalance.environment < 1) {
         const materials = new Set<T.MeshStandardMaterial>();
+        const audienceMaterials = new Set<T.MeshStandardMaterial>();
         this.scene.traverse(object => {
           if (!(object instanceof T.Mesh)) return;
           for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-            if (material instanceof T.MeshStandardMaterial) materials.add(material);
+            if (material instanceof T.MeshStandardMaterial) {
+              materials.add(material);
+              if (object.name.startsWith('crowd-variant-') || object.name.startsWith('audience-humans-')) audienceMaterials.add(material);
+            }
           }
         });
         materials.forEach(material => { material.envMapIntensity *= this.lightBalance.environment; });
+        // Audience instancing has its own materials. Keep phone screens and fixture lenses unchanged.
+        audienceMaterials.forEach(material => { material.color.multiplyScalar(.67); material.envMapIntensity *= .68; });
       }
       this.actors = band.actors; if (this.options && !this.options.externalClock) this.actors.forEach(actor => { actor.root.visible = true; }); this.crowd = band.crowd; this.cymbals.push(...band.cymbals); this.loaded = true;
       this.firstFramePending = true;
@@ -800,6 +808,13 @@ export class ConcertScene {
         actor.action = state.action;
         actor.actionProgress = state.actionProgress;
         actor.root.rotation.set(0, 0, 0);
+        if (state.partnerId && (state.partnerBlend ?? 0) > 0 && !this.settings.reducedMotion && !this.options?.television) {
+          const partner = states.get(state.partnerId);
+          if (partner?.visible && !partner.walking) {
+            actor.interactionTarget = new T.Vector3(...partner.position).add(new T.Vector3(0,1.35,0));
+            actor.interactionStrength = (state.partnerBlend ?? 0) * .85;
+          }
+        }
 
         // When the television blocking moves a performer, turn them into the
         // direction of travel so the existing leg cycle reads as walking rather
@@ -892,7 +907,7 @@ export class ConcertScene {
       }
       const expressive = actor.root.visible && actor.performing && !actor.walking && !actor.action && !this.settings.reducedMotion
         && !this.options?.television && !this.options?.djClub && !actor.instrumentRig?.stationary && !actor.instrumentRig?.seated
-        && !actor.pairedStep && actor.sharedMicBlend <= .001 && !duelPair.has(actor.id) && !backPair.has(actor.id)
+        && !(state?.partnerBlend && state.partnerBlend > .01) && !actor.pairedStep && actor.sharedMicBlend <= .001 && !duelPair.has(actor.id) && !backPair.has(actor.id)
         && !(actor.hasVocals() && actor.instrumentRig?.family !== 'voice')
         && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001);
       actor.performanceAccent = performanceAccent(t, rhythm, actor.phase, actorEnergy, actor.role, section,
@@ -963,10 +978,40 @@ export class ConcertScene {
       const color = i < baseBeamCount ? this.lights[i].color : beam.position.x <= 0 ? leftAccent : rightAccent;
       (beam.material as T.ShaderMaterial).uniforms.color.value.copy(color);
     });
-    const focus = this.actors.find(actor => actor.root.visible && actor.id === (this.playback?.entranceFocusId ?? this.playback?.focusId))?.root.position.toArray() as [number, number, number] | undefined;
+    const focusActor = this.actors.find(actor => actor.root.visible && actor.id === (this.playback?.entranceFocusId ?? this.playback?.focusId));
+    const focus = focusActor?.root.position.toArray() as [number, number, number] | undefined;
+    const lead = focusActor ?? this.actors.find(actor => actor.root.visible && actor.hasVocals()) ?? this.actors.find(actor => actor.root.visible);
+    const secondaryActor = this.actors.find(actor => actor.root.visible && actor !== lead && (actor.role === 'guitar' || actor.role === 'bass')) ?? lead;
+    const leadMark = lead?.root.position.toArray() as [number,number,number] | undefined;
+    const secondaryMark = secondaryActor?.root.position.toArray() as [number,number,number] | undefined;
     this.lights.forEach((light, i) => {
       const releaseLight = section === 'release' ? T.MathUtils.lerp(1, .72, smoothMotion(releaseProgress)) : 1;
       light.intensity = (i < 4 ? 90 : 72) * (this.venueProfile?.production === 'portable' ? .4 : this.venueProfile ? Math.pow((this.venueProfile.rigHeight - this.venueProfile.stageHeight) / 5.3, 1.3) : 1) * playbackLight * releaseLight * lightingShape.intensity * this.lightBalance.spotlight;
+      if (this.nightConcert && this.venueProfile) {
+        const cue = nightSpotCue(this.venueProfile, light.position.toArray() as [number,number,number], i, this.lights.length, t,
+          lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion, leadMark, secondaryMark);
+        light.target.position.set(...cue.target);
+        light.intensity *= cue.strength;
+        light.angle = cue.angle; light.penumbra = cue.penumbra;
+        light.distance = light.position.distanceTo(light.target.position) * 1.18;
+        if (cue.color) light.color.set(cue.color); else light.color.copy(i % 2 === 0 ? leftAccent : rightAccent);
+        this.lenses[i]?.emissive.copy(light.color);
+        const movingHead = this.motorizedHeads[i];
+        if (movingHead) aimMotorizedHead(movingHead, light.position, light.target.position);
+        if (i < baseBeamCount) {
+          const beam = this.beams[i];
+          if (beam) {
+            const uniforms = (beam.material as T.ShaderMaterial).uniforms;
+            uniforms.color.value.copy(light.color);
+            uniforms.opacity.value = .035 * cue.beam * cue.strength * this.lightBalance.haze * Math.min(1,playbackLight);
+            const reach = light.position.distanceTo(light.target.position) / 5.6;
+            const width = Math.max(.28, reach * Math.tan(light.angle) * 1.9);
+            beam.scale.set(width,reach,width);
+            beam.quaternion.setFromUnitVectors(this.beamDown,this.beamDirection.subVectors(light.target.position,light.position).normalize());
+          }
+        }
+        return;
+      }
       if (i >= baseBeamCount) return;
       const beam = this.beams[i];
       if (this.venueProfile) {
@@ -989,7 +1034,8 @@ export class ConcertScene {
       const cue = venueBeamCue(p, beam.position.toArray() as [number, number, number], baseBeamCount + i, t, playbackLight, this.settings.reducedMotion, lightingSection, this.playback?.sectionProgress, focus);
       const target = this.beamDirection.set(...cue.target);
       const reach = beam.position.distanceTo(target) / 5.6;
-      beam.scale.set(Math.max(1, reach * .52), reach, Math.max(1, reach * .52));
+      const width = this.nightConcert ? Math.max(.32,reach*.36) : Math.max(1,reach*.52);
+      beam.scale.set(width, reach, width);
       beam.quaternion.setFromUnitVectors(this.beamDown, target.sub(beam.position).normalize());
       (beam.material as T.ShaderMaterial).uniforms.opacity.value = cue.opacity * this.lightBalance.haze;
     });
