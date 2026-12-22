@@ -708,7 +708,7 @@ export class ConcertScene {
     };
     const soloist = visibleActors.find(actor => actor.id === this.playback?.focusId);
     const paired = !this.options?.television && active && !collectiveCue && section === 'chorus'
-      ? stringPlayers.filter(actor => actor.instrumentRig?.family === 'strum' && !actor.instrumentRig.stationary && !actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action)
+      ? stringPlayers.filter(actor => actor.instrumentRig?.family === 'strum' && !actor.instrumentRig.stationary && !actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action && !states.get(actor.id)?.exchanging)
       : [];
     const pair = paired.length >= 2 ? paired.slice(0, 2) : [];
     const pairProgress = this.playback?.sectionProgress ?? 0;
@@ -729,7 +729,7 @@ export class ConcertScene {
       if (firstPose && secondPose) { backPair.set(first.id, firstPose); backPair.set(second.id, secondPose); }
     }
     const duet = !this.options?.television && active && !collectiveCue && section === 'chorus'
-      ? visibleActors.filter(actor => actor.hasVocals() && actor.instrumentRig?.family === 'voice' && !actor.equipment && states.has(actor.id) && !states.get(actor.id)?.action).slice(0, 2)
+      ? visibleActors.filter(actor => actor.hasVocals() && actor.instrumentRig?.family === 'voice' && !actor.equipment && states.has(actor.id) && !states.get(actor.id)?.action && !states.get(actor.id)?.exchanging).slice(0, 2)
       : [];
     const duetOffsets = new Map<string, ReturnType<typeof duetStageOffset>>();
     let sharedBlend = 0;
@@ -760,7 +760,7 @@ export class ConcertScene {
       const lead = visibleActors.find(actor => actor.instrumentRig?.family === 'voice' && actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action);
       if (lead) {
         for (const guitarist of stringPlayers) {
-          if (!guitarist.hasVocals() || guitarist.instrumentRig?.family !== 'strum' || !states.has(guitarist.id) || states.get(guitarist.id)?.action) continue;
+          if (!guitarist.hasVocals() || guitarist.instrumentRig?.family !== 'strum' || !states.has(guitarist.id) || (states.get(guitarist.id)?.action || states.get(guitarist.id)?.exchanging)) continue;
           const blockers = visibleActors.filter(actor => actor !== lead && actor !== guitarist && states.has(actor.id)).map(actor => states.get(actor.id)!.position);
           const blend = guitaristVocalCue(states.get(guitarist.id)!.position, states.get(lead.id)!.position, pairProgress, energy, blockers);
           if (blend > backingBlend) { backingBlend = blend; backingPair = [guitarist, lead]; }
@@ -860,7 +860,7 @@ export class ConcertScene {
       actor.sectionProgress = this.playback?.sectionProgress ?? 0;
       const focused = !!this.playback?.focusId && actor.id === this.playback.focusId;
 
-      if (!this.options?.television && !this.settings.reducedMotion && actor.performing && !actor.walking && !state?.turn && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001)) {
+      if (!this.options?.television && !this.settings.reducedMotion && actor.performing && !actor.walking && !state?.turn && !state?.exchanging && (state?.travelYaw === undefined || Math.abs(state.travelYaw) < .001)) {
         if (section === 'solo' && focused && !actor.instrumentRig?.stationary) {
           const step = smoothMotion(Math.min(1, (this.playback?.sectionProgress ?? 0) / .18))
             * (1 - smoothMotion(((this.playback?.sectionProgress ?? 0) - .82) / .18));
