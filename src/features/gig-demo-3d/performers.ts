@@ -15,6 +15,7 @@ import { stageGait, stagePivotFoot, type StageTurn } from './stageLocomotion';
 import type { PerformanceAccent } from './performanceAccents';
 import { guitarSweep, singerFlourishTarget, type StageFlourish } from './stageFlourish';
 import { drumPhrase } from './drumPhrases';
+import { kneelGeometry } from './soloKneel';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
@@ -488,6 +489,7 @@ export class Musician {
     performanceAccent: PerformanceAccent | null = null;
     stageFlourish: StageFlourish | null = null;
     stageTurn?: StageTurn;
+    soloKneel = 0;
     private portableRigRestY = 0;
     private scale: number;
     private bodyBuild = 1;
@@ -974,7 +976,16 @@ export class Musician {
             this.mouth.scale.x *= vocals.width * (1 - opening * .10);
         }
         const hips = this.bones.get('Hips');
-        const bodyDrop = Math.min(.19,(accent?.crouch ?? 0)+(gesture?.lowPose ?? 0));
+        const kneelAmount = performing && !this.walking && !reduced && !this.stageTurn ? this.soloKneel : 0;
+        const rearSide = 'R';
+        const rearHip = this.bones.get(`UpperLeg.${rearSide}`), rearKnee = this.bones.get(`LowerLeg.${rearSide}`), rearAnkle = this.bones.get(`Foot.${rearSide}`);
+        const kneePlan = kneelAmount>0 && rearHip && rearKnee && rearAnkle ? kneelGeometry(
+            this.root.worldToLocal(rearHip.getWorldPosition(new T.Vector3())).y,
+            this.root.worldToLocal(rearHip.getWorldPosition(new T.Vector3())).distanceTo(this.root.worldToLocal(rearKnee.getWorldPosition(new T.Vector3()))),
+            this.root.worldToLocal(rearKnee.getWorldPosition(new T.Vector3())).distanceTo(this.root.worldToLocal(rearAnkle.getWorldPosition(new T.Vector3())))
+        ) : null;
+        const ordinaryDrop = Math.min(.19,(accent?.crouch ?? 0)+(gesture?.lowPose ?? 0));
+        const bodyDrop = kneePlan ? T.MathUtils.lerp(ordinaryDrop,kneePlan.drop,kneelAmount) : ordinaryDrop;
         if (hips && bodyDrop > 0) {
             const p = hips.getWorldPosition(new T.Vector3());
             p.y -= bodyDrop * this.root.scale.y;
@@ -983,15 +994,15 @@ export class Musician {
         }
         if (hips && this.role !== 'fan' && this.role !== 'drums' && !this.walking && !reduced) {
             const roleTwist = this.role === 'vocals' ? .055 : this.role === 'guitar' || this.role === 'bass' ? .035 : .018;
-            hips.rotation.y += Math.sin(t * (this.role === 'vocals' ? .82 : 1.12) + this.phase) * roleTwist * energy;
+            hips.rotation.y += Math.sin(t * (this.role === 'vocals' ? .82 : 1.12) + this.phase) * roleTwist * energy * (1-kneelAmount);
 
             if (this.role === 'guitar' || this.role === 'bass' || this.role === 'vocals' && accent) {
                 const bass = this.role === 'bass';
                 const voice = this.role === 'vocals';
                 const weight = Math.sin(t * (bass ? .46 : .62) + this.phase);
                 const settle = Math.sin(t * (bass ? .91 : 1.18) + this.phase * .7);
-                hips.rotation.z += weight * (bass ? .024 : .034) * energy;
-                hips.rotation.x += (Math.max(0, settle) * (bass ? .015 : .024) - .008) * energy;
+                hips.rotation.z += weight * (bass ? .024 : .034) * energy * (1-kneelAmount);
+                hips.rotation.x += (Math.max(0, settle) * (bass ? .015 : .024) - .008) * energy * (1-kneelAmount);
 
                 // Keep both shoes planted while the body shifts its weight between them.
                 for (const side of ['L', 'R'] as const) {
@@ -1003,6 +1014,18 @@ export class Musician {
                     const forwardStep = gesture?.side === sign ? gesture.forwardStep : 0;
                     const tap = gesture?.side === sign ? gesture.toeTap : 0;
                     const footTarget = this.point(sign * (stance + stanceStep), .045 + (accent?.tuck ?? 0) + stepLift + tap, .035 + forward + forwardStep - (accent?.tuck ?? 0) * .45);
+                    const kneePole = this.point(sign * (stance + .07), .48, .36);
+                    if (kneePlan && rearHip) {
+                        if (side === rearSide) {
+                            const upper=this.root.worldToLocal(rearHip.getWorldPosition(new T.Vector3()));
+                            const kneeZ=upper.z+kneePlan.kneeForward;
+                            footTarget.lerp(this.point(upper.x,kneePlan.ankleY,kneeZ-kneePlan.rearReach),kneelAmount);
+                            kneePole.lerp(this.point(upper.x,kneePlan.kneeY,kneeZ),kneelAmount);
+                        } else {
+                            footTarget.lerp(this.point(.19,.045,.43),kneelAmount);
+                            kneePole.lerp(this.point(.23,.46,.48),kneelAmount);
+                        }
+                    }
                     if (this.pairedStep) {
                         const step = pairedFootLock(this.sectionProgress, this.pairedStep.dx, this.pairedStep.dz, sign);
                         // Use stable stage axes rather than the rotating avatar frame.
@@ -1013,7 +1036,7 @@ export class Musician {
                         this.bones.get(`LowerLeg.${side}`),
                         this.bones.get(`Foot.${side}`),
                         footTarget,
-                        this.point(sign * (stance + .07), .48, .36),
+                        kneePole,
                     );
                 }
             }
@@ -1297,7 +1320,7 @@ export class Musician {
             const foot = this.bones.get('Foot.R');
             const target = marker?.getWorldPosition(new T.Vector3());
             const rest = foot?.getWorldPosition(new T.Vector3());
-            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && !this.stageTurn && !this.pairedStep && performing && !this.action && !reduced && !(accent && (accent.lift > 0 || accent.crouch > .035)) && !(gesture && (gesture.stance > 0 || gesture.stepLift > 0 || gesture.lowPose > 0 || gesture.forwardStep > 0 || gesture.toeTap > 0)));
+            const available = !!(target && rest && target.distanceTo(rest) < .45 && !this.walking && !this.stageTurn && kneelAmount<.01 && !this.pairedStep && performing && !this.action && !reduced && !(accent && (accent.lift > 0 || accent.crouch > .035)) && !(gesture && (gesture.stance > 0 || gesture.stepLift > 0 || gesture.lowPose > 0 || gesture.forwardStep > 0 || gesture.toeTap > 0)));
             const amount = pedalTap(seconds, available);
             if (target && rest && amount > 0) {
                 target.y += .035 + .045 * Math.sin(Math.PI * amount);
