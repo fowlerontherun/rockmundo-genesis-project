@@ -109,7 +109,7 @@ export function concertLightingBalance(nightConcert: boolean) {
 
 /** Nighttime light direction: warm neutral face keys and more saturated rim
  * lighting, with gentle cue changes rather than beat-rate flashing. */
-export function nightSpotCue(p:VenueProfile, source:LightPosition, ordinal:number, count:number, seconds:number, section:PerformanceSection|undefined, progress:number, reduced:boolean, focus?:LightPosition, secondary?:LightPosition) {
+export function nightSpotCue(p:VenueProfile, source:LightPosition, ordinal:number, count:number, seconds:number, section:PerformanceSection|undefined, progress:number, reduced:boolean, focus?:LightPosition, secondary?:LightPosition, ensemble:readonly LightPosition[] = []) {
   const t = reduced || !Number.isFinite(seconds) ? 0 : Math.max(0,seconds);
   const front = source[2] > .65-p.stageDepth*.40 || count<=4;
   const pProgress=Number.isFinite(progress)?progress:0;
@@ -118,7 +118,8 @@ export function nightSpotCue(p:VenueProfile, source:LightPosition, ordinal:numbe
   const chorus=section==='chorus'?weight:0;
   const breakdown=section==='breakdown'?weight:0;
   const phase=t*.20+ordinal*1.63+p.seed*.017;
-  const preferred = ordinal%2===0 || section==='solo' && ordinal%4===1 ? focus ?? secondary : secondary ?? focus;
+  const featured = ordinal%2===0 || section==='solo' && ordinal%4===1 ? focus ?? secondary : secondary ?? focus;
+  const preferred = section!=='solo' && ordinal%4>=2 && ensemble.length ? ensemble[Math.floor(ordinal/2)%ensemble.length] : featured;
   const movingTarget:LightPosition = front && preferred
     ? [preferred[0],preferred[1]+1.0,preferred[2]]
     : [source[0]*.63+Math.sin(phase)*Math.min(2.1,p.stageWidth*.09),p.stageHeight+.40,.65-p.stageDepth*(.34+.13*Math.cos(phase*.7))];
