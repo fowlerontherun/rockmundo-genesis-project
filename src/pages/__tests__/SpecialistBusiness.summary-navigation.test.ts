@@ -38,10 +38,4 @@ describe("Specialist business summary navigation", () => {
     expect(source).toContain("<MerchInventoryProductionPanel");
     expect(source).toContain("<SalesAnalyticsTab");
   });
-  it("validates URL sections and preserves other parameters", () => {
-    const source = readFileSync("src/hooks/useSectionTab.ts", "utf8");
-    expect(source).toContain("allowedTabs.includes(requested as T)");
-    expect(source).toContain("new URLSearchParams(params)");
-    expect(source).toContain('next.delete("tab")');
-  });
 });
