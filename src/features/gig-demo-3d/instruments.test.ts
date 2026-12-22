@@ -9,6 +9,7 @@ import { disposeModel } from '@/features/player-model/model';
 import { STAGE_INSTRUMENTS, stageAssignment, type InstrumentId } from './instrumentCatalog';
 import { Musician } from './performers';
 import { stageJump } from './performanceAccents';
+import { stageFlourish } from './stageFlourish';
 import { buildInstrument, cymbalStrikeMotion, stringResonance, stringStrokePosition } from './instruments';
 // Exercise both body frames in a DOM-enabled test environment.
 const models: T.Object3D[] = [];
@@ -275,6 +276,31 @@ it('keeps guitar grips and a planted crouch finite during expressive jumps', () 
         pose(.45);
         pose(.85);
         expect(pose(.115)).toEqual(first);
+        disposeModel(actor.root);
+        if(actor.equipment) disposeModel(actor.equipment);
+    }
+});
+
+
+it('keeps guitar flourishes finite and resets instrument tilt on backward seeks', () => {
+    for (const model of models) {
+        const actor = new Musician(model,'guitar',[0,0,0],0,undefined,undefined,'electric_guitar');
+        actor.performanceSection='chorus';
+        actor.sectionProgress=.5;
+        const rig=actor.instrumentRig!;
+        const pose=(t:number)=>{
+            actor.stageFlourish=stageFlourish(t,t,0,.95,'guitar','chorus',.5,'Heavy Metal',true);
+            actor.update(t,.9,false);
+            for (const [side,grip] of [['L',rig.left],['R',rig.right]] as const) {
+                const wrist=actor.bones.get(`Hand.${side}`)!.getWorldPosition(new T.Vector3());
+                expect(wrist.distanceTo(grip.getWorldPosition(new T.Vector3()))).toBeLessThan(.19);
+            }
+            return rig.left.parent!.quaternion.toArray();
+        };
+        const first=pose(11.4);
+        pose(20.46);
+        pose(25);
+        expect(pose(11.4)).toEqual(first);
         disposeModel(actor.root);
         if(actor.equipment) disposeModel(actor.equipment);
     }
