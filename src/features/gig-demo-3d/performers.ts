@@ -1,6 +1,6 @@
 import { finaleBowPitch } from "./finalePose";
 import { blendedCrowdHand, type CrowdPoseAnchors } from './crowdPoseAnchor';
-import { reactionBlend, waveAmount, ease, featuredCrowdResponse, singerCrowdResponse, type CrowdTransition, crowdBeatBounce, crowdArrivalOffset } from './showMotion';
+import { reactionBlend, waveAmount, ease, featuredCrowdResponse, singerCrowdResponse, type CrowdTransition, individualCrowdBounce, performerBodyClock, crowdArrivalOffset } from './showMotion';
 import { detailedCrowdArea, isTvStudioAudienceBlocked } from './venueAudience';
 import { resolveTotpStudioStageGeometry } from './totpStudioGeometry';
 import * as T from 'three';
@@ -796,8 +796,9 @@ export class Musician {
         const motionEnergy = reduced ? 0 : energy;
         const playingEnergy = performing ? motionEnergy : 0;
         const performanceScale = this.role === 'fan' ? 1 : this.role === 'drums' ? .7 : this.role === 'vocals' ? 1.5 : this.role === 'guitar' || this.role === 'bass' ? 1.2 : 1.1;
-        const swayRate = this.role === 'vocals' ? 1.05 : this.role === 'drums' ? .92 : 1.35;
-        const sway = (Math.sin(t * swayRate + this.phase) * .019 + Math.sin(t * .41 + this.phase * 1.7) * .009) * playingEnergy * performanceScale;
+        const swayRate = this.role === 'vocals' ? 1.05 : this.role === 'drums' ? .92 : this.role === 'bass' ? .76 : 1.35;
+        const bodyTime = performerBodyClock(seconds, this.phase, reduced);
+        const sway = (Math.sin(bodyTime * swayRate + this.phase) * .036 + Math.sin(bodyTime * .41 + this.phase * 1.7) * .016) * playingEnergy * performanceScale;
         this.rest.forEach(({ bone, quaternion, position }) => { bone.quaternion.copy(quaternion); bone.position.copy(position); });
         if (this.blinkTargets.length) {
             const blink = stageBlink(seconds, this.phase, reduced);
@@ -848,11 +849,11 @@ export class Musician {
         const torso = this.bones.get('Torso') ?? this.bones.get('Spine2') ?? this.bones.get('Spine1');
         if (torso)
             torso.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
-                (Math.sin(beat / 2 + this.phase) * .022 + Math.sin(t * .63 + this.phase) * .012) * energy * performanceScale
+                (Math.sin(bodyTime * 2.4 + this.phase) * .036 + Math.sin(bodyTime * .63 + this.phase) * .019) * energy * performanceScale
                   + (this.vocalRole && this.instrumentRig?.family !== 'voice' ? -0.032 - vocalAccent * .016 : 0)
                   + (this.role === 'guitar' || this.role === 'bass' ? emphasis * .045 : 0),
                 sway + (vocalActive ? phrase * .018 * energy : 0),
-                (Math.sin(t * 1.35 + this.phase) * .012 + Math.sin(t * .48 + this.phase * .5) * .008) * energy * performanceScale,
+                (Math.sin(bodyTime * 1.35 + this.phase) * .021 + Math.sin(bodyTime * .48 + this.phase * .5) * .012) * energy * performanceScale,
             )));
         if (torso && performing && !reduced) {
             torso.rotation.x += expression.torsoPitch;
@@ -930,7 +931,7 @@ export class Musician {
                 interactionPitch = T.MathUtils.clamp(-Math.atan2(localTarget.y - 1.42, horizontal), -.14, .14) * this.interactionStrength;
             }
             head.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
-                Math.sin(beat + this.phase) * 0.035 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch,
+                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch,
                 Math.sin(t * 0.58 + this.phase) * (vocalActive ? .075 : .11) + glanceSide * glanceWindow * .18 + interactionYaw,
                 (vocalActive ? Math.sin(t * .42 + this.phase) * .018 : 0) + glanceSide * glanceWindow * .025,
             )));
@@ -1640,7 +1641,7 @@ export class DemoCrowd {
                     blend = singerResponse.strength;
                 }
                 const bounce = !reduced && mode !== 0
-                    ? (beatAligned ? crowdBeatBounce(transition.rhythmSeconds ?? t, fan.personality) : Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))))
+                    ? (beatAligned && mode === 6 ? individualCrowdBounce(transition.rhythmSeconds ?? t, fan.personality) : Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))))
                         * fanEnergy * (mode === 6 ? .15 : mode === 2 ? .035 : .012)
                     : 0;
                 if (this.venue?.kind === 'tv_studio' && stage) {
@@ -1728,7 +1729,7 @@ export class DemoCrowd {
                 const poseBlend = reduced || mode >= 8 ? 1 : blend;
                 const oldAmount = reduced ? 0 : previousAmount;
                 motion.setXYZW(mesh.count, mode + oldMode * 16 + poseBlend * .5,
-                    (mode === 3 ? 0 : fan.phase) + 16 * Math.round(oldAmount * 255), mode === 3 ? 1 : fan.pace, amount);
+                    fan.phase + 16 * Math.round(oldAmount * 255), fan.pace, amount);
                 const instance = mesh.count++;
                 if ((mode === 5 || oldMode === 5 && poseBlend < 1) && !reduced) {
                     const screen = blendedCrowdHand(handPoses, motion.getX(instance), motion.getY(instance), motion.getZ(instance), motion.getW(instance), this.time.value)
