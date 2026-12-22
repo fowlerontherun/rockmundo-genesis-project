@@ -537,7 +537,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
   const songOrdinal = recentSong?.visualPayload.type === 'song_start' ? recentSong.visualPayload.position : 0;
   const cycleStart = (recentSong?.scheduledOffsetMs ?? 0) + cycle * cycleSeconds * 1000;
   const cycleEnd = cycleStart + cycleSeconds * 1000;
-  const reserved = replay.events.some(e => (e.visualPayload.type === 'performance_item' || e.visualPayload.type === 'performer_move')
+  const reserved = replay.events.some(e => (e.visualPayload.type === 'performance_item' || e.visualPayload.type === 'performer_move' || e.visualPayload.type === 'spotlight')
     && e.scheduledOffsetMs < cycleEnd && e.scheduledOffsetMs + Math.max(1,e.durationMs) > cycleStart);
   const ensembleCue = ensembleCueClock(cycle,choreographyClock-cycle*cycleSeconds,cycleSeconds,songOrdinal);
   const ensembleReserved = !reducedMotion && presentationMode==='gig' && songPlaying && !releaseActive && !finale && !!recentSong
