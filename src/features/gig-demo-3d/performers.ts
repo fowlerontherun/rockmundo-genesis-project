@@ -11,6 +11,7 @@ import { buildInstrument, kitWristTarget, type InstrumentRig } from './instrumen
 import { stageAssignment, type InstrumentId, type VocalRole } from './instrumentCatalog';
 import { crowdAppearances, crowdMaterial, crowdMotion, localCrowdEnergy, CROWD_LIMIT, CROWD_VARIANTS } from './crowdAnimation';
 import { circlePitPosition, circlePitSlots, crowdEventPlan, crowdSurfPose, crowdSurfSupport } from './crowdChoreography';
+import { stageGait } from './stageLocomotion';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
 import { applyInstrumentFingerPose, fingerEnvelopeBones, handContactPoint } from './instrumentHandPose';
@@ -467,6 +468,8 @@ export class Musician {
     performing = true;
     walking = false;
     walkProgress: number | undefined;
+    travelSpeed: number | undefined;
+    travelDistance: number | undefined;
     action: string | null = null;
     /** Immutable source-frame progress for DJ deck gestures and deterministic replay. */
     actionProgress = 0;
@@ -792,7 +795,7 @@ export class Musician {
         const t = reduced ? 0 : rhythm;
         // Portable string instruments can remain in playing position during stage travel.
         const walkingWithInstrument = this.walking && this.instrumentRig?.family === 'strum';
-        const performing = this.performing && (!this.walking || walkingWithInstrument);
+        const performing = this.performing && (!this.walking || walkingWithInstrument || this.instrumentRig?.family === 'voice');
         const motionEnergy = reduced ? 0 : energy;
         const playingEnergy = performing ? motionEnergy : 0;
         const performanceScale = this.role === 'fan' ? 1 : this.role === 'drums' ? .7 : this.role === 'vocals' ? 1.5 : this.role === 'guitar' || this.role === 'bass' ? 1.2 : 1.1;
@@ -1172,7 +1175,26 @@ export class Musician {
                 this.hand(side, this.point(...target), this.point(sign * .55, this.fanPose === 'raised' ? 1.58 : 1.1, .1));
             }
         }
-        if (this.walking && !reduced) {
+        if (this.walking && !reduced && this.travelDistance !== undefined && this.travelSpeed !== undefined) {
+            const gait = stageGait(this.travelDistance, this.travelSpeed, 1);
+            const hips = this.bones.get('Hips');
+            if (hips) {
+                const p = hips.getWorldPosition(new T.Vector3());
+                p.y += gait.bob;
+                hips.position.copy(hips.parent!.worldToLocal(p));
+                hips.updateWorldMatrix(false, true);
+            }
+            if (torso) {
+                torso.rotateX(gait.lean);
+                torso.updateWorldMatrix(false, true);
+            }
+            for (const side of ['L', 'R'] as const) {
+                const sign = side === 'L' ? 1 : -1;
+                const foot = stageGait(this.travelDistance, this.travelSpeed, sign);
+                reach(this.bones.get(`UpperLeg.${side}`), this.bones.get(`LowerLeg.${side}`), this.bones.get(`Foot.${side}`),
+                    this.point(sign * .12, .045 + foot.lift, foot.z), this.point(sign * .17, .52, .48));
+            }
+        } else if (this.walking && !reduced) {
             const walkAmount = this.walkProgress === undefined ? 1 : stageWalkEnvelope(this.walkProgress);
             const hips = this.bones.get('Hips');
             if (hips) {
@@ -1213,9 +1235,11 @@ export class Musician {
             if (indicators) indicators.material.color.set(amount > .95 ? '#f6c64c' : '#79e78b');
         }
         if (this.walking && !reduced && (!this.instrumentRig || this.instrumentRig.family === 'voice')) {
-            const armSwing = Math.sin(seconds * 6.2) * .14 * (this.walkProgress === undefined ? 1 : stageWalkEnvelope(this.walkProgress));
+            const armSwing = this.travelDistance !== undefined && this.travelSpeed !== undefined
+                ? stageGait(this.travelDistance, this.travelSpeed, 1).arm
+                : Math.sin(seconds * 6.2) * .14 * (this.walkProgress === undefined ? 1 : stageWalkEnvelope(this.walkProgress));
             this.hand('L', this.point(.28, .94, .12 + armSwing), this.point(.58, 1.12, .18));
-            this.hand('R', this.point(-.28, .94, .12 - armSwing), this.point(-.58, 1.12, .18));
+            if (this.instrumentRig?.family !== 'voice' || !performing) this.hand('R', this.point(-.28, .94, .12 - armSwing), this.point(-.58, 1.12, .18));
         }
         if (this.action && !reduced && !this.walking && (!rig || rig.family === 'voice') && /wave|singalong|crowd_interaction|storytelling|mic_trick/.test(this.action)) {
             const gesture = audienceSingerGesture(this.action, this.actionProgress, seconds);
