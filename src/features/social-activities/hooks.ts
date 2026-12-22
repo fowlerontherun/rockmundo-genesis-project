@@ -68,7 +68,7 @@ export function useSocialActivity(activityId?: string) {
 
   return useQuery({
     queryKey: ["social-activity", activityId, profileId],
-    enabled: !!activityId,
+    enabled: !!activityId && !!profileId,
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("social_activities")

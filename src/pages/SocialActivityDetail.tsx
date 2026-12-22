@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/PageHeader";
+import { uiV2Class } from "@/config/uiV2";
 import { Link, useParams } from "react-router-dom";
 import { format } from "date-fns";
 import { ArrowLeft, Check, X } from "lucide-react";
@@ -9,15 +11,15 @@ import { useActiveProfile } from "@/hooks/useActiveProfile";
 
 export default function SocialActivityDetail() {
   const { activityId } = useParams();
-  const { profileId } = useActiveProfile();
+  const { profileId, isLoading: loadingProfile } = useActiveProfile();
   const { data: activity, isLoading, isError, refetch } = useSocialActivity(activityId);
   const { respond, complete } = useSocialActivityActions();
 
-  if (isLoading) {
+  if (loadingProfile || isLoading) {
     return <Card><CardContent className="p-6 text-sm text-muted-foreground">Loading activity…</CardContent></Card>;
   }
 
-  if (isError || !activity) {
+  if (!profileId || isError || !activity) {
     return (
       <Card role="alert">
         <CardHeader>
@@ -34,17 +36,20 @@ export default function SocialActivityDetail() {
 
   const participants = activity.social_activity_participants ?? [];
   const mine = participants.find((p) => p.player_id === profileId) ?? null;
+  const cost = activity.actual_cost ?? activity.estimated_cost;
   const isHost = activity.host_player_id === profileId;
   const isOpen = !["completed", "cancelled", "expired"].includes(activity.status);
   const canRespond = mine?.invitation_status === "pending" && isOpen;
   const canComplete = isHost && isOpen && new Date(activity.end_at).getTime() <= Date.now();
 
   return (
-    <div className="space-y-4">
-      <Button asChild size="sm" variant="ghost"><Link to="/social/activities"><ArrowLeft className="mr-1 h-4 w-4" />Back to activities</Link></Button>
+    <div className={uiV2Class ? "rm-ui-v2 min-w-0 space-y-3 text-fm-fg [overflow-wrap:anywhere]" : "space-y-4"}>
+      {uiV2Class ? <PageHeader backTo="/social/activities" backLabel="Social activities" title={activity.title}
+        eyebrow={activity.activity_type.replace(/_/g, " ")} actions={<Badge>{activity.status}</Badge>} /> :
+      <Button asChild size="sm" variant="ghost"><Link to="/social/activities"><ArrowLeft className="mr-1 h-4 w-4" />Back to activities</Link></Button>}
 
       <Card>
-        <CardHeader>
+        {!uiV2Class && <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <CardTitle>{activity.title}</CardTitle>
@@ -52,8 +57,8 @@ export default function SocialActivityDetail() {
             </div>
             <Badge variant="outline" className="capitalize">{activity.status}</Badge>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
+        </CardHeader>}
+        <CardContent className={uiV2Class ? "space-y-4 p-4 text-sm" : "space-y-4 text-sm"}>
           {activity.description && <p className="text-muted-foreground">{activity.description}</p>}
 
           <div className="grid gap-2 sm:grid-cols-2">
@@ -64,8 +69,9 @@ export default function SocialActivityDetail() {
             <div><span className="text-muted-foreground">Cost split: </span><span className="capitalize">{activity.cost_payer.replace(/_/g, " ")}</span></div>
             <div>
               <span className="text-muted-foreground">Cost: </span>
-              ${Number(activity.actual_cost ?? activity.estimated_cost ?? 0).toLocaleString()}
-              {activity.actual_cost == null ? " (estimated)" : ""}
+              {cost == null ? "Unavailable" : Number(cost).toLocaleString()}
+              {cost != null && activity.actual_cost == null ? " (estimated)" : ""}
+              {cost != null && <span className="text-muted-foreground"> · Currency unspecified</span>}
             </div>
           </div>
 
@@ -111,7 +117,7 @@ export default function SocialActivityDetail() {
                   {participant.profiles?.display_name ?? participant.profiles?.username ?? "Player"}
                   {participant.player_id === activity.host_player_id ? " · host" : ""}
                 </span>
-                <span className="flex gap-2">
+                <span className="flex flex-wrap gap-2">
                   <Badge variant="secondary" className="capitalize">{participant.invitation_status}</Badge>
                   <Badge variant="outline" className="capitalize">{participant.attendance_status.replace(/_/g, " ")}</Badge>
                 </span>
