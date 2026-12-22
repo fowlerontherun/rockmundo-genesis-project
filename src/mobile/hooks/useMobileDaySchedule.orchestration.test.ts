@@ -1,3 +1,4 @@
+import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMobileDaySchedule } from "./useMobileDaySchedule";
 
@@ -54,7 +55,8 @@ function deferred<T>() {
 }
 const day = new Date(2026, 11, 1, 12);
 function queryFor(userId = "account-a", profileId = "character-a") {
-  useMobileDaySchedule(day, userId, profileId);
+  const { unmount } = renderHook(() => useMobileDaySchedule(day, userId, profileId));
+  unmount();
   return mock.query.mock.calls.at(-1)![0] as {
     queryKey: unknown[];
     queryFn: () => Promise<{ activities: unknown[]; warnings: string[]; coreScheduleAvailable: boolean }>;
