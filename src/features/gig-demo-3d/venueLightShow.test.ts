@@ -4,7 +4,7 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { disposeModel } from '@/features/player-model/model';
 import { buildVenueProduction, productionLayout, stageLightPositions } from './venueProduction';
-import { planVenueLighting, venueBeamCue, nightSpotCue, concertShadowIndices, concertAtmosphere } from './venueLightShow';
+import { planVenueLighting, venueBeamCue, nightSpotCue, concertShadowIndices, concertAtmosphere, dramaticLightCue } from './venueLightShow';
 import { resolveVenueProfile, VENUE_TYPES, type VenueKind } from './venueProfile';
 
 const label = () => new T.Mesh(new T.PlaneGeometry(1, .3), new T.MeshBasicMaterial());
@@ -197,4 +197,17 @@ it('uses spare front keys to illuminate additional band members outside solos',(
   const solo=nightSpotCue(p,source,6,8,12,'solo',.5,false,lead,other,[drummer]);
   expect(band.target[2]).toBe(drummer[2]);
   expect(solo.target[0]).toBe(lead[0]);
+});
+
+
+describe('dramatic silhouette lighting',()=>{
+  it('strengthens rear wash without switching off face keys',()=>{
+    const cue=dramaticLightCue('breakdown',.5,false);
+    expect(cue.front).toBeCloseTo(.6);
+    expect(cue.rim).toBeCloseTo(1.55);
+    expect(cue.beam).toBeCloseTo(1.18);
+    expect(dramaticLightCue('chorus',.5,false)).toEqual({front:1,rim:1,beam:1});
+    expect(dramaticLightCue('breakdown',.5,true)).toEqual({front:1,rim:1,beam:1});
+    expect(dramaticLightCue('breakdown',0,false)).toEqual(dramaticLightCue('breakdown',1,false));
+  });
 });
