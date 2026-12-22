@@ -3,7 +3,7 @@ import { uiV2Class } from "@/config/uiV2";
 import { InviteMusicians } from "@/features/social-activities/InviteMusicians";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,18 +15,20 @@ import { SOCIAL_ACTIVITY_CATALOG, estimatePersonalCost, type CostPayer, type Soc
 import { createSocialActivity } from "@/features/social-activities/service";
 
 export default function NewSocialActivity() {
+  const [params] = useSearchParams();
+  const initial = SOCIAL_ACTIVITY_CATALOG.find(item => item.enabled && item.activity_type === params.get("type")) ?? SOCIAL_ACTIVITY_CATALOG[0];
   const { profileId, isLoading } = useActiveProfile();
   if (isLoading) return <p role="status">Loading character…</p>;
   if (!profileId) return <p role="alert">Select a character to invite musicians.</p>;
-  return <ActivityForm key={profileId} profileId={profileId} />;
+  return <ActivityForm key={profileId + initial.activity_type} profileId={profileId} initial={initial} />;
 }
 
-function ActivityForm({ profileId }: { profileId: string }) {
+function ActivityForm({ profileId, initial }: { profileId: string; initial: typeof SOCIAL_ACTIVITY_CATALOG[number] }) {
   const navigate = useNavigate();
-  const [type, setType] = useState<SocialActivityType>("coffee");
+  const [type, setType] = useState<SocialActivityType>(initial.activity_type);
   const [participants, setParticipants] = useState("");
   const [startAt, setStartAt] = useState("");
-  const [duration, setDuration] = useState(60);
+  const [duration, setDuration] = useState(initial.duration_options.includes(60) ? 60 : initial.duration_options[0]);
   const [payer, setPayer] = useState<CostPayer>("split");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
