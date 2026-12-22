@@ -20,7 +20,7 @@ import type { GigExperienceDTO, GigExperienceSongDTO } from "@/features/gig-expe
 import { metricValue } from "@/features/gig-experience/reportMetric";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { LessonsPanel } from "./outcome/LessonsPanel";
 import { GigCrewProgressReport } from "./GigCrewProgressReport";
@@ -52,9 +52,19 @@ const legacyPostConsequences: GigExperienceDTO["postConsequences"] = {
   consequences: [],
 };
 
-export const GigOutcomeReport = ({ isOpen, onClose, outcome, venueName, venueCapacity, songs = [], experience, xpSummary, fanConversion, momentHighlights, venueRelationship, chemistryMoments, chemistryLevel = 50, chemistryChange = 0, merchItemsSold = 0, ticketPrice = 20, stageBehaviorUsed, gigId }: Props) => {
+const signedChange = (value: number) => (value > 0 ? "+" : "") + numberFormat.format(value);
+
+export function GigOutcomeReport(props: Props) {
   const { profileId } = useActiveProfile();
-  const report = experience ?? legacyToExperience(outcome, venueName, venueCapacity, songs, merchItemsSold, chemistryChange, stageBehaviorUsed);
+  if (!props.isOpen) return null;
+  const key = JSON.stringify([profileId, props.gigId, props.experience?.gig.id, props.venueName]);
+  return <ReportSession key={key} {...props} profileId={profileId} />;
+}
+
+const ReportSession = ({ profileId, isOpen, onClose, outcome, venueName, venueCapacity, songs, experience, xpSummary, fanConversion, momentHighlights, venueRelationship, chemistryMoments, chemistryLevel = 50, chemistryChange = 0, merchItemsSold = 0, ticketPrice = 20, stageBehaviorUsed, gigId }: Props & { profileId: string | null }) => {
+  const report = useMemo(() => experience ?? legacyToExperience(
+    outcome, venueName, venueCapacity, songs ?? [], merchItemsSold, chemistryChange, stageBehaviorUsed,
+  ), [experience, outcome, venueName, venueCapacity, songs, merchItemsSold, chemistryChange, stageBehaviorUsed]);
   const processing = report ? (report.viewer.ready === false || report.gig.status === "processing") : false;
   const [shareInvite, setShareInvite] = useState<{ url: string; text: string } | null>(null);
   const [shareMoment, setShareMoment] = useState<CharacterProfileShareMoment | null>(null);
@@ -64,12 +74,15 @@ export const GigOutcomeReport = ({ isOpen, onClose, outcome, venueName, venueCap
     const key = "rockmundo_gig_referral_share_at";
     const last = Number(localStorage.getItem(key) || 0);
     if (Date.now() - last < 7 * 24 * 60 * 60 * 1000) return;
+    let active = true;
     void (async () => {
-      const { data, error } = await (supabase as any).rpc("get_referral_dashboard", { p_profile_id: profileId });
-      if (error || !data?.code) return;
+      const { data, error } = await supabase.rpc("get_referral_dashboard", { p_profile_id: profileId });
+      if (!active || error || !data || typeof data !== "object" || Array.isArray(data)
+          || typeof data.code !== "string" || !data.code) return;
       const url = referralUrlWithParams(data.code, { source: "gig_share" });
       setShareInvite({ url, text: `I just played ${report.gig.venue.name} in RockMundo. Start your own music career and join me.` });
     })();
+    return () => { active = false; };
   }, [isOpen, processing, profileId, report]);
   useEffect(() => {
     if (!isOpen || !report || processing || ["cancelled", "canceled", "abandoned"].includes(report.gig.status) || shareMoment) return;
@@ -79,8 +92,10 @@ export const GigOutcomeReport = ({ isOpen, onClose, outcome, venueName, venueCap
     if (!soldOut && !exceptionalGrade) return;
     const sourceId = report.gig.id || gigId || report.gig.venue.name;
     if (!shouldOfferSharePrompt("gig-highlight", sourceId)) return;
+    let active = true;
     void (async () => {
       const destinationUrl = await referralAwareDestination(profileId, window.location.href, "gig_share");
+      if (!active) return;
       setShareMoment({
       version: 1,
       promptOnly: true,
@@ -92,12 +107,13 @@ export const GigOutcomeReport = ({ isOpen, onClose, outcome, venueName, venueCap
       eyebrow: soldOut ? "SOLD OUT" : "LIVE HIGHLIGHT",
       headline: report.gig.venue.name,
       subheadline: soldOut ? "Sold-out RockMundo show" : `${h.grade} performance`,
-      metrics: [{ label: "Grade", value: h.grade }, { label: "Attendance", value: `${numberFormat.format(h.attendance)} / ${numberFormat.format(h.capacity)}` }, { label: "Fame gained", value: `+${numberFormat.format(metricValue(report.headline.fameGained, 0))}` }],
+      metrics: [{ label: "Grade", value: h.grade }, { label: "Attendance", value: `${numberFormat.format(h.attendance)} / ${numberFormat.format(h.capacity)}` }, { label: "Fame gained", value: renderMetricValue(report.headline.fameGained, signedChange) }],
       destinationUrl,
       referralCode: null,
       createdAt: new Date().toISOString(),
     });
     })();
+    return () => { active = false; };
   }, [isOpen, processing, report, gigId, shareMoment, profileId]);
 
   if (!report) return null;
@@ -108,7 +124,7 @@ export const GigOutcomeReport = ({ isOpen, onClose, outcome, venueName, venueCap
       <DialogHeader className="sr-only"><DialogTitle>Gig Performance Report</DialogTitle></DialogHeader>
       <main className="space-y-4 p-3 sm:p-0">
         <HeadlineResult experience={report} onClose={onClose} processing={processing} cancelled={cancelled} shareInvite={shareInvite} onShareMoment={setShareMoment} />
-        <p id="gig-report-summary" className="sr-only">Post-gig report with headline result, performance story, lessons, timeline, and detailed analysis.</p>
+        <p id="gig-report-summary" className="sr-only">{processing || cancelled ? "Gig status and venue." : "Post-gig report with headline result, performance story, lessons, timeline, and detailed analysis."}</p>
         {processing ? <EmptyState title="Results processing" body="The authoritative outcome is still being prepared. Rewards and progression will appear when processing finishes." /> : cancelled ? <EmptyState title="Gig did not complete" body="This report is limited because the gig was cancelled or abandoned before a full outcome could be recorded." /> : <>
           <HalloweenGigRewardSummary xpBreakdown={outcome?.xp_breakdown} profileId={profileId} />
           <PerformanceStory experience={report} momentHighlights={momentHighlights} />
@@ -124,33 +140,47 @@ export const GigOutcomeReport = ({ isOpen, onClose, outcome, venueName, venueCap
 function HeadlineResult({ experience, onClose, processing, cancelled, shareInvite, onShareMoment }: { experience: GigExperienceDTO; onClose: () => void; processing: boolean; cancelled: boolean; shareInvite: { url: string; text: string } | null; onShareMoment: (moment: CharacterProfileShareMoment) => void }) {
   const h = headlineFromExperience(experience); const best = bestSong(experience.songs); const weak = weakestSong(experience.songs);
   const verdict = cancelled ? "Gig cancelled" : processing ? "Outcome processing" : experience.headline.verdict;
+  if (cancelled || processing) {
+    return <header className="flex flex-wrap items-center justify-between gap-3 border-b p-3 pr-10">
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <h1 className="text-xl font-semibold">{verdict}</h1>
+        <p className="text-sm text-muted-foreground">{experience.gig.venue.name}</p>
+      </div>
+      <Button variant="outline" onClick={onClose}>Continue</Button>
+    </header>;
+  }
   return <section className={uiV2Class ? "rm-game-panel rounded-lg border bg-card p-3" : "sticky top-0 z-10 -mx-3 rounded-b-2xl border bg-background/95 p-4 shadow-sm backdrop-blur sm:static sm:mx-0 sm:rounded-2xl"} aria-labelledby="headline-result-heading">
     <div className="grid gap-4 lg:grid-cols-[1.15fr_2fr]">
-      <div><p className="text-sm text-muted-foreground">Headline result</p><h1 id="headline-result-heading" className={uiV2Class ? "text-4xl font-black tracking-tight text-primary" : "text-5xl font-black tracking-tight sm:text-7xl"}>{uiV2Class && experience.headline.overallRating.status !== "available" && experience.headline.performanceGrade.status !== "available" ? "—" : h.grade}</h1><p className="text-lg font-semibold">{verdict}</p><p className="text-sm text-muted-foreground">{experience.gig.venue.name}</p></div>
+      <div className="min-w-0 [overflow-wrap:anywhere]"><h1 id="headline-result-heading" className="text-sm text-muted-foreground">Headline result</h1><p className={uiV2Class ? "text-4xl font-black tracking-tight text-primary" : "text-5xl font-black tracking-tight sm:text-7xl"}>{uiV2Class && experience.headline.overallRating.status !== "available" && experience.headline.performanceGrade.status !== "available" ? "—" : h.grade}</p><p className="text-lg font-semibold">{verdict}</p><p className="text-sm text-muted-foreground">{experience.gig.venue.name}</p></div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <Metric icon={<Users />} label="Attendance" value={uiV2Class ? `${renderMetricValue(experience.headline.attendance, v => numberFormat.format(v))} / ${renderMetricValue(experience.headline.capacity, v => numberFormat.format(v))}` : `${numberFormat.format(h.attendance)} / ${numberFormat.format(h.capacity)}`} detail={uiV2Class && (experience.headline.attendance.status !== "available" || experience.headline.capacity.status !== "available" || h.capacity <= 0) ? "Occupancy unavailable" : pct(h.attendancePercent)} />
-        <Metric icon={<CircleDot />} label="Crowd verdict" value={experience.headline.verdict || "Not available"} detail={experience.songs.length ? `${experience.songs.length} songs performed` : "No song data"} />
+        <Metric icon={<CircleDot />} label="Performance" value={renderMetricValue(experience.headline.overallRating, score)} detail="Overall rating" />
         <Metric icon={<DollarSign />} label="Profit" value={uiV2Class ? renderMetricValue(experience.headline.netProfit, money) : money(metricValue(experience.headline.netProfit, 0))} detail="Net result" good={uiV2Class && experience.headline.netProfit.status !== "available" ? undefined : metricValue(experience.headline.netProfit, 0) >= 0} />
-        <Metric icon={<TrendingUp />} label="Growth" value={uiV2Class ? renderMetricValue(experience.headline.fansGained, v => `${numberFormat.format(v)} fans`) : `+${numberFormat.format(metricValue(experience.headline.fansGained, 0))} fans`} detail={uiV2Class ? renderMetricValue(experience.headline.fameGained, v => `${numberFormat.format(v)} fame`) : `+${numberFormat.format(metricValue(experience.headline.fameGained, 0))} fame`} />
+        <Metric icon={<TrendingUp />} label="Growth"
+          value={renderMetricValue(experience.headline.fansGained, value => `${signedChange(value)} fans`)}
+          detail={renderMetricValue(experience.headline.fameGained, value => `${signedChange(value)} fame`)} />
         {uiV2Class && <Metric icon={<Star />} label="XP awarded" value={renderMetricValue(experience.progression.totalXpAwarded, v => numberFormat.format(v))} detail="Recorded progression" />}
-        <Metric icon={<Music />} label="Best song" value={best?.title ?? metricValue(experience.headline.bestSongTitle, "Unknown")} detail={best ? score(songScore(best)) : "Missing songs"} />
+        <Metric icon={<Music />} label="Best song" value={best?.title ?? metricValue(experience.headline.bestSongTitle, "Unknown")} detail={best ? score(songScore(best)) : "Score not recorded"} />
         <Metric icon={<Sparkles />} label="Weakest moment" value={weak ? `${weak.title} struggled` : "None recorded"} detail={weak ? score(songScore(weak)) : "Evidence from setlist scores"} />
-        <div className="col-span-2 flex flex-wrap gap-2 md:col-span-2"><Button onClick={onClose}>Continue</Button><Button variant="secondary" asChild><a href="#performance-story">Performance Story</a></Button><Button variant="outline" asChild><a href="#detailed-analysis">Detailed Analysis</a></Button>{!uiV2Class && <Button variant="outline" disabled={!experience.viewer.replayAvailable}>Replay (placeholder)</Button>}{shareInvite ? <Button variant="outline" onClick={async () => {
+        <div className="col-span-2 flex flex-wrap gap-2 md:col-span-2"><Button onClick={onClose}>Continue</Button><Button variant="secondary" asChild><a href="#performance-story">Performance Story</a></Button><Button variant="outline" asChild><a href="#detailed-analysis">Detailed Analysis</a></Button>{shareInvite ? <Button variant="outline" onClick={async () => {
           const key = "rockmundo_gig_referral_share_at";
           if (referralShareOnCooldown(key)) {
             toast.info("You shared a gig recently. Try again later.");
             return;
           }
-          onShareMoment({ version: 1, type: "gig_result", id: experience.gig.id, eyebrow: "LIVE RESULT", headline: experience.gig.venue.name, subheadline: experience.headline.verdict, metrics: [{ label: "Grade", value: h.grade }, { label: "Attendance", value: `${numberFormat.format(h.attendance)} / ${numberFormat.format(h.capacity)}` }, { label: "Fame gained", value: `+${numberFormat.format(metricValue(experience.headline.fameGained, 0))}` }], destinationUrl: shareInvite.url, referralCode: null, shareCooldownKey: key, createdAt: new Date().toISOString() });
+          onShareMoment({ version: 1, type: "gig_result", id: experience.gig.id, eyebrow: "LIVE RESULT", headline: experience.gig.venue.name, subheadline: experience.headline.verdict, metrics: [{ label: "Grade", value: h.grade }, { label: "Attendance", value: `${numberFormat.format(h.attendance)} / ${numberFormat.format(h.capacity)}` }, { label: "Fame gained", value: renderMetricValue(experience.headline.fameGained, signedChange) }], destinationUrl: shareInvite.url, referralCode: null, shareCooldownKey: key, createdAt: new Date().toISOString() });
         }}><Share2 className="mr-2 h-4 w-4" />Share gig result</Button> : null}</div>
       </div>
     </div>
   </section>;
 }
-function Metric({ icon, label, value, detail, good }: { icon: React.ReactNode; label: string; value: string; detail: string; good?: boolean }) { return <div className="rounded-xl border bg-card p-3"><div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">{icon}<span>{label}</span></div><p className={good === false ? "font-bold text-destructive" : "font-bold"}>{value}</p><p className="text-xs text-muted-foreground">{detail}</p></div>; }
+function Metric({ icon, label, value, detail, good }: { icon: React.ReactNode; label: string; value: string; detail: string; good?: boolean }) { return <div className="min-w-0 rounded-xl border bg-card p-3 [overflow-wrap:anywhere]"><div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">{icon}<span>{label}</span></div><p className={good === false ? "font-bold text-destructive" : "font-bold"}>{value}</p><p className="text-xs text-muted-foreground">{detail}</p></div>; }
 
-function PerformanceStory({ experience, momentHighlights }: { experience: GigExperienceDTO; momentHighlights?: GigMoment[] | null }) { const timeline = buildTimeline(experience); return <section id="performance-story" className="space-y-4 scroll-mt-24" aria-labelledby="story-heading"><h2 id="story-heading" className="text-2xl font-bold">Performance Story</h2><Card><CardContent className="grid gap-3 p-4 sm:grid-cols-2"><Metric icon={<Mic2 />} label="Lineup" value={`${experience.performers.length || "No"} performers`} detail={experience.performers.map((p) => p.roleOrInstrument).filter(Boolean).slice(0, 4).join(", ") || "Roles not recorded"} /><Metric icon={<Music />} label="Setlist" value={`${experience.songs.length} songs`} detail={experience.songs.length ? `Opened with ${experience.songs[0].title}` : "Missing songs"} /></CardContent></Card><GigTimeline items={timeline} /><div className="grid gap-3 lg:grid-cols-2">{experience.songs.length ? experience.songs.map((song) => <SongPerformanceCard key={song.id} song={song} />) : <EmptyState title="Missing songs" body="This report has no song-by-song rows. It may be a legacy or incomplete report." />}</div><PerformerHighlights experience={experience} /><Card><CardHeader><CardTitle>Highlights and important events</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">{(momentHighlights?.length ? momentHighlights.map((m) => m.description) : timeline.filter((t) => ["Highlight", "Turning point", "Encore", "Result"].includes(t.label)).map((t) => t.detail)).map((text) => <p key={text} className="rounded-md bg-muted/50 p-2">{text}</p>)}</CardContent></Card></section>; }
-function buildTimeline(experience: GigExperienceDTO): TimelineItem[] { const items: TimelineItem[] = [{ key:"doors", time:"T-30", label:"Doors open", detail:`${experience.gig.venue.name} opens to the crowd.`, tone:"bg-slate-500", icon:<DoorOpen /> }, { key:"crowd", time:"T-10", label:"Crowd enters", detail:`${numberFormat.format(metricValue(experience.headline.attendance, 0))} fans take their places.`, tone:"bg-blue-500", icon:<Users /> }, { key:"band", time:"T+0", label:"Band enters", detail:"The band walks on stage.", tone:"bg-purple-500", icon:<Mic2 /> }]; experience.songs.forEach((song, index) => { items.push({ key:song.id, time:`+${index * 4 + 1}m`, label:"Song starts", detail:`${song.position}. ${song.title} — ${score(songScore(song))}, ${crowdLabel(song)} crowd.`, tone:songScore(song) >= 18 ? "bg-green-500" : songScore(song) < 12 ? "bg-red-500" : "bg-amber-500", icon:<Music />, songId:song.id }); }); const best = bestSong(experience.songs); const weak = weakestSong(experience.songs); if (best) items.push({ key:"highlight", time:"Peak", label:"Highlight", detail:`${best.title} becomes the biggest high point.`, tone:"bg-green-600", icon:<Sparkles />, songId:best.id }); if (weak) items.push({ key:"turning", time:"Shift", label:"Turning point", detail:`${weak.title} defines the main risk in the set.`, tone:"bg-amber-600", icon:<Activity />, songId:weak.id }); items.push({ key:"encore", time:"Finale", label:"Encore", detail: metricValue(experience.headline.overallRating, 0) >= 20 ? "The crowd would have welcomed more." : "No encore momentum was confirmed.", tone:"bg-indigo-500", icon:<Star /> }, { key:"result", time:"End", label:"Result", detail: experience.headline.verdict, tone:"bg-primary", icon:<Flag /> }); return items; }
+function PerformanceStory({ experience, momentHighlights }: { experience: GigExperienceDTO; momentHighlights?: GigMoment[] | null }) { const timeline = buildTimeline(experience);
+  const highlights = [...new Set(momentHighlights?.map(moment => moment.description))]
+    .filter(text => text && text !== experience.headline.verdict && !timeline.some(item => item.detail === text));
+  return <section id="performance-story" className="space-y-4 scroll-mt-24" aria-labelledby="story-heading"><h2 id="story-heading" className="text-2xl font-bold">Performance Story</h2><Card><CardContent className="grid gap-3 p-4 sm:grid-cols-2"><Metric icon={<Mic2 />} label="Lineup" value={`${experience.performers.length || "No"} performers`} detail={experience.performers.map((p) => p.roleOrInstrument).filter(Boolean).slice(0, 4).join(", ") || "Roles not recorded"} /><Metric icon={<Music />} label="Setlist" value={experience.songs.length ? `${experience.songs.length} songs` : "Not recorded"} detail={experience.songs.length ? `Opened with ${experience.songs[0].title}` : "Opener not recorded"} /></CardContent></Card><GigTimeline items={timeline} /><div className="grid gap-3 lg:grid-cols-2">{experience.songs.length ? experience.songs.map((song) => <SongPerformanceCard key={song.id} song={song} />) : <EmptyState title="Missing songs" body="This report has no song-by-song rows. It may be a legacy or incomplete report." />}</div><PerformerHighlights experience={experience} />{highlights.length > 0 && <Card><CardHeader><CardTitle>Highlights and important events</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">{highlights.map(text => <p key={text} className="rounded-md bg-muted/50 p-2">{text}</p>)}</CardContent></Card>}</section>; }
+function buildTimeline(experience: GigExperienceDTO): TimelineItem[] { const items: TimelineItem[] = [{ key:"doors", time:"T-30", label:"Doors open", detail:`${experience.gig.venue.name} opens to the crowd.`, tone:"bg-slate-500", icon:<DoorOpen /> }, { key:"crowd", time:"T-10", label:"Crowd enters", detail:`${numberFormat.format(metricValue(experience.headline.attendance, 0))} fans take their places.`, tone:"bg-blue-500", icon:<Users /> }, { key:"band", time:"T+0", label:"Band enters", detail:"The band walks on stage.", tone:"bg-purple-500", icon:<Mic2 /> }]; experience.songs.forEach((song, index) => { items.push({ key:song.id, time:`+${index * 4 + 1}m`, label:"Song starts", detail:`${song.position}. ${song.title} — ${score(songScore(song))}, ${crowdLabel(song)} crowd.`, tone:songScore(song) >= 18 ? "bg-green-500" : songScore(song) < 12 ? "bg-red-500" : "bg-amber-500", icon:<Music />, songId:song.id }); }); const best = bestSong(experience.songs); const weak = weakestSong(experience.songs); if (best) items.push({ key:"highlight", time:"Peak", label:"Highlight", detail:`${best.title} becomes the biggest high point.`, tone:"bg-green-600", icon:<Sparkles />, songId:best.id }); if (weak) items.push({ key:"turning", time:"Shift", label:"Turning point", detail:`${weak.title} defines the main risk in the set.`, tone:"bg-amber-600", icon:<Activity />, songId:weak.id }); items.push({ key:"encore", time:"Finale", label:"Encore", detail: metricValue(experience.headline.overallRating, 0) >= 20 ? "The crowd would have welcomed more." : "No encore momentum was confirmed.", tone:"bg-indigo-500", icon:<Star /> }, { key:"result", time:"End", label:"Result", detail: renderMetricValue(experience.headline.overallRating, value => `Final score: ${score(value)}`), tone:"bg-primary", icon:<Flag /> }); return items; }
 function GigTimeline({ items }: { items: TimelineItem[] }) { return <Card><CardHeader><CardTitle className="flex items-center gap-2"><Clock className="h-5 w-5" />Gig timeline</CardTitle></CardHeader><CardContent><ol className="space-y-3" aria-label="Chronological gig timeline">{items.map((item) => <li key={item.key} className="grid grid-cols-[4rem_1.5rem_1fr] gap-3"><span className="text-xs text-muted-foreground">{item.time}</span><span className={`mt-1 flex h-6 w-6 items-center justify-center rounded-full text-white ${item.tone}`} aria-hidden="true">{item.icon}</span><div><p className="font-semibold">{item.label}</p><p className="text-sm text-muted-foreground">{item.detail}</p></div></li>)}</ol></CardContent></Card>; }
 function SongPerformanceCard({ song }: { song: GigExperienceSongDTO }) {
   const s = songScore(song);

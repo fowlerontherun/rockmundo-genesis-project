@@ -40,6 +40,16 @@ describe("GigOutcomeReport rebuild", () => {
     expect(screen.getByText("+$42 fans".replace("$", ""))).toBeInTheDocument();
   });
 
+  it("keeps losses signed and never turns missing gains into zero", () => {
+    const experience = makeExperience();
+    experience.headline.fansGained = metric(-12);
+    experience.headline.fameGained = { status: "legacy_missing", reason: "No award" };
+    render(<GigOutcomeReport isOpen onClose={() => undefined} outcome={null} venueName="" venueCapacity={0} experience={experience} />);
+    expect(screen.getByText("-12 fans")).toBeInTheDocument();
+    expect(screen.queryByText("+0 fame")).toBeNull();
+    expect(screen.queryByText(/Replay \(placeholder\)/i)).toBeNull();
+  });
+
   it("renders performance story and timeline chronology", () => {
     render(<GigOutcomeReport isOpen onClose={() => undefined} outcome={null} venueName="" venueCapacity={0} experience={makeExperience()} />);
     expect(screen.getByRole("heading", { name: /performance story/i })).toBeInTheDocument();
@@ -69,8 +79,12 @@ describe("GigOutcomeReport rebuild", () => {
   it("shows processing and cancelled empty states", () => {
     const { rerender } = render(<GigOutcomeReport isOpen onClose={() => undefined} outcome={null} venueName="" venueCapacity={0} experience={makeExperience({ viewer: { ready: false, outcomeId: null, resultReadyAt: null, replayAvailable: false } })} />);
     expect(screen.getByText(/Results processing/i)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Performance Story" })).toBeNull();
+    expect(screen.queryByText("Profit")).toBeNull();
     rerender(<GigOutcomeReport isOpen onClose={() => undefined} outcome={null} venueName="" venueCapacity={0} experience={makeExperience({ gig: { ...makeExperience().gig, status: "cancelled" } })} />);
     expect(screen.getByText(/Gig did not complete/i)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Detailed Analysis" })).toBeNull();
+    expect(screen.queryByText("Growth")).toBeNull();
   });
 
   it("uses mobile-safe single-column cards and accessible timeline labels", () => {
