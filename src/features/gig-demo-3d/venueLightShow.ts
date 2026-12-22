@@ -130,3 +130,26 @@ export function nightSpotCue(p:VenueProfile, source:LightPosition, ordinal:numbe
   const strength = front ? .83+solo*(ordinal%2===0 ? .26:-.20)-breakdown*.24 : .47+chorus*.34-solo*.22-breakdown*.18;
   return {front,target,strength,angle:front ? .23:.19,penumbra:front ? .68:.54,beam:front ? .52:1, color:front?(ordinal%2===0?'#ffe8d2':'#d6e5ff'):null};
 }
+
+
+/** Select at most two real fixtures on opposite sides, favoring front keys.
+ * Smaller rigs get one. No additional shadow maps or lights are allocated. */
+export function concertShadowIndices(p:VenueProfile, positions:readonly LightPosition[]):number[] {
+  if(!positions.length) return [];
+  const front=positions.map((position,index)=>({position,index})).sort((a,b)=>b.position[2]-a.position[2]);
+  const maxZ=front[0].position[2];
+  const row=front.filter(item=>item.position[2]>=maxZ-p.stageDepth*.16).sort((a,b)=>a.position[0]-b.position[0]);
+  const left=row[0].index;
+  const right=row[row.length-1].index;
+  return positions.length<=4 || left===right?[left]:[left,right];
+}
+
+/** Depth haze in world units. Big venues should not become an opaque fog wall
+ * in wide shots. Lighting cues alter density gradually, never by flashing. */
+export function concertAtmosphere(p:VenueProfile,section:PerformanceSection|undefined,progress:number) {
+  const base=Math.max(.008,Math.min(.023,.34/Math.max(12,p.stageDepth+p.crowdDepth*.32)));
+  const u=Number.isFinite(progress)?progress:0;
+  const amount=ease(u/.18)*(1-ease((u-.82)/.18));
+  const variation=section==='chorus' ? .14:section==='breakdown'?-.12:section==='solo' ? .06:0;
+  return base*(1+variation*amount);
+}
