@@ -775,7 +775,21 @@ describe('appearance boundaries', () => {
       (a: ReturnType<typeof defaultAppearance>) => { a.head.skinDetail = 'glitter' as never; },
       (a: ReturnType<typeof defaultAppearance>) => { a.head.eyeColor = 'green'; },
       (a: ReturnType<typeof defaultAppearance>) => { a.body.muscle = 'impossible' as never; },
-    ]) { const value = defaultAppearance(); edit(value); expect(appearanceSchema.safeParse(value).success).toBe(false); expect(resolveAppearance(value, 'safe')).toEqual(defaultAppearance('safe')); }
+    ]) {
+      const value = defaultAppearance();
+      value.equipment.bottom.color = '#123abc';
+      edit(value);
+      const parsed = appearanceSchema.safeParse(value);
+      if (parsed.success) throw new Error('Invalid avatar accepted');
+      const repaired = resolveAppearance(value, 'safe');
+      expect(appearanceSchema.safeParse(repaired).success).toBe(true);
+      expect(repaired.equipment.bottom).toEqual(value.equipment.bottom);
+      for (const issue of parsed.error.issues) {
+        expect(repaired).toHaveProperty(issue.path, issue.path.reduce<unknown>(
+          (node, key) => (node as Record<PropertyKey, unknown>)[key], defaultAppearance('safe'),
+        ));
+      }
+    }
     expect(appearanceSchema.safeParse({ ...defaultAppearance(), bonus: 100 }).success).toBe(false);
   });
 });
@@ -873,7 +887,7 @@ describe('V1 starter clothing safety gate', () => {
 
 describe('expanded starter wardrobe', () => {
   it.each(['masculine', 'feminine'] as const)('renders and preserves the full starter wardrobe on the %s gig rig', frame => {
-    const expectedCounts = { top: 21, bottom: 18, footwear: 10 } as const;
+    const expectedCounts = { top: 21, bottom: 19, footwear: 10 } as const;
     for (const slot of SLOTS) {
       expect(STARTER_ITEMS[slot]).toHaveLength(expectedCounts[slot]);
       expect(new Set(STARTER_ITEMS[slot].map(item => item.id)).size).toBe(STARTER_ITEMS[slot].length);
