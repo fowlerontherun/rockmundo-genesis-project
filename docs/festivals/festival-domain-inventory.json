@@ -5,6 +5,182 @@
   "note": "Verified against repository. Every festival-touching asset appears here. Dispositions: remove | replace | reuse | adapt | archive | unknown_requires_investigation. PR3 adds authorised setup-shell retrieval, server rollout config, canonical active-profile founding, company-limit enforcement and personal-ledger founding fees.",
   "routes": [
     {
+      "path": "/mobile/festivals",
+      "kind": "route",
+      "target": "MobileFestivals",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "low"
+    },
+    {
+      "path": "/mobile/festivals/:festivalCompanyIdentifier",
+      "kind": "route",
+      "target": "MobileFestivalDetail",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "low"
+    },
+    {
+      "path": "/world/festivals/:festivalCompanyIdentifier",
+      "kind": "route",
+      "target": "PublicFestivalPage",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "low"
+    },
+    {
+      "path": "/world/festivals/:festivalCompanyIdentifier/editions/:editionIdentifier",
+      "kind": "route",
+      "target": "PublicFestivalEditionPage",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "low"
+    },
+    {
+      "path": "/festival-company/new",
+      "kind": "route",
+      "target": "FestivalFoundingPage",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId",
+      "kind": "route",
+      "target": "FestivalCompanyHome",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/upgrades",
+      "kind": "route",
+      "target": "FestivalUpgradesPage",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions",
+      "kind": "route",
+      "target": "FestivalCompanyHome",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId",
+      "kind": "route",
+      "target": "FestivalEditionShell",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/schedule",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/site",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/sponsorship",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/applications",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/contracts",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/operations",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/finance",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/launch",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/live",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/settlement",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/festival-company/:festivalCompanyId/editions/:editionId/history",
+      "kind": "route",
+      "target": "FestivalEditionWorkspace",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/admin/festivals/:festivalCompanyId",
+      "kind": "route",
+      "target": "FestivalsAdminPage",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
+      "path": "/admin/festivals/:festivalCompanyId/editions/:editionId",
+      "kind": "route",
+      "target": "FestivalsAdminPage",
+      "disposition": "reuse",
+      "removal_phase": null,
+      "risk": "medium"
+    },
+    {
       "path": "/companies/festivals/:festivalCompanyId/setup",
       "kind": "route",
       "target": "FestivalCompanySetupPage",
@@ -16,9 +192,9 @@
     {
       "path": "/world/festivals",
       "kind": "route",
-      "target": "PreserveQueryRedirect->/festivals",
-      "disposition": "replace",
-      "removal_phase": 6,
+      "target": "PublicFestivalDirectory",
+      "disposition": "reuse",
+      "removal_phase": null,
       "risk": "low"
     },
     {
@@ -32,9 +208,9 @@
     {
       "path": "/festivals",
       "kind": "route",
-      "target": "FestivalBrowser",
-      "disposition": "replace",
-      "removal_phase": 6,
+      "target": "PreserveQueryRedirect->/world/festivals",
+      "disposition": "adapt",
+      "removal_phase": null,
       "risk": "medium"
     },
     {

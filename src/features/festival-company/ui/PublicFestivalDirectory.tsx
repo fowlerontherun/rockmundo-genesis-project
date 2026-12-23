@@ -17,6 +17,7 @@ import { formatFestivalLaunchMoney } from "../domain/festivalLaunch";
 import { FestivalBrandArtwork } from "./FestivalBrandArtwork";
 import { Input } from "@/components/ui/input";
 import {
+  admissionsSoldOut,
   DIRECTORY_FILTERS,
   festivalSaleLabel,
   filterDirectoryFestivals,
@@ -235,7 +236,8 @@ export default function PublicFestivalDirectory() {
 
       <section aria-label="Festival directory" className={uiV2Class ? "grid gap-2 sm:grid-cols-2 xl:grid-cols-3" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"}>
         {!isLoading && !isError && visibleFestivals.map((festival) => {
-          const availableAdmission = festival.ticketProducts.filter((product) => product.productClass === "admission" && product.availableQuantity > 0 && product.saleStatus === "tickets_on_sale" && festival.launchStatus === "tickets_on_sale");
+          const soldOut = admissionsSoldOut(festival);
+          const availableAdmission = soldOut ? [] : festival.ticketProducts.filter((product) => product.productClass === "admission" && product.availableQuantity > 0 && product.saleStatus === "tickets_on_sale" && festival.launchStatus === "tickets_on_sale");
           const admissionCurrencies = new Set(availableAdmission.map((product) => product.currency));
           // Minor amounts cannot be compared across different currencies.
           const lowest = admissionCurrencies.size <= 1
@@ -251,10 +253,6 @@ export default function PublicFestivalDirectory() {
           const announcedArtists = Array.from(
             new Set((festival.lineup ?? []).map((entry) => entry.artistName).filter(Boolean)),
           );
-          // Admission sell-outs must not be masked by unsold add-ons or VIP upgrades.
-          const soldOut = festival.ticketSales && festival.ticketSales.admissionTicketAllocation > 0
-            ? festival.ticketSales.admissionTicketsAvailable === 0
-            : festival.soldOut;
           const lineupPreview = announcedArtists.slice(0, 3);
           const remainingArtists = Math.max(0, announcedArtists.length - lineupPreview.length);
 

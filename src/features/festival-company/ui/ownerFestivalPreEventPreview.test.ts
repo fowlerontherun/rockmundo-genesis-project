@@ -1,3 +1,5 @@
+import { admissionsSoldOut, festivalSaleLabel } from "@/features/festivals/guidance/festivalGuidance";
+import { festivalLaunchInvalidations } from "../application/festivalCacheInvalidations";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -32,8 +34,8 @@ describe("pre-event Festival owner and directory sales preview", () => {
 
   it("keeps sales up to date and previews the complete publicly announced lineup", () => {
     expect(owner).toContain("festivalRoutes.publicCompany(slug)");
-    expect(hooks).toContain('c.invalidateQueries({queryKey:["festival-sales-summary",id]})');
-    expect(hooks).toContain('c.invalidateQueries({queryKey:["festival-sales-summary"]})');
+    expect(festivalLaunchInvalidations).toContainEqual(["festival-sales-summary"]);
+    expect(hooks).toContain('queryClient.invalidateQueries({ queryKey: ["festival-sales-summary"] })');
     expect(hooks).toContain("refetchInterval:60_000");
   });
 
@@ -43,13 +45,20 @@ describe("pre-event Festival owner and directory sales preview", () => {
     expect(owner).toContain("Sales by ticket type");
     expect(owner).toContain("Forecast attendance and future simulated sales are not included.");
     expect(owner).toContain("useFestivalPlayerTicketSalesBreakdown");
-    expect(hooks).toContain('c.invalidateQueries({queryKey:["festival-player-sales-breakdown"]})');
+    expect(hooks).toContain('queryClient.invalidateQueries({ queryKey: ["festival-player-sales-breakdown"] })');
   });
 
   it("marks a festival sold out when admissions sell out even if upgrades remain", () => {
-    expect(directory).toContain("festival.ticketSales.admissionTicketAllocation > 0");
-    expect(directory).toContain("festival.ticketSales.admissionTicketsAvailable === 0");
-    expect(directory).toContain('soldOut ? "Sold out" :');
+    const ticketSales = { admissionTicketAllocation: 50, admissionTicketsAvailable: 0 };
+    const soldOut = admissionsSoldOut({ soldOut: false, ticketSales });
+    expect(soldOut).toBe(true);
+    expect(festivalSaleLabel("tickets_on_sale", soldOut)).toBe("Sold out");
+    expect(admissionsSoldOut({soldOut:false,ticketSales:{...ticketSales,admissionTicketsAvailable:1}})).toBe(false);
+    expect(admissionsSoldOut({soldOut:false,ticketSales:{...ticketSales,admissionTicketAllocation:0}})).toBe(false);
+    expect(admissionsSoldOut({soldOut:true,ticketSales:null})).toBe(true);
+    expect(directory).toContain("admissionsSoldOut(festival)");
+    expect(directory).toContain("festivalSaleLabel(festival.launchStatus, soldOut)");
+    expect(directory).toContain("availableAdmission = soldOut ? []");
     expect(directory).toContain('"Admission sold out"');
   });
 });

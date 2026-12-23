@@ -77,6 +77,21 @@ The #5523 and #5524 agreement changes merged cleanly in that order. [Candidate 3
 
 The family and band capture archive contains 80 Chromium images comparing f8b4d80 with 6e2ecf2. Child detail, family timeline, band agreement dashboard and departure were mounted with synthetic state in both modes at five widths. No document overflow was measured. Authenticated shell, artwork approval and real device checks remain pending.
 
+### Merged through #5530
+
+[Run 51152451772](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51152451772) used a3136f1, identical to the tree of adb2c18. Both flags passed TypeScript, baseline lint, production builds and all five simulated browser entry checks. Each passed 6,942 of 7,044 cases, with 102 failures in 80 files. Crafting and dog portraits cleared. The rehearsal funding assertion expected a removed type cast. Two procedural clothing tests still assumed fallback meshes when canvas compositing succeeded in CI. All three stay open pending combined verification.
+
+[Main run 51280940551](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51280940551) on 1a3a4b1 through #5554 passed builds, baseline lint, typechecks and 5/5 simulated Chromium entry checks in each mode. Both flags passed 7,043 of 7,145 cases. The same 102 failures reproduced across 80 files as on a3136f1. The festival follow-up passed 65 targeted tests per mode. Verify the last admission, stale character and purchase refresh in staging with two isolated accounts.
+
+### Festival and character action follow-ups
+
+- #5557 checks the combined admission allocation against product availability in the directory, on-sale filter and checkout. Added 22 missing paths to the festival inventory including nested companion and edition routes. Validate purchase, retries and resumption on a staging character.
+- #5558 blocks a band debit after the active profile changes even with unchanged balances. 40 tests per flag.
+- #5559 keeps one active surface texture for paired limbs. 28 tests per flag cover canvas drawing and fallback geometry. Check late image arrival and movement on physical devices.
+- #5561 checks attendance identity on check-in and departure. 85 tests per flag. Verify scheduled completion against real server time.
+
+[Initial combined run](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51282518290) on dff9d29 includes the four branches before the later #5557 visual and inventory corrections. Retest together before promotion. The 60-image festival archive covers five widths in both modes on the directory, overview and ticket page. In the 390 px enabled fixture, page height fell from 2,036 to 1,463 px. No horizontal document overflow. Fixtures used isolated pages, synthetic data and a stale product count. Staging and shell checks remain pending.
+
 ## Master checklist
 
 [Route matrix](routes.csv) covers 497 JSX entries including layouts, index children, redirects, catchalls and admin boundaries. Paths include parent scopes and festival patterns. Boundary describes JSX nesting only. For each row record legacy, enabled and responsive results with SHA, evidence link or blocking issue. Test cold deep link, back, reload, query persistence, missing or inaccessible IDs, empty/error/retry and normal actions. A redirect passes only if its final target preserves the intended action and state.

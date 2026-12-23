@@ -4,8 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PublicFestivalPage from "./PublicFestivalPage";
 
-const mocks = vi.hoisted(() => ({ signedIn: true, profileId: "a" as string | null, festival: vi.fn(), wallet: vi.fn(), purchase: vi.fn() }));
-vi.mock("@/hooks/useActiveProfile", () => ({ useActiveProfile: () => ({ profileId: mocks.profileId }) }));
+const mocks = vi.hoisted(() => ({ active: vi.fn(), signedIn: true, profileId: "a" as string | null, festival: vi.fn(), wallet: vi.fn(), purchase: vi.fn() }));
+vi.mock("@/services/profileService", () => ({ getActiveProfile: mocks.active }));
+vi.mock("@/hooks/useActiveProfile", () => ({ useActiveProfile: () => ({ profileId: mocks.profileId, userId: "user" }) }));
 vi.mock("@/hooks/use-auth-context", () => ({ useAuth: () => ({ user: mocks.signedIn ? { id: "account" } : null }) }));
 vi.mock("../data/festivalCompanyRepository", () => ({
   getPublicFestival: mocks.festival, getMyFestivalTickets: mocks.wallet, purchaseFestivalTickets: mocks.purchase,
@@ -40,6 +41,7 @@ const page = (entry = "/world/festivals/festival") => <MemoryRouter initialEntri
 const openWallet = async () => { fireEvent.click(await screen.findByRole("button", { name: /My tickets/ })); return screen.findByRole("tabpanel", { name: "Tickets" }); };
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  mocks.active.mockImplementation(async () => ({ id: mocks.profileId }));
   mocks.signedIn = true; mocks.profileId = "a"; mocks.festival.mockResolvedValue(festival); mocks.wallet.mockResolvedValue([]); mocks.purchase.mockResolvedValue({ tickets: [ticket] });
 });
 afterEach(() => { cleanup(); client.clear(); vi.clearAllMocks(); });
@@ -125,6 +127,7 @@ describe("public festival recovery with real query hooks", () => {
     ["expired", { startsAt: "2000-01-01", endsAt: "2000-01-02" }],
     ["cancelled", { launchStatus: "cancelled_before_event" }],
     ["sold out", { ticketProducts: [{ ...festival.ticketProducts[0], availableQuantity: 0 }] }],
+    ["exhausted admission allocation with stale products", { soldOut: false, ticketSales: { admissionTicketsAvailable: 0, admissionTicketAllocation: 5, admissionTicketsSold: 5 } }],
     ["edition sold out", { soldOut: true }],
     ["paused", { ticketProducts: [{ ...festival.ticketProducts[0], saleStatus: "paused" }] }],
   ] as const)("prevents %s purchases", async (_, overrides) => {
@@ -132,6 +135,10 @@ describe("public festival recovery with real query hooks", () => {
     render(page("/world/festivals/festival?tab=tickets"));
     const wallet = within(await screen.findByRole("tabpanel", { name: "Tickets" }));
     expect(wallet.getByRole("spinbutton")).toBeDisabled();
+    if ("soldOut" in overrides) {
+      expect(wallet.getByText(/Admission sold out/)).toBeVisible();
+      expect(wallet.queryByText(/10 available/)).toBeNull();
+    }
     expect(wallet.queryByRole("button", { name: "Confirm purchase" })).toBeNull();
     expect(mocks.purchase).not.toHaveBeenCalled();
   });
@@ -149,6 +156,26 @@ describe("public festival recovery with real query hooks", () => {
     expect(within(wallet).getByRole("button", { name: "Sales verification pending" })).toBeDisabled();
     expect(within(wallet).getByRole("spinbutton")).toBeDisabled();
   });
+  it("rejects a stale character before dispatching a purchase", async () => {
+    mocks.active.mockResolvedValueOnce({ id: "different" });
+    render(page());
+    const wallet = within(await openWallet());
+    fireEvent.click(wallet.getByRole("button", { name: "Confirm purchase" }));
+    expect(await screen.findByText(/active character changed/i)).toBeVisible();
+    expect(mocks.purchase).not.toHaveBeenCalled();
+  });
+
+  it("refreshes directory, public ticket supply and launch-scoped owner summaries after payment", async () => {
+    const keys = [["festival-directory", {}], ["public-festival", "other"], ["public-festival-tickets", "launch"],
+      ["festival-sales-summary", "company", "launch"], ["festival-player-sales-breakdown", "company", "launch"]];
+    keys.forEach(key => client.setQueryData(key, {}));
+    render(page());
+    const wallet = within(await openWallet());
+    fireEvent.click(wallet.getByRole("button", { name: "Confirm purchase" }));
+    await wallet.findByText(/Purchase complete/);
+    for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+
   it("rejects invalid quantities and submits one order on rapid repeated activation", async () => {
     render(page());
     const wallet = within(await openWallet());

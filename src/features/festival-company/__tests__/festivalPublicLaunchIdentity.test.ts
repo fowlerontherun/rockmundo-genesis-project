@@ -97,7 +97,9 @@ describe("public Festival launch identity", () => {
     const repository = readFileSync("src/features/festival-company/data/festivalCompanyRepository.ts", "utf8");
     expect(repository).toContain('launchRpc("get_public_festival_with_identity"');
     expect(repository).toContain('isMissingPublicRpc(verified.error,"get_public_festival_with_identity")');
-    expect(page).toContain("!f.festivalLaunchId || buy.isPending");
+    expect(page).toContain("const salesOpen = !!f.festivalLaunchId");
+    expect(page).toContain("const canSubmit = salesOpen && hasPurchasingCharacter && validQuantity && !buy.isPending");
+    expect(page).toContain("if (!canSubmit || !f.festivalLaunchId || purchaseInFlight.current) return");
     expect(page).toContain("festivalLaunchId: f.festivalLaunchId");
     expect(page).toContain('festivalLaunchId={f.festivalLaunchId ?? ""}');
     expect(page).not.toContain("festivalLaunchId: f.id");
