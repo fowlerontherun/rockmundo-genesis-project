@@ -30,8 +30,15 @@ describe('crowd phone attachment', () => {
     expect(sample().distanceTo(expected)).toBeLessThan(1e-6);
     expect(JSON.stringify(poses)).toBe(before);
   });
+  it('keeps the non-cheering hand lowered and follows the raised hand in asymmetric poses', () => {
+    const phase=Math.PI/2.8/2;
+    expect(crowdPoseAnchor(poses,10,phase,1).y).toBeCloseTo(poses.raised.y);
+    expect(crowdPoseAnchor(poses,11,phase,1)).toEqual(poses.idle);
+    const packed=new Float32Array([5+11*16+.25,16*255,1,1]);
+    expect(blendedCrowdHand(poses,packed[0],packed[1],packed[2],packed[3],0).y).toBeCloseTo((poses.idle.y+poses.raised.y)/2);
+  });
   it('has finite anchors for all supported animation modes', () => {
-    for (let mode = 0; mode <= 9; mode++) {
+    for (let mode = 0; mode <= 11; mode++) {
       for (const phase of [0, .2, 5, 120]) expect(crowdPoseAnchor(poses, mode, phase, .7).toArray().every(Number.isFinite)).toBe(true);
     }
   });
