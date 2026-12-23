@@ -1,3 +1,4 @@
+import { instrumentFinish, equipmentBump } from './instrumentSurfaceDetail';
 import { LUTHIERY_BODY_PATHS } from "@/features/luthiery/bodyShapes";
 import * as T from 'three';
 import { batchStaticMeshes, box, cylinder, rod, matte, metal, buildGuitar, buildHandInstrument } from './stage';
@@ -212,7 +213,12 @@ function applyLuthieryInstrumentVisual(root: T.Group, visual?: LuthieryInstrumen
     };
     const finish = String(spec.finishId ?? '');
     if (finish === 'finish-natural') body.material.color.set(option('body').includes('mahogany') ? '#74452f' : option('body').includes('korina') ? '#a67849' : '#9a6949');
-    body.material.roughness = finish === 'finish-worn' ? .75 : finish === 'finish-satin' ? .55 : .24;
+    const finishDetail = instrumentFinish(finish);
+    body.material.roughness = finishDetail.roughness;
+    if (body.material instanceof T.MeshPhysicalMaterial) {
+        body.material.clearcoat = finishDetail.clearcoat;
+        body.material.clearcoatRoughness = finishDetail.clearcoatRoughness;
+    }
     const neck = root.getObjectByName('instrument-neck') as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | undefined;
     if (neck) {
         neck.material.color.set(option('neck').includes('mahogany') ? '#74452f' : '#c4935d');
@@ -256,6 +262,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         emissive: '#3a2415',
         emissiveIntensity: .08,
     });
+    let cymbalSurface: T.MeshStandardMaterial | null = null;
     const tools: T.Object3D[] = [];
     const moving: ((t: number, energy: number) => void)[] = [];
     let l: Point = [.23, 1.1, .4], r: Point = [-.23, 1.1, .4], seated = false;
@@ -569,7 +576,13 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         }
         for (const [x, y, z, rad] of [[-.75, 1.3, .65, .3], [.7, 1.46, 1, .34], [-.52, 1.04, .38, .2]]) {
             stand(root, x, z, y);
-            const cymbal = cylinder(root, rad * .2, rad, .035, [x, y, z], electronic ? black : brass, 32);
+            if (!electronic && !cymbalSurface) {
+                cymbalSurface = brass.clone();
+                cymbalSurface.roughness = .38;
+                cymbalSurface.bumpMap = equipmentBump('cymbal');
+                cymbalSurface.bumpScale = .00065;
+            }
+            const cymbal = cylinder(root, rad * .2, rad, .035, [x, y, z], electronic ? black : cymbalSurface!, 32);
             cymbal.name = 'playing-cymbal';
             moving.push((t, e) => {
                 const ring = cymbalStrikeMotion(id, x, t, e);
