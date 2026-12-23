@@ -1778,7 +1778,7 @@ export class DemoCrowd {
     private televisionStage: 'main_stage' | 'stage_b' | 'rock_stage' | 'studio_floor' = 'main_stage';
     setTelevisionStage(stage: 'main_stage' | 'stage_b' | 'rock_stage' | 'studio_floor') { this.televisionStage = stage; }
     constructor(sources: T.Object3D[], scene: T.Scene, seed = 85043, private venue?: VenueProfile, library?: ModelLibrary, merch: ResolvedMerchWearable | null = null, merchSignal: MerchCrowdSignal | null = null, genre: string | null = null) {
-        const random = seededRandom(seed), material = crowdMaterial(this.time), appearances = crowdAppearances(seed, genre);
+        const random = seededRandom(seed), material = crowdMaterial(this.time,venue?.kind!=='tv_studio'), appearances = crowdAppearances(seed, genre);
         const merchChance = merch ? crowdMerchChance({ fanLoyalty: 0, bandFame: merchSignal?.fameScore ?? 0, merchPopularity: merchSignal?.merchPopularityScore ?? 0, onSale: merchSignal?.onSale ?? false }) : 0;
         if (merch) appearances.forEach((appearance, kind) => { if (fanWearsBandMerch(String(seed), kind, merchChance)) { appearance.equipment.top.itemId = merch.product_type.toLowerCase().includes('hoodie') ? 'starter.top.hoodie' : merch.product_type.toLowerCase().includes('long sleeve') || merch.product_type.toLowerCase().includes('crewneck') ? 'starter.top.long-sleeve' : 'starter.top.casual'; appearance.equipment.top.color = merch.garment_color; } });
         this.transform.rotation.order = 'YXZ';
