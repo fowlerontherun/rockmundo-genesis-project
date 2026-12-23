@@ -1,3 +1,4 @@
+import { admissionsSoldOut } from "../application/festivalTicketPurchaseRetry";
 import "@/components/fm/ui-v2.css";
 import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useRef, useState } from "react";
@@ -153,7 +154,8 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   const eventPhase = getFestivalPublicEventPhase(f.startsAt, f.endsAt, now);
   const cancelled = f.launchStatus === "cancelled_before_event";
   const eventPhaseLabel = festivalVisitorEventLabel(eventPhase, f.launchStatus);
-  const salesStatus = festivalVisitorSalesLabel(eventPhase, f.launchStatus, f.soldOut);
+  const soldOut = admissionsSoldOut(f);
+  const salesStatus = festivalVisitorSalesLabel(eventPhase, f.launchStatus, soldOut);
   const publishedSponsors = orderFestivalPublicSponsors(f.sponsors);
   // Audit the raw immutable projection before display-only deduplication.
   // Historical public projections can predate editor-side URL validation.
@@ -175,7 +177,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   const myWristband = memorabiliaError ? undefined : wristbandForPublicFestival(myAttendance, festivalMemorabilia);
   const hasAdmissionTicket = !walletError && !walletWaiting && hasIssuedFestivalAdmission(myFestivalTickets);
   const admissionOnSale = !!f.festivalLaunchId && !cancelled && eventPhase !== "dates_ended" &&
-    f.launchStatus === "tickets_on_sale" && !f.soldOut &&
+    f.launchStatus === "tickets_on_sale" && !soldOut &&
     f.ticketProducts.some((product) => product.productClass === "admission" &&
       product.saleStatus === "tickets_on_sale" && product.availableQuantity > 0);
   const featuredTab: FestivalTab = hasAdmissionTicket || admissionOnSale ? "tickets" : "lineup";
@@ -567,7 +569,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
                 const quantity = quantities[p.id] ?? 1;
                 const validQuantity = Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= limit;
                 const salesOpen = !!f.festivalLaunchId && eventPhase !== "dates_ended"
-                  && !(f.soldOut && p.productClass === "admission")
+                  && !(soldOut && p.productClass === "admission")
                   && f.launchStatus === "tickets_on_sale" && p.saleStatus === "tickets_on_sale"
                   && Number.isSafeInteger(limit) && limit > 0;
                 const canSubmit = salesOpen && hasPurchasingCharacter && validQuantity && !buy.isPending;
@@ -616,7 +618,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
                           }, { onSettled: () => { purchaseInFlight.current = false; } });
                         }}
                       >
-                        {buy.isPending && activePurchaseProductId === p.id ? "Completing purchase…" : !hasPurchasingCharacter ? "Select a character" : !f.festivalLaunchId ? "Sales verification pending" : eventPhase === "dates_ended" ? "Festival ended" : p.availableQuantity === 0 || (f.soldOut && p.productClass === "admission") ? "Sold out" : !salesOpen ? "Sales unavailable" : "Confirm purchase"}
+                        {buy.isPending && activePurchaseProductId === p.id ? "Completing purchase…" : !hasPurchasingCharacter ? "Select a character" : !f.festivalLaunchId ? "Sales verification pending" : eventPhase === "dates_ended" ? "Festival ended" : p.availableQuantity === 0 || (soldOut && p.productClass === "admission") ? "Sold out" : !salesOpen ? "Sales unavailable" : "Confirm purchase"}
                       </Button>}
                       {buy.isError && activePurchaseProductId === p.id && <p role="alert">{buy.error.message.replaceAll("_", " ")}</p>}
                       {buy.isSuccess && activePurchaseProductId === p.id && (

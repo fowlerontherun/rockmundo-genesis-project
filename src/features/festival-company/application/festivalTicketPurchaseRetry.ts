@@ -1,3 +1,12 @@
+/** An upgrade can remain available after the last admission sells. */
+export function admissionsSoldOut(festival: {
+  soldOut: boolean;
+  ticketSales?: { admissionTicketAllocation: number; admissionTicketsAvailable: number } | null;
+}) {
+  const sales = festival.ticketSales;
+  return festival.soldOut || Boolean(sales && sales.admissionTicketAllocation > 0 && sales.admissionTicketsAvailable === 0);
+}
+
 export interface FestivalPurchaseAttempt {
   festivalLaunchId: string;
   ticketProductId: string;
