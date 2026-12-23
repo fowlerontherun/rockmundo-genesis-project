@@ -23,7 +23,7 @@ export interface VipStatus {
   subscription: VipSubscription | null;
 }
 
-export const useVipStatus = () => {
+export const useVipStatus = (enabled = true) => {
   const { userId } = useActiveProfile();
 
   return useQuery({
@@ -85,7 +85,7 @@ export const useVipStatus = () => {
         subscription: data as VipSubscription,
       };
     },
-    enabled: !!userId,
+    enabled: enabled && !!userId,
     staleTime: 15_000,
     refetchInterval: 15_000,
     refetchOnWindowFocus: true,
