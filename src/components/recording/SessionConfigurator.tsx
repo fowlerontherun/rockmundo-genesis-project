@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { RecordingArrangementPlanner } from "@/features/stagecraft/RecordingArrangementPlanner";
 import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -622,6 +623,8 @@ export const SessionConfigurator = ({
           )}
         </CardContent>
       </Card>
+
+      {!starterOnly && profileId && <RecordingArrangementPlanner profileId={profileId} bandId={effectiveBandId || null} song={song} version={recordingVersion} />}
 
       {/* Orchestra */}
       {!starterOnly && <Card>
