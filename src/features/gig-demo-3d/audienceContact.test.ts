@@ -1,0 +1,53 @@
+import {describe,expect,it} from 'vitest';
+import * as T from 'three';
+import {audienceContact,buildAudienceContact} from './audienceContact';
+
+describe('audience ground contact shadows',()=>{
+  it('anchors shadows to the floor and fades and broadens them when a fan jumps',()=>{
+    const planted=audienceContact(2,0,4,1,true)!;
+    const jumping=audienceContact(2,.3,4,1,true)!;
+    expect(planted.y).toBe(.012);
+    expect(jumping.y).toBe(planted.y);
+    expect(jumping.opacity).toBeLessThan(planted.opacity);
+    expect(jumping.width).toBeGreaterThan(planted.width);
+    expect(jumping.depth).toBeGreaterThan(planted.depth);
+    expect(audienceContact(2,.7,4,1,true)).toBeNull();
+    expect(audienceContact(2,0,4,1,false)).toBeNull();
+    expect(audienceContact(NaN,0,4,1,true)).toBeNull();
+    expect(audienceContact(2,-.2,4,1,true)).toBeNull();
+  });
+  it('keeps one bounded batch, ignores absent/surfing fans and respects graphics settings',()=>{
+    const scene=new T.Scene();
+    const batch=buildAudienceContact(scene,2);
+    const mesh=scene.children[0] as T.InstancedMesh<T.PlaneGeometry,T.ShaderMaterial>;
+    expect(mesh.visible).toBe(false);
+    batch.begin(true,.6);
+    batch.add(1,0,3,1,true);
+    batch.add(2,0,3,1,false);
+    batch.add(3,.2,3,1,true);
+    batch.add(4,0,3,1,true);
+    batch.end();
+    expect(scene.children).toHaveLength(1);
+    expect(mesh.count).toBe(2);
+    expect(mesh.material.uniforms.house.value).toBe(.6);
+    const matrix=new T.Matrix4(),position=new T.Vector3();
+    mesh.getMatrixAt(1,matrix);
+    position.setFromMatrixPosition(matrix);
+    expect(position.toArray()[0]).toBeCloseTo(3);
+    expect(position.y).toBeCloseTo(.012);
+    batch.begin(true,2);
+    expect(mesh.count).toBe(0);
+    expect(mesh.material.uniforms.house.value).toBe(1);
+    batch.begin(false,0);
+    batch.add(1,0,3,1,true);
+    batch.end();
+    expect(mesh.count).toBe(0);
+    expect(mesh.visible).toBe(false);
+    batch.begin(true,0);
+    batch.add(1,0,3,1,true);
+    batch.hide();
+    expect(mesh.visible).toBe(false);
+    expect(mesh.count).toBe(0);
+    mesh.geometry.dispose();mesh.material.dispose();mesh.dispose();
+  });
+});
