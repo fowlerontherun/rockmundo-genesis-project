@@ -66,7 +66,6 @@ export function applyInstrumentFingerPose(
     seconds,
     energy,
     reduced,
-    phase = 0,
   } = options;
   const motion = reduced ? 0 : T.MathUtils.clamp(energy, 0, 1);
   const clock = reduced ? 0 : Math.max(0, seconds);
