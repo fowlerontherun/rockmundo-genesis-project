@@ -1,3 +1,4 @@
+import { atlasRouteCoordinates } from './atlasRoute';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Loader2 } from 'lucide-react';
@@ -62,7 +63,8 @@ function loadMapLibre(): Promise<MapLibreRuntime> {
       }
       script.addEventListener('load', () => {
         script.dataset.loaded = 'true';
-        window.maplibregl ? resolve() : reject(new Error('MapLibre runtime did not initialise'));
+        if (window.maplibregl) resolve();
+        else reject(new Error('MapLibre runtime did not initialise'));
       }, { once: true });
       script.addEventListener('error', () => reject(new Error('MapLibre runtime failed to load')), { once: true });
       if (!existing) {
@@ -132,7 +134,7 @@ const InteractiveWorldMap = ({ cities, currentCityId, onCityClick, routeCityIds 
       } catch {
         webglSupported = false;
       }
-      logDiagnostic(`loading MapLibre; container=${Math.round(rect.width)}x${Math.round(rect.height)}; webgl=${webglSupported}; cities=${cities.length}`);
+      logDiagnostic(`loading MapLibre; container=${Math.round(rect.width)}x${Math.round(rect.height)}; webgl=${webglSupported}`);
 
       try {
         const maplibregl = await loadMapLibre();
@@ -339,20 +341,15 @@ const InteractiveWorldMap = ({ cities, currentCityId, onCityClick, routeCityIds 
     };
   }, [cities, currentCityId, navigate, mapReady, cityValues, valueMode]);
 
+  const routeSource = routeCities ?? cities;
+
   // Draw the player's proposed tour directly on the globe, without changing bookings.
   useEffect(() => {
     const activeMap = map.current;
     if (!activeMap) return;
     const sourceId = 'atlas-draft-route';
     const layerId = 'atlas-draft-route-line';
-    const cityIndex = new Map((routeCities ?? cities).map(city => [city.id, city]));
-    const points = routeCityIds.flatMap(id => {
-      const city = cityIndex.get(id);
-      if (!city || city.latitude == null || city.longitude == null ||
-          !Number.isFinite(city.latitude) || !Number.isFinite(city.longitude) ||
-          Math.abs(city.latitude) > 90 || Math.abs(city.longitude) > 180) return [];
-      return [[city.longitude, city.latitude]];
-    });
+    const points = atlasRouteCoordinates(routeSource, routeCityIds);
     const updateRoute = () => {
       if (!activeMap.isStyleLoaded()) return;
       if (activeMap.getLayer(layerId)) activeMap.removeLayer(layerId);
@@ -387,7 +384,7 @@ const InteractiveWorldMap = ({ cities, currentCityId, onCityClick, routeCityIds 
         if (activeMap.getSource(sourceId)) activeMap.removeSource(sourceId);
       }
     };
-  }, [cities, routeCities, routeCityIds, mapReady]);
+  }, [routeSource, routeCityIds, mapReady]);
 
   // Add pulse animation styles
   useEffect(() => {

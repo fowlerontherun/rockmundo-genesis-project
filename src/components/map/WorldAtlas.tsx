@@ -1,6 +1,7 @@
 import "@/components/fm/ui-v2.css";
+import { atlasRouteCoordinates, hasAtlasCoordinates } from "./atlasRoute";
 import { uiV2Class } from "@/config/uiV2";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,22 +52,19 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
   });
   const fame = useMemo(() => new Map(cityFans.map(row => [row.city_id, row])), [cityFans]);
   const fameUnavailable = Boolean(bandId && (fameError || fameLoading));
-  const hasPlayed = (cityId: string) => (fame.get(cityId)?.gigs_in_city ?? 0) > 0;
+  const hasPlayed = useCallback((cityId: string) => (fame.get(cityId)?.gigs_in_city ?? 0) > 0, [fame]);
   const filtered = useMemo(() => cities.filter(city =>
     (fameUnavailable || playedFilter === "all" || (playedFilter === "played" ? hasPlayed(city.id) : !hasPlayed(city.id))) &&
     `${city.name} ${city.country}`.toLowerCase().includes(search.trim().toLowerCase())
-  ), [cities, search, playedFilter, fame, fameUnavailable]);
+  ), [cities, search, playedFilter, hasPlayed, fameUnavailable]);
   // Hidden/filtered cities must not remain actionable in the details panel.
   const selected = filtered.find(city => city.id === selectedId);
   const cityIndex = useMemo(() => new Map(cities.map(city => [city.id, city])), [cities]);
-  const routePoints: RoutePoint[] = useMemo(() => plannedStops.flatMap((id, index) => {
-    const city = cityIndex.get(id);
-    if (!city || city.latitude == null || city.longitude == null ||
-        !Number.isFinite(city.latitude) || !Number.isFinite(city.longitude) ||
-        Math.abs(city.latitude) > 90 || Math.abs(city.longitude) > 180) return [];
-    return [{ cityName: city.name, country: city.country, lat: city.latitude,
-      lng: city.longitude, index, status: "scheduled" }];
-  }), [plannedStops, cityIndex]);
+  const routePoints = useMemo<RoutePoint[]>(() =>
+    atlasRouteCoordinates(cities, plannedStops).map(([lng, lat], index) => {
+      const city = cityIndex.get(plannedStops[index])!;
+      return { cityName: city.name, country: city.country, lat, lng, index, status: "scheduled" };
+    }), [cities, plannedStops, cityIndex]);
   const selectedFame = selected ? fame.get(selected.id) : null;
   const selectedScene = selected ? sceneStatusByCity[selected.id] : undefined;
   const sceneValues = useMemo(() => Object.fromEntries(Object.entries(sceneStatusByCity)
@@ -103,13 +101,14 @@ export default function WorldAtlas({ cities, currentCityId, bandId, mode = "expl
           {plannedStops.map((id, index) => {
             const city = cityIndex.get(id);
             return <li key={id} className="rounded bg-muted px-2 py-1">
-              {index + 1}. {city?.name}
-              <button type="button" className="ml-2 underline" aria-label={`Remove ${city?.name} from route`}
+              {index + 1}. {city?.name ?? "Unavailable city"}
+              {!hasAtlasCoordinates(city) && <span className="ml-1 font-semibold text-destructive">Coordinates unavailable</span>}
+              <button type="button" className="ml-2 underline" aria-label={`Remove ${city?.name ?? "unavailable city"} from route`}
                 onClick={() => setPlannedStops(stops => stops.filter(stop => stop !== id))}>Remove</button>
             </li>;
           })}
         </ol>
-        <TourRouteMap points={routePoints} />
+        {routePoints.length > 0 && <TourRouteMap points={routePoints} />}
         {routePoints.length !== plannedStops.length && <p role="alert" className="text-sm text-destructive">One or more stops have missing or invalid map coordinates. Remove those stops before continuing.</p>}
         {onPlanRoute && <Button disabled={routePoints.length !== plannedStops.length} onClick={() => onPlanRoute(plannedStops)}>Continue in tour planner</Button>}
       </section>}
