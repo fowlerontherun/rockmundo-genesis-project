@@ -15,7 +15,7 @@ describe("rehearsal payment and band finance integrity regressions", () => {
   it("#4028 prevents payer selection leaking between characters or overlapping flows", () => {
     expect(payment).not.toContain("pendingAtomicRehearsalSources");
     expect(payment).not.toContain("consumeAtomicRehearsalPaymentSource");
-    expect(payment).toContain("const identity = `\${bandId ?? \"\"}:\${profileId ?? \"\"}`;");
+    expect(payment).toContain("const identity = `${bandId ?? \"\"}:${profileId ?? \"\"}`;");
     expect(payment).toContain("selection.identity === identity ? selection.source : \"band\"");
     expect(payment).toContain("setSelection({ identity, source: next });");
     expect(booking).not.toContain("consumeAtomicRehearsalPaymentSource");
@@ -60,10 +60,10 @@ describe("rehearsal payment and band finance integrity regressions", () => {
 
   it("#4016 expires changed funding notes and reprices against live balances", () => {
     expect(funding).toContain("onChange={(event) => {\n                    setNote(event.target.value);\n                    resetPreview();");
-    expect(funding).toContain("fundingPreviewStillCurrent(preview, latest as FundingPreview, previewedAt.current, Date.now())");
+    expect(funding).toContain("fundingPreviewStillCurrent(preview, latest, previewedAt.current, Date.now())");
     expect(funding).toContain("preview_my_band_funding");
-    expect(funding).toContain("fundingPreviewStillCurrent");
-    expect(funding).toContain("setPreview(latest as FundingPreview)");
+    expect(funding).toContain("matchesFundingRequest(response, source.currencyCode, amountMinor) ? response : null");
+    expect(funding).toContain("setPreview(latest)");
     expect(funding).toContain("Your funding preview has expired or balances changed");
     expect(funding).toContain("setConfirmationKey(crypto.randomUUID());");
   });
