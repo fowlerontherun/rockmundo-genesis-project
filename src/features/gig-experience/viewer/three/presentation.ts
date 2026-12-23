@@ -1,3 +1,4 @@
+import { songLightingBridge } from '@/features/gig-demo-3d/songLightingTransition';
 import { curtainOpening } from "@/features/gig-demo-3d/venueCurtain";
 import { entranceCues } from "./entranceCues";
 import { houseLighting } from "./houseLighting";
@@ -572,6 +573,7 @@ export function concertFrame(plan: PerformerPlan, replay: GigViewerReplay, exper
     positionMs,
     finaleProgress: finale?.acknowledging ? finale.progress : undefined,
     songLightingKey: recentSong?.visualPayload.type==='song_start' ? String(recentSong.visualPayload.songId) : undefined,
+    songLightingBridge: recentSong ? songLightingBridge(positionMs,recentSong.scheduledOffsetMs,recentSongEndMs,past.some(e=>e.visualPayload.type==='song_start' && e.scheduledOffsetMs<recentSong.scheduledOffsetMs),nextSong?.scheduledOffsetMs,presentationMode==='gig' && !reducedMotion && !finale && !entrance) : 0,
     ensembleAccentSeconds: ensembleReserved && (section==='chorus'||section==='outro') ? ensembleCue.elapsed : undefined,
     genre: songGenre,
     section,
