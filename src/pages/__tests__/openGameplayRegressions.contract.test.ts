@@ -27,7 +27,8 @@ describe("regressions: scheduling, inventory, tours and songs", () => {
 
   it("#3080 keeps real zero ticket revenue instead of substituting gig payment", () => {
     const code = source("src/pages/TourManager.tsx");
-    expect(code).toContain("gig_revenue: outcome?.ticket_revenue ?? gig?.payment ?? null");
+    expect(code).toContain("gig_revenue: outcome?.ticket_revenue ?? null");
+    expect(code).not.toMatch(/gig_revenue:[^,\n]*gig\?\.payment/);
     expect(code).not.toMatch(/gig_revenue:\s*outcome\?\.ticket_revenue\s*\|\|/);
   });
 

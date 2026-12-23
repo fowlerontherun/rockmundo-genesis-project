@@ -45,11 +45,13 @@ describe("Banking personal-transfer authority and retry contract", () => {
     expect(bankingSource).toContain('"Retry opening"');
   });
 
-  it("starts a new operation when transfer details change", () => {
-    expect(bankingSource).toContain("setIdempotencyKey(null);");
-    expect(bankingSource).toContain("setAmount(event.target.value);");
-    expect(bankingSource).toContain("setDestinationId(value);");
-    expect(bankingSource).toContain("resetOperation();");
+  it("locks an attempted account transfer until its operation is explicitly reset", () => {
+    const transfer = bankingSource.slice(bankingSource.indexOf("function TransferDialog("));
+    expect(transfer).toMatch(/value=\{destinationId\}\s+disabled=\{Boolean\(idempotencyKey\)\}\s+onValueChange=\{setDestinationId\}/);
+    expect(transfer).toMatch(/value=\{amount\}\s+disabled=\{Boolean\(idempotencyKey\)\}/);
+    expect(transfer).toMatch(/const resetDialog = \(\) => \{[^}]*setIdempotencyKey\(null\)/);
+    expect(transfer).toContain("if (!nextOpen && !mutation.isPending) resetDialog();");
+    expect(transfer).toContain("idempotencyKey: key");
   });
 
   it("surfaces idempotent server results to the player", () => {

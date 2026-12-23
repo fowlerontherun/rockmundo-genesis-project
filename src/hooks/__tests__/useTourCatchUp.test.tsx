@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PropsWithChildren } from "react";
 import { useTourCatchUp, getCatchUpErrorMessage } from "@/hooks/useTourCatchUp";
@@ -33,13 +33,32 @@ describe("useTourCatchUp", () => {
       profileId: "profile-1",
     });
 
-    expect(catchUpToTour).toHaveBeenCalledWith("tour-1", "profile-1");
+    expect(catchUpToTour).toHaveBeenCalledWith("tour-1", "profile-1", expect.stringMatching(/^[0-9a-f-]{36}$/i));
+  });
+
+  it("reuses the request ID after an ambiguous failure and rotates after confirmation", async () => {
+    const api = vi.mocked(catchUpToTour);
+    api.mockRejectedValueOnce(new Error("network lost")).mockImplementation(async (tourId, profileId, requestId) => ({
+      tour_id: tourId, profile_id: profileId, fee: 1500, request_id: requestId!,
+    }));
+    const { result } = renderHook(() => useTourCatchUp(), { wrapper });
+    const input = { tourId: "tour-1", profileId: "profile-1" };
+
+    await act(async () => { await expect(result.current.catchUp.mutateAsync(input)).rejects.toThrow("network lost"); });
+    await act(async () => { await result.current.catchUp.mutateAsync(input); });
+    await act(async () => { await result.current.catchUp.mutateAsync(input); });
+
+    const firstKey = api.mock.calls[0][2];
+    expect(firstKey).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(api.mock.calls[1][2]).toBe(firstKey);
+    expect(api.mock.calls[2][2]).not.toBe(firstKey);
   });
 
   it("maps insufficient funds without implying a partial charge", () => {
     expect(getCatchUpErrorMessage("tour_catch_up_insufficient_funds")).toBe(
       "You need £1,500 to charter a catch-up flight.",
     );
-    expect(getCatchUpErrorMessage("unknown")).toContain("No money was charged");
+    expect(getCatchUpErrorMessage("unknown")).toContain("status could not be confirmed");
+    expect(getCatchUpErrorMessage("unknown")).toContain("balance before retrying");
   });
 });

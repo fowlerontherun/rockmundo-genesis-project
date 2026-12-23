@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { isCompanyOperatingIncome, isCompanyOperatingExpense } from "@/lib/companyFinancePresentation";
 
 const source = fs.readFileSync(path.resolve("src/hooks/useCompanyFinance.ts"), "utf8");
 const migration = fs.readFileSync(
@@ -10,8 +11,19 @@ const migration = fs.readFileSync(
 
 describe("company profit classification", () => {
   it("classifies operating income and expenses by transaction type rather than amount sign", () => {
-    expect(source).toContain('transaction.transaction_type === "income"');
-    expect(source).toContain('["expense", "salary"].includes(transaction.transaction_type)');
+    expect(source).toContain(".filter(isCompanyOperatingIncome)");
+    expect(source).toContain(".filter(isCompanyOperatingExpense)");
+    for (const amount of [-100, 100]) {
+      expect(isCompanyOperatingIncome({ transaction_type: "income", category: null, amount })).toBe(true);
+      expect(isCompanyOperatingExpense({ transaction_type: "income", category: null, amount })).toBe(false);
+      for (const transaction_type of ["expense", "salary"]) {
+        expect(isCompanyOperatingIncome({ transaction_type, category: null, amount })).toBe(false);
+        expect(isCompanyOperatingExpense({ transaction_type, category: null, amount })).toBe(true);
+        expect(isCompanyOperatingExpense({ transaction_type, category: "tax", amount })).toBe(false);
+      }
+      expect(isCompanyOperatingIncome({ transaction_type: "transfer_in", category: "tax_refund", amount })).toBe(false);
+      expect(isCompanyOperatingExpense({ transaction_type: "transfer_out", category: null, amount })).toBe(false);
+    }
     expect(source).not.toContain("txns.filter(t => t.amount > 0)");
     expect(source).not.toContain("txns.filter(t => t.amount < 0)");
   });

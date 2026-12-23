@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { formatCompanyMoney } from "@/lib/companyFinancePresentation";
 
 const source = fs.readFileSync(path.resolve("src/hooks/useCompanyFinance.ts"), "utf8");
 const start = source.indexOf("export const useDepositToCompany");
@@ -23,8 +24,8 @@ describe("company fund transfer authority boundary", () => {
     ]) expect(authority).not.toContain(forbidden);
   });
 
-  it("uses UK currency formatting", () => {
-    expect(source).toContain('new Intl.NumberFormat("en-GB"');
-    expect(source).toContain('currency: "GBP"');
+  it("uses the shared game currency in each transfer confirmation", () => {
+    expect(authority.match(/formatCompanyMoney\(variables.amount\)/g)).toHaveLength(3);
+    expect(formatCompanyMoney(1234.5)).toBe("$1,234.50");
   });
 });
