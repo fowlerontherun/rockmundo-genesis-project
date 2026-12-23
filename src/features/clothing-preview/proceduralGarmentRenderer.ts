@@ -692,18 +692,19 @@ function addBottomSurfaceComposites(
   ] as const) {
     if (!baseTexture) continue;
     for (const [index, side] of [-1, 1].entries()) {
-      const texture = baseTexture.clone();
-      texture.needsUpdate = true;
-      texture.repeat.set(.5, 1);
-      texture.offset.set(index === 0 ? 0 : .5, 0);
-      const mesh = new T.Mesh(new T.PlaneGeometry(legWidth, legHeight), surfaceCompositeMaterial(texture, spec));
+      // Crop the UVs, keeping both legs subscribed to the original texture's
+      // asynchronous artwork updates.
+      const geometry = new T.PlaneGeometry(legWidth, legHeight);
+      const uv = geometry.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + index) / 2);
+      const texture = baseTexture;
+      const mesh = new T.Mesh(geometry, surfaceCompositeMaterial(texture, spec));
       mesh.name = `garment-composite-${surface}-leg-${side < 0 ? 'right' : 'left'}`;
       mesh.position.set(side * spec.scaleX * .22, legY, z);
       mesh.rotation.y = rotation;
       mesh.userData.surfaceTexture = texture;
       add(mesh, side > 0 ? 'UpperLeg.L' : 'UpperLeg.R');
     }
-    baseTexture.dispose();
   }
 }
 
@@ -716,8 +717,7 @@ function addFootwearSurfaceComposite(
   const baseTexture = buildCompositeGarmentSurfaceTexture(details, 'front');
   if (!baseTexture) return;
   for (const side of [-1, 1]) {
-    const texture = baseTexture.clone();
-    texture.needsUpdate = true;
+    const texture = baseTexture;
     const mesh = new T.Mesh(
       new T.PlaneGeometry(spec.scaleX * .5, spec.scaleY * .34),
       surfaceCompositeMaterial(texture, spec),
@@ -728,7 +728,6 @@ function addFootwearSurfaceComposite(
     mesh.userData.surfaceTexture = texture;
     add(mesh, side > 0 ? 'Foot.L' : 'Foot.R');
   }
-  baseTexture.dispose();
 }
 
 function addHeadwearSurfaceComposite(
@@ -1103,6 +1102,7 @@ export function buildProceduralGarment(item: ClothingItem, variant?: ClothingPre
 
   group.userData.dispose = () => {
     texture?.dispose();
+    const surfaces = new Set<T.Texture>();
     group.traverse(object => {
       if (!(object instanceof T.Mesh)) return;
       object.geometry.dispose();
@@ -1111,8 +1111,9 @@ export function buildProceduralGarment(item: ClothingItem, variant?: ClothingPre
       const detailTexture = object.userData.detailTexture as T.Texture | undefined;
       detailTexture?.dispose();
       const surfaceTexture = object.userData.surfaceTexture as T.Texture | undefined;
-      surfaceTexture?.dispose();
+      if (surfaceTexture) surfaces.add(surfaceTexture);
     });
+    surfaces.forEach(surface => surface.dispose());
   };
   return group;
 }
