@@ -1,3 +1,4 @@
+import { equipmentBump } from './instrumentSurfaceDetail';
 import { finaleBowPitch, finaleAcknowledgement } from "./finalePose";
 import { blendedCrowdHand, type CrowdPoseAnchors } from './crowdPoseAnchor';
 import { reactionBlend, waveAmount, ease, featuredCrowdResponse, singerCrowdResponse, type CrowdTransition, individualCrowdBounce, performerBodyClock, crowdArrivalOffset } from './showMotion';
@@ -176,13 +177,14 @@ export function buildStageAmplifier(bass: boolean, gear?: StageGearVisual) {
     const { width, height } = style;
     group.userData.amplifierStyle = style.kind;
     const panelY = style.head ? height + .085 : height - .045;
+    const cabinetSurface = new T.MeshStandardMaterial({ color: '#242326', roughness: .89, bumpMap: equipmentBump('cabinet'), bumpScale: .003 });
     if (style.head) {
-        const head = new T.Mesh(new T.BoxGeometry(width * .86, .17, .26), new T.MeshStandardMaterial({ color: '#242326', roughness: .8 }));
+        const head = new T.Mesh(new T.BoxGeometry(width * .86, .17, .26), cabinetSurface);
         head.name = 'amplifier-head';
         head.position.y = height + .085;
         group.add(head);
     }
-    const cabinet = new T.Mesh(new T.BoxGeometry(width, height, .28), new T.MeshStandardMaterial({ color: '#242326', roughness: .92 }));
+    const cabinet = new T.Mesh(new T.BoxGeometry(width, height, .28), cabinetSurface);
     cabinet.position.y = height / 2;
     group.add(cabinet);
     const grille = new T.Mesh(new T.BoxGeometry(width - .055, height - .115, .012), new T.MeshStandardMaterial({ color: '#ffffff', map: stageAmplifierGrille(bass), roughness: 1 }));
