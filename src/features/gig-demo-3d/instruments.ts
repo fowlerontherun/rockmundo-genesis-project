@@ -1,3 +1,4 @@
+import { keyboardPhrase, drumGripRebound } from './handPhrasing';
 import { instrumentFinish, equipmentBump } from './instrumentSurfaceDetail';
 import { LUTHIERY_BODY_PATHS } from "@/features/luthiery/bodyShapes";
 import * as T from 'three';
@@ -300,10 +301,10 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
             key.userData.animated = true;
             key.name = `playing-key-${i}`;
             moving.push((t, e) => {
-                const leftX = .24 + Math.sin(t * .73) * .11 * e;
-                const rightX = -.24 + Math.sin(t * 1.1 + .6) * .13 * e;
-                const contact = Math.min(Math.abs(x - leftX), Math.abs(x - rightX)) < width / n * .9;
-                key.position.y = y - (contact ? Math.pow(Math.max(0, Math.sin(t * 9 + (x > 0 ? 0 : 1.7))), 2) * .011 * e : 0);
+                const left=keyboardPhrase(t,'L',e),right=keyboardPhrase(t,'R',e);
+                const nearest=(value:number)=>Math.max(0,Math.min(n-1,Math.floor((value+width/2)/(width/n))));
+                const press=y<1.1?Math.max(nearest(left.keyX)===i?left.press:0,nearest(right.keyX)===i?right.press:0):0;
+                key.position.y = y - press*.011;
             });
         }
         if (![2, 6].includes(i % 7))
@@ -844,9 +845,8 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                 const barTime = ((t % 8) + 8) % 8;
                 const fill = smoothMotion((barTime - 6.35) / .35) * (1 - smoothMotion((barTime - 7.85) / .15));
                 const stroke = t * Math.PI * 4 + (sign === 1 ? 0 : Math.PI);
-                const cycle = ((t * 2 + (sign === 1 ? 0 : .5)) % 1 + 1) % 1;
                 // Fast rebound after contact, then a controlled return to the head.
-                const rebound = smoothMotion(cycle / .24) * (1 - smoothMotion((cycle - .24) / .76));
+                const rebound = drumGripRebound(t,sign===1?'L':'R',1);
                 const hit = spec.family === 'kit' ? rebound : Math.pow(Math.max(0, Math.sin(stroke)), .72);
                 const accent = spec.family === 'kit' ? .13 + fill * .065 : .06 + fill * .025;
                 grip.position.y = base + hit * accent * e;
@@ -865,10 +865,9 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
             left.position.y = l[1] + Math.sin(t * 4) * amount * e;
             right.position.y = r[1] + Math.cos(t * 4) * amount * e;
             if (spec.family === 'keys') {
-                left.position.x = l[0] + Math.sin(t * .73) * .11 * e;
-                right.position.x = r[0] + Math.sin(t * 1.1 + .6) * .13 * e;
-                left.position.y = l[1] - Math.pow(Math.max(0, Math.sin(t * 9)), 2) * .012 * e;
-                right.position.y = r[1] - Math.pow(Math.max(0, Math.sin(t * 9 + 1.7)), 2) * .012 * e;
+                const lp=keyboardPhrase(t,'L',e),rp=keyboardPhrase(t,'R',e);
+                left.position.x=lp.centre;right.position.x=rp.centre;
+                left.position.y=l[1]-lp.press*.012;right.position.y=r[1]-rp.press*.012;
             }
             if (spec.family === 'bow' || spec.family === 'upright')
                 right.position.x = r[0] + Math.sin(t * 3) * .09 * e;
