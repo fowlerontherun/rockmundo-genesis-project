@@ -1,3 +1,4 @@
+import { keyboardPhrase, drumGripRebound } from './handPhrasing';
 import * as T from 'three';
 import type { PlayingStyle } from './instrumentCatalog';
 import type { StageRole } from './liveTypes';
@@ -80,6 +81,8 @@ export function applyInstrumentFingerPose(
   ] as const;
 
   for (const side of ['L', 'R'] as const) {
+    const keyPhrase=family==='keys'?keyboardPhrase(clock,side,motion):null;
+    const rebound=family==='kit'?drumGripRebound(clock,side,motion):0;
     for (const digit of FINGERS) {
       let curl = role === 'fan' ? .2 : family === 'keys' ? .2 : .46;
       let splay = 0;
@@ -112,14 +115,15 @@ export function applyInstrumentFingerPose(
           }
         }
       } else if (family === 'kit') {
-        curl = digit === 'Index' ? .54 : digit === 'Middle' ? .67 : digit === 'Ring' ? .60 : .52;
+        curl = digit === 'Index' ? .54 : digit === 'Middle' ? .67 : digit === 'Ring' ? .60-.065*rebound : .52-.095*rebound;
         splay = (digit === 'Index' ? -.018 : digit === 'Pinky' ? .025 : 0) * (side === 'L' ? 1 : -1);
       } else if (family === 'voice' && side === 'R') {
         curl = digit === 'Index' ? .64 : digit === 'Middle' ? .72 : digit === 'Ring' ? .75 : .66;
         splay = (digit === 'Index' ? -.02 : digit === 'Pinky' ? .018 : 0) * -1;
       } else if (family === 'keys') {
-        const offset = FINGERS.indexOf(digit) * 1.35 + (side === 'L' ? 0 : 1.1);
-        curl = .12 + Math.pow(Math.max(0, Math.sin(clock * 10.5 + offset)), 2) * .32 * motion;
+        const index=FINGERS.indexOf(digit);
+        curl=.12+(keyPhrase?.finger===index ? .34 : .045)*(keyPhrase?.press??0);
+        splay=(index-1.5)*.025*(side==='L'?1:-1);
       }
 
       rotateFinger(bones, digit, side, curl, splay, twist);
