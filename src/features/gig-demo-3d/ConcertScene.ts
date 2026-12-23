@@ -29,6 +29,7 @@ import { bindStageScreenMotion, stageScreenCue } from './stageScreenMotion';
 import { buildStageScreenFeed, screenFeedSubject } from './stageScreenFeed';
 import { bindCrowdDepthShading } from './crowdDepthShading';
 import { buildStageContact, stageFloorFinish } from './stageContact';
+import { performerSurface, performerReflection, type AvatarSurface } from './performerFaceLighting';
 import { audienceSweepFixture, audienceSweepCue } from './audienceLighting';
 import { performanceAccent } from './performanceAccents';
 import { ensembleJump, ensembleLightLift, songLightPalette } from './ensembleAccents';
@@ -248,7 +249,21 @@ export class ConcertScene {
             if (material instanceof T.MeshStandardMaterial) instrumentMaterials.add(material);
           }
         });
+        const performerSurfaces = new Map<T.MeshStandardMaterial,AvatarSurface>();
+        for(const actor of band.actors) actor.model.traverse(object=>{
+          if(!(object instanceof T.Mesh))return;
+          for(const material of Array.isArray(object.material)?object.material:[object.material]){
+            if(!(material instanceof T.MeshStandardMaterial))continue;
+            const surface=performerSurface(material,object.name);
+            if(surface)performerSurfaces.set(material,surface);
+          }
+        });
         materials.forEach(material => {
+          const surface=performerSurfaces.get(material);
+          if(surface && !audienceMaterials.has(material) && !instrumentMaterials.has(material)){
+            material.envMapIntensity *= performerReflection(surface,this.lightBalance.environment);
+            return;
+          }
           const coat=material instanceof T.MeshPhysicalMaterial?material.clearcoat:0;
           material.envMapIntensity *= instrumentMaterials.has(material) && !audienceMaterials.has(material)
             ? instrumentReflectionMultiplier(material.roughness,material.metalness,coat,this.lightBalance.environment)
