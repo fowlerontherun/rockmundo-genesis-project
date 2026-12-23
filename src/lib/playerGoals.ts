@@ -51,18 +51,20 @@ export function getNextFanTarget(fans: number, fame: number): number {
 export function generatePlayerGoals(input: PlayerGoalInput): PlayerGoal[] {
   const wellnessScore = Math.round((clamp(input.health) + clamp(input.energy)) / 2);
   const fanTarget = getNextFanTarget(input.fans, input.fame);
+  // A recorded/released song is already written, even if no drafts remain.
+  const written = Math.max(input.draftSongs, input.recordedSongs);
 
   const goals = [
     makeGoal({
       id: "write_song",
       title: "Write a song",
-      description: input.draftSongs > 0 ? "You have written material ready for the studio." : "Start with one original song to unlock recording and release momentum.",
+      description: written > 0 ? "You have original material in your catalogue." : "Start with one original song to unlock recording and release momentum.",
       href: "/songwriting",
-      cta: input.draftSongs > 0 ? "View songs" : "Start writing",
-      current: Math.min(input.draftSongs, 1),
+      cta: written > 0 ? "View songs" : "Start writing",
+      current: Math.min(written, 1),
       target: 1,
-      progressLabel: `${input.draftSongs}/1 written`,
-      priority: input.draftSongs > 0 ? 70 : 10,
+      progressLabel: `${Math.min(written, 1)}/1 written`,
+      priority: written > 0 ? 70 : 10,
     }),
     makeGoal({
       id: "record_song",
@@ -73,7 +75,7 @@ export function generatePlayerGoals(input: PlayerGoalInput): PlayerGoal[] {
       current: Math.min(input.recordedSongs, 1),
       target: 1,
       progressLabel: `${input.recordedSongs}/1 recorded`,
-      priority: input.draftSongs > 0 ? 20 : 80,
+      priority: written > 0 ? 20 : 80,
     }),
     makeGoal({
       id: "release_music",
@@ -83,7 +85,7 @@ export function generatePlayerGoals(input: PlayerGoalInput): PlayerGoal[] {
       cta: "Manage releases",
       current: Math.min(input.releasedMusic, 1),
       target: 1,
-      progressLabel: `${input.releasedMusic}/1 released`,
+      progressLabel: `${Math.min(input.releasedMusic, 1)}/1 released`,
       priority: input.recordedSongs > 0 ? 30 : 90,
     }),
     makeGoal({
@@ -121,7 +123,7 @@ export function generatePlayerGoals(input: PlayerGoalInput): PlayerGoal[] {
     }),
     makeGoal({
       id: "attend_activity",
-      title: "Attend scheduled activity",
+      title: "Book your next activity",
       description: input.upcomingActivities > 0 ? "You have something coming up. Show up to keep progress moving." : "Schedule an activity to create a short-term commitment.",
       href: "/schedule",
       cta: "Open schedule",
@@ -132,5 +134,13 @@ export function generatePlayerGoals(input: PlayerGoalInput): PlayerGoal[] {
     }),
   ];
 
-  return goals.sort((a, b) => Number(a.completed) - Number(b.completed) || a.priority - b.priority).slice(0, 5);
+  const sorted = goals.sort((a, b) => Number(a.completed) - Number(b.completed) || a.priority - b.priority);
+  const displayed = sorted.slice(0, 5);
+  const nextActivity = sorted.find((goal) => goal.id === "attend_activity");
+  // Keep the booked schedule milestone visible rather than hiding it behind
+  // five unfinished career goals. The compact view still shows its top three.
+  if (input.upcomingActivities > 0 && nextActivity && !displayed.includes(nextActivity)) {
+    displayed[displayed.length - 1] = nextActivity;
+  }
+  return displayed;
 }

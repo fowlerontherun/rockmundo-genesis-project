@@ -88,7 +88,7 @@ const GoalsProgressPanel = ({ profile, userId, compact }: { profile: any; userId
       const client: any = supabase;
 
       const [songsResult, membershipsResult, activitiesResult] = await Promise.all([
-        client.from("songs").select("id, status").eq("profile_id", profileId).limit(500),
+        client.from("songs").select("id, status").eq("profile_id", profileId).or("archived.is.null,archived.eq.false").limit(500),
         client.from("band_members").select("band_id").eq("profile_id", profileId).eq("member_status", "active"),
         client
           .from("player_scheduled_activities")
@@ -104,17 +104,18 @@ const GoalsProgressPanel = ({ profile, userId, compact }: { profile: any; userId
       if (activitiesResult.error) throw activitiesResult.error;
 
       const bandIds = (membershipsResult.data || []).map((membership: any) => membership.band_id).filter(Boolean);
-      let releasesQuery = client.from("releases").select("id, release_status, user_id, band_id").limit(200);
-      if (bandIds.length > 0 && userId) {
-        releasesQuery = releasesQuery.or(`user_id.eq.${userId},band_id.in.(${bandIds.join(",")})`);
-      } else if (userId) {
-        releasesQuery = releasesQuery.eq("user_id", userId);
-      } else if (bandIds.length > 0) {
-        releasesQuery = releasesQuery.in("band_id", bandIds);
-      }
-
-      const [releasesResult, rehearsalsResult] = await Promise.all([
-        releasesQuery,
+      // A legacy account-owned release is not evidence that this character
+      // released music. Use active band membership or a linked character song.
+      const [bandReleaseResult, personalReleaseResult, rehearsalsResult] = await Promise.all([
+        bandIds.length > 0
+          ? client.from("releases").select("id").in("band_id", bandIds).eq("release_status", "released").limit(1)
+          : { data: [], error: null },
+        client.from("release_songs")
+          .select("release_id, song:songs!inner(profile_id), release:releases!release_songs_release_id_fkey!inner(release_status,band_id)")
+          .eq("song.profile_id", profileId)
+          .eq("release.release_status", "released")
+          .is("release.band_id", null)
+          .limit(1),
         bandIds.length > 0
           ? client
               .from("band_rehearsals")
@@ -125,18 +126,18 @@ const GoalsProgressPanel = ({ profile, userId, compact }: { profile: any; userId
           : { data: [], error: null },
       ]);
 
-      if (releasesResult.error) throw releasesResult.error;
+      if (bandReleaseResult.error) throw bandReleaseResult.error;
+      if (personalReleaseResult.error) throw personalReleaseResult.error;
       if (rehearsalsResult.error) throw rehearsalsResult.error;
 
       const songs = songsResult.data || [];
-      const releases = releasesResult.data || [];
       const activities = activitiesResult.data || [];
       const rehearsals = rehearsalsResult.data || [];
 
       return {
-        draftSongs: songs.filter((song: any) => song.status === "draft").length,
+        draftSongs: songs.filter((song: any) => ["draft", "completed"].includes(song.status)).length,
         recordedSongs: songs.filter((song: any) => ["recorded", "released"].includes(song.status)).length,
-        releasedMusic: releases.filter((release: any) => release.release_status === "released").length + songs.filter((song: any) => song.status === "released").length,
+        releasedMusic: Number(Boolean(bandReleaseResult.data?.length || personalReleaseResult.data?.length || songs.some((song: any) => song.status === "released"))),
         upcomingRehearsals: rehearsals.filter((rehearsal: any) => new Date(rehearsal.scheduled_start) >= now && rehearsal.status !== "cancelled").length,
         recentRehearsals: rehearsals.filter((rehearsal: any) => new Date(rehearsal.scheduled_start) < now && rehearsal.status === "completed").length,
         upcomingActivities: activities.length,

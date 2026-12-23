@@ -12,7 +12,7 @@ import { buildManagerRecommendations, type ManagerRecommendationPriority } from 
 import { cn } from "@/lib/utils";
 
 interface ManagerRecommendationsPanelProps {
-  profile: any;
+  profile: { id?: string | null; health?: number | null; energy?: number | null } | null | undefined;
   userId?: string;
 }
 
@@ -37,6 +37,7 @@ export function ManagerRecommendationsPanel({ profile, userId }: ManagerRecommen
     enabled: !!userId && !!profileId,
     staleTime: 60_000,
     queryFn: async () => {
+      if (!userId || !profileId) throw new Error("Character identity is unavailable");
       const now = new Date();
       const inSevenDays = addDays(now, 7);
 
@@ -46,19 +47,19 @@ export function ManagerRecommendationsPanel({ profile, userId }: ManagerRecommen
         .eq("profile_id", profileId)
         .eq("member_status", "active");
       if (bandIdsResult.error) throw bandIdsResult.error;
-      const bandIds = (bandIdsResult.data ?? []).map((row: any) => row.band_id).filter(Boolean);
+      const bandIds = (bandIdsResult.data ?? []).map(row => row.band_id).filter(Boolean);
 
       const [completedSongsResult, recordingsResult, messagesResult, activitiesResult, rehearsalsResult, totalSongsResult] = await Promise.all([
         supabase
           .from("songs")
           .select("id", { count: "exact", head: true })
-          .eq("user_id", userId)
+          .eq("profile_id", profileId)
           .eq("status", "completed")
           .or("archived.is.null,archived.eq.false"),
         supabase
           .from("songs")
           .select("id", { count: "exact", head: true })
-          .eq("user_id", userId)
+          .eq("profile_id", profileId)
           .eq("status", "recorded")
           .or("archived.is.null,archived.eq.false"),
         supabase
@@ -70,9 +71,10 @@ export function ManagerRecommendationsPanel({ profile, userId }: ManagerRecommen
           .in("priority", ["high", "urgent"]),
         supabase
           .from("player_scheduled_activities")
-          .select("id, title, activity_type, scheduled_start")
+          .select("id, title, activity_type, scheduled_start", { count: "exact" })
           .eq("profile_id", profileId)
-          .gte("scheduled_start", todayIso())
+          .in("status", ["scheduled", "in_progress"])
+          .gte("scheduled_start", now.toISOString())
           .lte("scheduled_start", inSevenDays.toISOString())
           .order("scheduled_start", { ascending: true })
           .limit(3),
@@ -92,18 +94,20 @@ export function ManagerRecommendationsPanel({ profile, userId }: ManagerRecommen
           .or("archived.is.null,archived.eq.false"),
       ]);
 
-      const failed = [completedSongsResult, recordingsResult, messagesResult, activitiesResult, rehearsalsResult, totalSongsResult].find((result: any) => result.error);
+      const failed = [completedSongsResult, recordingsResult, messagesResult, activitiesResult, rehearsalsResult, totalSongsResult].find(result => result.error);
       if (failed?.error) throw failed.error;
 
       return {
         songsReadyToRecord: completedSongsResult.count ?? 0,
         recordingsReadyToRelease: recordingsResult.count ?? 0,
-        unreadImportantMessages: (messagesResult.data ?? []).filter((row: any) =>
-          row?.metadata?.profile_id === profileId || row?.metadata?.scope === "account"
-        ).length,
+        unreadImportantMessages: (messagesResult.data ?? []).filter(row => {
+          const metadata = row.metadata;
+          return metadata !== null && typeof metadata === "object" && !Array.isArray(metadata)
+            && (metadata.profile_id === profileId || metadata.scope === "account");
+        }).length,
         upcomingActivities: activitiesResult.data ?? [],
-        upcomingActivitiesCount: activitiesResult.count ?? activitiesResult.data?.length ?? 0,
-        totalSongs: totalSongsResult.count ?? 0,
+        upcomingActivitiesCount: activitiesResult.count ?? activitiesResult.data?.length,
+        totalSongs: totalSongsResult.count ?? undefined,
         needsBandRehearsal: bandIds.length > 0 && (rehearsalsResult.count ?? 0) === 0,
       };
     },
