@@ -46,30 +46,10 @@ export function buildManagerRecommendations(input: ManagerRecommendationInput): 
   const recordingsReadyToRelease = input.recordingsReadyToRelease ?? 0;
   const unreadImportantMessages = input.unreadImportantMessages ?? 0;
   const upcomingActivities = input.upcomingActivities ?? [];
-  const totalSongs = input.totalSongs ?? songsReadyToRecord + recordingsReadyToRelease;
-  const upcomingActivitiesCount = input.upcomingActivitiesCount ?? upcomingActivities.length;
-
-  if (totalSongs === 0) {
-    recommendations.push({
-      id: "first-song",
-      title: "Write your first song",
-      reason: "You need original material before recording, releases, setlists, and many gig opportunities become useful.",
-      suggestedAction: "Start a songwriting booking and create your first draft.",
-      href: "/booking/songwriting",
-      priority: "high",
-    });
-  }
-
-  if (totalSongs > 0 && upcomingActivitiesCount === 0) {
-    recommendations.push({
-      id: "first-activity",
-      title: "Book your next activity",
-      reason: "Your schedule has no upcoming activity, so there is no clear next time-based action.",
-      suggestedAction: "Open the schedule and book practice, education, work, rehearsal, or recording when eligible.",
-      href: "/schedule",
-      priority: "medium",
-    });
-  }
+  // A missing count is not an empty catalogue or calendar. Only issue
+  // onboarding prompts when the corresponding data has been loaded.
+  const totalSongs = input.totalSongs ?? (songsReadyToRecord + recordingsReadyToRelease > 0 ? songsReadyToRecord + recordingsReadyToRelease : undefined);
+  const upcomingActivitiesCount = input.upcomingActivitiesCount ?? input.upcomingActivities?.length;
 
   if (health <= 35 || energy <= 35) {
     const isCritical = health <= 20 || energy <= 20;
@@ -112,6 +92,28 @@ export function buildManagerRecommendations(input: ManagerRecommendationInput): 
       reason: `${pluralize(songsReadyToRecord, "completed song")} ${songsReadyToRecord === 1 ? "is" : "are"} written but not recorded yet.`,
       suggestedAction: "Book studio time and capture your strongest unreleased ideas.",
       href: "/recording-studio",
+      priority: "medium",
+    });
+  }
+
+  if (totalSongs === 0) {
+    recommendations.push({
+      id: "first-song",
+      title: "Write your first song",
+      reason: "You need original material before recording, releases, setlists, and many gig opportunities become useful.",
+      suggestedAction: "Start a songwriting booking and create your first draft.",
+      href: "/booking/songwriting",
+      priority: "high",
+    });
+  }
+
+  if (totalSongs !== undefined && totalSongs > 0 && upcomingActivitiesCount === 0) {
+    recommendations.push({
+      id: "first-activity",
+      title: "Book your next activity",
+      reason: "Your schedule has no upcoming activity, so there is no clear next time-based action.",
+      suggestedAction: "Open the schedule and book practice, education, work, rehearsal, or recording when eligible.",
+      href: "/schedule",
       priority: "medium",
     });
   }
