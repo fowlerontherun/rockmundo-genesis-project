@@ -12,7 +12,7 @@ import type {SetlistScope} from './setlistArrangementPlan';
 export function SetlistEquipmentManifest({scope,rows,originalSongIds,name}:{scope:SetlistScope;rows:readonly ManifestRow[];originalSongIds:readonly string[];name:(id:string)=>string}){
  const [open,setOpen]=useState(false);
  const inventory=useCharacterEquipment(open?scope.profileId:null);
- const status=useVipStatus();
+ const status=useVipStatus(open);
  const vip=!status.isError&&status.data?.isVip===true&&activeVipSubscription(status.data.subscription);
  const manifest=open?buildEquipmentManifest(rows,scope.profileId,inventory.isSuccess&&!inventory.isError?projectOwnedInstruments(scope.profileId,inventory.data??[]):undefined,(songId,variant)=>{
    if(!originalSongIds.includes(songId))return undefined;

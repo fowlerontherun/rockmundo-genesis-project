@@ -22,7 +22,7 @@ function Brief({scope,songBandId,durationMinutes,personalOnly,roster}:{scope:Dra
   const [showGear,setShowGear]=useState(false);
   const ownScope=songBandId===scope.bandId;
   const shared=useQuery({queryKey:['stagecraft-rehearsal-shared',scope.profileId,scope.bandId,scope.songId,variant],enabled:ownScope,queryFn:()=>loadSharedArrangement(rpc,scope,variant),retry:false});
-  const status=useVipStatus();
+  const status=useVipStatus(showGear);
   const vip=showGear&&!status.isError&&status.data?.isVip===true&&activeVipSubscription(status.data.subscription);
   const inventory=useCharacterEquipment(showGear?scope.profileId:null);
   const device=()=>{try{return ownScope?parseStoredDraft(localStorage.getItem(draftStorageKey(scope,variant)),scope,variant):null;}catch{return null;}};
