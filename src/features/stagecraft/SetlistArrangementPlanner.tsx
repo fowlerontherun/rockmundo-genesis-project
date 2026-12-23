@@ -73,7 +73,7 @@ export function SetlistArrangementPlanner(props:Props){
         {transitions.some(t=>t.kind==='equipment_unresolved')&&<p className="text-xs text-muted-foreground">Physical instrument identity still needs resolution.</p>}</>:<p className="text-xs text-muted-foreground">Performance item / break; no instrument transition inferred.</p>}
         {item.section==='encore'&&<span className="sr-only">Encore section</span>}
       </div>)}</div>
-      {selected?.choice&&query.data&&<Editor key={JSON.stringify([scope.profileId,scope.setlistId,selected.item.id])} scope={scope} item={selected.item} initial={selected.choice} roster={query.data} allowImport={props.originalSongIds.includes(selected.item.songId??'')} onSaved={()=>setRefresh(n=>n+1)}/>}
+      {selected?.choice&&query.data&&<Editor key={JSON.stringify([scope.profileId,scope.bandId,scope.setlistId,selected.item.id,selected.item.songId])} scope={scope} item={selected.item} initial={selected.choice} roster={query.data} allowImport={props.originalSongIds.includes(selected.item.songId??'')} onSaved={()=>setRefresh(n=>n+1)}/>}
     </>}
    </>}
  </section>;
