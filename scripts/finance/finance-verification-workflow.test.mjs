@@ -86,3 +86,14 @@ test('browser gate owns finance routes and captures retry diagnostics', () => {
     assert.ok(suite.includes(`page.goto('${route}')`), `Browser gate is missing route: ${route}`);
   }
 });
+
+test('only retries data quota errors from Docker registry pulls', () => {
+  const workflow = read('.github/workflows/finance-verification.yml');
+  const pattern = workflow.match(/if ! grep -Eqi '([^']+)' "\$attempt_log"/);
+  assert.ok(pattern);
+  const retry = new RegExp(pattern[1], 'i');
+  assert.ok(retry.test('failed to pull docker image: Error response from daemon: error from registry: Data limit exceeded'));
+  assert.ok(retry.test('429 Too Many Requests'));
+  assert.ok(!retry.test('migration failed: Data limit exceeded'));
+  assert.ok(!retry.test('failed to pull docker image: error from registry: access denied'));
+});

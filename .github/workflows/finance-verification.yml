@@ -70,7 +70,7 @@ jobs:
 
             # Retry only registry rate limiting; never mask a migration,
             # startup, configuration, or SQL failure by switching registries.
-            if ! grep -Eqi 'toomanyrequests|429.*(Too Many Requests|Rate exceeded)' "$attempt_log"; then
+            if ! grep -Eqi 'toomanyrequests|429.*(Too Many Requests|Rate exceeded)|failed to pull docker image: .*error from registry: Data limit exceeded' "$attempt_log"; then
               echo "Supabase failed for a non-registry reason; stopping." >&2
               supabase stop --no-backup || true
               exit 1
