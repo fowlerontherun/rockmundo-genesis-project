@@ -1,3 +1,4 @@
+import { CROWD_HEADBANG_GLSL } from './crowdHeadbang';
 import { cheerMode, CROWD_CHEER_GLSL } from './crowdCheering';
 import * as T from 'three';
 import { defaultAppearance, HAIR_COLORS, FACE_SHAPES, SKIN_DETAILS, EYEBROW_STYLES, type PlayerAppearance } from '@/features/player-model/appearance';
@@ -145,11 +146,12 @@ function baseCrowdMotion(reaction: string, energy: number, personality: number, 
  * moved face normals, so lighting follows articulation without extra attributes. */
 export function crowdMaterial(time: {
     value: number;
-}) {
+}, headbangEnabled = true) {
     const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .88, flatShading: true });
-    material.customProgramCacheKey = () => 'crowd-articulation-v4';
+    material.customProgramCacheKey = () => 'crowd-articulation-v5';
     material.onBeforeCompile = shader => {
         shader.uniforms.crowdTime = time;
+        shader.uniforms.crowdHeadbangEnabled = {value: headbangEnabled ? 1 : 0};
         shader.vertexShader = `attribute vec3 poseRaised;
 attribute vec3 poseClapOpen;
 attribute vec3 poseClapClosed;
@@ -159,9 +161,11 @@ attribute vec3 poseRunLeft;
 attribute vec3 poseRunRight;
 attribute vec4 crowdMotion;
 uniform float crowdTime;
+uniform float crowdHeadbangEnabled;
 ${shader.vertexShader}`;
         shader.vertexShader = shader.vertexShader.replace('void main() {', `
 ${CROWD_CHEER_GLSL}
+${CROWD_HEADBANG_GLSL}
 vec3 crowdPose(float mode, float phase, float amount) {
   vec3 pose = position;
   if (mode < .5) {
@@ -175,7 +179,10 @@ vec3 crowdPose(float mode, float phase, float amount) {
   if (mode > 3.5 && mode < 4.5) pose = mix(position, poseRaised, amount);
   if (mode > 4.5 && mode < 5.5) pose = mix(position, poseRaised, amount);
   if (mode > 5.5 && mode < 6.5) pose = mix(position, mix(poseDanceRight, poseRaised, .75+.25*sin(phase*5.4)), amount);
-  if (mode > 6.5 && mode < 7.5) pose = mix(position, mix(poseDanceLeft, poseDanceRight, .5+.5*sin(phase*4.0)), amount);
+  if (mode > 6.5 && mode < 7.5) {
+    pose = mix(position, mix(poseDanceLeft, poseDanceRight, .5+.5*sin(phase*4.0)), amount);
+    pose = headbangVertex(pose,position,headbangAngle(phase,amount)*crowdHeadbangEnabled,1.44);
+  }
   if (mode > 7.5 && mode < 8.5) pose = mix(position, mix(poseRunLeft, poseRunRight, .5+.5*sin(phase*7.2)), amount);
   if (mode > 8.5 && mode < 9.5) pose = mix(position, mix(poseDanceLeft, poseDanceRight, .5+.5*sin(phase*1.6)), .35*amount);
   if (mode > 9.5 && mode < 11.5) pose = mix(position, poseRaised, cheerSideMask(position.x,mode)*(.76+.24*sin(phase*2.8))*amount);
