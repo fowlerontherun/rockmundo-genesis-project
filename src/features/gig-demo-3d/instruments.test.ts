@@ -305,3 +305,32 @@ it('keeps guitar flourishes finite and resets instrument tilt on backward seeks'
         if(actor.equipment) disposeModel(actor.equipment);
     }
 });
+
+it('animates the actual wind controls and resets them without moving the support grips',()=>{
+    for(const [id,name,axis] of [['trumpet','playing-valve-0','y'],['alto_sax','playing-wind-key-0','z'],['flute','playing-wind-key-0','z']] as const){
+        const rig=buildInstrument(id);
+        const control=rig.root.getObjectByName(name)!;
+        expect(control).toBeDefined();
+        rig.animate(0,0,true);
+        const rest=control.position[axis];
+        const grips=[rig.left.position.toArray(),rig.right.position.toArray()];
+        rig.animate(.5,1,false);
+        expect(control.position[axis]).toBeLessThan(rest);
+        expect([rig.left.position.toArray(),rig.right.position.toArray()]).toEqual(grips);
+        rig.animate(7,1,false);
+        expect(control.position[axis]).toBeCloseTo(rest);
+        rig.animate(.5,1,false);
+        expect(control.position[axis]).toBeLessThan(rest);
+        rig.animate(20,1,true);
+        expect(control.position[axis]).toBeCloseTo(rest);
+        disposeModel(rig.root);
+    }
+    const trombone=buildInstrument('trombone');
+    expect(trombone.root.getObjectByName('playing-valve-0')).toBeUndefined();
+    const slide=trombone.root.getObjectByName('playing-slide')!;
+    trombone.animate(.4,0,false);
+    const rest=slide.position.z;
+    trombone.animate(.8,0,false);
+    expect(slide.position.z).toBe(rest);
+    disposeModel(trombone.root);
+});
