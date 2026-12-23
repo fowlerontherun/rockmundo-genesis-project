@@ -2060,6 +2060,7 @@ export function assemblePlayerModel(
               applyAvatarHairQuality(material, quality, hairTextureCache);
             }
           } else if (!/earring|metal/.test(name) && !(name === 'white' && (choice.style !== 'casual' || choice.part === 'feet'))) {
+            material.userData.avatarGarment = true;
             material.color.set(choice.dye);
             if (choice.fabric !== 'plain' && !choice.assetKey) {
               const fabricMaps = starterFabricMaps(choice.fabric);
