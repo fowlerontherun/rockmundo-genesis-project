@@ -25,6 +25,7 @@ import type { AvatarVisualQuality } from '@/features/player-model/avatarVisualQu
 import { DEFAULT_SETTINGS, LOOKS, seededRandom, type DemoSettings, type DemoStats, type CameraShot } from './config';
 import { sectionLight } from './showMotion';
 import { buildStageMist, stageMistCue } from './stageAtmosphere';
+import { bindStageScreenMotion, stageScreenCue } from './stageScreenMotion';
 import { audienceSweepFixture, audienceSweepCue } from './audienceLighting';
 import { performanceAccent } from './performanceAccents';
 import { ensembleJump, ensembleLightLift, songLightPalette } from './ensembleAccents';
@@ -100,6 +101,7 @@ export class ConcertScene {
   private cymbals: T.Object3D[] = [];
   private particles: T.Points;
   private updateStageMist: ReturnType<typeof buildStageMist> | null = null;
+  private updateStageScreens: ReturnType<typeof bindStageScreenMotion> | null = null;
   private raf = 0;
   private seconds = 0;
   private last = 0;
@@ -176,6 +178,7 @@ export class ConcertScene {
       this.outdoorAtmosphere = buildFestivalOutdoorAtmosphere(this.scene, this.venueProfile, options.outdoorAtmosphere,
         Boolean(daylight), options.venue.seed, name => styles.getPropertyValue(`--festival-outdoor-${name}`).trim());
     }
+    if(this.nightConcert && options?.externalClock) this.updateStageScreens=bindStageScreenMotion(this.scene);
     this.distantAudience = this.scene.getObjectByName('venue-distant-audience') as T.Group ?? null;
     this.cameraCollision = options?.television ? null : new CameraCollisionWorld(this.scene);
     if (this.venueProfile && options?.externalClock && !options.television && !options.djClub) this.updateCurtain = buildFrontCurtain(this.scene, this.venueProfile);
@@ -1068,6 +1071,8 @@ export class ConcertScene {
       leftAccent.lerp(this.accentScratch.set('#ffe1b5'),endingWarmth*.8);
       rightAccent.lerp(this.accentScratch.set('#ffd49a'),endingWarmth*.8);
     }
+    this.updateStageScreens?.(stageScreenCue(this.playback?.songLightingKey??'',t,section,this.playback?.sectionProgress??0,energy,playbackLight,this.playback?.genre,
+      !!this.playback?.performing && !this.settings.reducedMotion && this.settings.quality!=='low',this.playback?.finaleProgress!==undefined),leftAccent,rightAccent);
     const smokeEffect = this.playback?.effect;
     const explicitSmoke = this.effectsEnabled && smokeEffect && /^(smoke|fog|stage_smoke|dry_ice|haze)$/.test(smokeEffect.type)
       ? Math.sin(Math.PI*T.MathUtils.clamp(smokeEffect.progress,0,1))*smokeEffect.intensity*this.effectsIntensity : 0;
