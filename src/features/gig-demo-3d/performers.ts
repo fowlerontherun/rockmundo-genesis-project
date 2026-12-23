@@ -1,3 +1,4 @@
+import { drumGripRebound } from './handPhrasing';
 import { buildAudienceContact } from './audienceContact';
 import { planCrowdNeighbours, neighbourCheer, type NeighbourPair } from './crowdNeighbours';
 import { performanceHem, sleeveCreases } from './garmentPerformance';
@@ -1441,7 +1442,7 @@ export class Musician {
             role: this.role,
             instrumentId: String(rig?.root.userData.instrumentId ?? ''),
             seconds: t,
-            energy: motionEnergy,
+            energy: rig?.family==='keys' || rig?.family==='kit' ? (performing ? motionEnergy * (1-releaseHold*.72) : 0) : motionEnergy,
             reduced,
             phase: this.phase,
             guitarTechnique: technique,
@@ -1464,9 +1465,9 @@ export class Musician {
                 const hand = this.bones.get(`Hand.${side}`);
                 if (!hand) continue;
                 const sign = side === 'L' ? 1 : -1;
-                const rebound = Math.max(0, Math.sin(t * Math.PI * 4 + (side === 'L' ? 0 : Math.PI)));
-                hand.rotateZ(sign * (.06 + rebound * .035 * motionEnergy));
-                hand.rotateX(-.025 + rebound * .025 * motionEnergy);
+                const rebound=drumGripRebound(t,side,performing?motionEnergy*(1-releaseHold*.72):0);
+                hand.rotateZ(sign*(.06+rebound*.035));
+                hand.rotateX(-.025+rebound*.025);
             }
         }
         this.root.updateMatrixWorld(true);
