@@ -1,3 +1,4 @@
+import { buildAudienceContact } from './audienceContact';
 import { planCrowdNeighbours, neighbourCheer, type NeighbourPair } from './crowdNeighbours';
 import { performanceHem, sleeveCreases } from './garmentPerformance';
 import { crowdDance, crowdDanceStyle, ordinaryCrowdDance } from './crowdDance';
@@ -1774,10 +1775,18 @@ export class DemoCrowd {
     private allFans: Fan[] = [];
     private neighbourPairs = new Map<number,NeighbourPair>();
     private phones: T.InstancedMesh;
+    private contactShadows: ReturnType<typeof buildAudienceContact>|null=null;
+    private contactEnabled=false;
+    private contactHouse=0;
+    setContactShadows(enabled:boolean,house:number){
+        this.contactEnabled=enabled && !!this.venue && this.venue.kind!=='tv_studio' && !detailedCrowdArea(this.venue).runway;
+        this.contactHouse=house;
+        if(this.contactEnabled && !this.contactShadows)this.contactShadows=buildAudienceContact(this.scene,CROWD_LIMIT);
+    }
     private time = { value: 0 };
     private televisionStage: 'main_stage' | 'stage_b' | 'rock_stage' | 'studio_floor' = 'main_stage';
     setTelevisionStage(stage: 'main_stage' | 'stage_b' | 'rock_stage' | 'studio_floor') { this.televisionStage = stage; }
-    constructor(sources: T.Object3D[], scene: T.Scene, seed = 85043, private venue?: VenueProfile, library?: ModelLibrary, merch: ResolvedMerchWearable | null = null, merchSignal: MerchCrowdSignal | null = null, genre: string | null = null) {
+    constructor(sources: T.Object3D[], private scene: T.Scene, seed = 85043, private venue?: VenueProfile, library?: ModelLibrary, merch: ResolvedMerchWearable | null = null, merchSignal: MerchCrowdSignal | null = null, genre: string | null = null) {
         const random = seededRandom(seed), material = crowdMaterial(this.time,venue?.kind!=='tv_studio'), appearances = crowdAppearances(seed, genre);
         const merchChance = merch ? crowdMerchChance({ fanLoyalty: 0, bandFame: merchSignal?.fameScore ?? 0, merchPopularity: merchSignal?.merchPopularityScore ?? 0, onSale: merchSignal?.onSale ?? false }) : 0;
         if (merch) appearances.forEach((appearance, kind) => { if (fanWearsBandMerch(String(seed), kind, merchChance)) { appearance.equipment.top.itemId = merch.product_type.toLowerCase().includes('hoodie') ? 'starter.top.hoodie' : merch.product_type.toLowerCase().includes('long sleeve') || merch.product_type.toLowerCase().includes('crewneck') ? 'starter.top.long-sleeve' : 'starter.top.casual'; appearance.equipment.top.color = merch.garment_color; } });
@@ -1836,6 +1845,7 @@ export class DemoCrowd {
         const t = reduced ? 0 : seconds, target = Math.round(CROWD_LIMIT * T.MathUtils.clamp(density, 0, 1));
         this.time.value = reduced ? 0 : transition.rhythmSeconds ?? t;
         let phoneCount = 0;
+        this.contactShadows?.begin(this.contactEnabled,this.contactHouse);
         const area = detailedCrowdArea(this.venue), width = area.width / 13, depth = area.depth / 13;
         const eventArea = { ...area, width: area.width * Math.min(1.1, tuning.lateralSpread ?? 1), depth: area.depth * Math.min(1.1, tuning.depthSpread ?? 1) * (1 - (tuning.stagePull ?? 0) * .3) };
         const event = crowdEventPlan(t, density, energy, reaction, reduced, eventArea, this.venue?.kind === 'tv_studio', cueProgress);
@@ -1989,6 +1999,7 @@ export class DemoCrowd {
                 }
                 this.transform.updateMatrix();
                 mesh.setMatrixAt(mesh.count, this.transform.matrix);
+                this.contactShadows?.add(this.transform.position.x,this.transform.position.y,this.transform.position.z,this.transform.scale.x,mode!==9);
                 // Pack old/current pose and blend into the existing attribute: some
                 // mobile GPUs cannot link one more attribute beside the seven poses.
                 const oldMode = reduced || mode === 8 || mode === 9 ? mode : previous;
@@ -2012,12 +2023,13 @@ export class DemoCrowd {
             mesh.instanceMatrix.needsUpdate = true;
             motion.needsUpdate = true;
         }
+        this.contactShadows?.end();
         this.phones.count = phoneCount;
         this.phones.instanceMatrix.needsUpdate = true;
         if(this.phones.instanceColor) this.phones.instanceColor.needsUpdate=true;
     }
     // Geometry/material ownership remains with the scene disposer (including shader pose attributes).
-    dispose() { this.batches = []; this.allFans = []; this.neighbourPairs.clear(); }
+    dispose() { this.batches = []; this.allFans = []; this.neighbourPairs.clear(); this.contactShadows?.hide(); this.contactShadows=null; }
 }
 export async function loadBand(
     scene: T.Scene,
