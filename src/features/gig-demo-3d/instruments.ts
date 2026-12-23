@@ -1,3 +1,4 @@
+import { windControlKind, windControl, windSlide } from './windPhrasing';
 import { bassPluckCue } from './bassPhrasing';
 import { keyboardPhrase, drumGripRebound } from './handPhrasing';
 import { instrumentFinish, equipmentBump } from './instrumentSurfaceDetail';
@@ -696,11 +697,18 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                 slide.name = 'playing-slide';
                 g.add(slide);
                 tube(slide, [[.1, -.07, .15], [.1, -.07, .7], [.15, -.07, .7], [.15, -.07, .15]], .01, chrome);
-                moving.push(t => { slide.position.z = -.1 + Math.sin(t * 2) * .06; });
+                moving.push((t,e) => { slide.position.z = -.1 + windSlide(t,e); });
             }
         }
-        for (let i = 0; i < 3; i++)
-            cylinder(g, .013, .013, .07, [.09, -.05, .12 + i * .05], chrome, 12);
+        if(id!=='trombone') for (let i = 0; i < 3; i++) {
+            const valveX=low ? .12 : .09, valveY=low?-.19:-.05, valveZ=.12+i*.05;
+            cylinder(g,.013,.013,.07,[valveX,valveY,valveZ],chrome,12);
+            if(windControlKind(id,spec.family)==='valve'){
+                const cap=cylinder(g,.017,.017,.012,[valveX,valveY+.045,valveZ],chrome,12);
+                cap.name='playing-valve-'+i;cap.userData.animated=true;
+                moving.push((t,e)=>{cap.position.y=valveY+.045-.012*windControl(t,e,'valve',i);});
+            }
+        }
     }
     else if (spec.family === 'flute' || spec.family === 'reed' || spec.family === 'drone') {
         const g = new T.Group();
@@ -715,11 +723,13 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
             rod(g, [0, 0, 0], [len, -.04, .11], .013, id === 'piccolo' ? darkWood : chrome);
         else
             rod(g, [0, 0, 0], [id === 'didgeridoo' ? .15 : .02, -len, .28], id === 'didgeridoo' ? .04 : .018, ['ewi'].includes(id) ? ivory : darkWood);
-        for (let i = 0; i < 8; i++) {
+        if(windControlKind(id,spec.family)==='key') for (let i = 0; i < 8; i++) {
             const f = (i + 1) / 10;
-            const p: Point = transverse ? [len * f, -.04 * f, .11 * f + .017] : [.025, -len * f, .28 * f + .018];
+            const p: Point = transverse ? [len * f, -.04 * f, .11 * f + .017] : sax && id!=='soprano_sax' ? [.04+.04*f,-len*f,.1+.1*f+.024] : [.025, -len * f, .28 * f + .018];
             const key = cylinder(g, .009, .009, .009, p, chrome, 10);
             key.rotation.x = Math.PI / 2;
+            key.name='playing-wind-key-'+i;key.userData.animated=true;
+            moving.push((t,e)=>{key.position.z=p[2]-.006*windControl(t,e,'key',i);});
         }
         l = transverse ? [Math.min(.42, len * .83), 1.45, .27] : [.04, 1.31, .32];
         r = transverse ? [.09, 1.44, .23] : [.02, 1.12, .4];
@@ -864,7 +874,8 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         }
     else if (!['voice', 'strum'].includes(spec.family))
         moving.push((t, e) => {
-            const amount = spec.family === 'handDrum' ? .065 : spec.family === 'brass' ? .007 : spec.family === 'keys' ? .009 : .025;
+            const wind=spec.family==='brass'||spec.family==='flute'||spec.family==='reed'||spec.family==='drone';
+            const amount = wind ? 0 : spec.family === 'handDrum' ? .065 : spec.family === 'keys' ? .009 : .025;
             left.position.y = l[1] + Math.sin(t * 4) * amount * e;
             right.position.y = r[1] + Math.cos(t * 4) * amount * e;
             if (spec.family === 'keys') {
@@ -875,7 +886,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
             if (spec.family === 'bow' || spec.family === 'upright')
                 right.position.x = r[0] + Math.sin(t * 3) * .09 * e;
             if (id === 'trombone')
-                right.position.z = r[2] + Math.sin(t * 2) * .06 * e;
+                right.position.z = r[2] + windSlide(t,e);
         });
     if (seated && id !== 'cajon') {
         cylinder(root, .22, .22, .08, [0, .58, -.06], black, 24);

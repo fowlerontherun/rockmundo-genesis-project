@@ -1,3 +1,4 @@
+import { windControlKind, windControl, windFingerIndex } from './windPhrasing';
 import type { BassTechnique } from './bassTechniques';
 import { bassPluckCue } from './bassPhrasing';
 import { keyboardPhrase, drumGripRebound } from './handPhrasing';
@@ -82,6 +83,7 @@ export function applyInstrumentFingerPose(
     { Index: .78, Middle: .58, Ring: .86, Pinky: .70 },
   ] as const;
 
+  const windKind=windControlKind(instrumentId??'',family);
   for (const side of ['L', 'R'] as const) {
     const keyPhrase=family==='keys'?keyboardPhrase(clock,side,motion):null;
     const rebound=family==='kit'?drumGripRebound(clock,side,motion):0;
@@ -130,6 +132,11 @@ export function applyInstrumentFingerPose(
       } else if (family === 'voice' && side === 'R') {
         curl = digit === 'Index' ? .64 : digit === 'Middle' ? .72 : digit === 'Ring' ? .75 : .66;
         splay = (digit === 'Index' ? -.02 : digit === 'Pinky' ? .018 : 0) * -1;
+      } else if (windKind) {
+        const index=windFingerIndex(windKind,family,side,FINGERS.indexOf(digit));
+        const press=windControl(clock,motion,windKind,index);
+        curl=index<0 ? .48 : .24+press*.28;
+        splay=index<0?0:(FINGERS.indexOf(digit)-1.5)*.018*(side==='L'?1:-1);
       } else if (family === 'keys') {
         const index=FINGERS.indexOf(digit);
         curl=.12+(keyPhrase?.finger===index ? .34 : .045)*(keyPhrase?.press??0);
@@ -158,6 +165,9 @@ export function applyInstrumentFingerPose(
         thumbSplay = .13;
         thumbTwist = -.10;
       }
+    } else if (windKind) {
+      thumbCurl=.38;
+      thumbSplay=side==='L'?-.055:.055;
     } else if (family === 'kit') {
       thumbCurl = .45;
       thumbSplay = side === 'L' ? -.09 : .09;
