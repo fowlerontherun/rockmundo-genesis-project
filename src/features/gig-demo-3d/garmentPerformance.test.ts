@@ -22,7 +22,7 @@ describe('concert garment performance',()=>{
     expect(fabricReflection(.9,0,.28)).toBe(.28);
     expect(fabricReflection(.2,0,.28)).toBe(.28);
     expect(fabricReflection(.12,.9,.28)).toBeGreaterThan(.28);
-    expect(fabricReflection(.12,.9,.28)).toBeLessThanOrEqual(.42);
+    expect(fabricReflection(.12,.9,.28)).toBeCloseTo(.42,10);
     expect(fabricReflection(.12,.9,1)).toBe(1);
   });
 });
