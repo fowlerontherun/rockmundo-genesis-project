@@ -2036,6 +2036,7 @@ export function assemblePlayerModel(
             if (choice.finish === 'polished-leather') { material.roughness = .24; material.metalness = .04; }
           }
           if (skinMaterial) {
+            material.userData.avatarSurface = 'skin';
             material.color.set(appearance.body.skin);
             if (clonedNode.geometry.getAttribute('color') && (choice.part === 'head' || !choice.assetKey)) material.vertexColors = true;
             applyAvatarSkinQuality(material, appearance, quality, skinTextureCache);
@@ -2044,14 +2045,17 @@ export function assemblePlayerModel(
             // brows and hair independently tintable while preserving eye whites.
             const isFeminineIris = appearance.body.frame === 'feminine' && name === 'brown';
             if (/iris|pupil/.test(name) || isFeminineIris) {
+              material.userData.avatarSurface = 'eye';
               material.color.set(appearance.head.eyeColor ?? '#65442d');
               applyAvatarEyeQuality(material, quality);
-            } else if (/white|eye/.test(name) && !/eyebrow/.test(name)) {
+            } else if (/white|eye/.test(name) && !/eyebrow|eyelash|eyelid/.test(name)) {
+              material.userData.avatarSurface = 'eye';
               applyAvatarEyeQuality(material, quality);
             } else if (/eyebrow|brow|hair_brown/.test(name)) {
               material.color.set(appearance.head.eyebrowColor ?? appearance.head.hair);
               applyAvatarHairQuality(material, quality, hairTextureCache);
             } else if (/hair|pink|red/.test(name)) {
+              material.userData.avatarSurface = 'hair';
               material.color.set(appearance.head.hair);
               applyAvatarHairQuality(material, quality, hairTextureCache);
             }
