@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useActiveProfile } from '@/hooks/useActiveProfile';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { PersonalSongInstrumentPanel } from './PersonalSongInstrumentPanel';
 import { STAGE_INSTRUMENTS } from '../gig-demo-3d/instrumentCatalog';
 import { getPerformerCapabilities, type RosterMember } from './rosterCapabilities';
 import { ARRANGEMENT_VARIANTS, defaultArrangement, draftIssues, draftStorageKey, parseStoredDraft, toggleDraftRole, type ArrangementDraft, type ArrangementVariant, type DraftScope } from './arrangementDraft';
@@ -182,8 +183,12 @@ export function SongArrangementPanel({ song }: { song: SongScope }) {
     vocal_role:'None',name:profile?.display_name||profile?.username||'Solo artist',
   }];
   const scope={profileId,songId:song.id,bandId};
-  if(bandId&&!query.data?.canEdit)return <SharedArrangementViewer key={draftStorageKey(scope,'studio')} scope={scope} roster={roster}/>;
-  return <DraftEditor key={draftStorageKey(scope,'studio')} scope={scope} roster={roster}/>;
+  const ownMember=roster.find(member=>member.profile_id===profileId);
+  const roles=ownMember?getPerformerCapabilities(ownMember)?.options.filter(option=>option.kind==='instrument').map(option=>option.role)??[]:[];
+  return <div className="space-y-3">
+    {bandId&&!query.data?.canEdit?<SharedArrangementViewer key={draftStorageKey(scope,'studio')} scope={scope} roster={roster}/>:<DraftEditor key={draftStorageKey(scope,'studio')} scope={scope} roster={roster}/>}
+    {ownMember&&<PersonalSongInstrumentPanel key={draftStorageKey(scope,'live')} scope={scope} roles={roles}/>}
+  </div>;
 }
 
 function SharedArrangementViewer({scope,roster}:{scope:DraftScope;roster:NamedMember[]}) {

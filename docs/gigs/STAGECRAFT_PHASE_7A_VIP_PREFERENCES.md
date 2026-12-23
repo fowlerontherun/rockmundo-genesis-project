@@ -1,0 +1,10 @@
+# Stagecraft phase 7A – VIP personal song instrument preferences
+
+Tracking #5550. Phase 6A #5580 merged; arranged scoring remains inactive pending authoritative booking snapshots.
+
+Adds personal exact instrument preferences for the active character, scoped by song, original band, variant and declared instrument role. Active band members can edit their own choices independently of manager permissions; nobody edits another player's inventory. Solo owners can choose compatible catalogue roles. Purchased and crafted owned-row references are supported. Same-model items stay distinct. Unknown/broken items are not selectable; existing unavailable preferences are retained and automatic fallback is previewed separately. Expired VIP disables preferences without deleting local saved choices. Ordinary arrangements, bookings and outcomes remain unchanged.
+
+Uses existing VIP read model with start/expiry checks and inventory hook. Local storage contains untrusted draft references only, not a server authorization boundary; no exact instrument assignments are sent to arrangement RPCs, booking, quality, XP or replay. No additional requests for other members' inventory. Eight unit tests added, not executed.
+
+## Phase 7B activation gate
+Validate and deploy arrangement storage first. Persist personal preferences in a server-owned table keyed by verified active character, owning song/band scope, variant and role. Verify subscription status, starts_at and expires_at server-side, current membership/solo ownership, role compatibility, physical row ownership, unambiguous provenance and current condition. Never trust client flags, labels or catalogue identifiers. Allow preference removal, protect concurrent changes, preserve preferences after VIP lapse but ignore them for new premium booking resolution. Do not modify already booked equipment or historical credits. Resolve unavailable choices at booking with transparent fallback and consent. Add RLS, grants, transfer/sale, expiry, duplicate-item and cross-character tests before deployment. Legacy mirrored inventory remains out of scope.
