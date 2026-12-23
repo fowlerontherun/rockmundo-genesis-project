@@ -1,3 +1,4 @@
+import { StagecraftInstrumentCollection } from "@/features/stagecraft/StagecraftInstrumentCollection";
 import { GearArtwork } from "@/components/character/GearArtwork";
 import { LifeNavigation } from "@/components/character/LifeNavigation";
 import { uiV2Class } from "@/config/uiV2";
@@ -427,6 +428,7 @@ export default function Gear() {
         </TabsContent>
 
         <TabsContent value="inventory" className="space-y-4">
+          {profileId && !inventoryLoading && !inventoryError && <StagecraftInstrumentCollection profileId={profileId} inventory={inventory} />}
           {inventoryLoading ? (
             <div className="py-12 text-center text-muted-foreground">Loading your gear…</div>
           ) : inventoryError ? (<div role="alert">Owned gear unavailable. <Button variant="outline" onClick={() => void retryInventory()}>Retry</Button></div>) : inventory.length === 0 ? (

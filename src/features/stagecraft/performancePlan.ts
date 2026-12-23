@@ -2,7 +2,7 @@
 export const STAGECRAFT_SCHEMA_VERSION = 1 as const;
 
 export type EquipmentRef = Readonly<{
-  source: 'personal_gear' | 'player_instrument' | 'luthiery' | 'provided';
+  source: 'personal_gear' | 'player_instrument' | 'catalog_inventory' | 'luthiery' | 'provided';
   id: string;
 }>;
 
