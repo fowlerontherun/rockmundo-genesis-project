@@ -1,3 +1,4 @@
+import { bassPluckCue } from './bassPhrasing';
 import { keyboardPhrase, drumGripRebound } from './handPhrasing';
 import { instrumentFinish, equipmentBump } from './instrumentSurfaceDetail';
 import { LUTHIERY_BODY_PATHS } from "@/features/luthiery/bodyShapes";
@@ -70,12 +71,11 @@ export function cymbalStrikeMotion(id: InstrumentId, x: number, t: number, energ
 /** Shared rhythmic envelope for hand motion and string resonance. */
 export function stringPickingMotion(t: number, bass: boolean) {
     t = Number.isFinite(t) ? Math.max(0, t) : 0;
-    const subdivision = bass ? 4 : 8;
+    if(bass)return bassPluckCue(t);
+    const subdivision = 8;
     const step = Math.floor(t * subdivision) % 16;
     const phrase = Math.floor(t * subdivision / 16);
-    const pattern = bass
-        ? [1, 0, .72, 0, .9, 0, .62, 0, 1, 0, .78, 0, .88, .55, .72, 0]
-        : [1, .55, .82, 0, .72, .46, .92, .38, 1, 0, .68, .5, .86, .42, .96, .58];
+    const pattern = [1, .55, .82, 0, .72, .46, .92, .38, 1, 0, .68, .5, .86, .42, .96, .58];
     const pulse = Math.sin((t * subdivision % 1) * Math.PI);
     const accent = pattern[step] * (phrase % 4 === 3 && step >= 12 ? 1.12 : 1);
     const direction = step % 2 === 0 ? 1 : -1;
@@ -88,7 +88,7 @@ export function stringStrokePosition(t: number, bass: boolean) {
     const step = Math.floor(time*subdivision);
     const cue = stringPickingMotion(time,bass);
     // Bass is a short finger pluck and release, not a full chord strum.
-    if (bass) return cue.direction*cue.pulse*cue.accent;
+    if (bass) { const pluck=bassPluckCue(time); return pluck.direction*pluck.pluck; }
     let previousEnd = 0;
     for (let i=1;i<=Math.min(step,16);i++) {
         const previous = stringPickingMotion((step-i+.5)/subdivision,bass);
@@ -100,8 +100,8 @@ export function stringStrokePosition(t: number, bass: boolean) {
     return continuousStringStroke(cue.direction,cue.accent,cue.fraction,previousEnd,bass);
 }
 export function stringResonance(t: number, bass: boolean, index: number, energy: number) {
-    const { accent, step, fraction } = stringPickingMotion(t, bass);
-    if (!Number.isFinite(energy) || energy <= 0 || accent === 0 || (bass && index !== Math.floor(step / 2) % 4)) return 0;
+    const { accent, fraction } = stringPickingMotion(t, bass);
+    if (!Number.isFinite(energy) || energy <= 0 || accent === 0 || (bass && index !== bassPluckCue(t).stringIndex)) return 0;
     const attack = smoothMotion(fraction / .12);
     const decay = (1 - smoothMotion((fraction - .12) / .88)) * Math.exp(-fraction * 2);
     return Math.sin(fraction * Math.PI * 8 + index * .7) * attack * decay * accent * Math.min(1, energy) * (bass ? .007 : .004);
@@ -440,7 +440,9 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
             left.position.y = .71 + (fretPosition(t, bass) - .71) * e;
             left.position.x = .015 + (Math.cos(t * .72) * .009 + Math.sin(t * 1.37) * .004) * e;
             left.position.z = leftRestZ + Math.sin(t * .58 + .8) * .004 * e;
-            right.position.x = wristX + stroke * (bass ? .052 : .105) * e;
+            const bassCue=bass?bassPluckCue(t):null;
+            const stringReach=bassCue?(bassCue.stringIndex-1.5)*.018*bassCue.pluck:0;
+            right.position.x = wristX + (stroke * (bass ? .035 : .105)+stringReach) * e;
             right.position.y = .03 + (stroke * (bass ? .009 : .021) + pulse * accent * .009) * e;
             right.position.z = rightRestZ + (Math.sin(t * .9) * .006 + pulse * accent * .005) * e;
             g.rotation.y = yaw + (Math.sin(t * .55) * .018 + Math.sin(t * .21 + 1.4) * .01) * e;
