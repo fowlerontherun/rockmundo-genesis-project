@@ -9,6 +9,7 @@ export function headbangAngle(phase:number,amount:number){
 /** Rotate the head around a neck-level pivot, with feathered neck and
  * shoulder boundaries. Use the neutral vertex to exclude hands and arms. */
 export function headbangVertex(p:readonly [number,number,number],rest:readonly [number,number,number],angle:number,pivot=1.44):[number,number,number]{
+  if(angle===0)return [p[0],p[1],p[2]];
   const weight=ease((rest[1]-pivot)/.18)*(1-ease((Math.abs(rest[0])-.15)/.11));
   const a=angle*weight,y=p[1]-pivot,z=p[2],c=Math.cos(a),s=Math.sin(a);
   return [p[0],pivot+y*c-z*s,y*s+z*c];
@@ -20,6 +21,7 @@ float headbangAngle(float phase,float amount){
   return (.09+.15*sin(phase*5.1)+.035*sin(phase*2.55))*clamp(amount,0.,1.)*activity;
 }
 vec3 headbangVertex(vec3 p,vec3 rest,float angle,float pivot){
+  if(abs(angle)<.00001)return p;
   float weight=smoothstep(pivot,pivot+.18,rest.y)*(1.-smoothstep(.15,.26,abs(rest.x)));
   float a=angle*weight,y=p.y-pivot,z=p.z;
   float c=cos(a),s=sin(a);
