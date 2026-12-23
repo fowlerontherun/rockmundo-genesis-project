@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { SongPlayer } from "@/components/audio/SongPlayer";
 import { SongVoting } from "@/components/audio/SongVoting";
+import { SongArrangementPanel } from "@/features/stagecraft/SongArrangementPanel";
 
 interface SongDetailDialogProps {
   songId: string | null;
@@ -155,6 +156,7 @@ export const SongDetailDialog = ({ songId, onClose }: SongDetailDialogProps) => 
             </div>
           ) : song ? (
             <div className="space-y-6">
+              <SongArrangementPanel song={song} />
               {(song.audio_url || song.audio_generation_status) && (
                 <div>
                   <h3 className="font-semibold mb-3 flex items-center gap-2">
