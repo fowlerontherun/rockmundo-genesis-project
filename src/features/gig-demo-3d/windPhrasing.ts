@@ -31,3 +31,13 @@ export function windFingerIndex(kind:'valve'|'key',family:string|undefined|null,
   if(kind==='valve')return side==='R'&&digit<3?digit:-1;
   return (family==='flute'?(side==='L'?4:0):(side==='L'?0:4))+digit;
 }
+
+/** Shared slide extension for both the moving tube and the right wrist. */
+export function windSlide(seconds:number,energy:number){
+  const t=Number.isFinite(seconds)?Math.max(0,seconds):0;
+  const e=Number.isFinite(energy)?Math.max(0,Math.min(1,energy)):0;
+  const positions=[0,.035,.07,.115,.07,.035,.14,.07] as const;
+  const clock=t*2,step=Math.floor(clock)%positions.length;
+  const previous=positions[(step+positions.length-1)%positions.length];
+  return (previous+(positions[step]-previous)*ease((clock%1)/.65))*e*(1-windBreath(t));
+}
