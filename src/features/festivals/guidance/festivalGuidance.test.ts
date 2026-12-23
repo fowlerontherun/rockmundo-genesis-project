@@ -59,6 +59,11 @@ describe("festival directory filters", () => {
     expect(filterDirectoryFestivals(list, { ...base, filter: "on_sale" }).map((f) => f.id)).toEqual(["b"]);
     expect(filterDirectoryFestivals(list, { ...base, filter: "mine", myFestivalIds: new Set(["c"]) }).map((f) => f.id)).toEqual(["c"]);
   });
+  it("removes stale on-sale listings when the admission allocation runs out", () => {
+    const exhausted = { ...list[1], ticketSales: { admissionTicketAllocation: 25, admissionTicketsAvailable: 0 } };
+    expect(filterDirectoryFestivals([exhausted], { ...base, filter: "on_sale" })).toEqual([]);
+    expect(filterDirectoryFestivals([exhausted], base)).toEqual([exhausted]);
+  });
   it("uses plain sale labels", () => {
     expect(festivalSaleLabel("tickets_on_sale", true)).toBe("Sold out");
     expect(festivalSaleLabel("launched", false)).toBe("Announced");
