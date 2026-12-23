@@ -1974,7 +1974,7 @@ export class DemoCrowd {
                     }
                 }
                 const pair=socialEnabled?this.neighbourPairs.get(fan.rank):undefined;
-                if(pair){
+                if(pair && Math.abs(pair.a.x-pair.b.x)*width>=.55 && Math.abs(pair.a.x-pair.b.x)*width<=1.4){
                     const cue=neighbourCheer(pair,fan.rank,t,energy,target,true);
                     if(cue){
                         this.transform.rotation.y+=cue.yaw;
