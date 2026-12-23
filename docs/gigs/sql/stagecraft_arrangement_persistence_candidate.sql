@@ -245,7 +245,7 @@ BEGIN
  OR p_draft->>'variant' IS DISTINCT FROM p_variant
  OR jsonb_typeof(p_draft->'plan') IS DISTINCT FROM 'object'
  THEN RAISE EXCEPTION 'stagecraft_invalid_draft' USING ERRCODE='22023'; END IF;
- IF (p_draft->'plan' - ARRAY['schemaVersion','songId','parts']) <> '{}'::jsonb
+ IF ((p_draft->'plan') - ARRAY['schemaVersion','songId','parts']) <> '{}'::jsonb
  OR p_draft->'plan'->'schemaVersion' IS DISTINCT FROM '1'::jsonb
  OR p_draft->'plan'->>'songId' IS DISTINCT FROM p_song_id::text
  OR jsonb_typeof(p_draft->'plan'->'parts') IS DISTINCT FROM 'array'
