@@ -21,6 +21,7 @@ import { stageCablePath, animateStrapSpans } from './instrumentSecondaryMotion';
 import { performanceStyle } from './genrePerformance';
 import { expressiveVocal, stickFlourish } from './expressivePerformance';
 import { singalongPose } from './audienceInteraction';
+import { phoneLight } from './phoneLights';
 import { guitarTechnique, frettedStringDeflection } from './guitarTechniques';
 import { singerGesture, smoothMotion, ensembleVocalPhrase, stageExpression, stageBlink, audienceSingerGesture, stageHairMotion, hoodieCordSway, skirtHemMotion, outerwearHemMotion, drumTransitionAccent, portableClothingClearance, sleeveBendWeight, sleeveRaiseWeight, pairedFootLock, stageWalkEnvelope } from './performanceMotion';
 import { createVocalMouth } from './vocalFace';
@@ -1749,6 +1750,9 @@ export class DemoCrowd {
     private transform = new T.Object3D();
     private readonly surfPivot = new T.Vector3();
     private readonly phoneOffset = new T.Vector3(0, .045, .015);
+    private readonly phoneTint = new T.Color();
+    private readonly phoneCool = new T.Color('#b5e6ff');
+    private readonly phoneWarm = new T.Color('#fff1d8');
     private allFans: Fan[] = [];
     private phones: T.InstancedMesh;
     private time = { value: 0 };
@@ -1759,8 +1763,10 @@ export class DemoCrowd {
         const merchChance = merch ? crowdMerchChance({ fanLoyalty: 0, bandFame: merchSignal?.fameScore ?? 0, merchPopularity: merchSignal?.merchPopularityScore ?? 0, onSale: merchSignal?.onSale ?? false }) : 0;
         if (merch) appearances.forEach((appearance, kind) => { if (fanWearsBandMerch(String(seed), kind, merchChance)) { appearance.equipment.top.itemId = merch.product_type.toLowerCase().includes('hoodie') ? 'starter.top.hoodie' : merch.product_type.toLowerCase().includes('long sleeve') || merch.product_type.toLowerCase().includes('crewneck') ? 'starter.top.long-sleeve' : 'starter.top.casual'; appearance.equipment.top.color = merch.garment_color; } });
         this.transform.rotation.order = 'YXZ';
-        this.phones = new T.InstancedMesh(new T.BoxGeometry(.075, .13, .012), new T.MeshBasicMaterial({ color: '#b5e6ff', toneMapped: false }), CROWD_LIMIT);
+        this.phones = new T.InstancedMesh(new T.BoxGeometry(.075, .13, .012), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), CROWD_LIMIT);
         this.phones.name = 'crowd-phone-screens';
+        this.phones.setColorAt(0,new T.Color('#ffffff'));
+        this.phones.instanceColor?.setUsage(T.DynamicDrawUsage);
         this.phones.count = 0;
         this.phones.frustumCulled = false;
         scene.add(this.phones);
@@ -1949,8 +1955,11 @@ export class DemoCrowd {
                     const screen = blendedCrowdHand(handPoses, motion.getX(instance), motion.getY(instance), motion.getZ(instance), motion.getW(instance), this.time.value)
                         .add(this.phoneOffset).applyMatrix4(this.transform.matrix);
                     this.transform.position.copy(screen);
-                    this.transform.scale.multiplyScalar(mode === 5 ? poseBlend : 1 - poseBlend);
+                    const visibility = mode === 5 ? (oldMode===5 ? 1 : poseBlend) : 1-poseBlend;
+                    const light=phoneLight(transition.rhythmSeconds??t,fan.personality,visibility);
+                    this.transform.scale.multiplyScalar(visibility);
                     this.transform.updateMatrix();
+                    this.phones.setColorAt(phoneCount,this.phoneTint.copy(this.phoneCool).lerp(this.phoneWarm,light.warmth).multiplyScalar(light.brightness));
                     this.phones.setMatrixAt(phoneCount++, this.transform.matrix);
                 }
             }
@@ -1959,6 +1968,7 @@ export class DemoCrowd {
         }
         this.phones.count = phoneCount;
         this.phones.instanceMatrix.needsUpdate = true;
+        if(this.phones.instanceColor) this.phones.instanceColor.needsUpdate=true;
     }
     // Geometry/material ownership remains with the scene disposer (including shader pose attributes).
     dispose() { this.batches = []; this.allFans = []; }
