@@ -485,6 +485,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         if (upright)
             tools.push(bow);
         if(bowedInstrument(id)){
+            g.name='bowed-string-body';
             const length=bowContact(id,0,0).length;
             rod(bow,[0,0,.025],[length,0,.025],.005,darkWood);
             rod(bow,[.03,0,0],[length-.015,0,0],.002,ivory);
