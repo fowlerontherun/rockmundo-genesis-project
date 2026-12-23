@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {windBreath,windControl,windControlKind,windFingerIndex} from './windPhrasing';
+import {windBreath,windControl,windControlKind,windFingerIndex,windSlide} from './windPhrasing';
 
 describe('wind instrument phrasing',()=>{
   it('maps piston valves and woodwind keys without inventing moving controls for other families',()=>{
@@ -30,6 +30,16 @@ describe('wind instrument phrasing',()=>{
           expect(Math.abs(value-windControl(t+.00001,1,kind,i))).toBeLessThan(.001);
         }
       }
+    }
+  });
+  it('keeps slide extension bounded, continuous and still during breaths',()=>{
+    expect(windSlide(1.4,1)).toBeGreaterThan(0);
+    expect(windSlide(7,1)).toBe(0);
+    expect(windSlide(2,0)).toBe(0);
+    for(let t=0;t<16;t+=.017){
+      expect(windSlide(t,1)).toBeGreaterThanOrEqual(0);
+      expect(windSlide(t,1)).toBeLessThanOrEqual(.14);
+      expect(Math.abs(windSlide(t+.00001,1)-windSlide(t,1))).toBeLessThan(.001);
     }
   });
   it('releases valves and keys during breathing pauses and inactive playback',()=>{
