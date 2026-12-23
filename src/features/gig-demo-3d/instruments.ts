@@ -1,4 +1,4 @@
-import { windControlKind, windControl } from './windPhrasing';
+import { windControlKind, windControl, windSlide } from './windPhrasing';
 import { bassPluckCue } from './bassPhrasing';
 import { keyboardPhrase, drumGripRebound } from './handPhrasing';
 import { instrumentFinish, equipmentBump } from './instrumentSurfaceDetail';
@@ -697,7 +697,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                 slide.name = 'playing-slide';
                 g.add(slide);
                 tube(slide, [[.1, -.07, .15], [.1, -.07, .7], [.15, -.07, .7], [.15, -.07, .15]], .01, chrome);
-                moving.push((t,e) => { slide.position.z = -.1 + Math.sin(t * 2) * .06 * e; });
+                moving.push((t,e) => { slide.position.z = -.1 + windSlide(t,e); });
             }
         }
         if(id!=='trombone') for (let i = 0; i < 3; i++) {
@@ -886,7 +886,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
             if (spec.family === 'bow' || spec.family === 'upright')
                 right.position.x = r[0] + Math.sin(t * 3) * .09 * e;
             if (id === 'trombone')
-                right.position.z = r[2] + Math.sin(t * 2) * .06 * e;
+                right.position.z = r[2] + windSlide(t,e);
         });
     if (seated && id !== 'cajon') {
         cylinder(root, .22, .22, .08, [0, .58, -.06], black, 24);
