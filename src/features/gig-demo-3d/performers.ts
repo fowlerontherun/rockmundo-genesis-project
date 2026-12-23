@@ -1,3 +1,4 @@
+import { windBreath } from './windPhrasing';
 import { bassTechnique } from './bassTechniques';
 import { drumGripRebound } from './handPhrasing';
 import { buildAudienceContact } from './audienceContact';
@@ -916,6 +917,10 @@ export class Musician {
         if (torso && performing && !reduced) {
             torso.rotation.x += expression.torsoPitch + (accent?.pitch ?? 0) + (gesture?.torso ?? 0) - vocals.chest;
             torso.rotation.z += accent?.roll ?? 0;
+            const windFamily=this.instrumentRig?.family;
+            if(!this.walking && !this.action && !accent?.lift && (windFamily==='brass'||windFamily==='flute'||windFamily==='reed') && this.instrumentRig?.root.userData.instrumentId!=='ewi' && this.performanceSection!=='release'){
+                torso.rotation.x-=.012*windBreath(t)*motionEnergy;
+            }
             torso.rotation.y += gesture?.torsoTurn ?? 0;
             const section = this.performanceSection;
             const sectionProgress = T.MathUtils.clamp(this.sectionProgress, 0, 1);
