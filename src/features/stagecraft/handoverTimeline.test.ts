@@ -2,9 +2,10 @@ import {describe,it,expect} from 'vitest';
 import {scheduleHandoverWindow,reconstructHandoverState,type HandoverWindow,type ResolvedEquipment,type HandoverTiming} from './handoverTimeline';
 import {STAGECRAFT_SCHEMA_VERSION,type EquipmentRef,type PerformancePart,type SongPerformancePlan} from './performancePlan';
 const guitar:EquipmentRef={source:'catalog_inventory',id:'g'};
+const secondGuitar:EquipmentRef={source:'catalog_inventory',id:'g2'};
 const bass:EquipmentRef={source:'catalog_inventory',id:'b'};
 const keys:EquipmentRef={source:'catalog_inventory',id:'k'};
-const gear:ResolvedEquipment[]=[{ref:guitar,handling:'portable'},{ref:bass,handling:'portable'},{ref:keys,handling:'stationary'}];
+const gear:ResolvedEquipment[]=[{ref:guitar,handling:'portable'},{ref:bass,handling:'portable'},{ref:keys,handling:'stationary'},{ref:secondGuitar,handling:'portable'}];
 const part=(id:string,role:string,equipment?:EquipmentRef):PerformancePart=>({id,performerId:id,role,kind:'instrument',equipment});
 const plan=(songId:string,...parts:PerformancePart[]):SongPerformancePlan=>({schemaVersion:STAGECRAFT_SCHEMA_VERSION,songId,parts});
 const before=plan('s1',part('p','Electric Guitar',guitar));
@@ -22,7 +23,7 @@ describe('instrument handover timeline',()=>{
    expect(scheduleHandoverWindow(window,before,plan('s2',part('p','Rhythm Guitar',guitar)),gear,timing).cues.map(c=>c.action)).toEqual(['role_change']);
  });
  it('exchanges different copies even if the role is the same',()=>{
-   const s=scheduleHandoverWindow(window,before,plan('s2',part('p','Electric Guitar',bass)),gear,timing);
+   const s=scheduleHandoverWindow(window,before,plan('s2',part('p','Electric Guitar',secondGuitar)),gear,timing);
    expect(s.cues.map(c=>c.action)).toEqual(['collect','deliver']);
  });
  it('releases all gear before acquiring any exchanged gear',()=>{
