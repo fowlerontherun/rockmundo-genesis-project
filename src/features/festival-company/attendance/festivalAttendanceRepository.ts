@@ -47,7 +47,9 @@ export const checkInToFestival = async (attendanceId: string): Promise<FestivalC
     p_attendance_id: attendanceId,
   });
   if (error) throw new Error(error.message || "festival_check_in_failed");
-  return parseFestivalCheckInResult(data);
+  const result = parseFestivalCheckInResult(data);
+  if (result.attendanceId !== attendanceId) throw new Error("festival_attendance_mismatch");
+  return result;
 };
 
 export const leaveFestivalEarly = async (attendanceId: string): Promise<FestivalLeaveEarlyResult> => {
@@ -55,5 +57,7 @@ export const leaveFestivalEarly = async (attendanceId: string): Promise<Festival
     p_attendance_id: attendanceId,
   });
   if (error) throw new Error(error.message || "festival_leave_failed");
-  return parseFestivalLeaveEarlyResult(data);
+  const result = parseFestivalLeaveEarlyResult(data);
+  if (result.attendanceId !== attendanceId) throw new Error("festival_attendance_mismatch");
+  return result;
 };
