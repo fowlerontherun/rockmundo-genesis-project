@@ -1,7 +1,7 @@
 import { admissionsSoldOut } from "@/features/festivals/guidance/festivalGuidance";
 import "@/components/fm/ui-v2.css";
 import { uiV2Class } from "@/config/uiV2";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { attendanceForPublicFestival, wristbandForPublicFestival } from "../domain/festivalPublicIdentity";
 import { Share2 } from "lucide-react";
 import { ShareMomentSheet } from "@/features/shareable-moments/ShareMomentSheet";
@@ -108,7 +108,21 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   const { festivalCompanyIdentifier } = useParams();
   const { user } = useAuth();
   const { profileId } = useActiveProfile();
-  const { data: f, isLoading, isError, refetch: retryPublicFestival } = usePublicFestival(publicSlug ?? festivalCompanyIdentifier);
+  const { data: festival, isLoading, isError, refetch: retryPublicFestival } = usePublicFestival(publicSlug ?? festivalCompanyIdentifier);
+  // Present one admission state to the header, visitor guide and order form.
+  // Product inventory can lag the edition total. Upgrades keep their own stock.
+  const f = useMemo(() => {
+    if (!festival) return festival;
+    const sales = festival.ticketSales;
+    const soldOut = admissionsSoldOut(festival);
+    if (!sales || !sales.admissionTicketAllocation) return festival;
+    return {
+      ...festival, soldOut,
+      ticketProducts: festival.ticketProducts.map(product => product.productClass === "admission"
+        ? { ...product, availableQuantity: Math.min(product.availableQuantity, sales.admissionTicketsAvailable) }
+        : product),
+    };
+  }, [festival]);
   const { data: attendance = [], isError: attendanceError, isPending: attendancePending, refetch: retryAttendance } = useMyFestivalAttendance(Boolean(user));
   const { data: checkInEligibility = [], isError: eligibilityError, isPending: eligibilityPending, refetch: retryEligibility } = useMyFestivalCheckInEligibility(Boolean(user));
   const { data: festivalMemorabilia = [], isError: memorabiliaError, isPending: memorabiliaPending, refetch: retryMemorabilia } = useMyFestivalMemorabilia(Boolean(user));
@@ -154,8 +168,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   const eventPhase = getFestivalPublicEventPhase(f.startsAt, f.endsAt, now);
   const cancelled = f.launchStatus === "cancelled_before_event";
   const eventPhaseLabel = festivalVisitorEventLabel(eventPhase, f.launchStatus);
-  const soldOut = admissionsSoldOut(f);
-  const salesStatus = festivalVisitorSalesLabel(eventPhase, f.launchStatus, soldOut);
+  const salesStatus = festivalVisitorSalesLabel(eventPhase, f.launchStatus, f.soldOut);
   const publishedSponsors = orderFestivalPublicSponsors(f.sponsors);
   // Audit the raw immutable projection before display-only deduplication.
   // Historical public projections can predate editor-side URL validation.
@@ -177,7 +190,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   const myWristband = memorabiliaError ? undefined : wristbandForPublicFestival(myAttendance, festivalMemorabilia);
   const hasAdmissionTicket = !walletError && !walletWaiting && hasIssuedFestivalAdmission(myFestivalTickets);
   const admissionOnSale = !!f.festivalLaunchId && !cancelled && eventPhase !== "dates_ended" &&
-    f.launchStatus === "tickets_on_sale" && !soldOut &&
+    f.launchStatus === "tickets_on_sale" && !f.soldOut &&
     f.ticketProducts.some((product) => product.productClass === "admission" &&
       product.saleStatus === "tickets_on_sale" && product.availableQuantity > 0);
   const featuredTab: FestivalTab = hasAdmissionTicket || admissionOnSale ? "tickets" : "lineup";
@@ -573,7 +586,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
                 const quantity = quantities[p.id] ?? 1;
                 const validQuantity = Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= limit;
                 const salesOpen = !!f.festivalLaunchId && eventPhase !== "dates_ended"
-                  && !(soldOut && p.productClass === "admission")
+                  && !(f.soldOut && p.productClass === "admission")
                   && f.launchStatus === "tickets_on_sale" && p.saleStatus === "tickets_on_sale"
                   && Number.isSafeInteger(limit) && limit > 0;
                 const canSubmit = salesOpen && hasPurchasingCharacter && validQuantity && !buy.isPending;
@@ -582,7 +595,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
                     <CardHeader><CardTitle>{p.name}</CardTitle></CardHeader>
                     <CardContent className="space-y-3">
                       <p className="text-2xl font-bold">{formatFestivalLaunchMoney(p.totalMinor, p.currency)}</p>
-                      <p>{p.accessStartDate}–{p.accessEndDate} · {soldOut && p.productClass === "admission" ? "Admission sold out" : `${p.availableQuantity} available`}</p>
+                      <p>{p.accessStartDate}–{p.accessEndDate} · {f.soldOut && p.productClass === "admission" ? "Admission sold out" : `${p.availableQuantity} available`}</p>
                       {p.productClass !== "admission" && (
                         <p className="text-sm text-amber-600">
                           This is an add-on or upgrade and does not grant Festival admission.
@@ -622,7 +635,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
                           }, { onSettled: () => { purchaseInFlight.current = false; } });
                         }}
                       >
-                        {buy.isPending && activePurchaseProductId === p.id ? "Completing purchase…" : !hasPurchasingCharacter ? "Select a character" : !f.festivalLaunchId ? "Sales verification pending" : eventPhase === "dates_ended" ? "Festival ended" : p.availableQuantity === 0 || (soldOut && p.productClass === "admission") ? "Sold out" : !salesOpen ? "Sales unavailable" : "Confirm purchase"}
+                        {buy.isPending && activePurchaseProductId === p.id ? "Completing purchase…" : !hasPurchasingCharacter ? "Select a character" : !f.festivalLaunchId ? "Sales verification pending" : eventPhase === "dates_ended" ? "Festival ended" : p.availableQuantity === 0 || (f.soldOut && p.productClass === "admission") ? "Sold out" : !salesOpen ? "Sales unavailable" : "Confirm purchase"}
                       </Button>}
                       {buy.isError && activePurchaseProductId === p.id && <p role="alert">{buy.error.message.replaceAll("_", " ")}</p>}
                       {buy.isSuccess && activePurchaseProductId === p.id && (

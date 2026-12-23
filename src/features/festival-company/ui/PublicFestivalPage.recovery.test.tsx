@@ -156,6 +156,17 @@ describe("public festival recovery with real query hooks", () => {
     expect(within(wallet).getByRole("button", { name: "Sales verification pending" })).toBeDisabled();
     expect(within(wallet).getByRole("spinbutton")).toBeDisabled();
   });
+  it("caps an admission purchase at the remaining edition allocation", async () => {
+    mocks.festival.mockResolvedValue({...festival, soldOut: false,
+      ticketSales: {admissionTicketAllocation: 50, admissionTicketsSold: 48, admissionTicketsAvailable: 2}});
+    render(page("/world/festivals/festival?tab=tickets"));
+    const wallet = within(await screen.findByRole("tabpanel", { name: "Tickets" }));
+    expect(wallet.getByText(/2 available/)).toBeVisible();
+    fireEvent.change(wallet.getByRole("spinbutton"), {target:{value:"3"}});
+    expect(wallet.getByRole("button",{name:"Confirm purchase"})).toBeDisabled();
+    expect(mocks.purchase).not.toHaveBeenCalled();
+  });
+
   it("rejects a stale character before dispatching a purchase", async () => {
     mocks.active.mockResolvedValueOnce({ id: "different" });
     render(page());
