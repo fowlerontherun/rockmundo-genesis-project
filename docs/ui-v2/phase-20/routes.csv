@@ -218,7 +218,7 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /companies/festivals/:festivalCompanyId/setup,LegacyFestivalSetupRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect,Check target and history with query and fragment
 /festival-opportunities,FestivalArtistOpportunitiesPage,Layout,pending,pending,pending,,src/features/festival-company/ui/FestivalArtistOpportunitiesPage.tsx,direct flag,Compare both layouts and nested controls
 /world/festivals,PublicFestivalDirectory,Layout,pending,pending,pending,#5557 sold-out price and filter checks plus 5 synthetic widths,src/features/festival-company/ui/PublicFestivalDirectory.tsx,direct flag,Compare both layouts and nested controls
-/world/festivals/:festivalCompanyIdentifier,PublicFestivalPage,Layout,pending,pending,pending,#5557 active character and sales checks plus 5 synthetic widths,src/features/festival-company/ui/PublicFestivalPage.tsx,direct flag,Compare both layouts and nested controls / Tabs
+/world/festivals/:festivalCompanyIdentifier,PublicFestivalPage,Layout,pending,pending,pending,#5557 character and sales checks plus 5 synthetic widths. Recheck partial stock in visitor guide,src/features/festival-company/ui/PublicFestivalPage.tsx,direct flag,Compare both layouts and nested controls / Tabs
 /world/festivals/:festivalCompanyIdentifier/editions/:editionIdentifier,PublicFestivalEditionPage,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
 /festival-company/new,FestivalFoundingPage,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
 /festival-company/:festivalCompanyId,FestivalCompanyHome,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,direct flag,Compare both layouts and nested controls
@@ -481,7 +481,7 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /admin/practice-tracks,PracticeTracksAdmin,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/PracticeTracksAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
 /admin/dj-audio-library,AdminDjAudioLibrary,AdminRouteBoundary,pending,pending,pending,,src/pages/admin/DjAudioLibraryAdmin.tsx,admin boundary,Preserve authorization and legacy admin shell
 /performance/gig/:gigId,PerformGig,Layout,pending,pending,pending,#5518 participants and #5520 report,src/pages/PerformGig.tsx,direct flag,Compare both layouts and nested controls
-/world-map,WorldMap,Layout,pending,pending,pending,,src/pages/WorldMap.tsx,direct flag,Compare both layouts and nested controls
+/world-map,WorldMap,Layout,pending,pending,pending,#5563 incomplete route guard and 7 targeted checks per mode,src/pages/WorldMap.tsx,direct flag,Compare both layouts and nested controls
 /nightclubs,NightclubHub,Layout,pending,pending,pending,,src/pages/NightclubHub.tsx,direct flag,Compare both layouts and nested controls
 /nightclub/:clubId,NightClubDetail,Layout,pending,pending,pending,,src/pages/NightClubDetail.tsx,shared scaffold,Verify inherited styling and nested controls
 /nightclub-management,NightclubManagement,Layout,pending,pending,pending,,src/pages/NightclubManagement.tsx,shared scaffold,Verify inherited styling and nested controls / Dialog

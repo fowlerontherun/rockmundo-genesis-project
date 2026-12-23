@@ -92,6 +92,12 @@ The family and band capture archive contains 80 Chromium images comparing f8b4d8
 
 [Initial combined run](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51282518290) on dff9d29 includes the four branches before the later #5557 visual and inventory corrections. Retest together before promotion. The 60-image festival archive covers five widths in both modes on the directory, overview and ticket page. In the 390 px enabled fixture, page height fell from 2,036 to 1,463 px. No horizontal document overflow. Fixtures used isolated pages, synthetic data and a stale product count. Staging and shell checks remain pending.
 
+### Availability and navigation retest
+
+[First #5557 run](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51281533493) passed 7,049 of 7,148 cases per mode. Against 1a3a4b1 six existing failures cleared and three visitor-guide sales assertions failed. The follow-up normalises admission availability once before the page renders, including partially exhausted allocations. The register keeps the three open until the integrated suite confirms them.
+
+#5562 adds exact display of record money, separate award and record cards, and filter navigation. The 90 archive images cover both modes and five widths with synthetic responses. The four comparisons cover history, awards, hall of fame and statistics. Records has after-only captures. #5563 keeps the atlas from displaying a direct route through missing stops. Staging must verify both maps after filters, style reload and transition into the planner.
+
 ## Master checklist
 
 [Route matrix](routes.csv) covers 497 JSX entries including layouts, index children, redirects, catchalls and admin boundaries. Paths include parent scopes and festival patterns. Boundary describes JSX nesting only. For each row record legacy, enabled and responsive results with SHA, evidence link or blocking issue. Test cold deep link, back, reload, query persistence, missing or inaccessible IDs, empty/error/retry and normal actions. A redirect passes only if its final target preserves the intended action and state.
