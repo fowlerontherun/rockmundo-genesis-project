@@ -31,8 +31,11 @@ describe("company closure authority boundary", () => {
     expect(source.match(/\.neq\("status", "dissolved"\)/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
   });
 
-  it("uses UK currency for liquidation messaging", () => {
-    expect(closureSource).toContain('new Intl.NumberFormat("en-GB"');
-    expect(closureSource).toContain('currency: "GBP"');
+  it("does not invent a liquidation amount when the RPC returns no receipt", () => {
+    expect(closureSource).toContain("Eligible funds were settled through the finance ledger.");
+    expect(closureSource).not.toContain("formatCompanyMoney(");
+    expect(closureSource).not.toContain("Intl.NumberFormat");
+    expect(closureSource).not.toContain("£");
+    expect(closureSource).toContain('title: "Cannot Close Company"');
   });
 });

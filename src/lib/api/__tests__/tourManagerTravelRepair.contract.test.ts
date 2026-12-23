@@ -9,8 +9,8 @@ describe("tour travel repair authority", () => {
       "utf8",
     );
 
-    expect(source).toContain("regenerateTourTravelLegs(tourId)");
-    expect(source).toContain("syncTourMemberTravel(tourId)");
+    expect(source).toContain("regenerateTourTravelLegs(tourId, legKeys.current.get(tourId)!)");
+    expect(source).toContain("syncTourMemberTravel(tourId, memberKeys.current.get(tourId)!)");
     expect(source).not.toContain('.from("tour_travel_legs").insert');
     expect(source).not.toContain('.from("player_travel_history").insert');
     expect(source).not.toContain('.from("player_scheduled_activities").insert');

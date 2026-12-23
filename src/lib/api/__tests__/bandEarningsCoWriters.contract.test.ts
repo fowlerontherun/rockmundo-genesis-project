@@ -10,9 +10,18 @@ describe("#4119: band earnings must be the only credit writer on journalled path
   it("credits admin money only once and surfaces earnings failures", () => {
     const admin = source("src/pages/admin/FameFansGifting.tsx");
     expect(admin).not.toContain("updates.band_balance =");
-    expect(admin).toContain("if (Object.keys(updates).length > 0)");
-    expect(admin).toContain('from("band_earnings").insert');
-    expect(admin).toContain("if (earningsError) throw earningsError");
+    const grant = admin.slice(admin.indexOf("const grantToBandMutation"), admin.indexOf("// Grant fame/fans to player"));
+    expect(grant).toContain('rpc("admin_grant_band_support"');
+    expect(grant).toContain("p_request_id: bandGrantRequestId");
+    expect(grant).toContain("if (error) throw error");
+    expect(grant).not.toContain('.from("band_earnings")');
+    expect(grant).not.toContain('.from("bands")');
+    const sql = source("supabase/migrations/20261030204500_admin_grants_and_band_earnings_privileges.sql");
+    expect(sql).toContain("public.has_role(auth.uid(),'admin')");
+    expect(sql).toContain("WHERE id=p_request_id");
+    expect(sql).toContain("'already_granted',true");
+    expect(sql.match(/INSERT INTO public\.band_earnings\(/g)).toHaveLength(1);
+    expect(sql).not.toMatch(/UPDATE public\.bands SET[\s\S]*?band_balance\s*=/);
   });
 
   it("does not directly add major event cash before inserting earnings", () => {
