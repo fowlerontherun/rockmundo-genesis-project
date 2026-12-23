@@ -75,7 +75,7 @@ describe('instrument hand poses', () => {
       family: 'strum',
       role: 'bass',
       instrumentId: 'bass_guitar',
-      seconds: .4,
+      seconds: .65,
       energy: 1,
       reduced: false,
     });
