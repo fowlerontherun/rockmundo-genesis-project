@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculatePreshowRisk, calculatePreshowSkillCheck, generatePreshowIncidents, getPreshowSessionStatus, getPreshowWindow, applyPreshowConsequencesToReadiness, summarizePreshowPerformanceModifiers } from '../gigPreshow';
+import { calculatePreshowRisk, calculatePreshowSkillCheck, generatePreshowIncidents, getPreshowSessionStatus, getPreshowWindow, applyPreshowConsequencesToReadiness, summarizePreshowPerformanceModifiers, DEFAULT_PRESHOW_CONFIG } from '../gigPreshow';
 import type { PreshowContext } from '../gigPreshow';
 
 const readiness = { score: 78, rating: 'excellent' as const, factors: [], blockingIssues: [], warnings: [] };
@@ -12,8 +12,8 @@ describe('gig pre-show utilities', () => {
     expect(getPreshowWindow(ctx).opensAt).toBe('2026-07-10T20:00:00.000Z');
     expect(getPreshowSessionStatus(ctx, new Date('2026-07-10T19:00:00Z'))).toBe('not_started');
     expect(getPreshowSessionStatus(ctx, new Date('2026-07-11T20:00:00Z'))).toBe('open');
-    expect(getPreshowSessionStatus(ctx, new Date('2026-07-12T19:35:00Z'))).toBe('open');
-    expect(getPreshowSessionStatus(ctx, new Date('2026-07-12T19:31:00Z'))).toBe('open');
+    expect(getPreshowSessionStatus(ctx, new Date('2026-07-12T19:29:59Z'))).toBe('open');
+    expect(getPreshowSessionStatus(ctx, new Date('2026-07-12T19:31:00Z'))).toBe('locked');
     expect(getPreshowSessionStatus(ctx, new Date('2026-07-12T19:30:00Z'))).toBe('locked');
   });
 
@@ -26,13 +26,27 @@ describe('gig pre-show utilities', () => {
     expect(first.every(i => i.options.some(o => o.defaultFallback))).toBe(true);
   });
 
-  it('uses eligibility data for concrete equipment incidents', () => {
-    const incidents = generatePreshowIncidents({ ...base, gigSize: 'headline', readiness: { ...readiness, score: 20 } }, new Date());
+  it('generates a real equipment incident with a deadline based on the supplied clock', () => {
+    const ctx = { ...base, gigId: 'gig-4', scheduledAt: '2026-07-12T20:00:00Z', readiness: { ...readiness, score: 20 } };
+    const now = new Date('2026-07-12T17:00:00Z');
+    const incidents = generatePreshowIncidents(ctx, now);
     const amp = incidents.find(i => i.incidentType === 'amplifier_fault');
-    if (amp) {
-      expect(amp.eligibilitySnapshot.explanation).toContain('amplifier');
-      expect(amp.options.find(o => o.key === 'use_spare')?.unavailableReason).toBeUndefined();
-    }
+    expect(amp).toBeDefined();
+    expect(amp?.eligibilitySnapshot.explanation).toContain('amplifier');
+    expect(amp?.options.find(o => o.key === 'use_spare')).toMatchObject({ key: 'use_spare', unavailableReason: undefined });
+    expect(amp?.decisionDeadline).toBe('2026-07-12T18:30:00.000Z');
+    expect(generatePreshowIncidents(ctx, now)).toEqual(incidents);
+  });
+
+  it('only creates incidents inside the configured open window and caps deadlines at lock', () => {
+    const ctx = { ...base, gigId: 'gig-4', scheduledAt: '2026-07-12T20:00:00Z', readiness: { ...readiness, score: 20 } };
+    const config = { ...DEFAULT_PRESHOW_CONFIG, timing: { ...DEFAULT_PRESHOW_CONFIG.timing, lockMinutesBeforeStart: 15 } };
+    expect(generatePreshowIncidents(ctx, new Date('2026-07-11T19:59:59Z'), config)).toEqual([]);
+    const lastMinute = generatePreshowIncidents(ctx, new Date('2026-07-12T19:44:00Z'), config);
+    expect(lastMinute.length).toBeGreaterThan(0);
+    expect(lastMinute.every(i => i.decisionDeadline === '2026-07-12T19:45:00.000Z')).toBe(true);
+    expect(generatePreshowIncidents(ctx, new Date('2026-07-12T19:45:00Z'), config)).toEqual([]);
+    expect(generatePreshowIncidents({ ...ctx, status: 'cancelled' }, new Date('2026-07-12T17:00:00Z'), config)).toEqual([]);
   });
 
   it('reduces risk and incident count for well-prepared gigs', () => {

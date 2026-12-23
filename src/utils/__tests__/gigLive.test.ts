@@ -46,7 +46,7 @@ describe('gig live simulation', () => {
     const disruptedFestival = resolveLiveSong({ ...ctx, festival: { stageQuality: 10, soundAndLighting: 10, technicalReadiness: 10, rehearsal: 10, crewEffectiveness: 10, weather: 5, delayMinutes: 60, crowdMood: 10, crowdDensity: 10, equipmentCondition: 10, billingPosition: 10, headlinerExpectation: 100, incidentDisruption: 100, setLengthMinutes: 120 } }, session, ctx.setlist[0], 1, 'festival-seed');
     expect(normalAgain).toEqual(normal);
     expect(excellentFestival.score).toBeGreaterThan(disruptedFestival.score);
-    expect(excellentFestival.breakdown.some(item => item.key === 'festival_stage_quality')).toBe(true);
+    expect(excellentFestival.breakdown.find(item => item.key === 'festival_stageQuality')).toMatchObject({ inputValue: 100, targetCanonicalField: 'stageEffect', application: 'intermediate' });
     expect(normal.breakdown.some(item => item.key.startsWith('festival_'))).toBe(false);
   });
 

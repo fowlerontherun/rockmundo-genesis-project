@@ -5,10 +5,14 @@ describe('gig stage production and soundcheck preparation', () => {
   const smallVenue = { capacity: 120, prestigeLevel: 1, venueType: 'club', setupAccessMinutes: 80, screenSupport: false, allowsPyro: false, allowsSmokeHaze: false };
   const theatre = { capacity: 900, prestigeLevel: 4, venueType: 'theatre', setupAccessMinutes: 240, screenSupport: true, allowsPyro: true, allowsSmokeHaze: true };
 
-  it('calculates server-authoritative production costs and setup time', () => {
+  it('calculates the production preview and base package setup time', () => {
     const result = calculateProductionCost({ lightingPackage: 'enhanced', visualPackage: 'branded_projection', effectsPackage: 'haze', setupLevel: 'expanded', additionalStageCrew: 2 }, theatre);
     expect(result.total).toBeGreaterThan(0);
-    expect(result.setupMinutes).toBe(210);
+    // Lighting 55m + projection 40m + haze 15m + expanded setup 75m.
+    // These package durations also appear in gig_production_estimate.
+    expect(result.setupMinutes).toBe(185);
+    const withScreens = calculateProductionCost({ lightingPackage: 'enhanced', visualPackage: 'branded_projection', effectsPackage: 'haze', setupLevel: 'expanded', additionalStageCrew: 2, crowdScreens: true }, theatre);
+    expect(withScreens.setupMinutes).toBe(result.setupMinutes + 20);
     expect(result.crewRequired).toBeGreaterThanOrEqual(2);
   });
 
