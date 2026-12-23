@@ -1,4 +1,3 @@
-import { admissionsSoldOut } from "../application/festivalTicketPurchaseRetry";
 import "@/components/fm/ui-v2.css";
 import { uiV2Class } from "@/config/uiV2";
 import { ArtworkImage } from "@/components/game-art/GameArtwork";
@@ -18,6 +17,7 @@ import { formatFestivalLaunchMoney } from "../domain/festivalLaunch";
 import { FestivalBrandArtwork } from "./FestivalBrandArtwork";
 import { Input } from "@/components/ui/input";
 import {
+  admissionsSoldOut,
   DIRECTORY_FILTERS,
   festivalSaleLabel,
   filterDirectoryFestivals,

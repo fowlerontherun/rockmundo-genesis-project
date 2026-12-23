@@ -1,4 +1,4 @@
-import { admissionsSoldOut } from "../application/festivalTicketPurchaseRetry";
+import { admissionsSoldOut } from "@/features/festivals/guidance/festivalGuidance";
 import "@/components/fm/ui-v2.css";
 import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useRef, useState } from "react";
@@ -211,12 +211,14 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
       {festivalDataError && <div role="alert" className="mx-auto max-w-6xl rounded-md border border-destructive/40 p-3 text-sm">Your festival wallet, attendance, keepsakes or check-in status could not be verified. Unverified information is hidden. <button type="button" className="underline" onClick={() => { if (walletError) void retryWallet(); if (eligibilityError) void retryEligibility(); if (attendanceError) void retryAttendance(); if (memorabiliaError) void retryMemorabilia(); }}>Retry verification</button></div>}
       <header className={uiV2Class ? "relative isolate overflow-hidden border-b bg-slate-950 p-3 text-white sm:p-5" : "relative isolate overflow-hidden bg-gradient-to-br from-violet-950 to-fuchsia-900 p-4 text-white sm:p-6 xl:p-10"}>
         <FestivalBrandArtwork festival={f} variant="backdrop" />
-        <div className="relative mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-center">
+        <div className={uiV2Class ? "relative mx-auto flex max-w-6xl flex-col gap-3 md:flex-row md:items-center" : "relative mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-center"}>
+          {(!uiV2Class || (verifiedFestivalLogo && failedFestivalLogo !== verifiedFestivalLogo)) && (
           <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-3 shadow-xl backdrop-blur md:h-36 md:w-36">
             {verifiedFestivalLogo && failedFestivalLogo !== verifiedFestivalLogo ? (
               <img src={verifiedFestivalLogo} alt={`${f.name} logo`} className="max-h-full max-w-full object-contain" onError={() => setFailedFestivalLogo(verifiedFestivalLogo)} />
             ) : <span className="text-center text-xl font-bold">{f.name}</span>}
           </div>
+          )}
           <div className="min-w-0">
             <div className="flex flex-wrap gap-2">
               <Badge>{eventPhaseLabel}</Badge>
@@ -354,6 +356,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
         )}
 
         <section aria-label="Festival experience hub" className={uiV2Class ? "rm-game-panel mb-3 space-y-3 rounded-lg border bg-card p-3" : "mb-6 space-y-4 rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/10 via-background to-fuchsia-950/10 p-5"}>
+          {!uiV2Class && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-primary">Explore the festival</p>
@@ -362,7 +365,8 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
             </div>
             <Badge variant="secondary">{eventPhaseLabel}</Badge>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          )}
+          <div className={uiV2Class ? "grid grid-cols-3 gap-1.5 text-xs sm:gap-3 sm:text-sm [&>button]:min-w-0 [&>button]:p-2 [&>button]:[overflow-wrap:anywhere] sm:[&>button]:p-3" : "grid gap-3 sm:grid-cols-3"}>
             <button type="button" onClick={() => setActiveFestivalTab("lineup", true)} className="rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
               <span className="block text-2xl font-bold">{confirmedLineup.length}</span>
               <span className="font-semibold">Confirmed artists</span>
@@ -578,7 +582,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
                     <CardHeader><CardTitle>{p.name}</CardTitle></CardHeader>
                     <CardContent className="space-y-3">
                       <p className="text-2xl font-bold">{formatFestivalLaunchMoney(p.totalMinor, p.currency)}</p>
-                      <p>{p.accessStartDate}–{p.accessEndDate} · {p.availableQuantity} available</p>
+                      <p>{p.accessStartDate}–{p.accessEndDate} · {soldOut && p.productClass === "admission" ? "Admission sold out" : `${p.availableQuantity} available`}</p>
                       {p.productClass !== "admission" && (
                         <p className="text-sm text-amber-600">
                           This is an add-on or upgrade and does not grant Festival admission.

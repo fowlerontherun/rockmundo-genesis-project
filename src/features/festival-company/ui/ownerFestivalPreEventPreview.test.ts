@@ -1,5 +1,4 @@
-import { admissionsSoldOut } from "../application/festivalTicketPurchaseRetry";
-import { festivalSaleLabel } from "@/features/festivals/guidance/festivalGuidance";
+import { admissionsSoldOut, festivalSaleLabel } from "@/features/festivals/guidance/festivalGuidance";
 import { festivalLaunchInvalidations } from "../application/festivalCacheInvalidations";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

@@ -135,6 +135,10 @@ describe("public festival recovery with real query hooks", () => {
     render(page("/world/festivals/festival?tab=tickets"));
     const wallet = within(await screen.findByRole("tabpanel", { name: "Tickets" }));
     expect(wallet.getByRole("spinbutton")).toBeDisabled();
+    if ("soldOut" in overrides) {
+      expect(wallet.getByText(/Admission sold out/)).toBeVisible();
+      expect(wallet.queryByText(/10 available/)).toBeNull();
+    }
     expect(wallet.queryByRole("button", { name: "Confirm purchase" })).toBeNull();
     expect(mocks.purchase).not.toHaveBeenCalled();
   });

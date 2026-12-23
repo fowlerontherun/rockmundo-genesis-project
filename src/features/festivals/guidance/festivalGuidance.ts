@@ -120,7 +120,17 @@ export interface DirectoryFestival {
   endsAt?: string | null;
   launchStatus: string;
   soldOut: boolean;
+  ticketSales?: { admissionTicketAllocation: number; admissionTicketsAvailable: number } | null;
   lineup?: { artistName: string }[] | null;
+}
+
+/** An upgrade can remain available after the last admission sells. */
+export function admissionsSoldOut(festival: {
+  soldOut: boolean;
+  ticketSales?: { admissionTicketAllocation: number; admissionTicketsAvailable: number } | null;
+}) {
+  const sales = festival.ticketSales;
+  return festival.soldOut || Boolean(sales && sales.admissionTicketAllocation > 0 && sales.admissionTicketsAvailable === 0);
 }
 
 const hasEnded = (festival: DirectoryFestival, now: number) => {
@@ -141,7 +151,7 @@ export function filterDirectoryFestivals<T extends DirectoryFestival>(
   const start = (festival: T) => Date.parse(festival.startsAt) || Infinity;
   return festivals
     .filter((festival) => {
-      if (options.filter === "on_sale" && (festival.launchStatus !== "tickets_on_sale" || festival.soldOut || hasEnded(festival, now))) return false;
+      if (options.filter === "on_sale" && (festival.launchStatus !== "tickets_on_sale" || admissionsSoldOut(festival) || hasEnded(festival, now))) return false;
       if (options.filter === "mine" && !options.myFestivalIds.has(festival.id)) return false;
       if (!needle) return true;
       return [festival.name, festival.city, festival.country, ...(festival.lineup ?? []).map((act) => act.artistName)]
