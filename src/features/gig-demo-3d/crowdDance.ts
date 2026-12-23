@@ -21,7 +21,7 @@ float danceParticipation(float t,float p){
 /** Identity-specific active/rest pockets; no random frame state or horizontal
  * translation, so the normal attendance and collision layout is preserved. */
 export function crowdDance(seconds:number,identity:number,energy:number,style:CrowdDanceStyle,enabled:boolean){
-  if(!enabled||![seconds,identity,energy].every(Number.isFinite))return {pitch:0,roll:0,lift:0};
+  if(!enabled||energy<=0||![seconds,identity,energy].every(Number.isFinite))return {pitch:0,roll:0,lift:0};
   const t=Math.max(0,seconds),p=Math.max(0,Math.min(1,identity)),e=ease(energy);
   const participation=ease((.5+.5*Math.sin(t*.71+p*37)-.22)/.45);
   const phase=t*(.85+.3*p)*style.rate+p*19;
