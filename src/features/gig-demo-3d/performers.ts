@@ -1,3 +1,4 @@
+import { planCrowdNeighbours, neighbourCheer, type NeighbourPair } from './crowdNeighbours';
 import { performanceHem, sleeveCreases } from './garmentPerformance';
 import { crowdDance, crowdDanceStyle, ordinaryCrowdDance } from './crowdDance';
 import { performerExpression, expressionMorph, type ExpressionMorph } from './performerExpressions';
@@ -1771,6 +1772,7 @@ export class DemoCrowd {
     private readonly phoneCool = new T.Color('#b5e6ff');
     private readonly phoneWarm = new T.Color('#fff1d8');
     private allFans: Fan[] = [];
+    private neighbourPairs = new Map<number,NeighbourPair>();
     private phones: T.InstancedMesh;
     private time = { value: 0 };
     private televisionStage: 'main_stage' | 'stage_b' | 'rock_stage' | 'studio_floor' = 'main_stage';
@@ -1825,6 +1827,9 @@ export class DemoCrowd {
             this.allFans.push(...fans);
             this.batches.push({ mesh, motion, fans, handPoses });
         }
+        for(const pair of planCrowdNeighbours(this.allFans)){
+            this.neighbourPairs.set(pair.a.rank,pair);this.neighbourPairs.set(pair.b.rank,pair);
+        }
         this.update(0, .8, .7, false);
     }
     update(seconds: number, density: number, energy: number, reduced: boolean, tuning: Partial<CrowdTuningOptions> = {}, reaction = 'bounce', cueProgress?: number, transition: CrowdTransition = {}) {
@@ -1852,6 +1857,7 @@ export class DemoCrowd {
         const automaticReaction = !/^(tv_|still|disperse|phone_lights|wave)|applause|clap|jump|mosh|sway|singalong|cheer|roar/.test(reaction);
         const danceStyle=crowdDanceStyle(transition.genre);
         const danceWeight=ordinaryCrowdDance(reaction) && this.venue?.kind!=='tv_studio' && !reduced && !transition.attendanceMotion ? 1 : 0;
+        const socialEnabled=danceWeight>0 && !area.runway && event.pit===0 && event.surf===0 && !transition.singerCue && !transition.featuredReaction && (transition.previousReaction===undefined || transition.previousReaction===reaction || (transition.reactionElapsed??0)>1);
         const stage = this.venue?.kind === 'tv_studio' ? resolveTotpStudioStageGeometry(this.televisionStage, this.venue) : null;
         for (const { mesh, motion, fans, handPoses } of this.batches) {
             mesh.count = 0;
@@ -1967,6 +1973,20 @@ export class DemoCrowd {
                         this.transform.rotation.y += (transition.attendanceMotion === 'leaving' ? Math.PI : 0) * travel;
                     }
                 }
+                const pair=socialEnabled?this.neighbourPairs.get(fan.rank):undefined;
+                if(pair && Math.abs(pair.a.x-pair.b.x)*width>=.55 && Math.abs(pair.a.x-pair.b.x)*width<=1.4){
+                    const cue=neighbourCheer(pair,fan.rank,t,energy,target,true);
+                    if(cue){
+                        this.transform.rotation.y+=cue.yaw;
+                        this.transform.rotation.z+=cue.roll;
+                        this.transform.position.y=Math.max(this.transform.position.y,cue.lift);
+                        // Reuse the raised-arms pose and only blend from a settled
+                        // base reaction, so explicit transitions remain authoritative.
+                        if(cue.cheer>.001 && blend>=.999 && mode!==2){
+                            previous=mode;mode=2;blend=cue.cheer;amount=Math.max(.3,fanEnergy);
+                        }
+                    }
+                }
                 this.transform.updateMatrix();
                 mesh.setMatrixAt(mesh.count, this.transform.matrix);
                 // Pack old/current pose and blend into the existing attribute: some
@@ -1997,7 +2017,7 @@ export class DemoCrowd {
         if(this.phones.instanceColor) this.phones.instanceColor.needsUpdate=true;
     }
     // Geometry/material ownership remains with the scene disposer (including shader pose attributes).
-    dispose() { this.batches = []; this.allFans = []; }
+    dispose() { this.batches = []; this.allFans = []; this.neighbourPairs.clear(); }
 }
 export async function loadBand(
     scene: T.Scene,
