@@ -1,3 +1,4 @@
+import { headbangAngle, headbangVertex } from './crowdHeadbang';
 import { cheerSideMask } from './crowdCheering';
 import * as T from 'three';
 
@@ -15,7 +16,10 @@ export function crowdPoseAnchor(poses: CrowdPoseAnchors, mode: number, phase: nu
     case 3: return mix(idle, mix(clapOpen, clapClosed, .5 + .5 * Math.cos(phase * 12.5663706)), amount);
     case 4: case 5: return mix(idle, raised, amount);
     case 6: return mix(idle, mix(danceRight, raised, .75 + .25 * Math.sin(phase * 5.4)), amount);
-    case 7: return mix(idle, mix(danceLeft, danceRight, .5 + .5 * Math.sin(phase * 4)), amount);
+    case 7: {
+      const point=mix(idle, mix(danceLeft, danceRight, .5 + .5 * Math.sin(phase * 4)), amount);
+      return new T.Vector3(...headbangVertex([point.x,point.y,point.z],[idle.x,idle.y,idle.z],headbangAngle(phase,amount)));
+    }
     case 8: return mix(idle, mix(runLeft, runRight, .5 + .5 * Math.sin(phase * 7.2)), amount);
     case 9: return mix(idle, mix(danceLeft, danceRight, .5 + .5 * Math.sin(phase * 1.6)), .35 * amount);
     case 10: case 11: return mix(idle, raised, cheerSideMask(idle.x,mode)*(.76+.24*Math.sin(phase*2.8))*amount);
