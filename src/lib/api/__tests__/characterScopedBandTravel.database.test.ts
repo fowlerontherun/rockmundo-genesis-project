@@ -9,6 +9,7 @@ const rejoin = readFileSync(
   "supabase/functions/rejoin-tour-transport/index.ts",
   "utf8",
 );
+const atomicRejoin = readFileSync("supabase/migrations/20261019084000_atomic_tour_rejoin_without_teleport.sql", "utf8");
 const complete = readFileSync("supabase/functions/complete-travel/index.ts", "utf8");
 const remainingDurations = readFileSync(
   "supabase/migrations/20260830181526_reduce_remaining_travel_options.sql",
@@ -44,9 +45,13 @@ describe("character-scoped band travel database contract", () => {
   });
 
   it("never treats future rejoin legs as in-progress", () => {
-    expect(rejoin).toContain("departureTime > now ? 'scheduled' : 'in_progress'");
-    expect(rejoin).toContain("A future leg is only scheduled");
-    expect(rejoin).toContain("is_traveling: false");
+    expect(rejoin).toContain("'schedule_tour_rejoin_atomic'");
+    expect(rejoin).toContain("p_profile_id: profileId");
+    expect(rejoin).not.toContain(".from('player_travel_history').insert");
+    expect(atomicRejoin).toContain("v_state:=CASE WHEN v_leg.departure_date>v_now THEN 'scheduled' ELSE 'in_progress' END");
+    expect(atomicRejoin).toMatch(/IF v_state='in_progress' THEN\s+UPDATE public\.profiles SET is_traveling=true,travel_arrives_at=v_arrival/);
+    expect(atomicRejoin.match(/UPDATE public\.profiles SET/g)).toHaveLength(1);
+    expect(atomicRejoin).not.toMatch(/SET\s+current_city_id\s*=/i);
     expect(rejoin).toContain("profile_id is required");
     expect(rejoin).toContain(".eq('id', requestedProfileId)");
     expect(complete).toContain("Skipping legacy travel");
