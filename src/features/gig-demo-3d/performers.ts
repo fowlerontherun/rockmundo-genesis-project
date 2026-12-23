@@ -575,8 +575,9 @@ export class Musician {
                     if (sleeveBendL !== undefined && sleeveBendR !== undefined) this.sleeveTargets.push({ mesh: object, left: sleeveBendL, right: sleeveBendR, raiseL: object.morphTargetDictionary.sleeveRaiseL, raiseR: object.morphTargetDictionary.sleeveRaiseR });
                 }
                 object.geometry = object.geometry.clone();
-                object.castShadow = true;
-                object.receiveShadow = true;
+                const cornea = object.name.endsWith('-cornea');
+                object.castShadow = !cornea;
+                object.receiveShadow = !cornea;
                 object.frustumCulled = false;
                 const configure = (sourceMat: T.Material) => {
                     const mat = sourceMat.clone() as T.MeshStandardMaterial;
