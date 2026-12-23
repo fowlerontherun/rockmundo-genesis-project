@@ -22,7 +22,8 @@ export function scheduleHandoverWindow(window:HandoverWindow,previous:SongPerfor
  const result=(status:HandoverSchedule['status'],requiredMs:number|null=null,cues:readonly HandoverCue[]=[]):HandoverSchedule=>({schemaVersion:1,window:{...window},status,requiredMs,cues});
  if(!window.id.trim()||!window.fromOccurrenceId.trim()||!window.toOccurrenceId.trim()||window.fromOccurrenceId===window.toOccurrenceId||!validTime(window.startMs)||!validTime(window.endMs)||window.endMs<window.startMs||
     actions.some(a=>!validTime(timing[a])||timing[a]===0))return result('invalid_plan');
- if(!previous.parts.length||!next.parts.length||validatePerformancePlan(previous,'live').length||validatePerformancePlan(next,'live').length)return result('invalid_plan');
+ // Empty part lists may represent a performer entering or leaving a scoped preview.
+ if(validatePerformancePlan(previous,'live').length||validatePerformancePlan(next,'live').length)return result('invalid_plan');
  const gear=new Map<string,ResolvedEquipment>();
  for(const entry of equipment){
    if(!validRef(entry.ref)||!['portable','stationary'].includes(entry.handling)||gear.has(key(entry.ref)))return result('invalid_plan');
