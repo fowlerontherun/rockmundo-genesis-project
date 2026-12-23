@@ -1,3 +1,4 @@
+import { performanceHem, sleeveCreases } from './garmentPerformance';
 import { crowdDance, crowdDanceStyle, ordinaryCrowdDance } from './crowdDance';
 import { performerExpression, expressionMorph, type ExpressionMorph } from './performerExpressions';
 import { equipmentBump } from './instrumentSurfaceDetail';
@@ -864,7 +865,7 @@ export class Musician {
         if (this.outerwearTargets.length) {
             const hemMotion = outerwearHemMotion(seconds, this.phase, energy, this.walking, performing, reduced);
             for (const { mesh, index } of this.outerwearTargets) {
-                if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = Math.min(1,hemMotion+secondary.hem*.35);
+                if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = this.responsiveCloth ? performanceHem(hemMotion,secondary,this.travelSpeed,reduced) : hemMotion;
             }
         }
         if (this.necklaceTargets.length) {
@@ -1694,10 +1695,12 @@ export class Musician {
             const raiseL = raise('L'), raiseR = raise('R');
             for (const target of this.sleeveTargets) {
                 if (!target.mesh.morphTargetInfluences) continue;
-                target.mesh.morphTargetInfluences[target.left] = left;
-                target.mesh.morphTargetInfluences[target.right] = right;
-                if (target.raiseL !== undefined) target.mesh.morphTargetInfluences[target.raiseL] = raiseL;
-                if (target.raiseR !== undefined) target.mesh.morphTargetInfluences[target.raiseR] = raiseR;
+                const [bendLeft,shoulderLeft]=this.responsiveCloth && target.raiseL!==undefined ? sleeveCreases(left,raiseL) : [left,raiseL];
+                const [bendRight,shoulderRight]=this.responsiveCloth && target.raiseR!==undefined ? sleeveCreases(right,raiseR) : [right,raiseR];
+                target.mesh.morphTargetInfluences[target.left] = bendLeft;
+                target.mesh.morphTargetInfluences[target.right] = bendRight;
+                if (target.raiseL !== undefined) target.mesh.morphTargetInfluences[target.raiseL] = shoulderLeft;
+                if (target.raiseR !== undefined) target.mesh.morphTargetInfluences[target.raiseR] = shoulderRight;
             }
         }
 
