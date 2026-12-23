@@ -22,6 +22,7 @@ export interface EquipmentItem {
 }
 
 export interface LuthieryEquipmentDetail {
+  instrument_kind?: string | null;
   maker_name: string;
   shape_id: string;
   shape_name: string;
@@ -83,6 +84,7 @@ export function useCharacterEquipment(profileId?: string | null) {
         is_equipped: Boolean(row.is_equipped),
         inventory_source: "luthiery" as const,
         luthiery: {
+          instrument_kind: row.instrument_kind,
           maker_name: row.maker_name,
           shape_id: row.shape_id,
           shape_name: row.shape_name,
