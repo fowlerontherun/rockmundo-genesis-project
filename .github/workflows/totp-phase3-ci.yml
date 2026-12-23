@@ -48,6 +48,8 @@ jobs:
         run: npm run verify:totp-migration-timestamps
 
       - name: Typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run typecheck
 
       - name: Phase 3 unit and failure-recovery suite

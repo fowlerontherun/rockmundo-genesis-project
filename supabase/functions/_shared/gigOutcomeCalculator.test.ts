@@ -29,12 +29,15 @@ describe("gig outcome calculator", () => {
   });
 
   it("validates missing, absent, incompatible, duplicate, and equipment warnings", () => {
-    const result = calculateGigOutcome({ ...base, participantAssignments: [performer({ accepted: false }), performer({ profileId: "p2", role: "lead_vocals" }), performer({ profileId: "p3", role: "drums", compatibleRoles: ["bass"] , equipmentMissing: true })] });
+    const result = calculateGigOutcome({ ...base, participantAssignments: [performer({ accepted: false }), performer({ profileId: "p2", role: "lead_vocals" }), performer({ profileId: "p3", role: "drums", compatibleRoles: ["bass"] , equipmentMissing: true }), performer({ profileId: "p4", role: "lead_vocals" })] });
     expect(result.warnings.join(" ")).toContain("Missing required role: lead_guitar");
     expect(result.warnings.join(" ")).toContain("Unaccepted or absent");
     expect(result.warnings.join(" ")).toContain("Duplicate exclusive assignment: lead_vocals");
     expect(result.warnings.join(" ")).toContain("Incompatible role assignment");
     expect(result.warnings.join(" ")).toContain("Equipment missing");
+    expect(result.xpAwards.some(x => x.profileId === "p1")).toBe(false);
+    const onlyOneActive = calculateGigOutcome({ ...base, participantAssignments: [performer({ accepted: false }), performer({ profileId: "p2", role: "lead_vocals" })] });
+    expect(onlyOneActive.warnings.join(" ")).not.toContain("Duplicate exclusive assignment: lead_vocals");
   });
 
   it("calculates distinct song results with familiarity, rehearsal, difficulty and progressive fatigue", () => {

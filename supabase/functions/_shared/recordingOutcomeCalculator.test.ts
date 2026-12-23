@@ -19,7 +19,7 @@ const performer = (overrides = {}) => ({
 const base = {
   sessionId: "s1",
   songId: "song1",
-  sourceSongQuality: 60,
+  sourceSongQuality: 600,
   requiredRoles: ["lead_vocals"],
   performers: [performer()],
   studio: { quality: 60, equipment: 60 },
@@ -34,11 +34,20 @@ const base = {
 
 describe("recording outcome calculator", () => {
   it("keeps source songwriting separate from final master quality", () => {
-    const strongSongWeakTake = calculateRecordingOutcome({ ...base, sourceSongQuality: 90, performers: [performer({ skills: { vocals: 15 }, attributes: { vocal_talent: 45 } })] });
-    const modestSongGreatTake = calculateRecordingOutcome({ ...base, sourceSongQuality: 45, performers: [performer({ skills: { vocals: 95, performance: 90 }, attributes: { vocal_talent: 95, mental_focus: 90 } })], studio: { quality: 90, equipment: 90 } });
-    expect(strongSongWeakTake.finalMasterQuality).toBeLessThan(90);
-    expect(modestSongGreatTake.finalMasterQuality).toBeGreaterThan(45);
-    expect(modestSongGreatTake.finalMasterQuality).toBeLessThan(90);
+    const strongSongWeakTake = calculateRecordingOutcome({ ...base, sourceSongQuality: 900, performers: [performer({ skills: { vocals: 15 }, attributes: { vocal_talent: 45 } })] });
+    const modestSongGreatTake = calculateRecordingOutcome({ ...base, sourceSongQuality: 450, performers: [performer({ skills: { vocals: 95, performance: 90 }, attributes: { vocal_talent: 95, mental_focus: 90 } })], studio: { quality: 90, equipment: 90 } });
+    expect(strongSongWeakTake.finalMasterQuality).toBeLessThan(900);
+    expect(modestSongGreatTake.finalMasterQuality).toBeGreaterThan(450);
+    expect(modestSongGreatTake.finalMasterQuality).toBeLessThan(900);
+    expect(strongSongWeakTake.sourceSongQuality).toBe(900);
+    expect(modestSongGreatTake.sourceSongQuality).toBe(450);
+    expect(strongSongWeakTake.breakdown.normalizedSongPotential).toBe(90);
+    expect(modestSongGreatTake.breakdown.normalizedSongPotential).toBe(45);
+    for (const result of [strongSongWeakTake, modestSongGreatTake]) {
+      expect(result.finalMasterQuality).toBeGreaterThanOrEqual(Number(result.breakdown.floor));
+      expect(result.finalMasterQuality).toBeLessThanOrEqual(Number(result.breakdown.sourceCeiling));
+      expect(result.qualityImprovement).toBe(result.finalMasterQuality - result.sourceSongQuality);
+    }
     expect(modestSongGreatTake.breakdown.weights).toMatchObject({ sourceSong: 0.35, performerExecution: 0.30 });
   });
 
