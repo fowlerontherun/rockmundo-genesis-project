@@ -1,0 +1,9 @@
+# Stagecraft phase 6A – arranged recording outcomes
+
+Tracking #5550. Phase 5B #5579 merged, but booking snapshots are not yet persisted.
+
+Adds an opt-in exact-part scoring mode to the existing outcome calculator. The new server adapter maps instrument/voice roles to 137 exact IDs/labels/aliases with all three explicit skill-tree slugs. It reads unlocked tier levels (20 each), uses their combined 0–100 score, identifies the current track tier for XP attribution, scores each arranged part separately, and omits unaccepted/absent performers. Overdubs divide the per-performer reward budget; duplicate performer/skill awards aggregate. Existing calculator callers retain their legacy behavior. Rap tracks use legacy generated slugs and were not verified in the explicit registry; they fail closed until audited.
+
+Seven focused Vitest tests added. Not executed. No new booking, database migration, production deployment or actual reward grants. The adapter is not called by complete-recording-sessions until an authenticated immutable booking snapshot and authoritative performed/consented observations are available.
+
+Before activation: reconcile skill registry with generated rap tracks and live skill definitions; verify level source and progression tier eligibility; design handling of zero-award/no-attendance recordings (existing XP RPC requires nonempty awards); preserve the first calculated outcome across retries; ensure immutable source song identity for remix/acoustic child takes; test exact role quality, credits, duplicate completion and XP receipt behavior. Existing award_recording_xp_atomic deduplicates by session/profile/skill and credits wallet/ledger; do not bypass it. Validate role mapping parity with Phase 4B server and booking validators. No changes to legacy balance version.
