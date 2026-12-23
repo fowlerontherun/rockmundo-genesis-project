@@ -47,6 +47,13 @@ describe("generatePlayerGoals", () => {
     });
   });
 
+  it("does not restart a musician at songwriting once the first song is recorded", () => {
+    const goals = generatePlayerGoals({ ...baseInput, recordedSongs: 1 });
+    expect(goals[0].id).toBe("release_music");
+    expect(goals.find((goal) => goal.id === "write_song")?.completed ?? true).toBe(true);
+    expect(goals.some((goal) => goal.id === "write_song" && !goal.completed)).toBe(false);
+  });
+
   it("surfaces wellness urgently when health and energy are low", () => {
     const goals = generatePlayerGoals({ ...baseInput, health: 35, energy: 45 });
 
@@ -62,6 +69,8 @@ describe("generatePlayerGoals", () => {
     const goals = generatePlayerGoals({ ...baseInput, upcomingActivities: 2 });
     const activityGoal = goals.find((goal) => goal.id === "attend_activity");
 
+    expect(goals).toHaveLength(5);
+    expect(goals[0].id).toBe("write_song");
     expect(activityGoal).toMatchObject({
       current: 1,
       target: 1,

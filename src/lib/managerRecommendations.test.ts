@@ -21,6 +21,17 @@ describe("buildManagerRecommendations", () => {
     expect(recommendations[0].priority).toBe("high");
   });
 
+  it("does not treat an unknown catalogue or schedule as empty", () => {
+    expect(buildManagerRecommendations({ totalSongs: 4 }).some((item) => item.id === "first-activity")).toBe(false);
+    expect(buildManagerRecommendations({ upcomingActivitiesCount: 0 }).some((item) => item.id === "first-song")).toBe(false);
+    expect(buildManagerRecommendations({ totalSongs: 0 }).some((item) => item.id === "first-song")).toBe(true);
+    expect(buildManagerRecommendations({ totalSongs: 4, upcomingActivitiesCount: 0 }).some((item) => item.id === "first-activity")).toBe(true);
+  });
+
+  it("puts critical recovery before starter tasks even for a new artist", () => {
+    expect(buildManagerRecommendations({ totalSongs: 0, profile: { health: 10, energy: 25 } })[0].id).toBe("vitals-low");
+  });
+
   it("caps output at five reusable recommendations", () => {
     const recommendations = buildManagerRecommendations({
       profile: { health: 25, energy: 25 },
