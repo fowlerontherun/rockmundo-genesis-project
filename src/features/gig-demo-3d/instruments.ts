@@ -560,8 +560,9 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
             root.add(buildHandInstrument('vocals'));
             root.children[root.children.length - 1].position.set(.4, 1.47, .35);
         }
-        l = [.24, 1.03, .4];
-        r = [-.24, 1.03, .4];
+        // Aim the wrist just behind the key centre so the fingers can reach the pressed key.
+        l = [.24, 1.03, .36];
+        r = [-.24, 1.03, .36];
     }
     else if (spec.family === 'kit') {
         seated = true;
