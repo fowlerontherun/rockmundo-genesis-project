@@ -71,7 +71,7 @@ export function applyInstrumentFingerPose(
   } = options;
   const motion = reduced ? 0 : T.MathUtils.clamp(energy, 0, 1);
   const clock = reduced ? 0 : Math.max(0, seconds);
-  const bass = role === 'bass' || instrumentId === 'bass_guitar';
+  const bass = instrumentId === 'bass_guitar' || (!instrumentId && role === 'bass');
   const chordClock = clock / (bass ? 1.8 : 2.4);
   const chord = Math.floor(chordClock) % 4;
   const blend = T.MathUtils.smoothstep(chordClock % 1, .86, 1);
