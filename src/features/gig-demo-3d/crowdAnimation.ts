@@ -1,3 +1,4 @@
+import { cheerMode, CROWD_CHEER_GLSL } from './crowdCheering';
 import * as T from 'three';
 import { defaultAppearance, HAIR_COLORS, FACE_SHAPES, SKIN_DETAILS, EYEBROW_STYLES, type PlayerAppearance } from '@/features/player-model/appearance';
 import { seededRandom } from './config';
@@ -69,7 +70,7 @@ export function crowdAppearances(seed: number, genre?: string | null): PlayerApp
         return a;
     });
 }
-export type CrowdMotion = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type CrowdMotion = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 10 | 11;
 
 function televisionCrowdMotion(reaction: string, personality: number, seconds: number): CrowdMotion | null {
     if (!reaction.startsWith('tv_')) return null;
@@ -101,6 +102,10 @@ export function localCrowdEnergy(energy: number, depth: number, personality: num
 
 /** Motion choice is derived from time and identity, never accumulated between frames. */
 export function crowdMotion(reaction: string, energy: number, personality: number, seconds: number, genre?: string | null): CrowdMotion {
+    const mode=baseCrowdMotion(reaction,energy,personality,seconds,genre);
+    return mode===2 && /^(bounce|dance|auto)$/.test(reaction) ? cheerMode(personality) : mode;
+}
+function baseCrowdMotion(reaction: string, energy: number, personality: number, seconds: number, genre?: string | null): CrowdMotion {
     const time = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
     const television = televisionCrowdMotion(reaction, personality, time);
     if (television !== null) return television;
@@ -117,7 +122,7 @@ export function crowdMotion(reaction: string, energy: number, personality: numbe
     if (/sway|singalong/.test(reaction))
         return personality < .8 ? 1 : 4;
     if (/cheer|roar/.test(reaction))
-        return personality < .44 ? 2 : personality < .76 ? 3 : personality < .93 ? 1 : 0;
+        return personality < .44 ? cheerMode((personality/.44)*.999) : personality < .76 ? 3 : personality < .93 ? 1 : 0;
     const activity = (Math.floor(time / 7 + personality * 13) + Math.floor(personality * 17)) % 7;
     if (energy < .25)
         return personality < .65 ? 0 : 1;
@@ -142,7 +147,7 @@ export function crowdMaterial(time: {
     value: number;
 }) {
     const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .88, flatShading: true });
-    material.customProgramCacheKey = () => 'crowd-articulation-v3';
+    material.customProgramCacheKey = () => 'crowd-articulation-v4';
     material.onBeforeCompile = shader => {
         shader.uniforms.crowdTime = time;
         shader.vertexShader = `attribute vec3 poseRaised;
@@ -156,6 +161,7 @@ attribute vec4 crowdMotion;
 uniform float crowdTime;
 ${shader.vertexShader}`;
         shader.vertexShader = shader.vertexShader.replace('void main() {', `
+${CROWD_CHEER_GLSL}
 vec3 crowdPose(float mode, float phase, float amount) {
   vec3 pose = position;
   if (mode < .5) {
@@ -171,7 +177,8 @@ vec3 crowdPose(float mode, float phase, float amount) {
   if (mode > 5.5 && mode < 6.5) pose = mix(position, mix(poseDanceRight, poseRaised, .75+.25*sin(phase*5.4)), amount);
   if (mode > 6.5 && mode < 7.5) pose = mix(position, mix(poseDanceLeft, poseDanceRight, .5+.5*sin(phase*4.0)), amount);
   if (mode > 7.5 && mode < 8.5) pose = mix(position, mix(poseRunLeft, poseRunRight, .5+.5*sin(phase*7.2)), amount);
-  if (mode > 8.5) pose = mix(position, mix(poseDanceLeft, poseDanceRight, .5+.5*sin(phase*1.6)), .35*amount);
+  if (mode > 8.5 && mode < 9.5) pose = mix(position, mix(poseDanceLeft, poseDanceRight, .5+.5*sin(phase*1.6)), .35*amount);
+  if (mode > 9.5 && mode < 11.5) pose = mix(position, poseRaised, cheerSideMask(position.x,mode)*(.76+.24*sin(phase*2.8))*amount);
   return pose;
 }
 void main() {`);
