@@ -831,12 +831,12 @@ export class Musician {
         const walkingWithInstrument = this.walking && this.instrumentRig?.family === 'strum';
         const performing = this.performing && (!this.walking || walkingWithInstrument || this.instrumentRig?.family === 'voice');
         const motionEnergy = reduced ? 0 : energy;
-        const playingEnergy = performing ? motionEnergy : 0;
+        const swayEnergy = performing ? motionEnergy : 0;
         const styleSway = this.responsiveCloth && performing && this.role!=='fan' ? performanceStyle(this.performanceGenre).sway : 1;
         const performanceScale = (this.role === 'fan' ? 1 : this.role === 'drums' ? .7 : this.role === 'vocals' ? 1.5 : this.role === 'guitar' || this.role === 'bass' ? 1.2 : 1.1)*styleSway;
         const swayRate = this.role === 'vocals' ? 1.05 : this.role === 'drums' ? .92 : this.role === 'bass' ? .76 : 1.35;
         const bodyTime = performerBodyClock(seconds, this.phase, reduced);
-        const sway = (Math.sin(bodyTime * swayRate + this.phase) * .036 + Math.sin(bodyTime * .41 + this.phase * 1.7) * .016) * playingEnergy * performanceScale;
+        const sway = (Math.sin(bodyTime * swayRate + this.phase) * .036 + Math.sin(bodyTime * .41 + this.phase * 1.7) * .016) * swayEnergy * performanceScale;
         this.rest.forEach(({ bone, quaternion, position }) => { bone.quaternion.copy(quaternion); bone.position.copy(position); });
 
         const accent = performing && !this.walking && !reduced ? this.performanceAccent : null;
