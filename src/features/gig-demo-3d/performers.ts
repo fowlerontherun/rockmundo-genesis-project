@@ -1457,7 +1457,7 @@ export class Musician {
             role: this.role,
             instrumentId: String(rig?.root.userData.instrumentId ?? ''),
             seconds: t,
-            energy: rig?.family==='keys' || rig?.family==='kit' || rig?.family==='brass' || rig?.family==='flute' || rig?.family==='reed' || rig?.root.userData.instrumentId==='bass_guitar' ? playingEnergy : motionEnergy,
+            energy: rig?.family==='keys' || rig?.family==='kit' || rig?.family==='brass' || rig?.family==='flute' || rig?.family==='reed' || rig?.family==='bow' || rig?.family==='upright' || rig?.root.userData.instrumentId==='bass_guitar' ? playingEnergy : motionEnergy,
             reduced,
             phase: this.phase,
             guitarTechnique: technique,
