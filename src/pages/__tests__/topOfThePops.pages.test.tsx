@@ -55,6 +55,7 @@ vi.mock("@/features/top-of-the-pops/api", () => ({
   getTotpEpisode: vi.fn().mockResolvedValue(episode),
   getTotpBroadcastArchive: vi.fn().mockResolvedValue({ episode_id: episode.id, replays: [] }),
   getTotpPublicHistory: vi.fn().mockResolvedValue([]),
+  getTotpEpisodePresenterFragments: vi.fn().mockResolvedValue({ presenter_key: null, phrases: {}, bands: {} }),
   getTotpPerformanceAudio: vi.fn().mockResolvedValue({ audio_url: "https://cdn/a.mp3", audio_generation_status: "complete", duration_seconds: 180 }),
   adminLockTotpRunningOrder: vi.fn(),
   adminBuildTotpBroadcastArchive: vi.fn(),
@@ -92,8 +93,18 @@ vi.mock("@/features/top-of-the-pops/api", () => ({
   canAttemptTotpCheckIn: () => false,
 }));
 
+vi.mock("@/features/top-of-the-pops/scheduleApi", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/top-of-the-pops/scheduleApi")>();
+  return { ...actual, getTotpEpisodePlan: vi.fn().mockResolvedValue(null) };
+});
+
+vi.mock("@/features/shared-audio/crowdAudioCatalogue", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/shared-audio/crowdAudioCatalogue")>();
+  return { ...actual, loadCuratedCrowdAssets: vi.fn().mockResolvedValue([]) };
+});
+
 vi.mock("@/features/top-of-the-pops/chartRundownApi", () => ({
-  getTotpChartRundown: vi.fn().mockResolvedValue([]),
+  getTotpChartRundown: vi.fn().mockResolvedValue({ episode_id: episode.id, chart_snapshot_date: null, streaming: [], digital_sales: [], streaming_count: 0, digital_sales_count: 0 }),
 }));
 
 vi.mock("@/features/top-of-the-pops/releaseHealthApi", () => ({
@@ -173,6 +184,7 @@ describe("Top of the Pops pages", () => {
     await waitFor(() => expect(screen.getByRole("tab", { name: /Production/i })).toHaveAttribute("data-state", "active"));
     await waitFor(() => expect(container.querySelector("[data-totp-running-sheet]")).not.toBeNull());
     expect(screen.getByText(/Episode running sheet/i)).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector("[data-totp-running-sheet]")).toHaveTextContent("The Kestrels — Opening Night"));
     await waitFor(() => expect(screen.getAllByText(/Not saved/i).length).toBeGreaterThan(0));
     await waitFor(() => expect(container.querySelector("[data-totp-rehearsal]")).not.toBeNull());
     expect(screen.getByRole("button", { name: /Run full rehearsal render/i })).toBeDisabled();

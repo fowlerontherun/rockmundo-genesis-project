@@ -31,14 +31,15 @@ describe("form validation helpers", () => {
   });
 
   it("validates date selections against past days", () => {
-    vi.setSystemTime(new Date("2026-07-09T12:00:00Z"));
-    expect(validateFutureOrTodayDate(new Date("2026-07-09T00:00:00Z"))).toEqual(
-      { valid: true },
-    );
-    expect(
-      validateFutureOrTodayDate(new Date("2026-07-08T23:00:00Z")).message,
-    ).toBe("Date cannot be in the past.");
-    vi.useRealTimers();
+    // The date picker and the validator compare local calendar days, not UTC dates.
+    vi.setSystemTime(new Date(2026, 6, 9, 12));
+    try {
+      expect(validateFutureOrTodayDate(new Date(2026, 6, 9, 0))).toEqual({ valid: true });
+      expect(validateFutureOrTodayDate(new Date(2026, 6, 8, 23, 59)).message).toBe("Date cannot be in the past.");
+      expect(validateFutureOrTodayDate(new Date(2026, 6, 10, 0))).toEqual({ valid: true });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("normalizes API error messages", () => {

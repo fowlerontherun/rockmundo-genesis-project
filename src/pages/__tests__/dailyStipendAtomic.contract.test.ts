@@ -36,9 +36,11 @@ describe("daily stipend production compatibility and integrity", () => {
     expect(sql).toContain("user_id = v_user_id");
     expect(sql).toContain("least(2000");
     expect(sql).toContain("least(30");
-    expect(sql).not.toContain("p_sxp");
-    expect(sql).not.toContain("p_ap");
+    expect(sql).not.toMatch(/\bp_sxp\b/);
+    expect(sql).not.toMatch(/\bp_ap\b/);
     expect(sql).not.toContain("p_metadata");
+    const claim = code.slice(code.indexOf("export async function handleClaimDailyXp"), code.indexOf("export async function handleSpendAttributeXp"));
+    expect(claim).toMatch(/client\.rpc\("claim_daily_stipend_atomic"(?: as any)?, \{\s*p_profile_id: profileId,?\s*\}\)/);
     expect(code).toContain('client.rpc("claim_daily_stipend_atomic"');
     expect(code).toContain("p_profile_id: profileId");
     expect(code).not.toContain("p_sxp: totalSxp");

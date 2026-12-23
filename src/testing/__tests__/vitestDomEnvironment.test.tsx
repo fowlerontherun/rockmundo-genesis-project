@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 function EnvironmentSmoke() {
@@ -37,6 +37,8 @@ describe('Vitest DOM environment', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Ready: Genesis Fest');
     view.unmount();
     expect(screen.queryByRole('heading', { name: 'Vitest DOM smoke' })).not.toBeInTheDocument();
+    expect(view.container).toBeEmptyDOMElement();
+    cleanup();
     expect(document.body).toBeEmptyDOMElement();
   });
 

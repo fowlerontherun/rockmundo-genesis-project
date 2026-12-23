@@ -44,8 +44,13 @@ describe("shift clock-out scheduler-only authority (#4215)", () => {
     expect(poller).not.toContain("functions.invoke");
     expect(poller).toContain('invalidateQueries({ queryKey: ["jobs"] })');
     expect(scheduler).not.toContain("invoke('shift-clock-out')");
-    expect(scheduler).toContain("if (activity.activity_type === 'work') continue;");
-    expect(scheduler).toContain("'verify_internal_cron_secret'");
+    const workGuard = scheduler.match(/if \(activity\.activity_type === 'work'[^)]*\) continue;/);
+    expect(workGuard).not.toBeNull();
+    expect(workGuard?.[0]).toContain("||");
+    expect(scheduler.indexOf(workGuard![0])).toBeLessThan(scheduler.indexOf("await processActivityCompletion(supabase, activity)"));
+    expect(scheduler).toMatch(/["']verify_internal_cron_secret["']/);
+    expect(scheduler).toContain("cronAuthError || cronAuthorized !== true");
+    expect(scheduler.indexOf("cronAuthError || cronAuthorized !== true")).toBeLessThan(scheduler.indexOf("runId = await startJobRun"));
   });
 
   it("keeps a read-only production-safe auth and grant harness", () => {
