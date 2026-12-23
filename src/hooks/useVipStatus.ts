@@ -47,13 +47,14 @@ export const useVipStatus = () => {
         console.warn("[useVipStatus] VIP sync failed", syncError);
       }
 
-      
+      const checkedAt = new Date().toISOString();
       const { data, error } = await supabase
         .from("vip_subscriptions")
         .select("*")
         .eq("user_id", userId)
         .eq("status", "active")
-        .gte("expires_at", new Date().toISOString())
+        .lte("starts_at", checkedAt)
+        .gt("expires_at", checkedAt)
         .order("expires_at", { ascending: false })
         .limit(1)
         .maybeSingle();
