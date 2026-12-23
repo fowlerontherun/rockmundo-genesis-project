@@ -241,13 +241,13 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /festivals,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
 /festivals/marketplace,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
 /festivals/directory,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
-/festivals/results,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
-/festivals/results/:resultId,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
-/festivals/history,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
-/festivals/awards,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
-/festivals/hall-of-fame,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
-/festivals/records,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
-/festivals/statistics,FestivalLegacyPage,Layout,pending,pending,pending,,src/pages/festivals/FestivalLegacyPage.tsx,inspect composition,Review festival archive layout and empty results
+/festivals/results,FestivalLegacyPage,Layout,pending,pending,pending,#5562 direct entry and archive navigation,src/pages/festivals/FestivalLegacyPage.tsx,direct flag,Check public results and links on authorised staging
+/festivals/results/:resultId,FestivalLegacyPage,Layout,pending,pending,pending,#5562 direct entry and archive navigation,src/pages/festivals/FestivalLegacyPage.tsx,direct flag,Check public results and links on authorised staging
+/festivals/history,FestivalLegacyPage,Layout,pending,pending,pending,#5562 5 synthetic widths before and after,src/pages/festivals/FestivalLegacyPage.tsx,direct flag,Check public results and links on authorised staging
+/festivals/awards,FestivalLegacyPage,Layout,pending,pending,pending,#5562 5 synthetic widths before and after,src/pages/festivals/FestivalLegacyPage.tsx,direct flag,Check public results and links on authorised staging
+/festivals/hall-of-fame,FestivalLegacyPage,Layout,pending,pending,pending,#5562 5 synthetic widths before and after,src/pages/festivals/FestivalLegacyPage.tsx,direct flag,Check public results and links on authorised staging
+/festivals/records,FestivalLegacyPage,Layout,pending,pending,pending,#5562 money and unavailable-state tests plus 5 synthetic widths after,src/pages/festivals/FestivalLegacyPage.tsx,direct flag,Check public results and links on authorised staging
+/festivals/statistics,FestivalLegacyPage,Layout,pending,pending,pending,#5562 5 synthetic widths before and after,src/pages/festivals/FestivalLegacyPage.tsx,direct flag,Check public results and links on authorised staging
 /festivals/:festivalId,LegacyFestivalRedirect,Layout,pending,pending,pending,,src/features/festivals/ui/CanonicalFestivalRoutes.tsx,redirect,Check target and history with query and fragment
 /festivals/simulation,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
 /festivals/perform/:participationId,PreserveQueryRedirect,Layout,pending,pending,pending,,src/components/PreserveQueryRedirect.tsx,redirect,Check target and history with query and fragment
