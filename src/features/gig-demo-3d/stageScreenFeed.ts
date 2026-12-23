@@ -35,15 +35,16 @@ export function buildStageScreenFeed(scene:T.Scene,renderer:T.WebGLRenderer){
   if(!screens.length)return null;
   const camera=new T.PerspectiveCamera(43,1,.08,80);
   let target:T.WebGLRenderTarget|null=null,material:T.MeshBasicMaterial|null=null;
-  let lastTime=-Infinity,lastSubject='',active=false;
+  let lastTime=-Infinity,active=false,captureFailed=false;
   const restore=()=>{
     if(active)screens.forEach(({mesh,original})=>{mesh.material=original;});
-    active=false;lastTime=-Infinity;lastSubject='';
+    active=false;lastTime=-Infinity;
   };
   return {
     update(seconds:number,subject:Subject|undefined,enabled:boolean){
       if(!enabled||!subject||!Number.isFinite(seconds)){restore();return;}
-      if(active&&subject.id===lastSubject&&seconds>=lastTime&&seconds-lastTime<SCREEN_FEED_INTERVAL)return;
+      if(captureFailed)return;
+      if(active&&seconds>=lastTime&&seconds-lastTime<SCREEN_FEED_INTERVAL)return;
       if(!target){
         target=new T.WebGLRenderTarget(SCREEN_FEED_SIZE,SCREEN_FEED_SIZE,{depthBuffer:true,stencilBuffer:false});
         target.texture.name='concert-live-wing-feed';
@@ -63,9 +64,9 @@ export function buildStageScreenFeed(scene:T.Scene,renderer:T.WebGLRenderer){
         renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;
         renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,camera);
         screens.forEach(({mesh})=>{mesh.material=material!;});
-        active=true;lastTime=seconds;lastSubject=subject.id;
+        active=true;lastTime=seconds;
       }catch{
-        restore();
+        captureFailed=true;restore();
       }finally{
         renderer.setRenderTarget(previous,face,mip);
         renderer.shadowMap.autoUpdate=shadowAuto;renderer.shadowMap.needsUpdate=shadowNeeds;
