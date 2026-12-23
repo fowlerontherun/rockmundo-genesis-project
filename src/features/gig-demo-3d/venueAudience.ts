@@ -1,3 +1,4 @@
+import { CROWD_CHEER_GLSL } from './crowdCheering';
 import * as T from 'three';
 import type { CrowdTransition } from './showMotion';
 import { reactionBlend, CROWD_WAVE_GLSL } from './showMotion';
@@ -119,7 +120,7 @@ export function buildVenueAudience(parent: T.Group, p: VenueProfile, seed: numbe
     root.userData.clock = clock; root.userData.strength = strength; root.userData.televisionAudience = television; root.userData.maxCount = maximum; root.userData.capacity = p.capacity;
     if (merchColor && /^#[0-9a-f]{6}$/i.test(merchColor)) root.userData.merchColor = merchColor;
     const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, flatShading: true });
-    material.customProgramCacheKey = () => television ? 'anatomical-audience-tv-v11' : 'anatomical-audience-v11';
+    material.customProgramCacheKey = () => television ? 'anatomical-audience-tv-v12' : 'anatomical-audience-v12';
     material.onBeforeCompile = shader => {
         shader.uniforms.audienceTime = clock;
         shader.uniforms.audienceDanceStyle=danceStyle;shader.uniforms.audienceDanceMix=danceMix;
@@ -141,13 +142,19 @@ ${CROWD_WAVE_GLSL}
 ${AUDIENCE_RESPONSE_GLSL}
 ${PHONE_LIGHT_GLSL}
 ${CROWD_DANCE_GLSL}
+${CROWD_CHEER_GLSL}
 vec3 audiencePose(float reaction, float phase) {
   vec3 pose = position;
   float pocket = sin(phase*.37)*.5+.5;
   float identity = fract(sin(phase*19.13)*43758.5453);
   float individualClock = audienceTime*(.88+.24*identity)+identity*.5;
   float clapClock = mix(individualClock,audienceTime,audienceTelevision);
-  if (reaction > .5 && reaction < 1.5) pose = mix(position, audienceRaised, smoothstep(.45,.8,pocket));
+  if (reaction > .5 && reaction < 1.5) {
+    float cheerMode=identity<.36?10.:identity<.68?11.:2.;
+    float mask=mix(cheerSideMask(position.x,cheerMode),1.,audienceTelevision);
+    float pulse=mix(.76+.24*sin(individualClock*2.8+phase),1.,audienceTelevision);
+    pose = mix(position, audienceRaised, smoothstep(.45,.8,pocket)*mask*pulse);
+  }
   if (reaction > 1.5 && reaction < 2.5) pose = mix(position, mix(audienceClapOpen, audienceClapClosed, .5+.5*cos(clapClock*12.5663706)), mix(.55+.4*pocket,.9,audienceTelevision));
   if (reaction > 2.5 && reaction < 3.5) {
     pose = mix(position, audienceRaised, crowdWave(audienceTime, instanceMatrix[3].x, audienceWidth));

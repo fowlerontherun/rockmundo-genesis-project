@@ -1889,7 +1889,7 @@ export class DemoCrowd {
                 const dance=crowdDance(waveClock,fan.personality,fanEnergy,danceStyle,danceMix>0 && mode!==0);
                 const bounce = !reduced && mode !== 0
                     ? (beatAligned && mode === 6 ? individualCrowdBounce(transition.rhythmSeconds ?? t, fan.personality) : Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))))
-                        * fanEnergy * (mode === 6 ? .15 : mode === 2 ? .035 : .012)
+                        * fanEnergy * (mode === 6 ? .15 : mode === 2 || mode === 10 || mode === 11 ? .035 : .012)
                     : 0;
                 if (this.venue?.kind === 'tv_studio' && stage) {
                     const row = Math.floor(fan.rank / 24) % 5;
@@ -1991,8 +1991,8 @@ export class DemoCrowd {
                 mesh.setMatrixAt(mesh.count, this.transform.matrix);
                 // Pack old/current pose and blend into the existing attribute: some
                 // mobile GPUs cannot link one more attribute beside the seven poses.
-                const oldMode = reduced || mode >= 8 ? mode : previous;
-                const poseBlend = reduced || mode >= 8 ? 1 : blend;
+                const oldMode = reduced || mode === 8 || mode === 9 ? mode : previous;
+                const poseBlend = reduced || mode === 8 || mode === 9 ? 1 : blend;
                 const oldAmount = reduced ? 0 : previousAmount;
                 motion.setXYZW(mesh.count, mode + oldMode * 16 + poseBlend * .5,
                     fan.phase + 16 * Math.round(oldAmount * 255), fan.pace, amount);
