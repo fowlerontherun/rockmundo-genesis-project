@@ -28,6 +28,7 @@ import { buildStageMist, stageMistCue } from './stageAtmosphere';
 import { bindStageScreenMotion, stageScreenCue } from './stageScreenMotion';
 import { buildStageScreenFeed, screenFeedSubject } from './stageScreenFeed';
 import { bindCrowdDepthShading } from './crowdDepthShading';
+import { buildStageContact, stageFloorFinish } from './stageContact';
 import { audienceSweepFixture, audienceSweepCue } from './audienceLighting';
 import { performanceAccent } from './performanceAccents';
 import { ensembleJump, ensembleLightLift, songLightPalette } from './ensembleAccents';
@@ -106,6 +107,8 @@ export class ConcertScene {
   private updateStageScreens: ReturnType<typeof bindStageScreenMotion> | null = null;
   private stageScreenFeed: ReturnType<typeof buildStageScreenFeed> = null;
   private updateCrowdDepthShade: ReturnType<typeof bindCrowdDepthShading> | null = null;
+  private updateStageContact: ReturnType<typeof buildStageContact> | null = null;
+  private readonly contactFeet: T.Vector3[] = [];
   private raf = 0;
   private seconds = 0;
   private last = 0;
@@ -188,6 +191,7 @@ export class ConcertScene {
     }
     this.distantAudience = this.scene.getObjectByName('venue-distant-audience') as T.Group ?? null;
     this.cameraCollision = options?.television ? null : new CameraCollisionWorld(this.scene);
+    if(this.nightConcert && this.venueProfile && options?.externalClock) this.updateStageContact=buildStageContact(this.scene,this.venueProfile);
     if (this.venueProfile && options?.externalClock && !options.television && !options.djClub) this.updateCurtain = buildFrontCurtain(this.scene, this.venueProfile);
     this.buildLighting(); this.particles = this.buildParticles();
     if(this.nightConcert && this.venueProfile && options?.externalClock && this.venueProfile.production!=='portable') {
@@ -252,6 +256,12 @@ export class ConcertScene {
         });
         // Audience instancing has its own materials. Keep phone screens and fixture lenses unchanged.
         audienceMaterials.forEach(material => { material.color.multiplyScalar(.67); material.envMapIntensity *= .68; });
+        if(this.nightConcert) materials.forEach(material=>{
+          if(material.userData.venueSurfaceRole!=='stage-deck')return;
+          const finish=stageFloorFinish(material.userData.venueFloorTreatment);
+          material.roughness=finish.roughness;material.metalness=finish.metalness;
+          material.bumpScale=finish.bump;material.envMapIntensity=Math.min(material.envMapIntensity,finish.reflection);
+        });
         if(this.nightConcert && this.venueProfile) this.updateCrowdDepthShade=bindCrowdDepthShading(audienceMaterials,this.venueProfile.crowdDepth);
       }
       this.actors = band.actors; if (this.options && !this.options.externalClock) this.actors.forEach(actor => { actor.root.visible = true; }); this.crowd = band.crowd; this.cymbals.push(...band.cymbals); this.loaded = true;
@@ -1179,6 +1189,21 @@ export class ConcertScene {
       (beam.material as T.ShaderMaterial).uniforms.opacity.value = cue.opacity * this.lightBalance.haze * (this.nightConcert ? dramatic.rim * dramatic.beam * mist.beam : 1);
     });
     this.cymbals.forEach((object, i) => { object.rotation.z = this.settings.reducedMotion ? 0 : Math.sin(rhythm * 12.56 + i) * 0.012 * this.settings.energy; });
+    if(this.updateStageContact){
+      const enabled=this.loaded && this.settings.quality!=='low';
+      let count=0;
+      if(enabled) for(const actor of this.actors){
+        if(!actor.root.visible)continue;
+        for(const side of ['L','R']){
+          const foot=actor.bones.get('Foot.'+side);
+          if(!foot)continue;
+          const point=this.contactFeet[count]??new T.Vector3();
+          foot.getWorldPosition(point);this.contactFeet[count++]=point;
+        }
+      }
+      this.contactFeet.length=count;
+      this.updateStageContact(this.contactFeet,enabled,this.playback?.houseLight??0);
+    }
     this.particles.rotation.y = t * 0.008; this.moveCamera(dt);
     this.renderer.info.reset();
     if(this.stageScreenFeed){
@@ -1365,7 +1390,7 @@ export class ConcertScene {
   private contextRestored = () => { this.onState('error', 'The graphics connection is restored. Retry to rebuild the stage lighting and materials.'); };
   private disposeScene() {
     this.stageScreenFeed?.dispose(); this.stageScreenFeed=null;
-    this.updateCrowdDepthShade=null;
+    this.updateCrowdDepthShade=null;this.updateStageContact=null;this.contactFeet.length=0;
     this.crowd?.dispose();
     this.cameraCollision = null;
     const geometries = new Set<T.BufferGeometry>(), materials = new Set<T.Material>(), textures = new Set<T.Texture>();
