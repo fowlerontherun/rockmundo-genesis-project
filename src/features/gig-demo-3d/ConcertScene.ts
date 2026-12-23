@@ -26,6 +26,7 @@ import { DEFAULT_SETTINGS, LOOKS, seededRandom, type DemoSettings, type DemoStat
 import { sectionLight } from './showMotion';
 import { buildStageMist, stageMistCue } from './stageAtmosphere';
 import { bindStageScreenMotion, stageScreenCue } from './stageScreenMotion';
+import { buildStageScreenFeed, screenFeedSubject } from './stageScreenFeed';
 import { audienceSweepFixture, audienceSweepCue } from './audienceLighting';
 import { performanceAccent } from './performanceAccents';
 import { ensembleJump, ensembleLightLift, songLightPalette } from './ensembleAccents';
@@ -102,6 +103,7 @@ export class ConcertScene {
   private particles: T.Points;
   private updateStageMist: ReturnType<typeof buildStageMist> | null = null;
   private updateStageScreens: ReturnType<typeof bindStageScreenMotion> | null = null;
+  private stageScreenFeed: ReturnType<typeof buildStageScreenFeed> = null;
   private raf = 0;
   private seconds = 0;
   private last = 0;
@@ -178,7 +180,10 @@ export class ConcertScene {
       this.outdoorAtmosphere = buildFestivalOutdoorAtmosphere(this.scene, this.venueProfile, options.outdoorAtmosphere,
         Boolean(daylight), options.venue.seed, name => styles.getPropertyValue(`--festival-outdoor-${name}`).trim());
     }
-    if(this.nightConcert && options?.externalClock) this.updateStageScreens=bindStageScreenMotion(this.scene);
+    if(this.nightConcert && options?.externalClock) {
+      this.updateStageScreens=bindStageScreenMotion(this.scene);
+      this.stageScreenFeed=buildStageScreenFeed(this.scene,this.renderer);
+    }
     this.distantAudience = this.scene.getObjectByName('venue-distant-audience') as T.Group ?? null;
     this.cameraCollision = options?.television ? null : new CameraCollisionWorld(this.scene);
     if (this.venueProfile && options?.externalClock && !options.television && !options.djClub) this.updateCurtain = buildFrontCurtain(this.scene, this.venueProfile);
@@ -1171,7 +1176,14 @@ export class ConcertScene {
     });
     this.cymbals.forEach((object, i) => { object.rotation.z = this.settings.reducedMotion ? 0 : Math.sin(rhythm * 12.56 + i) * 0.012 * this.settings.energy; });
     this.particles.rotation.y = t * 0.008; this.moveCamera(dt);
-    this.renderer.info.reset(); this.composer.render();
+    this.renderer.info.reset();
+    if(this.stageScreenFeed){
+      const enabled=this.loaded && this.settings.quality==='high' && !this.settings.reducedMotion && !!this.playback?.performing
+        && this.playback.finaleProgress===undefined && !this.playback.entranceFocusId && section!=='idle' && section!=='release';
+      const subject=enabled?screenFeedSubject(this.actors.map(actor=>({id:actor.id,role:actor.role,position:actor.root.position.toArray() as [number,number,number],visible:actor.root.visible,vocals:actor.hasVocals()})),t,section,this.playback?.focusId??null):undefined;
+      this.stageScreenFeed.update(t,subject,enabled);
+    }
+    this.composer.render();
     if (this.firstFramePending && this.loaded && this.hasContext) {
       this.firstFramePending = false;
       this.onState('ready');
@@ -1348,6 +1360,7 @@ export class ConcertScene {
   private contextLost = (event: Event) => { event.preventDefault(); this.hasContext = false; cancelAnimationFrame(this.raf); this.raf = 0; this.onState('error', 'The graphics connection was interrupted. Retry to restore the scene.'); };
   private contextRestored = () => { this.onState('error', 'The graphics connection is restored. Retry to rebuild the stage lighting and materials.'); };
   private disposeScene() {
+    this.stageScreenFeed?.dispose(); this.stageScreenFeed=null;
     this.crowd?.dispose();
     this.cameraCollision = null;
     const geometries = new Set<T.BufferGeometry>(), materials = new Set<T.Material>(), textures = new Set<T.Texture>();
