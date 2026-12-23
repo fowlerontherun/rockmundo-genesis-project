@@ -1446,7 +1446,7 @@ export class Musician {
         // joints they already expose.
         const strum = rig?.family === 'strum';
         const kit = rig?.family === 'kit';
-        const bass = this.role === 'bass';
+        const bass = rig?.root.userData.instrumentId === 'bass_guitar' || (!rig?.root.userData.instrumentId && this.role === 'bass');
         applyInstrumentFingerPose(this.bones, {
             family: rig?.family,
             role: this.role,
