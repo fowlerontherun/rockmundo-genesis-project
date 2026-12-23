@@ -1,3 +1,4 @@
+import "@/components/fm/ui-v2.css";
 import { useQuery } from "@tanstack/react-query";
 import { uiV2Class } from "@/config/uiV2";
 import { PageHeader } from "@/components/ui/PageHeader";
