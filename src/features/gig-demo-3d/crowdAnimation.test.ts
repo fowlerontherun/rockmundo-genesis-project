@@ -68,7 +68,7 @@ describe('individual crowd identity and motion', () => {
                 const mode = crowdMotion('bounce', .9, index / 100, time);
                 expect(Number.isInteger(mode)).toBe(true);
                 expect(mode).toBeGreaterThanOrEqual(0);
-                expect(mode).toBeLessThanOrEqual(7);
+                expect([0,1,2,3,4,5,6,7,10,11]).toContain(mode);
             }
         }
     });
@@ -82,7 +82,9 @@ describe('individual crowd identity and motion', () => {
         expect(crowdMotion('still', .9, .2, 20)).toBe(0);
         expect(crowdMotion('phone_lights', .9, .2, 20)).toBe(5);
         expect(crowdMotion('jump', .9, .2, 20)).toBe(6);
-        expect(crowdMotion('cheer', .9, .2, 20)).toBe(2);
+        expect(crowdMotion('cheer', .9, .2, 20)).toBe(11);
+        expect(crowdMotion('cheer', .9, .1, 20)).toBe(10);
+        expect(crowdMotion('cheer', .9, .4, 20)).toBe(2);
     });
     it('bakes articulated poses, preserves exact attendance and reconstructs phone lights and motion on seek', async () => {
         const library: ModelLibrary = new Map();
