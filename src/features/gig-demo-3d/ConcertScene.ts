@@ -1,3 +1,4 @@
+import { songBridgeLighting } from './songLightingTransition';
 import { fabricReflection } from './garmentPerformance';
 import { buildFrontCurtain } from "./venueCurtain";
 import { stageTravelYaw, approachTravelYaw, finalePresentation } from "./finalePose";
@@ -1086,7 +1087,8 @@ export class ConcertScene {
     this.houseFill.intensity = this.lightBalance.house * T.MathUtils.clamp(this.playback?.houseLight ?? 0, 0, 1);
     this.updateCrowdDepthShade?.(this.playback?.occupancy ?? this.settings.crowd,this.playback?.houseLight??0);
     this.updateCurtain?.(this.playback?.curtainOpening ?? 1);
-    const playbackLight = this.playback?.lightLevel ?? 1;
+    const bridge=songBridgeLighting(this.playback?.songLightingBridge??0,this.nightConcert && !this.settings.reducedMotion && !this.playback?.effect && this.playback?.finaleProgress===undefined && !this.playback?.entranceFocusId);
+    const playbackLight = T.MathUtils.lerp(this.playback?.lightLevel ?? 1,bridge.level,bridge.blend);
     const baseBeamCount = Math.min(4, this.lights.length);
     const lightingSection = this.options?.television ? undefined : this.playback?.entranceFocusId ? 'solo' : section;
     const lightingShape = lightingSection ? sectionLight(lightingSection, this.playback?.sectionProgress) : { intensity: 1 };
@@ -1105,6 +1107,10 @@ export class ConcertScene {
     if (songPalette) {
       leftAccent.lerp(this.accentScratch.set(songPalette.left),songPalette.mix);
       rightAccent.lerp(this.accentScratch.set(songPalette.right),songPalette.mix);
+    }
+    if(bridge.blend>0){
+      leftAccent.lerp(this.accentScratch.set('#b8c6e0'),bridge.colorMix);
+      rightAccent.lerp(this.accentScratch.set('#e1c6a4'),bridge.colorMix);
     }
     const endingWarmth=this.playback?.finaleProgress!==undefined?finalePresentation(this.playback.finaleProgress,this.settings.reducedMotion).warmth:0;
     if(this.nightConcert && endingWarmth>0) {
@@ -1142,13 +1148,13 @@ export class ConcertScene {
     // Spare front keys illuminate other members rather than duplicating the lead spotlight.
     const ensembleMarks = this.actors.filter(actor=>actor.root.visible && actor !== lead && actor !== secondaryActor).map(actor=>actor.root.position.toArray() as [number,number,number]);
     this.lights.forEach((light, i) => {
-      const releaseLight = section === 'release' ? T.MathUtils.lerp(1, .72, smoothMotion(releaseProgress)) : 1;
+      const releaseLight = section === 'release' ? T.MathUtils.lerp(T.MathUtils.lerp(1, .72, smoothMotion(releaseProgress)),1,bridge.blend) : 1;
       light.intensity = (i < 4 ? 90 : 72) * (this.venueProfile?.production === 'portable' ? .4 : this.venueProfile ? Math.pow((this.venueProfile.rigHeight - this.venueProfile.stageHeight) / 5.3, 1.3) : 1) * playbackLight * releaseLight * lightingShape.intensity * this.lightBalance.spotlight;
       if (this.nightConcert && this.venueProfile) {
         const cue = nightSpotCue(this.venueProfile, light.position.toArray() as [number,number,number], i, this.lights.length, t,
           lightingSection, this.playback?.sectionProgress ?? 0, this.settings.reducedMotion, leadMark, secondaryMark, ensembleMarks);
         light.target.position.set(...cue.target);
-        light.intensity *= cue.strength * (cue.front ? dramatic.front : dramatic.rim) * (1 + collectiveLight * (cue.front ? .10 : .24));
+        light.intensity *= cue.strength * (cue.front ? dramatic.front*bridge.front : dramatic.rim*bridge.rim) * (1 + collectiveLight * (cue.front ? .10 : .24));
         const sweep = i===this.audienceSweepIndex && !cue.front ? audienceSweep : null;
         if(sweep){
           light.target.position.lerp(this.beamDirection.set(...sweep.target),sweep.blend);
@@ -1170,7 +1176,7 @@ export class ConcertScene {
           if (beam) {
             const uniforms = (beam.material as T.ShaderMaterial).uniforms;
             uniforms.color.value.copy(light.color);
-            uniforms.opacity.value = .035 * cue.beam * cue.strength * (cue.front ? dramatic.front : dramatic.rim * dramatic.beam * mist.beam) * this.lightBalance.haze * Math.min(1,playbackLight);
+            uniforms.opacity.value = .035 * bridge.beam * cue.beam * cue.strength * (cue.front ? dramatic.front : dramatic.rim * dramatic.beam * mist.beam) * this.lightBalance.haze * Math.min(1,playbackLight);
             if(sweep) uniforms.opacity.value *= T.MathUtils.lerp(1,.58,sweep.blend);
             const reach = light.position.distanceTo(light.target.position) / 5.6;
             const width = Math.max(.28, reach * Math.tan(light.angle) * 1.9);
@@ -1207,7 +1213,7 @@ export class ConcertScene {
       const width = this.nightConcert ? Math.max(.32,reach*.36) : Math.max(1,reach*.52);
       beam.scale.set(width, reach, width);
       beam.quaternion.setFromUnitVectors(this.beamDown, target.sub(beam.position).normalize());
-      (beam.material as T.ShaderMaterial).uniforms.opacity.value = cue.opacity * this.lightBalance.haze * (this.nightConcert ? dramatic.rim * dramatic.beam * mist.beam : 1);
+      (beam.material as T.ShaderMaterial).uniforms.opacity.value = cue.opacity * bridge.beam * this.lightBalance.haze * (this.nightConcert ? dramatic.rim * dramatic.beam * mist.beam : 1);
     });
     this.cymbals.forEach((object, i) => { object.rotation.z = this.settings.reducedMotion ? 0 : Math.sin(rhythm * 12.56 + i) * 0.012 * this.settings.energy; });
     if(this.updateStageContact){
