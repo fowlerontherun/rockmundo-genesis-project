@@ -206,16 +206,27 @@ export function buildCompositeGarmentSurfaceTexture(
       .filter(asset => isRemoteArtwork(asset)),
   )];
 
+  const pending = new Set<HTMLImageElement>();
+  texture.addEventListener("dispose", () => {
+    for (const image of pending) {
+      image.onload = image.onerror = null;
+    }
+    pending.clear();
+    loadedImages.clear();
+  });
   remoteAssets.forEach(asset => {
     const image = new Image();
+    pending.add(image);
     image.crossOrigin = "anonymous";
     image.onload = () => {
+      pending.delete(image);
       loadedImages.set(asset, image);
       render();
       texture.needsUpdate = true;
     };
     image.onerror = () => {
-      console.warn("[garment-surface] Could not load uploaded artwork", asset);
+      pending.delete(image);
+      console.warn("[garment-surface] Could not load uploaded artwork");
     };
     image.src = asset;
   });
