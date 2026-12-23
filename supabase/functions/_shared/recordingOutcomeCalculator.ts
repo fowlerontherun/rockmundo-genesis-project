@@ -7,6 +7,9 @@ export type AttributeMap = Record<string, number | undefined>;
 export interface RecordingPerformerInput {
   profileId: string;
   role: string;
+  /** Internal, server-validated arrangement part identity; legacy callers omit. */
+  arrangementPartId?: string;
+  arrangementPrimarySkill?: string;
   accepted?: boolean;
   attended?: boolean;
   isSessionMusician?: boolean;
@@ -47,6 +50,8 @@ export interface RecordingOutcomeInput {
   sourceSongQuality: number;
   genre?: string | null;
   requiredRoles: string[];
+  /** Explicit arrangement mode: each planned part is a distinct required contribution. */
+  requiredArrangementParts?: ReadonlyArray<{ id: string; role: string }>;
   performers: RecordingPerformerInput[];
   studio?: RecordingStudioInput | null;
   producer?: RecordingStaffInput | null;
@@ -110,7 +115,8 @@ function staffScore(staff: RecordingStaffInput | null | undefined, fallback: num
 function roleSkill(role: string) { return ROLE_SKILLS[normRole(role)] ?? { primary: normRole(role), supporting: ["performance"], attributes: ["musical_ability", "mental_focus"] }; }
 
 function performerScore(p: RecordingPerformerInput, durationFatigue: number) {
-  const map = roleSkill(p.role);
+  const legacyMap = roleSkill(p.role);
+  const map = p.arrangementPrimarySkill ? { ...legacyMap, primary: p.arrangementPrimarySkill } : legacyMap;
   const primary = level(p.skills, map.primary);
   const supporting = avg(map.supporting.map((s) => level(p.skills, s)), primary * .35);
   const attrs = avg(map.attributes.map((a) => level(p.attributes, a)), 50);
@@ -120,17 +126,19 @@ function performerScore(p: RecordingPerformerInput, durationFatigue: number) {
   const equipment = clamp(avg([Number(p.equipmentQuality ?? 55), Number(p.equipmentSuitability ?? 60)], 58));
   const raw = primary * .54 + supporting * .12 + familiarity * .11 + rehearsal * .06 + attrs * .09 + condition * .05 + equipment * .03;
   const score = clamp(raw);
-  return { profileId: p.profileId, role: normRole(p.role), score, primarySkill: map.primary, primary, supporting, attributes: attrs, familiarity, rehearsal, condition, equipment, attended: p.accepted !== false && p.attended !== false, sessionMusician: !!p.isSessionMusician };
+  return { profileId: p.profileId, role: normRole(p.role), ...(p.arrangementPartId ? { arrangementPartId: p.arrangementPartId } : {}), score, primarySkill: map.primary, primary, supporting, attributes: attrs, familiarity, rehearsal, condition, equipment, attended: p.accepted !== false && p.attended !== false, sessionMusician: !!p.isSessionMusician };
 }
 
 export function calculateRecordingOutcome(input: RecordingOutcomeInput): RecordingOutcomeResult {
   if (input.existingOutcome) return input.existingOutcome;
   const balanceVersion = input.balanceVersion ?? RECORDING_BALANCE_VERSION;
   const required = Array.from(new Set((input.requiredRoles.length ? input.requiredRoles : ["lead_vocals", "lead_guitar", "bass", "drums"]).map(normRole)));
+  const arranged = input.requiredArrangementParts;
+  if (arranged && (!arranged.length || new Set(arranged.map(p=>p.id)).size !== arranged.length)) throw new Error('invalid_recording_arrangement_parts');
   const active = input.performers.filter((p) => p.accepted !== false && p.attended !== false);
   const warnings: string[] = [];
   const duplicates = new Set<string>();
-  for (const role of required) {
+  for (const role of arranged ? [] : required) {
     const cfg = ROLE_SKILLS[role];
     const count = active.filter((p) => normRole(p.role) === role).length;
     if (count === 0) warnings.push(`Missing required role: ${role}`);
@@ -143,14 +151,17 @@ export function calculateRecordingOutcome(input: RecordingOutcomeInput): Recordi
   const durationBenefit = clamp(62 + Math.log2(1 + days) * 19, 50, 92);
   const durationFatigue = Math.max(0, days - 3) * 2.5;
   const performerBreakdowns = active.map((p) => performerScore(p, durationFatigue));
-  const roleScores = required.map((role) => {
-    const candidates = performerBreakdowns.filter((p) => p.role === role).sort((a, b) => b.score - a.score);
+  const scoringRoles = arranged ? arranged.map(part=>normRole(part.role)) : required;
+  const roleScores = scoringRoles.map((role,index) => {
+    const candidates = performerBreakdowns.filter((p) => arranged ? p.arrangementPartId === arranged[index].id : p.role === role).sort((a, b) => b.score - a.score);
     return candidates[0]?.score ?? 18;
   });
-  const missingPenalty = clamp(1 - required.filter((r) => !performerBreakdowns.some((p) => p.role === r)).length * .13 - duplicates.size * .06, .45, 1);
+  const missingCount = arranged ? arranged.filter(part=>!performerBreakdowns.some(p=>p.arrangementPartId===part.id)).length : required.filter((r) => !performerBreakdowns.some((p) => p.role === r)).length;
+  if (arranged) arranged.filter(part=>!performerBreakdowns.some(p=>p.arrangementPartId===part.id)).forEach(part=>warnings.push(`Missing arranged part: ${part.role} (${part.id})`));
+  const missingPenalty = clamp(1 - missingCount * .13 - duplicates.size * .06, .45, 1);
   const performerExecution = clamp(avg(roleScores, 35) * missingPenalty);
-  const vocalPerformance = avg(roleScores.filter((_, i) => required[i].includes("vocal")), performerExecution);
-  const instrumentalPerformance = avg(roleScores.filter((_, i) => !required[i].includes("vocal")), performerExecution);
+  const vocalPerformance = avg(roleScores.filter((_, i) => scoringRoles[i].includes("vocal")), performerExecution);
+  const instrumentalPerformance = avg(roleScores.filter((_, i) => !scoringRoles[i].includes("vocal")), performerExecution);
   const readiness = clamp(avg([Number(input.bandCohesion ?? 50), Number(input.chemistry ?? 50), avg(performerBreakdowns.map((p) => p.familiarity), 35), avg(performerBreakdowns.map((p) => p.rehearsal), 35)]));
   const ensembleTightness = clamp(readiness * .55 + avg(performerBreakdowns.map((p) => p.attributes), 50) * .20 + performerExecution * .25);
 
@@ -182,7 +193,7 @@ export function calculateRecordingOutcome(input: RecordingOutcomeInput): Recordi
   const qualityImprovement = Math.round(finalMasterQuality - sourceSongQuality);
   const strengths = [performerExecution >= 75 && "Strong role execution", studioCapture >= 75 && "High-quality studio capture", producer >= 75 && "Producer elevated consistency", readiness >= 75 && "Rehearsal and cohesion were strong"].filter(Boolean) as string[];
   const weaknesses = [performerExecution < 45 && "Performer execution held the master back", studioCapture < 45 && "Studio capture limited fidelity", readiness < 45 && "Low familiarity or cohesion increased retakes", warnings.length > 0 && "Role coverage or attendance issues reduced the ceiling"].filter(Boolean) as string[];
-  const xpAwards = performerBreakdowns.map((p) => ({ profileId: p.profileId, skill: roleSkill(p.role).primary, amount: Math.max(8, Math.round(days * (10 + p.score / 10))), reason: `Recorded ${p.role}` }));
+  const xpAwards = performerBreakdowns.map((p) => ({ profileId: p.profileId, skill: p.primarySkill, amount: Math.max(8, Math.round(days * (10 + p.score / 10))), reason: `Recorded ${p.role}` }));
   if (input.producer?.id && input.producer.kind === "player") xpAwards.push({ profileId: input.producer.id, skill: "production", amount: Math.max(8, Math.round(days * (12 + producer / 10))), reason: "Produced recording session" });
   if (input.engineer?.id && input.engineer.kind === "player") xpAwards.push({ profileId: input.engineer.id, skill: "engineering", amount: Math.max(8, Math.round(days * (12 + engineer / 10))), reason: "Engineered recording session" });
   return { balanceVersion, finalMasterQuality, sourceSongQuality, appliedVariance: Number(variance.toFixed(4)), qualityImprovement, warnings, strengths, weaknesses, xpAwards, breakdown: { balanceVersion, weights: { sourceSong: .35, performerExecution: .30, productionEngineeringMix: .20, studioCapture: .08, readinessCohesion: .07 }, songPotential: sourceSongQuality, normalizedSongPotential: sourcePotential, performerExecution, vocalPerformance, instrumentalPerformance, ensembleTightness, arrangementReadiness: readiness, captureQuality: studioCapture, productionQuality, engineeringQuality, mixQuality, sessionEfficiency, durationBenefit, mode, missingPenalty, sourceCeiling: Math.round(sourceCeiling * 10), floor: Math.round(floor * 10), performerBreakdowns, warnings, strengths, weaknesses } };
