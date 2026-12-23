@@ -5,6 +5,16 @@ import type { ClothingDetailLayer, ClothingItem } from '@/hooks/useSkinStore';
 import { buildProceduralGarment, disposeProceduralGarment } from './proceduralGarmentRenderer';
 import { isCompositeSurfaceLayer } from './garmentSurfaceTextures';
 
+// Exercise fallback geometry even when CI has the optional native canvas package.
+function buildWithoutCanvas(clothing: ClothingItem) {
+  const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  try {
+    return buildProceduralGarment(clothing);
+  } finally {
+    context.mockRestore();
+  }
+}
+
 function item(category: string, wearableSlot: string, garment: Record<string, unknown> = {}): ClothingItem {
   return {
     id: `${wearableSlot}-item`,
@@ -67,7 +77,7 @@ describe('procedural garment stage rig anchors', () => {
       offsetX: 0,
       offsetY: 0,
     }];
-    const garment = buildProceduralGarment(clothing);
+    const garment = buildWithoutCanvas(clothing);
     const detail = garment.children[garment.children.length - 1] as T.Mesh;
     detail.geometry.computeBoundingBox();
     const box = detail.geometry.boundingBox;
@@ -119,6 +129,50 @@ describe('procedural garment stage rig anchors', () => {
     }
   });
 
+  it('draws editor scale 100 at 28% of the chest texture and anchors the composite sleeve', () => {
+    const ctx = { clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(),
+      rotate: vi.fn(), fillText: vi.fn(), fillRect: vi.fn() };
+    const canvas: { getContext(type: '2d'): CanvasRenderingContext2D | null } = HTMLCanvasElement.prototype;
+    const context = vi.spyOn(canvas, 'getContext')
+      .mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+    try {
+      const clothing = item('t-shirt', 'top', { sleeve: 'short' });
+      const layer = { type: 'graphic', name: 'Print', zone: 'main', color: '#ffffff',
+        scale: 100, rotation: 0, opacity: 100, offsetX: 0, offsetY: 0 } as const;
+      clothing.detail_layers = [{ ...layer, id: 'chest', surface: 'front' }, { ...layer, id: 'arm', surface: 'left-sleeve' }];
+      const garment = buildProceduralGarment(clothing);
+      expect(ctx.fillText).toHaveBeenCalledWith('Print', 0, 0, 1024 * .28);
+      const sleeve = garment.getObjectByName('garment-composite-left-sleeve');
+      expect(sleeve?.userData.rigAnchor).toBe('UpperArm.L');
+      expect(sleeve?.position.x).toBeGreaterThan(0);
+      disposeProceduralGarment(garment);
+    } finally {
+      context.mockRestore();
+    }
+  });
+
+  it('shares a live trouser print with independent UV halves until disposal', () => {
+    const texture = new T.CanvasTexture(document.createElement('canvas'));
+    const dispose = vi.spyOn(texture, 'dispose');
+    const spy = vi.spyOn(textures, 'buildCompositeGarmentSurfaceTexture')
+      .mockImplementation((_, surface) => surface === 'front' ? texture : null);
+    try {
+      const garment = buildProceduralGarment(item('pants', 'bottom'));
+      for (const [side, min] of [['right', 0], ['left', .5]] as const) {
+        const mesh = garment.getObjectByName('garment-composite-front-leg-' + side) as T.Mesh;
+        expect(mesh.userData.surfaceTexture).toBe(texture);
+        const uv = mesh.geometry.getAttribute('uv');
+        const u = Array.from({length:uv.count}, (_,i) => uv.getX(i));
+        expect([Math.min(...u), Math.max(...u)]).toEqual([min, min + .5]);
+      }
+      expect(dispose).not.toHaveBeenCalled();
+      disposeProceduralGarment(garment);
+      expect(dispose).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('places sleeve details on the matching arm anchor', () => {
     const clothing = item('t-shirt', 'top', { sleeve: 'short' });
     clothing.detail_layers = [{
@@ -136,7 +190,7 @@ describe('procedural garment stage rig anchors', () => {
       widthScale: 100,
       heightScale: 100,
     }];
-    const garment = buildProceduralGarment(clothing);
+    const garment = buildWithoutCanvas(clothing);
     const detail = garment.children[garment.children.length - 1] as T.Mesh;
     expect(detail.userData.rigAnchor).toBe('UpperArm.L');
     expect(Math.abs(detail.rotation.y)).toBeCloseTo(Math.PI / 2);
@@ -160,7 +214,7 @@ describe('procedural garment stage rig anchors', () => {
       widthScale: 100,
       heightScale: 100,
     }];
-    const garment = buildProceduralGarment(clothing);
+    const garment = buildWithoutCanvas(clothing);
     const detail = garment.children[garment.children.length - 1] as T.Mesh;
     expect(detail.position.z).toBeLessThan(0);
     expect(Math.abs(detail.rotation.y)).toBeCloseTo(Math.PI);
