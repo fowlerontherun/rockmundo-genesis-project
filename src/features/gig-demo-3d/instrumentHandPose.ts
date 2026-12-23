@@ -1,3 +1,4 @@
+import type { BassTechnique } from './bassTechniques';
 import { bassPluckCue } from './bassPhrasing';
 import { keyboardPhrase, drumGripRebound } from './handPhrasing';
 import * as T from 'three';
@@ -48,6 +49,7 @@ export interface InstrumentFingerPoseOptions {
   reduced: boolean;
   phase?: number;
   guitarTechnique?: GuitarTechnique;
+  bassTechnique?: BassTechnique;
 }
 
 /**
@@ -94,6 +96,11 @@ export function applyInstrumentFingerPose(
         splay = spread * (side === 'L' ? 1 : -1);
         twist = (digit === 'Index' ? -.025 : digit === 'Pinky' ? .028 : 0);
         const technique=options.guitarTechnique;
+        if(bass && !reduced && options.bassTechnique){
+          const cue=options.bassTechnique;
+          if(digit==='Ring')curl+=.18*cue.hammer-.12*cue.pull;
+          if(digit==='Pinky')curl+=.1*cue.hammer-.08*cue.pull;
+        }
         if(technique && !reduced && !bass) {
           if(digit==='Ring') curl += .16*technique.hammer-.12*technique.pull;
           if(digit==='Pinky') curl += .12*technique.pull-.08*technique.hammer;
@@ -104,6 +111,12 @@ export function applyInstrumentFingerPose(
           const cue=bassPluckCue(clock);
           const stroke=cue.pluck*motion;
           curl = digit==='Index'||digit==='Middle' ? .48+(digit===cue.finger ? .23 : -.06)*stroke : .24;
+          if(!reduced && options.bassTechnique){
+            const accent=options.bassTechnique;
+            curl-=.13*accent.slap;
+            if(digit==='Index')curl+=.17*accent.pop;
+            if(digit==='Middle')curl+=.06*accent.pop;
+          }
         } else {
           curl = digit === 'Index' ? .42 : digit === 'Middle' ? .24 : digit === 'Ring' ? .18 : .14;
           if (digit === 'Index') {
@@ -136,6 +149,10 @@ export function applyInstrumentFingerPose(
       } else if (bass) {
         thumbCurl = .30;
         thumbSplay = .08;
+        if(!reduced && options.bassTechnique){
+          thumbCurl-=.16*options.bassTechnique.slap;
+          thumbSplay+=.08*options.bassTechnique.slap;
+        }
       } else {
         thumbCurl = .50;
         thumbSplay = .13;
