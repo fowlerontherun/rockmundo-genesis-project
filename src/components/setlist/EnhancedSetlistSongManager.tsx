@@ -1,4 +1,5 @@
 import "./stage-sheet.css";
+import { SetlistArrangementPlanner } from "@/features/stagecraft/SetlistArrangementPlanner";
 import React, { useState, useMemo, useCallback, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -627,6 +628,18 @@ export const EnhancedSetlistSongManager = ({
                 </div>
               ) : (
                 <div className="space-y-6">
+                  <SetlistArrangementPlanner
+                    key={setlistId}
+                    bandId={bandId}
+                    setlistId={setlistId}
+                    items={[...mainSetlist, ...encoreSetlist].filter(item => item.setlist_id === setlistId).map(item => ({
+                      id: item.id, songId: item.item_type === 'performance_item' ? null : item.song_id,
+                      title: item.songs?.title || item.performance_items_catalog?.name || 'Unknown item',
+                      section: item.section === 'encore' ? 'encore' as const : 'main' as const,
+                      position: item.position, version: item.songs?.version,
+                    }))}
+                    originalSongIds={(availableSongs ?? []).filter(song => song.band_id === bandId).map(song => song.id)}
+                  />
                   {/* Main Setlist */}
                   <div>
                     <h3 className="font-semibold mb-3 flex items-center gap-2">
