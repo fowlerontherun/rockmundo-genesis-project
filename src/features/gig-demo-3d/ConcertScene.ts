@@ -1,3 +1,4 @@
+import { fabricReflection } from './garmentPerformance';
 import { buildFrontCurtain } from "./venueCurtain";
 import { stageTravelYaw, approachTravelYaw, finalePresentation } from "./finalePose";
 import { CameraCollisionWorld, safeCameraPose, cameraLensFootprint, type CameraBlocker } from './cameraCollision';
@@ -265,6 +266,10 @@ export class ConcertScene {
             return;
           }
           const coat=material instanceof T.MeshPhysicalMaterial?material.clearcoat:0;
+          if(material.userData.avatarGarment===true && !audienceMaterials.has(material) && !instrumentMaterials.has(material)){
+            material.envMapIntensity *= fabricReflection(material.roughness,coat,this.lightBalance.environment);
+            return;
+          }
           material.envMapIntensity *= instrumentMaterials.has(material) && !audienceMaterials.has(material)
             ? instrumentReflectionMultiplier(material.roughness,material.metalness,coat,this.lightBalance.environment)
             : this.lightBalance.environment;
