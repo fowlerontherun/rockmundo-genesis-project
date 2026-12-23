@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { RehearsalArrangementBrief } from "@/features/stagecraft/RehearsalArrangementBrief";
 import {
   Dialog,
   DialogContent,
@@ -646,6 +647,10 @@ export const RehearsalBookingDialog = ({
                 </SelectContent>
               </Select>
             </div>
+          )}
+
+          {practiceType === "song" && selectedSongId && songs.find(song => song.id === selectedSongId) && (
+            <RehearsalArrangementBrief bandId={band.id} song={songs.find(song => song.id === selectedSongId)} durationMinutes={selectedDuration * 60} />
           )}
 
           {/* Cost & Benefits Preview */}
