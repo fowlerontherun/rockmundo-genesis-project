@@ -1,3 +1,4 @@
+import { getActiveProfile } from "@/services/profileService";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -83,7 +84,7 @@ export function AddMoneyToBand({
   bandId?: string;
   onComplete?: () => void;
 }) {
-  const { profileId, isLoading: profileLoading } = useActiveProfile();
+  const { profileId, userId, isLoading: profileLoading } = useActiveProfile();
   const [bands, setBands] = useState<Array<{ id: string; name: string }>>([]);
   const [bandId, setBandId] = useState(fixedBandId ?? "");
   const [sources, setSources] = useState<FundingSource[]>([]);
@@ -282,6 +283,14 @@ export function AddMoneyToBand({
         previewedAt.current = Date.now();
         setConfirmationKey(crypto.randomUUID());
         setError("Your funding preview has expired or balances changed. Review the updated amounts before confirming again.");
+        return;
+      }
+      const actor = userId && await getActiveProfile(userId);
+      if (epoch !== previewRequestEpoch.current) return;
+      if (!actor || actor.id !== profileId) {
+        resetPreview();
+        setSubmitting(false);
+        setError("Your active character changed. Reopen band finances before contributing.");
         return;
       }
       const { error: fundingError } = await supabase.rpc("fund_my_band", {

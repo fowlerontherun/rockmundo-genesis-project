@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { from, rpc } = vi.hoisted(() => ({
+const { from, rpc, active } = vi.hoisted(() => ({
+  active: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
 }));
@@ -10,6 +11,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from, rpc },
 }));
 
+vi.mock("@/services/profileService", () => ({ getActiveProfile: active }));
 vi.mock("@/hooks/useActiveProfile", () => ({
   useActiveProfile: () => ({
     profile: {
@@ -397,6 +399,33 @@ describe("BandFinancesTab treasury regression handling", () => {
     expect(rpc.mock.calls.some(([name]) => name === "fund_my_band")).toBe(false);
   });
 
+  it("rejects character switches after preview even if the same balances are returned", async () => {
+    active.mockResolvedValueOnce({id:"another-profile"});
+    rpc.mockImplementation((fn: string) => {
+      if (fn === "get_band_treasury_dashboard") {
+        return Promise.resolve({ data: { status: "treasury_missing", canViewBalance: true, canViewDetails: false, primaryCurrencyCode: "GBP", treasuries: [], contributions: [] }, error: null });
+      }
+      if (fn === "get_my_band_funding_sources") {
+        return Promise.resolve({ data: { status: "ok", sources: [eligibleBankSource] }, error: null });
+      }
+      if (fn === "preview_my_band_funding") {
+        return Promise.resolve({ data: firstFundingPreview, error: null });
+      }
+      return Promise.resolve({ data: null, error: null });
+    });
+
+    render(<BandFinancesTab bandId="band-1" />);
+    await screen.findByText("Band treasury is not available yet.");
+    fireEvent.change(await screen.findByPlaceholderText("0.00"), { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: /Preview band funding/i }));
+
+    fireEvent.click(await screen.findByRole("button", { name: /Confirm band funding/i }));
+    await screen.findByText(/active character changed/);
+    expect(active).toHaveBeenCalledWith("user-1");
+    expect(rpc.mock.calls.filter(([name]) => name === "preview_my_band_funding")).toHaveLength(2);
+    expect(rpc.mock.calls.some(([name]) => name === "fund_my_band")).toBe(false);
+  });
+
   it("shows first-contribution previews with treasury creation semantics", async () => {
     rpc.mockImplementation((fn: string) => {
       if (fn === "get_band_treasury_dashboard") {
@@ -422,6 +451,7 @@ describe("BandFinancesTab treasury regression handling", () => {
   });
 
   it("updates contribution balances in minor units without synthetic treasury ids", async () => {
+    active.mockResolvedValueOnce({id:"profile-1"});
     let funded = false;
     rpc.mockImplementation((fn: string) => {
       if (fn === "get_band_treasury_dashboard") {
