@@ -1071,7 +1071,7 @@ export class ConcertScene {
     if (this.distantAudience) {
       const occupancy = this.playback?.occupancy ?? this.settings.crowd;
       updateVenueAudience(this.distantAudience, occupancy, t, this.settings.reducedMotion, crowdEnergy, Math.round(160 * (this.playback?.crowd ?? this.settings.crowd)), crowdReaction, {
-        singerCue, rhythmSeconds: rhythm, previousReaction: this.options?.television ? crowdReaction : this.playback?.crowdPreviousReaction, reactionElapsed: this.options?.television ? undefined : this.playback?.crowdReactionElapsed,
+        singerCue, genre: this.options?.television ? null : this.playback?.genre ?? null, attendanceMotion: this.playback?.attendanceMotion, rhythmSeconds: rhythm, previousReaction: this.options?.television ? crowdReaction : this.playback?.crowdPreviousReaction, reactionElapsed: this.options?.television ? undefined : this.playback?.crowdReactionElapsed,
       });
     }
     this.updateTelevisionPresenter(t);

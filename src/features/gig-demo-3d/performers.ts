@@ -1,3 +1,4 @@
+import { crowdDance, crowdDanceStyle, ordinaryCrowdDance } from './crowdDance';
 import { performerExpression, expressionMorph, type ExpressionMorph } from './performerExpressions';
 import { equipmentBump } from './instrumentSurfaceDetail';
 import { finaleBowPitch, finaleAcknowledgement } from "./finalePose";
@@ -1846,6 +1847,8 @@ export class DemoCrowd {
         const waveClock = transition.rhythmSeconds ?? t;
         const beatAligned = this.venue?.kind !== 'tv_studio' && /^(jump|bounce)$/.test(reaction);
         const automaticReaction = !/^(tv_|still|disperse|phone_lights|wave)|applause|clap|jump|mosh|sway|singalong|cheer|roar/.test(reaction);
+        const danceStyle=crowdDanceStyle(transition.genre);
+        const danceWeight=ordinaryCrowdDance(reaction) && this.venue?.kind!=='tv_studio' && !reduced && !transition.attendanceMotion ? 1 : 0;
         const stage = this.venue?.kind === 'tv_studio' ? resolveTotpStudioStageGeometry(this.televisionStage, this.venue) : null;
         for (const { mesh, motion, fans, handPoses } of this.batches) {
             mesh.count = 0;
@@ -1873,6 +1876,8 @@ export class DemoCrowd {
                     mode = singerResponse.mode;
                     blend = singerResponse.strength;
                 }
+                const danceMix=danceWeight*(ordinaryCrowdDance(transition.previousReaction??reaction)?1:reactionBlend(transition.reactionElapsed,fan.personality))*(1-(singerResponse?.strength??0))*(1-focus);
+                const dance=crowdDance(waveClock,fan.personality,fanEnergy,danceStyle,danceMix>0 && mode!==0);
                 const bounce = !reduced && mode !== 0
                     ? (beatAligned && mode === 6 ? individualCrowdBounce(transition.rhythmSeconds ?? t, fan.personality) : Math.max(0, Math.sin(phase * (mode === 6 ? 5.4 : 6.28))))
                         * fanEnergy * (mode === 6 ? .15 : mode === 2 ? .035 : .012)
@@ -1911,6 +1916,11 @@ export class DemoCrowd {
                     if(area.runway && this.transform.position.z < 10) this.transform.position.x += this.transform.position.x < 0 ? -3.8 : 3.8;
                 }
                 this.transform.rotation.set(active && mode === 7 ? Math.max(0, Math.sin(phase * 4)) * .1 : 0, fan.yaw + (active ? Math.sin(phase * 1.4) * .04 : 0), active ? Math.sin(phase * 1.7) * (mode === 1 ? .055 : .016) * fanEnergy : 0);
+                if(danceMix>0 && mode!==0){
+                    this.transform.position.y = T.MathUtils.lerp(this.transform.position.y,dance.lift, .75*danceMix);
+                    this.transform.rotation.x += dance.pitch*danceMix;
+                    this.transform.rotation.z += dance.roll*danceMix;
+                }
                 if (focus > 0 && transition.featuredReaction) {
                     const targetYaw = Math.atan2(transition.featuredReaction.x - position.x, -Math.max(1, position.z));
                     const difference = Math.atan2(Math.sin(targetYaw - this.transform.rotation.y), Math.cos(targetYaw - this.transform.rotation.y));
