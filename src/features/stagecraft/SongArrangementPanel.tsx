@@ -30,6 +30,7 @@ function DraftEditor({ scope, roster }: { scope: DraftScope; roster: NamedMember
     return {studio:read('studio'),live:read('live'),acoustic:read('acoustic')};
   });
   const [message,setMessage] = useState('');
+  const [roleSearch,setRoleSearch] = useState('');
   const [dirty,setDirty] = useState<Partial<Record<ArrangementVariant,boolean>>>({});
   const draft = drafts[variant];
   const issues = draftIssues(draft,roster);
@@ -56,13 +57,17 @@ function DraftEditor({ scope, roster }: { scope: DraftScope; roster: NamedMember
         {ARRANGEMENT_VARIANTS.map(v=><Button key={v} size="sm" type="button" variant={variant===v?'default':'outline'} aria-pressed={variant===v} onClick={()=>{setVariant(v);setMessage('');}}>{labels[v]}{dirty[v]?' *':''}</Button>)}
       </div>
       <p className="text-xs text-muted-foreground">{variant==='studio'?'Select multiple instruments for separate studio overdubs.':'Choose one physical instrument and one compatible vocal part per musician.'}</p>
+      <label className="block space-y-1 text-xs text-muted-foreground">
+        Find an instrument or vocal role
+        <input type="search" className="block w-full rounded-md border bg-background p-2 text-sm" value={roleSearch} onChange={event=>setRoleSearch(event.target.value)} placeholder="e.g. keyboard or guitar" />
+      </label>
       {roster.map(member=>{
         const capability=getPerformerCapabilities(member);
         if(!capability)return null;
         return <div key={capability.performerId} className="space-y-2 rounded-md border p-2">
           <p className="font-medium text-sm">{member.name}</p>
           <div className="flex flex-wrap gap-2">
-            {capability.options.map(option=>{
+            {capability.options.filter(option=>option.role.toLowerCase().includes(roleSearch.trim().toLowerCase())).map(option=>{
               const selected=draft.plan.parts.some(p=>p.performerId===capability.performerId&&p.role===option.role&&p.kind===option.kind);
               return <Button key={option.role} type="button" size="sm" variant={selected?'default':'outline'} aria-pressed={selected} className="h-auto min-h-8 whitespace-normal" onClick={()=>replace(toggleDraftRole(draft,roster,capability.performerId,option.role))}>{option.role}</Button>;
             })}
