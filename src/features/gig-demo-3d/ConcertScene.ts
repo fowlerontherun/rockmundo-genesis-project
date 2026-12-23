@@ -27,6 +27,7 @@ import { sectionLight } from './showMotion';
 import { buildStageMist, stageMistCue } from './stageAtmosphere';
 import { bindStageScreenMotion, stageScreenCue } from './stageScreenMotion';
 import { buildStageScreenFeed, screenFeedSubject } from './stageScreenFeed';
+import { bindCrowdDepthShading } from './crowdDepthShading';
 import { audienceSweepFixture, audienceSweepCue } from './audienceLighting';
 import { performanceAccent } from './performanceAccents';
 import { ensembleJump, ensembleLightLift, songLightPalette } from './ensembleAccents';
@@ -104,6 +105,7 @@ export class ConcertScene {
   private updateStageMist: ReturnType<typeof buildStageMist> | null = null;
   private updateStageScreens: ReturnType<typeof bindStageScreenMotion> | null = null;
   private stageScreenFeed: ReturnType<typeof buildStageScreenFeed> = null;
+  private updateCrowdDepthShade: ReturnType<typeof bindCrowdDepthShading> | null = null;
   private raf = 0;
   private seconds = 0;
   private last = 0;
@@ -250,6 +252,7 @@ export class ConcertScene {
         });
         // Audience instancing has its own materials. Keep phone screens and fixture lenses unchanged.
         audienceMaterials.forEach(material => { material.color.multiplyScalar(.67); material.envMapIntensity *= .68; });
+        if(this.nightConcert && this.venueProfile) this.updateCrowdDepthShade=bindCrowdDepthShading(audienceMaterials,this.venueProfile.crowdDepth);
       }
       this.actors = band.actors; if (this.options && !this.options.externalClock) this.actors.forEach(actor => { actor.root.visible = true; }); this.crowd = band.crowd; this.cymbals.push(...band.cymbals); this.loaded = true;
       this.firstFramePending = true;
@@ -1050,6 +1053,7 @@ export class ConcertScene {
     this.updateTelevisionCrew(t);
     this.updateEffects();
     this.houseFill.intensity = this.lightBalance.house * T.MathUtils.clamp(this.playback?.houseLight ?? 0, 0, 1);
+    this.updateCrowdDepthShade?.(this.playback?.occupancy ?? this.settings.crowd,this.playback?.houseLight??0);
     this.updateCurtain?.(this.playback?.curtainOpening ?? 1);
     const playbackLight = this.playback?.lightLevel ?? 1;
     const baseBeamCount = Math.min(4, this.lights.length);
@@ -1361,6 +1365,7 @@ export class ConcertScene {
   private contextRestored = () => { this.onState('error', 'The graphics connection is restored. Retry to rebuild the stage lighting and materials.'); };
   private disposeScene() {
     this.stageScreenFeed?.dispose(); this.stageScreenFeed=null;
+    this.updateCrowdDepthShade=null;
     this.crowd?.dispose();
     this.cameraCollision = null;
     const geometries = new Set<T.BufferGeometry>(), materials = new Set<T.Material>(), textures = new Set<T.Texture>();
