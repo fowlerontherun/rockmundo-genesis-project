@@ -1100,13 +1100,14 @@ export class Musician {
         }
         this.root.updateMatrixWorld(true);
         const rig = this.instrumentRig;
+        const releaseHold = this.performanceSection === 'release' ? 1 - smoothMotion(this.sectionProgress) : 0;
+        const playingEnergy=performing?motionEnergy*(1-releaseHold*.72):0;
         const technique = guitarTechnique(t,this.phase,energy,this.sectionProgress,this.featuredGuitarSolo && performing && !this.walking && !reduced && !this.action && rig?.root.userData.instrumentId==='electric_guitar');
         // The portable instrument follows the knee bend before grips and IK are evaluated.
         if (rig && !rig.stationary) rig.root.position.y = this.portableRigRestY - bodyDrop * .86;
         rig?.tools.forEach(tool => { tool.visible = this.root.visible && !this.walking; });
         if (rig && (!this.walking || !rig.stationary)) {
-            const releaseHold = this.performanceSection === 'release' ? 1 - smoothMotion(this.sectionProgress) : 0;
-            rig.animate(t, performing ? energy * (1 - releaseHold * .72) : 0, reduced || !performing);
+            rig.animate(t, playingEnergy, reduced || !performing);
             if (rig.family === 'strum' && gesture && rig.left.parent === rig.right.parent && rig.left.parent) {
                 // Apply the instrument tilt before world-space grip IK, so the neck and fret hand move together.
                 rig.left.parent.rotation.z += gesture.neckRaise;
@@ -1442,7 +1443,7 @@ export class Musician {
             role: this.role,
             instrumentId: String(rig?.root.userData.instrumentId ?? ''),
             seconds: t,
-            energy: rig?.family==='keys' || rig?.family==='kit' ? (performing ? motionEnergy * (1-releaseHold*.72) : 0) : motionEnergy,
+            energy: rig?.family==='keys' || rig?.family==='kit' || rig?.root.userData.instrumentId==='bass_guitar' ? playingEnergy : motionEnergy,
             reduced,
             phase: this.phase,
             guitarTechnique: technique,
@@ -1457,7 +1458,7 @@ export class Musician {
             }
             if (rightHand) {
                 const stroke = stringStrokePosition(t, bass);
-                rightHand.rotateZ((bass ? .055 : .075) + stroke * (bass ? .035 : .085) * motionEnergy);
+                rightHand.rotateZ((bass ? .055 : .075) + stroke * (bass ? .035 : .085) * (bass ? playingEnergy : motionEnergy));
                 rightHand.rotateX(bass ? -.035 : -.018);
             }
         } else if (kit && !this.walking) {
@@ -1465,7 +1466,7 @@ export class Musician {
                 const hand = this.bones.get(`Hand.${side}`);
                 if (!hand) continue;
                 const sign = side === 'L' ? 1 : -1;
-                const rebound=drumGripRebound(t,side,performing?motionEnergy*(1-releaseHold*.72):0);
+                const rebound=drumGripRebound(t,side,playingEnergy);
                 hand.rotateZ(sign*(.06+rebound*.035));
                 hand.rotateX(-.025+rebound*.025);
             }
