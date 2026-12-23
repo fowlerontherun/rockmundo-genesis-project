@@ -15,8 +15,12 @@ type Props={bandId:string;setlistId:string;items:readonly SetlistOccurrence[];or
 const rpc:ArrangementRpc=(name,args)=>(supabase as any).rpc(name,args);
 function read(scope:SetlistScope,item:SetlistOccurrence){try{return readOccurrence(localStorage.getItem(occurrenceStorageKey(scope,item)),scope,item)??undefined;}catch{return undefined;}}
 function Editor({scope,item,initial,roster,allowImport,onSaved}:{scope:SetlistScope;item:SetlistOccurrence;initial:OccurrenceDraft;roster:NamedMember[];allowImport:boolean;onSaved:()=>void}){
- const [choice,setChoice]=useState(initial);
+ const [choice,updateChoice]=useState(initial);
  const [message,setMessage]=useState('');
+ const setChoice = (next: Parameters<typeof updateChoice>[0]) => {
+   updateChoice(next);
+   setMessage('Unsaved changes on this device.');
+ };
  const variant=choice.draft.variant as LiveVariant;
  const shared=useQuery({queryKey:['stagecraft-setlist-shared',scope.profileId,scope.bandId,item.songId,variant],enabled:allowImport,queryFn:()=>loadSharedArrangement(rpc,songScope(scope,item),variant),retry:false});
  const issues=draftIssues(choice.draft,roster);
@@ -25,7 +29,7 @@ function Editor({scope,item,initial,roster,allowImport,onSaved}:{scope:SetlistSc
  const save=()=>{try{localStorage.setItem(occurrenceStorageKey(scope,item),encodeOccurrence(scope,item,choice,roster));setMessage('Saved on this device.');onSaved();}catch{setMessage('Could not save this arrangement. Review the parts and device storage.');}};
  return <div className="space-y-2 rounded border p-3">
    <p className="font-medium text-sm">{item.title} · {item.section==='encore'?'Encore':'Main'} {item.position}</p>
-   <div className="flex flex-wrap gap-2">{(['live','acoustic'] as const).map(v=><Button key={v} type="button" size="sm" variant={variant===v?'default':'outline'} aria-pressed={variant===v} onClick={()=>{setChoice(suggestedOccurrence(item,roster,v));setMessage('');}}>{v==='live'?'Live':'Acoustic'}</Button>)}</div>
+   <div className="flex flex-wrap gap-2">{(['live','acoustic'] as const).map(v=><Button key={v} type="button" size="sm" variant={variant===v?'default':'outline'} aria-pressed={variant===v} onClick={()=>{if(variant!==v)setChoice(suggestedOccurrence(item,roster,v));}}>{v==='live'?'Live':'Acoustic'}</Button>)}</div>
    <div className="flex flex-wrap gap-2">
      <Button type="button" variant="outline" size="sm" onClick={()=>setChoice(suggestedOccurrence(item,roster,variant))}>Roster defaults</Button>
      <Button type="button" variant="outline" size="sm" disabled={!device} onClick={()=>device&&setChoice({source:'device',draft:device,revision:null})}>Import device draft</Button>
@@ -35,7 +39,7 @@ function Editor({scope,item,initial,roster,allowImport,onSaved}:{scope:SetlistSc
    <Badge variant="outline">{choice.source==='shared'?'Shared revision '+choice.revision:choice.source==='custom'?'Custom occurrence':choice.source==='device'?'Device draft':'Suggested roles'}</Badge>
    {roster.map(member=>{const c=getPerformerCapabilities(member);if(!c)return null;return <div key={member.id} className="space-y-1">
     <p className="text-xs font-medium">{member.name}</p>
-    <div className="flex flex-wrap gap-1">{c.options.map(option=>{const selected=choice.draft.plan.parts.some(p=>p.performerId===c.performerId&&p.role===option.role&&p.kind===option.kind);return <Button key={option.role} type="button" size="sm" className="h-auto min-h-8 whitespace-normal" variant={selected?'default':'outline'} aria-pressed={selected} onClick={()=>{setChoice(old=>({source:'custom',revision:null,draft:toggleDraftRole(old.draft,roster,c.performerId,option.role)}));setMessage('');}}>{option.role}</Button>;})}</div>
+    <div className="flex flex-wrap gap-1">{c.options.map(option=>{const selected=choice.draft.plan.parts.some(p=>p.performerId===c.performerId&&p.role===option.role&&p.kind===option.kind);return <Button key={option.role} type="button" size="sm" className="h-auto min-h-8 whitespace-normal" variant={selected?'default':'outline'} aria-pressed={selected} onClick={()=>{setChoice(old=>({source:'custom',revision:null,draft:toggleDraftRole(old.draft,roster,c.performerId,option.role)}));}}>{option.role}</Button>;})}</div>
    </div>;})}
    {choice.draft.plan.parts.some(p=>!roster.some(m=>getPerformerCapabilities(m)?.performerId===p.performerId&&getPerformerCapabilities(m)?.options.some(o=>o.role===p.role&&o.kind===p.kind)))&&<div className="space-y-1"><p className="text-xs text-destructive">Unavailable parts</p>{choice.draft.plan.parts.filter(p=>!roster.some(m=>getPerformerCapabilities(m)?.performerId===p.performerId&&getPerformerCapabilities(m)?.options.some(o=>o.role===p.role&&o.kind===p.kind))).map(p=><Button key={p.id} type="button" size="sm" variant="outline" onClick={()=>setChoice(old=>({source:'custom',revision:null,draft:{...old.draft,plan:{...old.draft.plan,parts:old.draft.plan.parts.filter(x=>x.id!==p.id)}}}))}>Remove {p.role}</Button>)}</div>}
    {!!issues.length&&<p className="text-xs text-destructive">Review: {issues.map(i=>i.replace(/_/g,' ')).join(', ')}</p>}
