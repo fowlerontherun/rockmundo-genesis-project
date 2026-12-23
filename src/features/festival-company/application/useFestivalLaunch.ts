@@ -1,3 +1,4 @@
+import { getActiveProfile } from "@/services/profileService";
 import { festivalReadRefresh } from "./festivalReadRefresh";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {useRef} from "react";
@@ -28,13 +29,16 @@ const useLaunchMutation=<T,>(fn:(i:T)=>Promise<unknown>)=>{
 };
 export const useSaveFestivalPublicProfile=()=>useLaunchMutation(repository.saveFestivalPublicProfile);export const useBeginFestivalLaunchReview=()=>useLaunchMutation(repository.beginFestivalLaunchReview);export const useLaunchFestival=()=>useLaunchMutation(repository.launchFestival);export const useOpenFestivalTicketSales=()=>useLaunchMutation(repository.openFestivalTicketSales);export const usePauseFestivalTicketSales=()=>useLaunchMutation(repository.pauseFestivalTicketSales);export const useResumeFestivalTicketSales=()=>useLaunchMutation(repository.resumeFestivalTicketSales);export const useCloseFestivalTicketSales=()=>useLaunchMutation(repository.closeFestivalTicketSales);export const useIssueFestivalComplimentaryTickets=()=>useLaunchMutation(repository.issueFestivalComplimentaryTickets);export const useCancelLaunchedFestival=()=>useLaunchMutation(repository.cancelLaunchedFestival);
 export const usePurchaseFestivalTickets = () => {
-  const { profileId } = useActiveProfile();
+  const { profileId, userId } = useActiveProfile();
   const queryClient = useQueryClient();
   const requestKeys = useRef(new FestivalTicketPurchaseRetryKeys());
   type TicketPurchaseInput = Parameters<typeof repository.purchaseFestivalTickets>[0];
   return useMutation({
-    mutationFn: (input: TicketPurchaseInput) => {
+    mutationFn: async (input: TicketPurchaseInput) => {
       if (!profileId) throw new Error("Select an active character before buying festival tickets.");
+      if (!userId || (await getActiveProfile(userId))?.id !== profileId) {
+        throw new Error("Your active character changed. Reopen the festival before buying tickets.");
+      }
       const retryKey = requestKeys.current.prepare(profileId, input);
       return repository.purchaseFestivalTickets({ ...input, idempotencyKey: retryKey });
     },

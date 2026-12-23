@@ -44,8 +44,8 @@ describe("public Festival visibility", () => {
   });
 
   it("refreshes ticket sale counts after purchases", () => {
-    expect(launchHooks).toContain('c.invalidateQueries({queryKey:["public-festival"]})');
-    expect(launchHooks).toContain('c.invalidateQueries({queryKey:["festival-directory"]})');
+    expect(launchHooks).toContain('queryClient.invalidateQueries({ queryKey: ["public-festival"] })');
+    expect(launchHooks).toContain('queryClient.invalidateQueries({ queryKey: ["festival-directory"] })');
   });
 
   it("projects confirmed simplified bookings into the public schedule bridge", () => {

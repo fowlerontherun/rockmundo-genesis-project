@@ -77,6 +77,12 @@ The #5523 and #5524 agreement changes merged cleanly in that order. [Candidate 3
 
 The family and band capture archive contains 80 Chromium images comparing f8b4d80 with 6e2ecf2. Child detail, family timeline, band agreement dashboard and departure were mounted with synthetic state in both modes at five widths. No document overflow was measured. Authenticated shell, artwork approval and real device checks remain pending.
 
+### Merged through #5530
+
+[Run 51152451772](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51152451772) used a3136f1, identical to the tree of adb2c18. Both flags passed TypeScript, baseline lint, production builds and all five simulated browser entry checks. Each passed 6,942 of 7,044 cases, with 102 failures in 80 files. Crafting and dog portraits cleared. The rehearsal funding assertion expected a removed type cast. Two procedural clothing tests still assumed fallback meshes when canvas compositing succeeded in CI. All three stay open pending combined verification.
+
+[Main run 51280940551](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51280940551) includes later stage changes through #5554. The festival follow-up passed 50 targeted tests per mode on that base. Verify the last admission, stale character and purchase refresh in staging with two isolated accounts.
+
 ## Master checklist
 
 [Route matrix](routes.csv) covers 497 JSX entries including layouts, index children, redirects, catchalls and admin boundaries. Paths include parent scopes and festival patterns. Boundary describes JSX nesting only. For each row record legacy, enabled and responsive results with SHA, evidence link or blocking issue. Test cold deep link, back, reload, query persistence, missing or inaccessible IDs, empty/error/retry and normal actions. A redirect passes only if its final target preserves the intended action and state.
