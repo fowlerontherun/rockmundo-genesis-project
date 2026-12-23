@@ -45,6 +45,8 @@ export type PerformanceSection = 'idle' | 'intro' | 'verse' | 'chorus' | 'breakd
 export interface ConcertFrame {
   genre?: string | null;
   songLightingKey?: string;
+  /** Replay-derived neutral lighting bridge between consecutive songs. */
+  songLightingBridge?: number;
   ensembleAccentSeconds?: number;
   finaleProgress?: number;
   positionMs: number;
