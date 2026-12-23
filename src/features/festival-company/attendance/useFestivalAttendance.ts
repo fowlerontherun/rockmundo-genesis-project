@@ -1,3 +1,4 @@
+import { getActiveProfile } from "@/services/profileService";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import {
@@ -22,8 +23,8 @@ export const useMyFestivalAttendance = (enabled = true) => {
     staleTime: 30_000,
     // Active sessions need a completion check. Other routes refresh on
     // focus, reconnect or explicit check-in and leave invalidation.
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
+    refetchOnWindowFocus: query => query.state.data?.some(row => row.status === "attending") ? "always" : true,
+    refetchOnReconnect: "always",
     refetchInterval: query => query.state.data?.some(row => row.status === "attending") ? 60_000 : false,
     refetchIntervalInBackground: false,
   });
@@ -55,28 +56,24 @@ export const useMyFestivalMemorabilia = (enabled = true) => {
   });
 };
 
-const useAttendanceMutationInvalidation = () => {
+function useAttendanceAction<T>(action: (id: string) => Promise<T>) {
+  const { userId, profileId } = useActiveProfile();
   const queryClient = useQueryClient();
-  return () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: festivalPlayerAttendanceKey }),
-    queryClient.invalidateQueries({ queryKey: festivalCheckInEligibilityKey }),
-    queryClient.invalidateQueries({ queryKey: festivalMemorabiliaKey }),
-    queryClient.invalidateQueries({ queryKey: festivalTicketWalletKey }),
-  ]);
-};
-
-export const useCheckInToFestival = () => {
-  const invalidate = useAttendanceMutationInvalidation();
   return useMutation({
-    mutationFn: ({ attendanceId }: { attendanceId: string }) => checkInToFestival(attendanceId),
-    onSuccess: () => invalidate(),
+    mutationFn: async ({ attendanceId }: { attendanceId: string }) => {
+      if (!userId || !profileId || (await getActiveProfile(userId))?.id !== profileId) {
+        throw new Error("Your character changed. Reopen festival attendance.");
+      }
+      return action(attendanceId);
+    },
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: festivalPlayerAttendanceKey }),
+      queryClient.invalidateQueries({ queryKey: festivalCheckInEligibilityKey }),
+      queryClient.invalidateQueries({ queryKey: festivalMemorabiliaKey }),
+      queryClient.invalidateQueries({ queryKey: festivalTicketWalletKey }),
+    ]),
   });
-};
+}
 
-export const useLeaveFestivalEarly = () => {
-  const invalidate = useAttendanceMutationInvalidation();
-  return useMutation({
-    mutationFn: ({ attendanceId }: { attendanceId: string }) => leaveFestivalEarly(attendanceId),
-    onSuccess: () => invalidate(),
-  });
-};
+export const useCheckInToFestival = () => useAttendanceAction(checkInToFestival);
+export const useLeaveFestivalEarly = () => useAttendanceAction(leaveFestivalEarly);

@@ -1,5 +1,9 @@
+import * as repository from "../attendance/festivalAttendanceRepository";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
 
 const c2Migration = readFileSync(
   "supabase/migrations/20291219090000_festival_c2_attendee_lifecycle.sql",
@@ -17,10 +21,7 @@ const c1Migration = readFileSync(
   "supabase/migrations/20291219080000_festival_c1_wristband_inventory.sql",
   "utf8",
 );
-const repositorySource = readFileSync(
-  "src/features/festival-company/attendance/festivalAttendanceRepository.ts",
-  "utf8",
-);
+
 
 describe("Festival attendee C2 lifecycle authority", () => {
   it("persists ready_to_check_in only after canonical time, location and schedule checks pass", () => {
@@ -86,18 +87,22 @@ describe("Festival attendee C2 lifecycle authority", () => {
     expect(c2Migration.match(/_festival_sync_attendance_lifecycle/g)?.length ?? 0).toBeGreaterThan(5);
   });
 
-  it("refreshes lifecycle state before attendance, eligibility and check-in projections", () => {
-    const syncCall = 'attendanceRpc("sync_my_festival_attendance_lifecycle")';
-    expect(repositorySource).toContain(syncCall);
-    expect(repositorySource.indexOf("await syncMyFestivalAttendanceLifecycle();")).toBeLessThan(
-      repositorySource.indexOf('attendanceRpc("reconcile_my_festival_attendance")'),
-    );
-    expect(repositorySource.indexOf("await syncMyFestivalAttendanceLifecycle();", repositorySource.indexOf("getMyFestivalCheckInEligibility"))).toBeLessThan(
-      repositorySource.indexOf('attendanceRpc("get_my_festival_check_in_eligibility")'),
-    );
-    expect(repositorySource.indexOf("await syncMyFestivalAttendanceLifecycle();", repositorySource.indexOf("checkInToFestival"))).toBeLessThan(
-      repositorySource.indexOf('attendanceRpc("check_in_to_festival",'),
-    );
+  it("reads eligibility and uses the authoritative check-in without a separate lifecycle write", async () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const result = {
+      attendanceId: id, festivalLaunchId: "22222222-2222-4222-8222-222222222222",
+      festivalEditionId: "33333333-3333-4333-8333-333333333333", status: "attending",
+      checkedInAt: "2030-07-01T09:00:00Z", ticketStatus: "used", wristbandIssued: true, alreadyCheckedIn: false,
+    };
+    rpc.mockResolvedValueOnce({data: [], error: null}).mockResolvedValueOnce({data: result, error: null});
+    expect(await repository.getMyFestivalCheckInEligibility()).toEqual([]);
+    expect(await repository.checkInToFestival(id)).toMatchObject({attendanceId:id,status:"attending"});
+    expect(rpc.mock.calls).toEqual([
+      ["get_my_festival_check_in_eligibility"],
+      ["check_in_to_festival", {p_attendance_id:id}],
+    ]);
+    rpc.mockResolvedValueOnce({data: result, error:null});
+    await expect(repository.checkInToFestival(result.festivalLaunchId)).rejects.toThrow("festival_attendance_mismatch");
   });
 
   it("preserves C1 admission-issued wristbands instead of re-awarding them at check-in", () => {

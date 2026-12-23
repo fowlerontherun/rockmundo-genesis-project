@@ -1,15 +1,16 @@
+import * as repository from "../attendance/festivalAttendanceRepository";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseFestivalAttendanceReconciliation } from "../attendance/festivalAttendance";
+
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
 
 const migration = readFileSync(
   "supabase/migrations/20291218255200_festival_attendee_completion_recovery.sql",
   "utf8",
 );
-const repositorySource = readFileSync(
-  "src/features/festival-company/attendance/festivalAttendanceRepository.ts",
-  "utf8",
-);
+
 const hookSource = readFileSync(
   "src/features/festival-company/attendance/useFestivalAttendance.ts",
   "utf8",
@@ -114,13 +115,15 @@ describe("Festival attendee reconnect contract", () => {
     })).toThrow("malformed_festival_attendance_reconciliation");
   });
 
-  it("reconciles before returning attendance to Festival Mode", () => {
-    expect(repositorySource).toContain('attendanceRpc("reconcile_my_festival_attendance")');
-    expect(repositorySource).toContain("parseFestivalAttendanceReconciliation(data).attendance");
+  it("reads scheduled completion on reconnect without posting a second reconciliation", async () => {
+    rpc.mockResolvedValueOnce({data: [attendance], error: null});
+    const rows = await repository.getMyFestivalAttendance();
+    expect(rows[0]).toMatchObject({id: attendance.id, status:"completed", completedAt: attendance.completedAt});
+    expect(rpc.mock.calls).toEqual([["get_my_festival_attendance"]]);
   });
 
   it("refreshes authoritative state after focus, reconnect and during an open Festival session", () => {
-    expect(hookSource).toContain('refetchOnWindowFocus: "always"');
+    expect(hookSource).toContain('refetchOnWindowFocus: query => query.state.data?.some(row => row.status === "attending") ? "always" : true');
     expect(hookSource).toContain('refetchOnReconnect: "always"');
     expect(hookSource).toContain('row.status === "attending") ? 60_000 : false');
     expect(hookSource).toContain("refetchIntervalInBackground: false");
