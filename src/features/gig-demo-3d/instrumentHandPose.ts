@@ -1,3 +1,4 @@
+import { bassPluckCue } from './bassPhrasing';
 import { keyboardPhrase, drumGripRebound } from './handPhrasing';
 import * as T from 'three';
 import type { PlayingStyle } from './instrumentCatalog';
@@ -101,12 +102,9 @@ export function applyInstrumentFingerPose(
         }
       } else if (family === 'strum' && side === 'R') {
         if (bass) {
-          const alternate = Math.sin(clock * Math.PI * 4 + phase) * motion;
-          curl = digit === 'Index'
-            ? .48 + .14 * alternate
-            : digit === 'Middle'
-              ? .49 - .15 * alternate
-              : .24;
+          const cue=bassPluckCue(clock);
+          const stroke=cue.pluck*motion;
+          curl = digit==='Index'||digit==='Middle' ? .48+(digit===cue.finger ? .23 : -.06)*stroke : .24;
         } else {
           curl = digit === 'Index' ? .42 : digit === 'Middle' ? .24 : digit === 'Ring' ? .18 : .14;
           if (digit === 'Index') {
