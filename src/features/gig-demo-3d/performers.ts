@@ -1,3 +1,4 @@
+import { bassTechnique } from './bassTechniques';
 import { drumGripRebound } from './handPhrasing';
 import { buildAudienceContact } from './audienceContact';
 import { planCrowdNeighbours, neighbourCheer, type NeighbourPair } from './crowdNeighbours';
@@ -1103,6 +1104,8 @@ export class Musician {
         const releaseHold = this.performanceSection === 'release' ? 1 - smoothMotion(this.sectionProgress) : 0;
         const playingEnergy=performing?motionEnergy*(1-releaseHold*.72):0;
         const technique = guitarTechnique(t,this.phase,energy,this.sectionProgress,this.featuredGuitarSolo && performing && !this.walking && !reduced && !this.action && rig?.root.userData.instrumentId==='electric_guitar');
+        const bassAccent=bassTechnique(t,playingEnergy,this.performanceSection,this.sectionProgress,this.performanceGenre,
+            performing && !this.walking && !reduced && !this.action && !gesture?.windmill && !accent?.lift && rig?.root.userData.instrumentId==='bass_guitar');
         // The portable instrument follows the knee bend before grips and IK are evaluated.
         if (rig && !rig.stationary) rig.root.position.y = this.portableRigRestY - bodyDrop * .86;
         rig?.tools.forEach(tool => { tool.visible = this.root.visible && !this.walking; });
@@ -1137,6 +1140,12 @@ export class Musician {
                         }
                     }
                 }
+                rig.root.updateWorldMatrix(true,true);
+            }
+            if(rig.root.userData.instrumentId==='bass_guitar'){
+                rig.left.position.y=T.MathUtils.clamp(rig.left.position.y+bassAccent.neckOffset,.48,.96);
+                rig.right.position.y+=.012*bassAccent.slap-.009*bassAccent.pop;
+                rig.right.position.z+=-.018*bassAccent.slap+.014*bassAccent.pop;
                 rig.root.updateWorldMatrix(true,true);
             }
             // Only the opt-in DJ booth sends dj_* presentation actions. Reset
@@ -1447,6 +1456,7 @@ export class Musician {
             reduced,
             phase: this.phase,
             guitarTechnique: technique,
+            bassTechnique: bassAccent,
         });
 
         if (strum && (!this.walking || walkingWithInstrument)) {
@@ -1459,7 +1469,7 @@ export class Musician {
             if (rightHand) {
                 const stroke = stringStrokePosition(t, bass);
                 rightHand.rotateZ((bass ? .055 : .075) + stroke * (bass ? .035 : .085) * (bass ? playingEnergy : motionEnergy));
-                rightHand.rotateX(bass ? -.035 : -.018);
+                rightHand.rotateX(bass ? -.035-.075*bassAccent.slap+.055*bassAccent.pop : -.018);
             }
         } else if (kit && !this.walking) {
             for (const side of ['L', 'R'] as const) {
