@@ -1068,6 +1068,7 @@ export class ConcertScene {
     const singerCue = cueSinger && cueSinger.action
       ? { x: cueSinger.root.position.x, action: cueSinger.action, progress: cueSinger.actionProgress, reach }
       : automaticSinger && automaticCue ? {x:automaticSinger.root.position.x,action:'singalong',...automaticCue,reach} : undefined;
+    this.crowd?.setContactShadows(this.nightConcert && !!this.options?.externalClock && this.settings.quality!=='low',this.playback?.houseLight??0);
     this.crowd?.update(t, this.playback?.crowd ?? this.settings.crowd, crowdEnergy, this.settings.reducedMotion, this.crowdTuning, crowdReaction, this.playback?.crowdCueProgress, {
       featuredReaction, singerCue, attendanceMotion: this.playback?.attendanceMotion,
       genre: this.options?.television ? null : this.playback?.genre ?? null,

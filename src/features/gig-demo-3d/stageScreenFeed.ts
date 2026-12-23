@@ -56,7 +56,7 @@ export function buildStageScreenFeed(scene:T.Scene,renderer:T.WebGLRenderer){
       const hide=(object:T.Object3D)=>{if(object.visible){hidden.push(object);object.visible=false;}};
       screens.forEach(({mesh})=>hide(mesh));
       scene.traverse(object=>{
-        if(object.name==='venue-distant-audience'||object.name==='crowd-phone-screens'||object.name.startsWith('crowd-variant-')||object.name.startsWith('venue-haze-beam-')||object.name==='concert-stage-mist')hide(object);
+        if(object.name==='venue-distant-audience'||object.name==='crowd-phone-screens'||object.name==='crowd-ground-contact-shadows'||object.name.startsWith('crowd-variant-')||object.name.startsWith('venue-haze-beam-')||object.name==='concert-stage-mist')hide(object);
       });
       const previous=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel();
       const shadowAuto=renderer.shadowMap.autoUpdate,shadowNeeds=renderer.shadowMap.needsUpdate;
