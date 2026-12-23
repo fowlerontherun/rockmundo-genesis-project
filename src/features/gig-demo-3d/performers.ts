@@ -1,3 +1,4 @@
+import { performerExpression, expressionMorph, type ExpressionMorph } from './performerExpressions';
 import { equipmentBump } from './instrumentSurfaceDetail';
 import { finaleBowPitch, finaleAcknowledgement } from "./finalePose";
 import { blendedCrowdHand, type CrowdPoseAnchors } from './crowdPoseAnchor';
@@ -517,6 +518,7 @@ export class Musician {
     private outerwearTargets: { mesh: T.Mesh; index: number }[] = [];
     private necklaceTargets: { mesh: T.Mesh; index: number }[] = [];
     private blinkTargets: { mesh: T.Mesh; index: number }[] = [];
+    private expressionTargets: {mesh:T.Mesh;index:number;kind:ExpressionMorph;rest:number}[]=[];
     private guitarPick: T.Mesh | null = null;
     private strapClearance = 0;
     private stagePedalboard: T.Group | null = null;
@@ -548,6 +550,9 @@ export class Musician {
                     for (const [name, index] of Object.entries(object.morphTargetDictionary)) {
                         if (/^(eyeblink|blink)(left|right|l|r)?$/.test(name.toLowerCase().replace(/[^a-z]/g, ''))) {
                             this.blinkTargets.push({ mesh: object, index });
+                        } else {
+                            const kind=expressionMorph(name);
+                            if(kind) this.expressionTargets.push({mesh:object,index,kind,rest:object.morphTargetInfluences[index]??0});
                         }
                     }
                 }
@@ -828,12 +833,7 @@ export class Musician {
         const bodyTime = performerBodyClock(seconds, this.phase, reduced);
         const sway = (Math.sin(bodyTime * swayRate + this.phase) * .036 + Math.sin(bodyTime * .41 + this.phase * 1.7) * .016) * playingEnergy * performanceScale;
         this.rest.forEach(({ bone, quaternion, position }) => { bone.quaternion.copy(quaternion); bone.position.copy(position); });
-        if (this.blinkTargets.length) {
-            const blink = stageBlink(seconds, this.phase, reduced);
-            for (const { mesh, index } of this.blinkTargets) {
-                if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = blink;
-            }
-        }
+
         const accent = performing && !this.walking && !reduced ? this.performanceAccent : null;
         const gesture = performing && !this.walking && !reduced ? this.stageFlourish : null;
         const secondary = secondaryMotion(seconds,this.phase,this.travelSpeed,this.travelDistance,this.stageTurn,accent,gesture,this.soloKneel,
@@ -882,6 +882,16 @@ export class Musician {
         const singalong = !reduced && !this.walking && performing && this.audienceInvitation ? singalongPose(this.audienceInvitation.progress,this.audienceInvitation.strength) : {invite:0,response:0};
         vocals.opening *= 1-singalong.response;
         vocals.singing *= 1-singalong.response;
+        const contextualGaze=this.responsiveCloth && performing && !reduced && !this.walking && !this.action && !this.stageTurn && !this.interactionTarget && this.sharedMicBlend<.01 && !this.audienceInvitation && !this.soloKneel && !(gesture?.head) && !(accent?.lift);
+        const facial=performerExpression(seconds,this.phase,this.role,this.performanceSection,this.sectionProgress,energy,vocalActive?vocals.singing:0,this.performanceGenre,contextualGaze);
+        const blink=stageBlink(seconds,this.phase,reduced);
+        const squintFallback=this.expressionTargets.some(target=>target.kind==='squint')?0:facial.squint*.45;
+        for(const {mesh,index} of this.blinkTargets){
+            if(mesh.morphTargetInfluences)mesh.morphTargetInfluences[index]=Math.max(blink,squintFallback);
+        }
+        for(const {mesh,index,kind,rest} of this.expressionTargets){
+            if(mesh.morphTargetInfluences)mesh.morphTargetInfluences[index]=T.MathUtils.clamp(rest+(1-rest)*facial[kind],0,1);
+        }
         const stickCue = stickFlourish(t,this.phase,this.performanceSection,this.sectionProgress,energy,
             !!gesture?.drumPhraseEnabled && (gesture?.drum ?? 0)<.01 && drumTransitionAccent(this.performanceSection,this.sectionProgress)<.01
             && this.instrumentRig?.family==='kit' && this.instrumentRig.root.userData.instrumentId!=='electronic_drums');
@@ -953,11 +963,11 @@ export class Musician {
             const singingLean = this.vocalRole && this.instrumentRig?.family !== 'voice' ? -0.075 : vocalActive ? -0.025 : 0;
             const phraseSlot = Math.floor((t + this.phase * .83) / 5.5);
             const phraseTime = ((t + this.phase * .83) % 5.5 + 5.5) % 5.5;
-            const glanceWindow = !reduced && performing
+            const glanceWindow = !contextualGaze && !reduced && performing
                 ? smoothMotion((phraseTime - 3.55) / .35) * (1 - smoothMotion((phraseTime - 4.75) / .35))
                 : 0;
             const glanceSide = phraseSlot % 3 === 0 ? 1 : phraseSlot % 3 === 1 ? -1 : 0;
-            const fretLook = (this.role === 'guitar' || this.role === 'bass') && phraseSlot % 4 === 2
+            const fretLook = !contextualGaze && (this.role === 'guitar' || this.role === 'bass') && phraseSlot % 4 === 2
                 ? smoothMotion((phraseTime - 1.1) / .28) * (1 - smoothMotion((phraseTime - 2.35) / .3))
                 : 0;
             const drummerNod = this.role === 'drums' && !reduced && performing
@@ -977,8 +987,8 @@ export class Musician {
                 interactionPitch = T.MathUtils.clamp(-Math.atan2(localTarget.y - 1.42, horizontal), -.14, .14) * this.interactionStrength;
             }
             head.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
-                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0) + vocals.head + acknowledgement.nod,
-                Math.sin(t * 0.58 + this.phase) * (vocalActive ? .075 : .11) + glanceSide * glanceWindow * .18 + interactionYaw,
+                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0) + vocals.head + acknowledgement.nod + facial.pitch,
+                Math.sin(t * 0.58 + this.phase) * (vocalActive ? .075 : .11) + glanceSide * glanceWindow * .18 + interactionYaw + facial.yaw,
                 (vocalActive ? Math.sin(t * .42 + this.phase) * .018 : 0) + glanceSide * glanceWindow * .025,
             )));
         }
