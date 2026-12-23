@@ -5,6 +5,8 @@ import {useVipStatus} from '@/hooks/useVipStatus';
 import {equipmentRefKey,projectOwnedInstruments} from './ownedInstruments';
 import {activeVipSubscription,parsePreferences,preferenceStorageKey} from './songInstrumentPreferences';
 import {buildEquipmentManifest,type ManifestRow} from './equipmentManifest';
+import {buildPersonalHandoverPreview} from './personalHandoverPreview';
+import {DEFAULT_LIVE_GIG_CONFIG} from '@/utils/gigLive';
 import type {SetlistScope} from './setlistArrangementPlan';
 
 export function SetlistEquipmentManifest({scope,rows,originalSongIds,name}:{scope:SetlistScope;rows:readonly ManifestRow[];originalSongIds:readonly string[];name:(id:string)=>string}){
@@ -16,6 +18,7 @@ export function SetlistEquipmentManifest({scope,rows,originalSongIds,name}:{scop
    if(!originalSongIds.includes(songId))return undefined;
    try{return parsePreferences(localStorage.getItem(preferenceStorageKey({profileId:scope.profileId,bandId:scope.bandId,songId},variant)));}catch{return undefined;}
  },vip):null;
+ const handovers=manifest?buildPersonalHandoverPreview(rows,manifest.requirements,scope.profileId,DEFAULT_LIVE_GIG_CONFIG.transitionSeconds*1000):[];
  return <section className="space-y-2 rounded-lg border p-3" aria-label="Setlist equipment manifest">
    <Button type="button" size="sm" variant="outline" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Hide':'Preview'} equipment packing list</Button>
    {manifest&&<>
@@ -38,6 +41,15 @@ export function SetlistEquipmentManifest({scope,rows,originalSongIds,name}:{scop
        {manifest.otherRoleRequirements.map((r,i)=><p key={i} className="text-xs">{name(r.performerId)} · {r.role} · {r.occurrences} song occurrence{r.occurrences===1?'':'s'} (equipment not verified)</p>)}
        {!manifest.otherRoleRequirements.length&&<p className="text-xs text-muted-foreground">No additional instrumental roles in valid plans.</p>}
      </div>
+     <details className="rounded border p-2 space-y-2">
+       <summary className="cursor-pointer text-sm font-medium">My estimated instrument change cues</summary>
+       <p className="text-xs text-muted-foreground">Illustrative serial cues within the default {DEFAULT_LIVE_GIG_CONFIG.transitionSeconds}s transition. Actual show windows, equipment arrival and roadie availability are not verified. Other musicians and encore breaks are excluded.</p>
+       {handovers.map(({from,to,schedule})=><div key={schedule.window.id} className="rounded border p-2 text-xs space-y-1">
+         <p className="font-medium">{from.title} → {to.title}</p>
+         {schedule.status==='scheduled'?(schedule.cues.length?<><p>Estimated {Number(schedule.requiredMs)/1000}s of the default window</p>{schedule.cues.map(cue=><p key={cue.id}>{cue.startMs/1000}–{cue.endMs/1000}s · {cue.action.replace(/_/g,' ')} · {cue.role}</p>)}</>:<p>No physical instrument change in this preview.</p>):<p className="text-destructive">{schedule.status==='insufficient_window'?'Estimated cues exceed the available window; review the arrangement.':schedule.status==='unresolved_equipment'?'Exact instruments unresolved; no handover estimated.':'Arrangement needs review.'}</p>}
+       </div>)}
+       {!handovers.length&&<p className="text-xs text-muted-foreground">No adjacent personal instrument parts to compare.</p>}
+     </details>
      {!!manifest.skippedOccurrences.length&&<p className="text-xs text-destructive">{manifest.skippedOccurrences.length} arrangement(s) need review before equipment can be planned.</p>}
      <p className="text-xs text-muted-foreground">Use the existing travel and Tour HQ tools to arrange transport. VIP Concierge currently books eligible player journeys, not instrument shipments. Equipment transport status remains unverified.</p>
    </>}
