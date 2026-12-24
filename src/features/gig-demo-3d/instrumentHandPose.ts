@@ -1,3 +1,4 @@
+import { bowedInstrument, bowPhrase } from './bowPhrasing';
 import { windControlKind, windControl, windFingerIndex } from './windPhrasing';
 import type { BassTechnique } from './bassTechniques';
 import { bassPluckCue } from './bassPhrasing';
@@ -84,6 +85,7 @@ export function applyInstrumentFingerPose(
   ] as const;
 
   const windKind=windControlKind(instrumentId??'',family);
+  const bowed=bowedInstrument(instrumentId??'')?bowPhrase(clock,motion):null;
   for (const side of ['L', 'R'] as const) {
     const keyPhrase=family==='keys'?keyboardPhrase(clock,side,motion):null;
     const rebound=family==='kit'?drumGripRebound(clock,side,motion):0;
@@ -132,6 +134,10 @@ export function applyInstrumentFingerPose(
       } else if (family === 'voice' && side === 'R') {
         curl = digit === 'Index' ? .64 : digit === 'Middle' ? .72 : digit === 'Ring' ? .75 : .66;
         splay = (digit === 'Index' ? -.02 : digit === 'Pinky' ? .018 : 0) * -1;
+      } else if (bowed) {
+        const index=FINGERS.indexOf(digit);
+        curl=side==='L' ? .27+(bowed.finger===index ? .37 : .05)*bowed.press : .43+(digit==='Pinky' ? -.12 : 0);
+        splay=(index-1.5)*.025*(side==='L'?1:-1);
       } else if (windKind) {
         const index=windFingerIndex(windKind,family,side,FINGERS.indexOf(digit));
         const press=windControl(clock,motion,windKind,index);
@@ -165,6 +171,9 @@ export function applyInstrumentFingerPose(
         thumbSplay = .13;
         thumbTwist = -.10;
       }
+    } else if (bowed) {
+      thumbCurl=side==='L' ? .30 : .42;
+      thumbSplay=side==='L'?-.07:.085;
     } else if (windKind) {
       thumbCurl=.38;
       thumbSplay=side==='L'?-.055:.055;

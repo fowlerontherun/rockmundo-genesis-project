@@ -1,3 +1,4 @@
+import { bowedInstrument, bowContact } from './bowPhrasing';
 import { windControlKind, windControl, windSlide } from './windPhrasing';
 import { bassPluckCue } from './bassPhrasing';
 import { keyboardPhrase, drumGripRebound } from './handPhrasing';
@@ -483,9 +484,28 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         root.add(bow);
         if (upright)
             tools.push(bow);
-        rod(bow, [-.29, 0, 0], [.29, 0, 0], .006, darkWood);
-        rod(bow, [-.28, -.012, .007], [.28, -.012, .007], .002, ivory);
-        moving.push(t => { bow.position.set(r[0] + (upright ? 0 : .16) + Math.sin(t * 3) * .09, r[1], r[2]); });
+        if(bowedInstrument(id)){
+            g.name='bowed-string-body';
+            const length=bowContact(id,0,0).length;
+            rod(bow,[0,0,.025],[length,0,.025],.005,darkWood);
+            rod(bow,[.03,0,0],[length-.015,0,0],.002,ivory);
+            box(bow,[.045,.018,.028],[.025,0,.012],black);
+            rod(bow,[length-.015,0,0],[length,0,.025],.004,darkWood);
+            moving.push((t,e)=>{
+                const cue=bowContact(id,t,e);
+                g.updateMatrix();
+                const contact=new T.Vector3(...cue.contact).applyMatrix4(g.matrix);
+                const axis=new T.Vector3(1,0,0).applyQuaternion(g.quaternion);
+                bow.quaternion.copy(g.quaternion);
+                bow.position.copy(contact).addScaledVector(axis,-cue.length*cue.stroke);
+                right.position.copy(bow.position).add(new T.Vector3(.015,0,.035).applyQuaternion(bow.quaternion));
+                left.position.set(...cue.neck).applyMatrix4(g.matrix);
+            });
+        } else {
+            rod(bow, [-.29, 0, 0], [.29, 0, 0], .006, darkWood);
+            rod(bow, [-.28, -.012, .007], [.28, -.012, .007], .002, ivory);
+            moving.push((t,e) => { bow.position.set(r[0] + (upright ? 0 : .16) + Math.sin(t * 3) * .09*e, r[1], r[2]); });
+        }
     }
     else if (spec.family === 'harp') {
         const kora = id === 'kora';
@@ -872,7 +892,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                 }
             });
         }
-    else if (!['voice', 'strum'].includes(spec.family))
+    else if (!['voice', 'strum'].includes(spec.family) && !bowedInstrument(id))
         moving.push((t, e) => {
             const wind=spec.family==='brass'||spec.family==='flute'||spec.family==='reed'||spec.family==='drone';
             const amount = wind ? 0 : spec.family === 'handDrum' ? .065 : spec.family === 'keys' ? .009 : .025;
