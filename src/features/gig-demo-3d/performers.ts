@@ -1,4 +1,4 @@
-import { windBreath } from './windPhrasing';
+import { windPosture, windFollowOffset } from './windPosture';
 import { bassTechnique } from './bassTechniques';
 import { drumGripRebound } from './handPhrasing';
 import { buildAudienceContact } from './audienceContact';
@@ -512,6 +512,8 @@ export class Musician {
     expressiveVocals = false;
     audienceInvitation: {progress:number;strength:number}|null = null;
     private portableRigRestY = 0;
+    private windRigRest: T.Vector3|null=null;
+    private windHeadMark: T.Vector3|null=null;
     private scale: number;
     private bodyBuild = 1;
     private inEarMonitor: ReturnType<typeof attachInEarMonitoring> | null = null;
@@ -698,6 +700,13 @@ export class Musician {
                 this.instrumentRig.root.position.z += forward + this.strapClearance;
                 this.root.add(this.instrumentRig.root);
                 this.portableRigRestY = this.instrumentRig.root.position.y;
+                const windAnchor=this.instrumentRig.root.getObjectByName('wind-mouthpiece-anchor');
+                const windHead=this.bones.get('Head');
+                if(windAnchor && windHead){
+                    this.root.updateMatrixWorld(true);
+                    this.windRigRest=this.instrumentRig.root.position.clone();
+                    this.windHeadMark=windHead.worldToLocal(windAnchor.getWorldPosition(new T.Vector3()));
+                }
                 const cableOutput = this.instrumentRig.root.getObjectByName('cable-output-anchor');
                 if (cableOutput) {
                     const wireless = hasInstrumentWireless(stageEquipment);
@@ -889,6 +898,8 @@ export class Musician {
         const singalong = !reduced && !this.walking && performing && this.audienceInvitation ? singalongPose(this.audienceInvitation.progress,this.audienceInvitation.strength) : {invite:0,response:0};
         vocals.opening *= 1-singalong.response;
         vocals.singing *= 1-singalong.response;
+        const windPose=windPosture(String(this.instrumentRig?.root.userData.instrumentId??''),this.instrumentRig?.family,t,motionEnergy,this.sectionProgress,
+            performing && !reduced && !this.walking && !this.action && !this.stageTurn && !this.interactionTarget && !accent?.lift && !vocalActive && this.performanceSection!=='release');
         const contextualGaze=this.responsiveCloth && performing && !reduced && !this.walking && !this.action && !this.stageTurn && !this.interactionTarget && this.sharedMicBlend<.01 && !this.audienceInvitation && !this.soloKneel && !(gesture?.head) && !(accent?.lift);
         const facial=performerExpression(seconds,this.phase,this.role,this.performanceSection,this.sectionProgress,energy,vocalActive?vocals.singing:0,this.performanceGenre,contextualGaze);
         const blink=stageBlink(seconds,this.phase,reduced);
@@ -917,10 +928,7 @@ export class Musician {
         if (torso && performing && !reduced) {
             torso.rotation.x += expression.torsoPitch + (accent?.pitch ?? 0) + (gesture?.torso ?? 0) - vocals.chest;
             torso.rotation.z += accent?.roll ?? 0;
-            const windFamily=this.instrumentRig?.family;
-            if(!this.walking && !this.action && !accent?.lift && (windFamily==='brass'||windFamily==='flute'||windFamily==='reed') && this.instrumentRig?.root.userData.instrumentId!=='ewi' && this.performanceSection!=='release'){
-                torso.rotation.x-=.012*windBreath(t)*motionEnergy;
-            }
+            torso.rotation.x-=windPose.chest;
             torso.rotation.y += gesture?.torsoTurn ?? 0;
             const section = this.performanceSection;
             const sectionProgress = T.MathUtils.clamp(this.sectionProgress, 0, 1);
@@ -998,7 +1006,7 @@ export class Musician {
                 interactionPitch = T.MathUtils.clamp(-Math.atan2(localTarget.y - 1.42, horizontal), -.14, .14) * this.interactionStrength;
             }
             head.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
-                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0) + vocals.head + acknowledgement.nod + facial.pitch,
+                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0) + vocals.head + acknowledgement.nod + facial.pitch - windPose.head,
                 Math.sin(t * 0.58 + this.phase) * (vocalActive ? .075 : .11) + glanceSide * glanceWindow * .18 + interactionYaw + facial.yaw,
                 (vocalActive ? Math.sin(t * .42 + this.phase) * .018 : 0) + glanceSide * glanceWindow * .025,
             )));
@@ -1112,7 +1120,19 @@ export class Musician {
         const bassAccent=bassTechnique(t,playingEnergy,this.performanceSection,this.sectionProgress,this.performanceGenre,
             performing && !this.walking && !reduced && !this.action && !gesture?.windmill && !accent?.lift && rig?.root.userData.instrumentId==='bass_guitar');
         // The portable instrument follows the knee bend before grips and IK are evaluated.
-        if (rig && !rig.stationary) rig.root.position.y = this.portableRigRestY - bodyDrop * .86;
+        if (rig && !rig.stationary) {
+            if(this.windRigRest)rig.root.position.copy(this.windRigRest);
+            rig.root.position.y = this.portableRigRestY - bodyDrop * .86;
+            if(this.windHeadMark && head && windPose.follow>0){
+                const anchor=rig.root.getObjectByName('wind-mouthpiece-anchor');
+                if(anchor){
+                    const desired=this.root.worldToLocal(head.localToWorld(this.windHeadMark.clone()));
+                    const current=this.root.worldToLocal(anchor.getWorldPosition(new T.Vector3()));
+                    const delta=desired.sub(current);
+                    rig.root.position.add(new T.Vector3(...windFollowOffset(delta.x,delta.y,delta.z,windPose.follow,windPose.withdraw)));
+                }
+            }
+        }
         rig?.tools.forEach(tool => { tool.visible = this.root.visible && !this.walking; });
         if (rig && (!this.walking || !rig.stationary)) {
             rig.animate(t, playingEnergy, reduced || !performing);
