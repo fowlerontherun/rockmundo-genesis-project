@@ -1921,7 +1921,7 @@ export class DemoCrowd {
                 let blend = reduced ? 1 : reactionBlend(transition.reactionElapsed, fan.personality);
                 let previous: number = crowdMotion(transition.previousReaction ?? reaction, fanEnergy, fan.personality, t, transition.genre);
                 const waveX = position.x;
-                const previousAmount = transition.previousReaction === 'wave' ? waveAmount(waveClock, waveX, waveWidth) : previous === 5 ? 1 : Math.max(.3, fanEnergy);
+                let previousAmount = transition.previousReaction === 'wave' ? waveAmount(waveClock, waveX, waveWidth) : previous === 5 ? 1 : Math.max(.3, fanEnergy);
                 if (blend === 1 && !reduced && automaticReaction) {
                     const boundary = (Math.floor(t / 7 + fan.personality * 13) - fan.personality * 13) * 7;
                     previous = crowdMotion(reaction, fanEnergy, fan.personality, boundary - .001, transition.genre);
@@ -2025,7 +2025,7 @@ export class DemoCrowd {
                     !reduced && this.venue?.kind!=='tv_studio' && !area.runway && !transition.attendanceMotion && !transition.singerCue && event.pit===0 && event.surf===0 && !pit.running && /^(bounce|cheer|roar)$/.test(reaction)
                     && mode!==0 && (previous===mode || blend>=.999));
                 if(featuredGesture){
-                    previous=mode;mode=featuredGesture.mode;blend=featuredGesture.weight;amount=1;
+                    previousAmount=amount;previous=mode;mode=featuredGesture.mode;blend=featuredGesture.weight;amount=1;
                 }
                 const pair=socialEnabled?this.neighbourPairs.get(fan.rank):undefined;
                 if(pair && Math.abs(pair.a.x-pair.b.x)*width>=.55 && Math.abs(pair.a.x-pair.b.x)*width<=1.4){
