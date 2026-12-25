@@ -696,6 +696,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         const low = ['tuba', 'euphonium', 'sousaphone', 'french_horn'].includes(id), g = new T.Group();
         g.position.set(0, 1.46, .23);
         root.add(g);
+        marker(g,'wind-mouthpiece-anchor',[0,0,0]);
         if (low) {
             const size = id === 'sousaphone' ? .45 : id === 'tuba' ? .29 : id === 'euphonium' ? .22 : .18;
             const loop = new T.Mesh(new T.TorusGeometry(size, .029, 10, 48), brass);
@@ -734,6 +735,7 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         const g = new T.Group();
         g.position.set(0, 1.49, .2);
         root.add(g);
+        if(spec.family!=='drone' && id!=='ewi')marker(g,'wind-mouthpiece-anchor',[0,0,0]);
         const sax = /sax/.test(id), transverse = spec.family === 'flute', len = id === 'piccolo' ? .31 : id === 'bassoon' || id === 'didgeridoo' ? 1.06 : id === 'bari_sax' ? .77 : id === 'tenor_sax' ? .62 : .48;
         if (sax && id !== 'soprano_sax') {
             tube(g, [[0, 0, 0], [.04, -.1, .1], [.08, -len, .2], [.08, -len + .05, .34], [.08, -len + .23, .37]], .022, brass);
