@@ -119,12 +119,18 @@ export function calculateLocalAudienceDemand(profile: CityEconomicProfile | null
   const priceBasisPoints = clampInt(11_000 - Math.trunc(Math.max(0, (input.ticketPriceMinor ?? 2_500) - 2_500) / 100), 6_000, 14_000);
   const fameBasisPoints = clampInt(5_000 + (input.bandFame ?? 50) * 100, 1_000, 20_000);
   const competitionBasisPoints = clampInt(20_000 - (input.competitionIndex ?? 100) * 75, 5_000, 15_000);
-  const potential = Math.trunc((input.venueCapacity * demandBasisPoints * eventBasisPoints * priceBasisPoints * fameBasisPoints * competitionBasisPoints) / 10_000 ** 5);
+  const capacity = clampInt(input.venueCapacity, 0, Number.MAX_SAFE_INTEGER);
+  const potential = clampInt(Math.trunc((capacity * demandBasisPoints * eventBasisPoints * priceBasisPoints * fameBasisPoints * competitionBasisPoints) / 10_000 ** 5), 0, Number.MAX_SAFE_INTEGER);
   return {
-    estimatedPotentialAudience: clampInt(potential, 0, input.venueCapacity),
+    // Preserve the existing attendance cap. The uncapped model value is
+    // useful for comparing markets where both estimates saturate a venue,
+    // but must never be presented as actual attendance or ticket sales.
+    estimatedPotentialAudience: clampInt(potential, 0, capacity),
+    potentialAudienceBeforeCapacity: potential,
+    capacityLimited: capacity > 0 && potential >= capacity,
     priceSensitivityBasisPoints: priceBasisPoints,
     demandMultiplierBasisPoints: demandBasisPoints,
-    confidenceLow: clampInt(Math.trunc(potential * 0.85), 0, input.venueCapacity),
-    confidenceHigh: clampInt(Math.trunc(potential * 1.15), 0, input.venueCapacity),
+    confidenceLow: clampInt(Math.trunc(potential * 0.85), 0, capacity),
+    confidenceHigh: clampInt(Math.trunc(potential * 1.15), 0, capacity),
   };
 }
