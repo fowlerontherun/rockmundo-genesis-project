@@ -77,8 +77,13 @@ export function MobileInstantChat() {
   const RoomIcon = selectedRoom.icon;
 
   return (
-    <div className={uiV2Class ? "rm-mobile-conversation rm-game-panel flex min-w-0 min-h-[260px] flex-col overflow-hidden rounded-lg border bg-card" : "flex h-[max(320px,calc(100dvh-13rem))] min-h-0 flex-col overflow-hidden rounded-xl border border-fm-border bg-fm-panel shadow-sm"}>
-      <div className="flex shrink-0 overflow-x-auto gap-1 border-b border-fm-border bg-fm-panel-2/60 p-1.5">
+    <div className={uiV2Class ? "rm-mobile-conversation rm-game-panel flex min-w-0 min-h-[260px] flex-col overflow-x-hidden overflow-y-auto rounded-lg border bg-card" : "flex h-[max(320px,calc(100dvh-13rem))] min-h-0 flex-col overflow-x-hidden overflow-y-auto rounded-xl border border-fm-border bg-fm-panel shadow-sm"}>
+      <div role="group" aria-label="Chat rooms" className={cn(
+        "grid shrink-0 gap-1 border-b border-fm-border bg-fm-panel-2/60 p-1.5",
+        visibleRooms.length === 2 ? "grid-cols-2" :
+        visibleRooms.length === 3 || visibleRooms.length === 6 ? "grid-cols-3" :
+        visibleRooms.length === 5 ? "grid-cols-5" : "grid-cols-4",
+      )}>
         {rooms.filter(room => visibleRooms.includes(room.id)).map((room) => {
           const Icon = room.icon;
           const active = activeRoom === room.id;
@@ -93,7 +98,7 @@ export function MobileInstantChat() {
                 setParams((current) => { const next = new URLSearchParams(current); next.set("room", room.id); return next; }, { replace: true });
               }}
               className={cn(
-                "rm-tap relative flex min-h-12 min-w-[3.5rem] shrink-0 grow flex-col items-center justify-center gap-1 rounded-lg px-1 text-[10px] font-medium text-fm-fg-muted",
+                "rm-tap relative flex min-h-12 min-w-0 [overflow-wrap:anywhere] flex-col items-center justify-center gap-1 rounded-lg px-1 text-[10px] font-medium text-fm-fg-muted",
                 active && "bg-fm-panel text-fm-accent ring-1 ring-inset ring-fm-accent",
               )}
             >
@@ -109,7 +114,7 @@ export function MobileInstantChat() {
       <div className="flex shrink-0 items-center justify-end border-b px-2 py-1"><button type="button" aria-expanded={showChannels} onClick={() => setShowChannels(v => !v)} className="min-h-11 rounded border px-3 text-xs font-medium">Channels</button></div>
       {showChannels && <ChatChannelDirectory key={JSON.stringify([userId, profileId])} rooms={rooms} shortcuts={channelPrefs.shortcuts} onToggle={channelPrefs.toggle} onReset={channelPrefs.reset} hasBand={!!bandId} onClose={() => setShowChannels(false)} onOpen={id => { setShowChannels(false); setShowOnline(false); setActiveRoom(id); setParams(current => { const next = new URLSearchParams(current); next.set("room", id); return next; }, { replace: true }); }} />}
       <div className={uiV2Class ? "flex flex-wrap shrink-0 min-w-0 items-center gap-2 border-b px-2 py-1 text-sm font-semibold [overflow-wrap:anywhere]" : "flex shrink-0 items-center gap-2 border-b border-fm-border px-3 py-2 text-sm font-semibold text-fm-fg"}><RoomIcon className="h-4 w-4 text-fm-accent" />{showOnline ? "Online players" : activeRoom === "band" ? bandName : selectedRoom.label}<button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="ml-auto min-h-11 rounded border px-2 text-xs font-medium">{showOnline?"Back to chat":`Online players${presenceSummary ? ` (${presenceSummary.label})` : ""}`}</button></div>
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-[12rem] flex-1 flex-col">
         {showOnline && profileId && <ChatOnlinePlayers key={profileId} profileId={profileId} onMessage={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
         {!showOnline && activeRoom === "world" && (
           <ChatRoomView
