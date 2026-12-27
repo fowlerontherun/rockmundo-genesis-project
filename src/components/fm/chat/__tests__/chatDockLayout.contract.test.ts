@@ -42,7 +42,16 @@ describe("FM chat dock layout regressions", () => {
   });
 
   it("keeps the latest private chat visible without clipping narrower desktops", () => {
-    expect(dock).toContain('"hidden xl:flex"');
+    // Unified tabs replace the old desktop-only second window. Both tabs and
+    // their close controls must fit inside the viewport even at minimum width.
+    const tabs = dock.slice(dock.indexOf("{threads.length > 0 && <div"), dock.indexOf("{activeThread && !showOnline"));
+    expect(dock).toContain("calc(100vw - 1.5rem)");
+    expect(tabs).toContain("flex min-w-0 flex-1 items-center");
+    expect(tabs).toContain("min-w-0 flex-1 truncate");
+    expect(tabs).toContain('closeThread(thread.profileId)} className="shrink-0');
+    expect(tabs).not.toContain("overflow-x-auto");
+    expect(tabs).not.toContain("hidden");
+    expect(dock).toContain("setActiveThreadId(threads[threads.length - 1].profileId)");
     expect(dockContext).toContain(
       "const withoutThread = prev.filter((p) => p.profileId !== t.profileId)",
     );
