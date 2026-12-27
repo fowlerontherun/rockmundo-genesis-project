@@ -63,5 +63,5 @@ export const CHAT_TEXT_CLASS: Record<ChatAppearance["fontSize"], string> = {
 
 export const CHAT_CHANNEL_COLOR: Record<string, string> = {
   world: "text-sky-400", help: "text-amber-400", recruit: "text-emerald-400",
-  band: "text-violet-400", friends: "text-pink-400",
+  city: "text-cyan-400", band: "text-violet-400", friends: "text-pink-400",
 };

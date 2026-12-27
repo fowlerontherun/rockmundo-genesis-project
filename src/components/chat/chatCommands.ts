@@ -1,10 +1,11 @@
-export type ChatCommandDestination = "world" | "help" | "recruit" | "band" | "friends" | "online";
+export type ChatCommandDestination = "world" | "help" | "recruit" | "band" | "city" | "friends" | "online";
 export type ChatCommandAction = ChatCommandDestination | "latest" | "commands";
 
 export const CHAT_COMMANDS: ReadonlyArray<{ command: string; action: ChatCommandAction; description: string }> = [
   { command: "/world", action: "world", description: "Open World Chat" },
   { command: "/help", action: "help", description: "Open Help Chat" },
   { command: "/recruit", action: "recruit", description: "Open Recruitment Chat" },
+  { command: "/city", action: "city", description: "Open chat in your current city" },
   { command: "/band", action: "band", description: "Open your Band Chat" },
   { command: "/friends", action: "friends", description: "Open friends and conversations" },
   { command: "/online", action: "online", description: "Find recently online players" },

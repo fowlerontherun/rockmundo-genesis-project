@@ -1,3 +1,5 @@
+import { CityChatChannel } from "@/components/chat/CityChatChannel";
+import { MapPin } from "lucide-react";
 import type { ChatCommandDestination } from "@/components/chat/chatCommands";
 import { uiV2Class } from "@/config/uiV2";
 import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
@@ -14,12 +16,13 @@ import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "./EmptyState";
 
-type RoomId = "world" | "help" | "recruit" | "band" | "friends";
+type RoomId = "world" | "help" | "recruit" | "band" | "city" | "friends";
 
 const rooms = [
   { id: "world" as RoomId, label: "World", icon: Globe },
   { id: "help" as RoomId, label: "Help", icon: HelpCircle },
   { id: "recruit" as RoomId, label: "Recruit", icon: UserPlus },
+  { id: "city" as RoomId, label: "City", icon: MapPin },
   { id: "band" as RoomId, label: "Band", icon: Users },
   { id: "friends" as RoomId, label: "Friends", icon: MessageSquare },
 ];
@@ -64,7 +67,7 @@ export function MobileInstantChat() {
 
   return (
     <div className={uiV2Class ? "rm-mobile-conversation rm-game-panel flex min-w-0 min-h-[260px] flex-col overflow-hidden rounded-lg border bg-card" : "flex h-[max(320px,calc(100dvh-13rem))] min-h-0 flex-col overflow-hidden rounded-xl border border-fm-border bg-fm-panel shadow-sm"}>
-      <div className="grid shrink-0 grid-cols-5 gap-1 border-b border-fm-border bg-fm-panel-2/60 p-1.5">
+      <div className="grid shrink-0 grid-cols-6 gap-1 border-b border-fm-border bg-fm-panel-2/60 p-1.5">
         {rooms.map((room) => {
           const Icon = room.icon;
           const active = activeRoom === room.id;
@@ -132,6 +135,7 @@ export function MobileInstantChat() {
             placeholder={`Message ${bandName}…`}
           />
         )}
+        {!showOnline && activeRoom === "city" && <CityChatChannel />}
         {!showOnline && activeRoom === "friends" && (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2">
             {profileId && <ChatRecentConversations key={profileId} profileId={profileId} onOpen={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
