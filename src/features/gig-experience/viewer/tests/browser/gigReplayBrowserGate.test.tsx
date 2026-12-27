@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 import { render, screen, within, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GigViewerShell } from "../../GigViewerShell";
 import type { GigViewerReplayResult } from "../../../services/GigViewerReplayService";
@@ -73,6 +73,14 @@ const experience: GigExperienceDTO = {
   performance: { chemistryChange: { status: "available", value: 1 }, xpAwarded: { status: "available", value: 30 }, equipmentQuality: { status: "available", value: 10 }, crewSkill: { status: "available", value: 10 }, bandChemistry: { status: "available", value: 10 }, memberSkill: { status: "available", value: 10 }, merchItemsSold: { status: "available", value: 8 }, crowdEnergyPeak: { status: "available", value: 90 }, stageBehavior: { status: "available", value: "balanced" } },
   story: { summary: "Great beta show", highlights: ["Encore"], factors: [] }, songs: [], viewer: { ready: true, outcomeId: "outcome-release", resultReadyAt: "2026-07-11T12:00:00Z", replayAvailable: true, replay: { viewerVersion: 1, durationMs: 9000, generationStatus: "ready" } },
 } as any;
+
+// This jsdom surrogate checks mounted stage behaviour with a mocked WebGL
+// engine. Resolve the real lazy module before the interaction cases so the
+// assertion timeout measures React mounting, not Vite's first module transform.
+// Actual cold chunk loading remains covered by the separate real-browser gate.
+beforeAll(async () => {
+  await import("../../three/GigStage3D");
+}, 30_000);
 
 afterEach(() => { cleanup(); localStorage.clear(); refetch.mockClear(); replayResult = { state: "ready", replay: readyReplay }; });
 
