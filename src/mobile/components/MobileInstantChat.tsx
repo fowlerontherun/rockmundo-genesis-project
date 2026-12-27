@@ -85,6 +85,7 @@ export function MobileInstantChat() {
         {showOnline && profileId && <ChatOnlinePlayers key={profileId} profileId={profileId} onMessage={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
         {!showOnline && activeRoom === "world" && (
           <ChatRoomView
+            onMessagePlayer={p=>navigate(`/mobile/conversation/${p.profileId}`)}
             channelKey="world"
             emptyMessage="World Chat is quiet — start the conversation."
             placeholder="Message World Chat…"
@@ -92,6 +93,7 @@ export function MobileInstantChat() {
         )}
         {!showOnline && activeRoom === "help" && (
           <ChatRoomView
+            onMessagePlayer={p=>navigate(`/mobile/conversation/${p.profileId}`)}
             channelKey="help"
             emptyMessage="Ask anything — players and staff answer here."
             placeholder="Ask for help…"
@@ -99,6 +101,7 @@ export function MobileInstantChat() {
         )}
         {!showOnline && activeRoom === "recruit" && (
           <ChatRoomView
+            onMessagePlayer={p=>navigate(`/mobile/conversation/${p.profileId}`)}
             channelKey="recruit"
             emptyMessage="Post what you play and which band you're looking for."
             placeholder="Looking for a band / member…"
@@ -106,6 +109,7 @@ export function MobileInstantChat() {
         )}
         {!showOnline && activeRoom === "band" && (
           <ChatRoomView
+            onMessagePlayer={p=>navigate(`/mobile/conversation/${p.profileId}`)}
             channelKey={bandId ? `band:${bandId}` : null}
             lockedMessage={bandId ? null : "Join or form a band to unlock band chat."}
             emptyMessage={`No messages in ${bandName} yet.`}
