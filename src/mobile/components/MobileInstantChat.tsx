@@ -1,3 +1,4 @@
+import type { ChatCommandDestination } from "@/components/chat/chatCommands";
 import { uiV2Class } from "@/config/uiV2";
 import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
 import { ChatOnlinePlayers, useChatPresenceHeartbeat, useVisibleChatPresence, visiblePresenceSummary } from "@/components/chat/ChatOnlinePlayers";
@@ -39,6 +40,14 @@ export function MobileInstantChat() {
   const band = primaryBand as { band_id?: string | null; bands?: { name?: string | null } | null } | null;
   const bandId = band?.band_id ?? null;
   const bandName = band?.bands?.name ?? "Band";
+  const navigateChat = (destination: ChatCommandDestination): boolean => {
+    if (destination === "band" && !bandId) return false;
+    if (destination === "online") { setShowOnline(true); return true; }
+    setShowOnline(false);
+    setActiveRoom(destination);
+    setParams(current => { const next = new URLSearchParams(current); next.set("room", destination); return next; }, { replace: true });
+    return true;
+  };
 
   const requestedRoom = params.get("room");
   useEffect(() => {
@@ -88,6 +97,7 @@ export function MobileInstantChat() {
         {showOnline && profileId && <ChatOnlinePlayers key={profileId} profileId={profileId} onMessage={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
         {!showOnline && activeRoom === "world" && (
           <ChatRoomView
+            onChatNavigate={navigateChat}
             onMessagePlayer={p=>navigate(`/mobile/conversation/${p.profileId}`)}
             channelKey="world"
             emptyMessage="World Chat is quiet — start the conversation."
@@ -96,6 +106,7 @@ export function MobileInstantChat() {
         )}
         {!showOnline && activeRoom === "help" && (
           <ChatRoomView
+            onChatNavigate={navigateChat}
             onMessagePlayer={p=>navigate(`/mobile/conversation/${p.profileId}`)}
             channelKey="help"
             emptyMessage="Ask anything — players and staff answer here."
@@ -104,6 +115,7 @@ export function MobileInstantChat() {
         )}
         {!showOnline && activeRoom === "recruit" && (
           <ChatRoomView
+            onChatNavigate={navigateChat}
             onMessagePlayer={p=>navigate(`/mobile/conversation/${p.profileId}`)}
             channelKey="recruit"
             emptyMessage="Post what you play and which band you're looking for."
@@ -112,6 +124,7 @@ export function MobileInstantChat() {
         )}
         {!showOnline && activeRoom === "band" && (
           <ChatRoomView
+            onChatNavigate={navigateChat}
             onMessagePlayer={p=>navigate(`/mobile/conversation/${p.profileId}`)}
             channelKey={bandId ? `band:${bandId}` : null}
             lockedMessage={bandId ? null : "Join or form a band to unlock band chat."}
