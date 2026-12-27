@@ -1,6 +1,6 @@
 import { uiV2Class } from "@/config/uiV2";
 import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
-import { ChatOnlinePlayers, useChatPresenceHeartbeat } from "@/components/chat/ChatOnlinePlayers";
+import { ChatOnlinePlayers, useChatPresenceHeartbeat, useVisibleChatPresence, visiblePresenceSummary } from "@/components/chat/ChatOnlinePlayers";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Globe, HelpCircle, Loader2, MessageSquare, UserPlus, Users } from "lucide-react";
@@ -28,6 +28,8 @@ export function MobileInstantChat() {
   const [params, setParams] = useSearchParams();
   const { profileId } = useActiveProfile();
   useChatPresenceHeartbeat(profileId);
+  const visiblePresence = useVisibleChatPresence(profileId);
+  const presenceSummary = visiblePresence.isError || !visiblePresence.data ? null : visiblePresenceSummary(visiblePresence.data);
   const [showOnline,setShowOnline] = useState(false);
   useEffect(()=>setShowOnline(false),[profileId]);
   const { friendships, loading } = useFriendships(profileId);
@@ -74,13 +76,14 @@ export function MobileInstantChat() {
             >
               <Icon className="h-4 w-4" />
               {room.label}
+              {room.id === "friends" && presenceSummary && presenceSummary.friends > 0 && <span className="text-emerald-500 text-[9px]" aria-label={`${presenceSummary.capped ? "At least " : ""}${presenceSummary.friends} recently online friends`}>{presenceSummary.friends}{presenceSummary.capped ? "+" : ""} online</span>}
               {room.id === "friends" && unreadDirectMessages > 0 && <span aria-label={`${unreadDirectMessages} unread direct messages`} className="absolute right-0 top-0 rounded-full bg-fm-accent px-1 text-[9px] text-fm-panel">{unreadDirectMessages > 99 ? "99+" : unreadDirectMessages}</span>}
             </button>
           );
         })}
       </div>
 
-      <div className={uiV2Class ? "flex flex-wrap shrink-0 min-w-0 items-center gap-2 border-b px-2 py-1 text-sm font-semibold [overflow-wrap:anywhere]" : "flex shrink-0 items-center gap-2 border-b border-fm-border px-3 py-2 text-sm font-semibold text-fm-fg"}><RoomIcon className="h-4 w-4 text-fm-accent" />{showOnline ? "Online players" : activeRoom === "band" ? bandName : selectedRoom.label}<button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="ml-auto min-h-11 rounded border px-2 text-xs font-medium">{showOnline?"Back to chat":"Online players"}</button></div>
+      <div className={uiV2Class ? "flex flex-wrap shrink-0 min-w-0 items-center gap-2 border-b px-2 py-1 text-sm font-semibold [overflow-wrap:anywhere]" : "flex shrink-0 items-center gap-2 border-b border-fm-border px-3 py-2 text-sm font-semibold text-fm-fg"}><RoomIcon className="h-4 w-4 text-fm-accent" />{showOnline ? "Online players" : activeRoom === "band" ? bandName : selectedRoom.label}<button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="ml-auto min-h-11 rounded border px-2 text-xs font-medium">{showOnline?"Back to chat":`Online players${presenceSummary ? ` (${presenceSummary.label})` : ""}`}</button></div>
       <div className="flex min-h-0 flex-1 flex-col">
         {showOnline && profileId && <ChatOnlinePlayers key={profileId} profileId={profileId} onMessage={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
         {!showOnline && activeRoom === "world" && (
