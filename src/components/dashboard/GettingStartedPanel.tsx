@@ -1,3 +1,4 @@
+import { StarterRewardsError } from "@/components/recording/StarterRewardsError";
 import { MusicalProfileSetup } from "@/features/player-discovery/MusicalProfileSetup";
 import { useMemo } from "react";
 import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
@@ -212,7 +213,7 @@ export function GettingStartedPanel({ profile, userId, accountCreatedAt }: Getti
             <Button asChild size="sm"><Link to={data.projectCount === 0 ? '/songwriting?basic=1' : '/songwriting'}>{data.projectCount === 0 ? 'Write your first song' : 'Continue your song'}</Link></Button>
           </section>
         )}
-        {starter?.eligible && (
+        {rewards.isError ? <StarterRewardsError rewards={rewards} /> : starter?.eligible && (
           <section className="rounded-lg border border-primary/30 bg-card p-3 space-y-2" aria-label="First song starter rewards">
             <h3 className="text-sm font-semibold">Make your first record</h3>
             {!starter.writingComplete && <p className="text-xs text-muted-foreground">Finish your beginner songwriting session to unlock your starter rewards.</p>}

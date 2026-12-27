@@ -1,3 +1,4 @@
+import { StarterRewardsError } from "@/components/recording/StarterRewardsError";
 import { useState, useEffect } from "react";
 import { RecordingArrangementPlanner } from "@/features/stagecraft/RecordingArrangementPlanner";
 import { useFirstSongStarterRewards } from "@/hooks/useFirstSongStarterRewards";
@@ -246,7 +247,7 @@ export const SessionConfigurator = ({
   const producerQualityBonus = Number((producer as any)?.quality_bonus ?? 0);
   const producerCostPerHour = Number((producer as any)?.cost_per_hour ?? 0);
 
-  const firstSongRewards = rewards.data?.songId === song.id ? rewards.data : undefined;
+  const firstSongRewards = !rewards.isError && rewards.data?.songId === song.id ? rewards.data : undefined;
   const starterRehearsed = !effectiveBandId && firstSongRewards?.rehearsalPercent === 100;
   const starterPassEligible = Boolean(!effectiveBandId && firstSongRewards?.passAvailable &&
     recordingType === "demo" && (!recordingVersion || recordingVersion === "standard") &&
@@ -672,6 +673,7 @@ export const SessionConfigurator = ({
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          {rewards.isError && !effectiveBandId && <StarterRewardsError rewards={rewards} />}
           {firstSongRewards?.eligible && !effectiveBandId && (
             <div className="rounded-md border p-3 space-y-2">
               <div className="font-semibold">First-song starter rewards</div>
