@@ -464,6 +464,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             {showOnline && <ChatOnlinePlayers key={myProfileId} profileId={myProfileId} onMessage={openThread} />}
             {!showOnline && !activeThread && activeRoom === "world" && (
               <ChatRoomView
+                onMessagePlayer={openThread}
                 appearance={appearance}
                 channelKey="world"
                 emptyMessage={fmChatText(language, "worldQuiet")}
@@ -472,6 +473,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             )}
             {!showOnline && !activeThread && activeRoom === "help" && (
               <ChatRoomView
+                onMessagePlayer={openThread}
                 appearance={appearance}
                 channelKey="help"
                 emptyMessage={fmChatText(language, "helpEmpty")}
@@ -480,6 +482,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             )}
             {!showOnline && !activeThread && activeRoom === "recruit" && (
               <ChatRoomView
+                onMessagePlayer={openThread}
                 appearance={appearance}
                 channelKey="recruit"
                 emptyMessage={fmChatText(language, "recruitEmpty")}
@@ -488,6 +491,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             )}
             {!showOnline && !activeThread && activeRoom === "band" && (
               <ChatRoomView
+                onMessagePlayer={openThread}
                 appearance={appearance}
                 channelKey={bandId ? `band:${bandId}` : null}
                 lockedMessage={bandId ? null : fmChatText(language, "bandLocked")}

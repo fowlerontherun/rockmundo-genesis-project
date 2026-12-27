@@ -5,7 +5,7 @@ import { ChatAchievementCards, useChatAchievementPreviews } from "@/components/c
 import { ChatFestivalCards, ChatShareMenu } from "@/components/chat/ChatFestivalShare";
 import { ChatGigCards, useChatGigPreviews } from "@/components/chat/ChatGigShare";
 import { ChatReleaseCards, useChatReleasePreviews } from "@/components/chat/ChatReleaseShare";
-import { ChatMentionSuggestions, displayChatMentions } from "@/components/chat/ChatMentionSuggestions";
+import { ChatMentionSuggestions, displayChatMentions, mentionToken } from "@/components/chat/ChatMentionSuggestions";
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,11 +21,14 @@ import { fmChatText } from "@/i18n/fmChat";
 import { WORLD_CHAT_STARTERS, shouldOfferWorldChatStarters } from "@/features/chat-engagement/conversationStarters";
 import { ReportSocialTargetDialog } from "@/features/social-safety/components/ReportSocialTargetDialog";
 import { useChatRoom } from "./useChatRoom";
+import { ChatPlayerMenu, type ChatPlayerTarget } from "@/components/chat/ChatPlayerMenu";
+import { toast } from "sonner";
 import { DEFAULT_CHAT_APPEARANCE, CHAT_TEXT_CLASS, type ChatAppearance } from "@/components/chat/chatAppearance";
 
 interface ChatRoomViewProps {
   channelKey: string | null;
   appearance?: Readonly<ChatAppearance>;
+  onMessagePlayer?: (player: ChatPlayerTarget) => void;
   emptyMessage?: string;
   lockedMessage?: string | null;
   placeholder?: string;
@@ -42,6 +45,7 @@ function ScopedChatRoomView({
   lockedMessage = null,
   placeholder,
   appearance = DEFAULT_CHAT_APPEARANCE,
+  onMessagePlayer,
 }: ChatRoomViewProps) {
   const { profileId } = useActiveProfile();
   const compact = appearance.density === "compact";
@@ -147,6 +151,13 @@ function ScopedChatRoomView({
           ) : (
             messages.map((msg, index) => {
               const mine = msg.profile_id === profileId;
+              const player = msg.profile_id && !mine ? { profileId: msg.profile_id, displayName: msg.displayName, avatarUrl: msg.avatarUrl } : null;
+              const mention = sending || !player ? undefined : () => {
+                const next = (draft.trimEnd() + " " + mentionToken(msg)).trimStart() + " ";
+                if (next.length > 500) { toast.error("Not enough space to mention this player."); return; }
+                setDraft(next);
+                composerRef.current?.focus();
+              };
               const previous = messages[index - 1];
               const date = new Date(msg.created_at);
               const newDay = !previous || date.toDateString() !== new Date(previous.created_at).toDateString();
@@ -161,17 +172,18 @@ function ScopedChatRoomView({
                     </div>
                   )}
                   <div className={cn("group flex rounded-md px-1 py-0.5 hover:bg-fm-panel-2 focus-within:bg-fm-panel-2", compact ? "gap-1.5" : "gap-2", !grouped && (compact ? "mt-1" : "mt-2.5"))}>
-                    {appearance.avatars && (grouped ? <div className={cn("shrink-0", compact ? "w-6" : "w-8")} /> : (
-                      <Avatar className={cn("shrink-0", compact ? "h-6 w-6" : "h-8 w-8")}>
+                    {appearance.avatars && (grouped ? <div className={cn("shrink-0", compact ? "w-6" : "w-8")} /> : (() => {
+                      const portrait = <Avatar className={cn("shrink-0", compact ? "h-6 w-6" : "h-8 w-8")}>
                         <AvatarImage src={msg.avatarUrl ?? undefined} alt="" />
                         <AvatarFallback className="bg-fm-panel-2 text-xs text-fm-accent">{msg.displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
-                      </Avatar>
-                    ))}
+                      </Avatar>;
+                      return player ? <ChatPlayerMenu player={player} showChevron={false} className="shrink-0 self-start" onMessage={onMessagePlayer} onMention={mention}>{portrait}</ChatPlayerMenu> : portrait;
+                    })())}
                     <div className="min-w-0 flex-1">
                       {!grouped && (
                         <div className="flex flex-wrap items-baseline gap-x-2">
-                          {msg.profile_id ? (
-                            <Link to={`/player/${msg.profile_id}`} className={cn("break-words text-xs font-semibold hover:underline focus-visible:underline", mine ? "text-fm-accent" : "text-fm-fg")}>{msg.displayName}</Link>
+                          {player ? <ChatPlayerMenu player={player} className="text-xs font-semibold text-fm-fg [overflow-wrap:anywhere]" onMessage={onMessagePlayer} onMention={mention}><span className="min-w-0">{msg.displayName}</span></ChatPlayerMenu> : msg.profile_id ? (
+                            <Link to={`/player/${msg.profile_id}`} className="break-words text-xs font-semibold text-fm-accent hover:underline focus-visible:underline">{msg.displayName}</Link>
                           ) : <span className="break-words text-xs font-semibold text-fm-fg">{msg.displayName}</span>}
                           {appearance.timestamps && <time dateTime={msg.created_at} className="text-[10px] text-fm-fg-muted">{date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>}
                         </div>
