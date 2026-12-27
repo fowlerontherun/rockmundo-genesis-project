@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const channel = { on: vi.fn(), subscribe: vi.fn() };
-  channel.on.mockReturnValue(channel);
-  channel.subscribe.mockReturnValue(channel);
   return { channel, createChannel: vi.fn(() => channel), removeChannel: vi.fn() };
 });
 
@@ -13,6 +11,11 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import { subscribeChatRoomRefresh } from "../chatRoomRefresh";
+
+beforeEach(() => {
+  mocks.channel.on.mockReturnValue(mocks.channel);
+  mocks.channel.subscribe.mockReturnValue(mocks.channel);
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -71,4 +74,33 @@ describe("shared realtime chat connection", () => {
       expect(refresh).toHaveBeenCalledWith(false);
     } finally { stop(); }
   });
+});
+
+it("ignores queued inserts and late subscription callbacks while offline", () => {
+  vi.useFakeTimers();
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  const refresh = vi.fn(), state = vi.fn();
+  const stop = subscribeChatRoomRefresh("profile-c", "world", refresh, state);
+  try {
+    const insert = mocks.channel.on.mock.calls[0][2];
+    const status = mocks.channel.subscribe.mock.calls[0][0];
+    insert();
+    online.mockReturnValue(false);
+    window.dispatchEvent(new Event("offline"));
+    status("SUBSCRIBED");
+    vi.advanceTimersByTime(16000);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(state).toHaveBeenLastCalledWith("offline");
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    expect(state).toHaveBeenLastCalledWith("reconnecting");
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith(false);
+    status("SUBSCRIBED");
+    expect(state).toHaveBeenLastCalledWith("live");
+  } finally {
+    stop();
+    vi.useRealTimers();
+  }
 });
