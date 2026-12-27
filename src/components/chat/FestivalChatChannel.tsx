@@ -31,6 +31,6 @@ function ScopedFestivalChat({ editionId }: { editionId?: string }) {
         {active.map(row => <option key={row.festivalEditionId} value={row.festivalEditionId}>{row.festivalName}</option>)}
       </select>
     </label>}
-    <RoomChat key={JSON.stringify([userId, profileId, roomKey])} roomKey={roomKey} title={`${selected.festivalName} Chat`} subtitle="Attendee conversation · edition-specific access" embedded />
+    <RoomChat key={JSON.stringify([userId, profileId, roomKey])} roomKey={roomKey} title={`${selected.festivalName} Chat`} subtitle="Attendee conversation · edition-specific access" embedded textOnly />
   </div>;
 }
