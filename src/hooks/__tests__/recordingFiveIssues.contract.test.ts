@@ -12,12 +12,23 @@ const notifications = source("src/utils/bandActivityScheduling.ts");
 describe("recording and AI audio five-issue regression contracts", () => {
   it("#4112 preserves the parent genre and applies acoustic only to the child take", () => {
     expect(worker).toContain("genre: recordingVersion === 'acoustic' ? 'acoustic' : originalSong.genre");
-    expect(worker).toContain("...(recordingVersion === 'acoustic' ? { genre: 'acoustic' } : {})");
+    const takeBranch = worker.slice(worker.indexOf("if (recordingVersion !== 'standard')"), worker.indexOf("// #4108/#4117"));
+    expect(takeBranch).toContain(".insert({");
+    expect(takeBranch).toContain("parent_song_id: parentSongId");
+    expect(takeBranch).toContain("source_recording_session_id: session.id");
+    expect(takeBranch).not.toMatch(/\.from\('songs'\)\s*\.update\(/);
+    expect(takeBranch).not.toContain("songUpdate.genre");
   });
 
   it("#4113 checks both child updates and session linkage, including retry recovery", () => {
-    expect(worker).toContain("if (lookupError) throw lookupError");
-    expect(worker).toContain("if (versionUpdateError) throw versionUpdateError");
+    expect(worker).toContain("if (takeLookupError) throw takeLookupError");
+    expect(worker).toContain("if (createError) throw createError");
+    expect(worker).toContain("if (!newSong?.id) throw new Error");
+    expect(worker).toContain("matchesRecordingTakeIdentity(existingTake,");
+    expect(worker).toContain("recording_take_identity_mismatch");
+    expect(worker.indexOf("recording_take_identity_mismatch")).toBeLessThan(worker.indexOf("if (targetSongId !== session.song_id)"));
+    expect(worker).toContain(".eq('completion_claim_id', completionClaimId)");
+    expect(worker).toContain("if (!linked?.id) throw new Error('recording_completion_claim_lost')");
     expect(worker).toContain("if (linkError) throw linkError");
     expect(worker).toContain("const parentSongId = originalSong.parent_song_id || session.song_id");
     expect(worker).toContain("if (targetSongId !== session.song_id)");

@@ -7,6 +7,7 @@ import {
   startJobRun,
 } from '../_shared/job-logger.ts'
 import { calculateRecordingOutcome } from '../_shared/recordingOutcomeCalculator.ts'
+import { matchesRecordingTakeIdentity } from '../_shared/recordingTakeIdentity.ts'
 import { applyRecordingQualityBoost, selectRecordingQualityBoost } from '../_shared/recordingUnderworldBoost.ts'
 
 const corsHeaders = {
@@ -524,10 +525,19 @@ Deno.serve(async (req) => {
             const parentSongId = originalSong.parent_song_id || session.song_id
             const { data: existingTake, error: takeLookupError } =
               originalSong.source_recording_session_id === session.id
-                ? { data: { id: session.song_id }, error: null }
-                : await supabase.from('songs').select('id')
+                ? { data: originalSong, error: null }
+                : await supabase.from('songs')
+                    .select('id,source_recording_session_id,parent_song_id,version,user_id,profile_id,band_id,genre')
                     .eq('source_recording_session_id', session.id).maybeSingle()
             if (takeLookupError) throw takeLookupError
+            // An existing take is immutable. Reuse only when its provenance
+            // matches the booking; never overwrite a prior take to repair it.
+            if (existingTake && !matchesRecordingTakeIdentity(existingTake, {
+              sessionId: session.id, parentSongId, version: recordingVersion,
+              userId: originalSong.user_id, profileId: originalSong.profile_id,
+              bandId: session.band_id || originalSong.band_id,
+              genre: recordingVersion === 'acoustic' ? 'acoustic' : originalSong.genre,
+            })) throw new Error('recording_take_identity_mismatch')
             let targetSongId = existingTake?.id || session.song_id
             if (!existingTake) {
               const versionLabel = recordingVersion === 'acoustic' ? 'Acoustic' : 'Remix'
