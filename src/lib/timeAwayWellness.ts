@@ -1,3 +1,4 @@
+import { LIFESTYLE_BALANCE } from "@/lib/wellnessLifestyle";
 import { getPerformanceModifier, getWellnessTier, type WellnessCoreValues, type WellnessTierKey } from "@/lib/wellnessSystem";
 import { calculateTravelFatigueEffect, forecastWellnessAfterRecovery, resolveAccommodationRecoveryProfile, type AccommodationSource, type TravelSegmentInput } from "@/lib/wellnessRecovery";
 
@@ -55,9 +56,14 @@ export const daysInclusive = (startDate: string, endDate: string) => Math.floor(
 export function isTimeAwayUnlocked(type: TimeAwayType, fame = 0) { return tierRank(getWellnessTier(fame)) >= tierRank(TIME_AWAY_TYPES[type].unlockTier); }
 export function validateTimeAwayRequest(input: TimeAwayForecastInput, today = new Date().toISOString().slice(0, 10)) {
   const config = TIME_AWAY_TYPES[input.type];
-  const days = daysInclusive(input.startDate, input.endDate);
+  const validDates = [input.startDate, input.endDate].every(date => {
+    const timestamp = Date.parse(date + "T00:00:00Z");
+    return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === date;
+  });
+  const days = validDates ? daysInclusive(input.startDate, input.endDate) : 0;
   const errors: string[] = [];
-  if (input.startDate < today) errors.push("Breaks cannot begin in the past.");
+  if (!validDates) errors.push("Choose valid calendar dates.");
+  else if (input.startDate < today) errors.push("Breaks cannot begin in the past.");
   if (days < config.minDays || days > config.maxDays) errors.push(`${config.label} must be ${config.minDays}-${config.maxDays} days.`);
   if (!isTimeAwayUnlocked(input.type, input.fame ?? 0)) errors.push(`${config.label} is locked until ${config.unlockTier.replace("_", " ")}.`);
   if (config.requiresTravel && !input.travel) errors.push(`${config.label} requires validated travel.`);
@@ -111,9 +117,10 @@ export function calculateCareerMomentum(input: { recentGigs: number; recentRelea
 export function calculateCareerSustainability(w: WorkloadSummary) {
   const work = w.gigs * 5 + w.tourDays * 3.2 + w.travelHours * 0.45 + w.recordingHours * 0.9 + w.rehearsalHours * 0.65 + w.practiceHours * 0.35 + w.activeConditionDays * 2 + w.burnoutDays * 3;
   const recovery = w.restDays * 7 + w.holidays * 9 + w.averageSleep * 4 + w.averageRecoveryQuality * 0.35;
-  const score = clamp(55 + work / Math.max(1, w.windowDays / 30) - recovery / Math.max(1, w.windowDays / 30));
+  // A missing history must not create pressure or career wear on its own.
+  const score = work === 0 && recovery === 0 ? 0 : clamp(55 + work / Math.max(1, w.windowDays / 30) - recovery / Math.max(1, w.windowDays / 30));
   const state: CareerSustainabilityState = score < 24 ? "sustainable" : score < 42 ? "healthy_workload" : score < 58 ? "high_pressure" : score < 72 ? "overextended" : score < 88 ? "at_risk" : "unsustainable";
-  return { score: Math.round(score), state, mainRiskFactor: w.burnoutDays > 4 ? "burnout days" : w.tourDays > w.restDays ? "tour load" : "stacked commitments", mainProtectiveFactor: w.restDays + w.holidays > 0 ? "planned recovery" : "legacy-safe baseline", legacySafe: w.gigs + w.tourDays + w.travelHours === 0 };
+  return { score: Math.round(score), state, mainRiskFactor: work === 0 ? "no recorded workload" : w.burnoutDays > 4 ? "burnout days" : w.tourDays > w.restDays ? "tour load" : "stacked commitments", mainProtectiveFactor: w.restDays + w.holidays > 0 ? "planned recovery" : "legacy-safe baseline", legacySafe: w.gigs + w.tourDays + w.travelHours === 0 };
 }
 
 export function calculateReturnReadiness(vitals: Partial<WellnessCoreValues>, firstActivity: TimeAwayType | "gig" | "tour" | "recording" | "rehearsal" = "gig") {
@@ -123,7 +130,7 @@ export function calculateReturnReadiness(vitals: Partial<WellnessCoreValues>, fi
   const demanding = ["gig", "tour", "recording"].includes(firstActivity);
   const score = clamp(perf - burnout * 0.35 - fatigue * 0.2 + (demanding ? -8 : 4));
   const state: ReturnReadinessState = score >= 82 ? "fully_ready" : score >= 68 ? "ready_with_limits" : score >= 52 ? "gradual_return_recommended" : score >= 35 ? "more_recovery_recommended" : "not_ready_for_demanding_activity";
-  return { score: Math.round(score), state, severeRestriction: demanding && (state === "not_ready_for_demanding_activity" || burnout >= 85), recommendation: state === "fully_ready" ? "Resume normal workload gradually." : state === "ready_with_limits" ? "Add buffers between commitments." : "Schedule light practice, professional review and rest before demanding work." };
+  return { score: Math.round(score), state, severeRestriction: demanding && (state === "not_ready_for_demanding_activity" || burnout >= LIFESTYLE_BALANCE.burnout.mild), recommendation: state === "fully_ready" ? "Resume normal workload gradually." : state === "ready_with_limits" ? "Add buffers between commitments." : "Schedule light practice, professional review and rest before demanding work." };
 }
 
 export function buildRecommendedItinerary(type: TimeAwayType, focus: RecoveryFocus, days: number) {
