@@ -1,3 +1,5 @@
+import { ChatChannelDirectory, useChatChannelShortcuts } from "@/components/chat/ChatChannelDirectory";
+import { visibleChannelShortcuts } from "@/components/chat/chatChannelPreferences";
 import { CityChatChannel } from "@/components/chat/CityChatChannel";
 import { Disc3, MapPin } from "lucide-react";
 import { FestivalChatChannel } from "@/components/chat/FestivalChatChannel";
@@ -81,6 +83,9 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
     }
   });
   const [showChatSettings, setShowChatSettings] = useState(false);
+  const [showChannels, setShowChannels] = useState(false);
+  const channelPrefs = useChatChannelShortcuts(authUserId, myProfileId);
+  useEffect(() => setShowChannels(false), [authUserId, myProfileId]);
   const [unreadWorld, setUnreadWorld] = useState(0);
   const [unreadRooms, setUnreadRooms] = useState<Record<"help" | "recruit" | "band", number>>({ help: 0, recruit: 0, band: 0 });
   const [worldActivity, setWorldActivity] = useState(false);
@@ -356,6 +361,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
     [language],
   );
 
+  const visibleRooms = visibleChannelShortcuts(channelPrefs.shortcuts, activeRoom);
   const accepted = useMemo(
     () => friendships.filter((f) => f.friendship.status === "accepted" && f.otherProfile),
     [friendships],
@@ -403,12 +409,14 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
           <div className="min-h-0 flex flex-col" style={{ height: expanded ? "min(700px, 78dvh)" : `min(${appearance.height}px, 65dvh)` }}>
             <div className="flex items-center justify-between border-b border-fm-border px-2 py-1">
               <button type="button" aria-pressed={showOnline} onClick={()=>{setActiveThreadId(null);setShowOnline(v=>!v);}} className="flex items-center gap-1 text-xs text-fm-fg-muted"><Users className="h-3 w-3"/> {showOnline?"Back to chat":"Online players"}{!showOnline && presenceSummary && <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-500" aria-label={`${presenceSummary.label} visible online players`}>{presenceSummary.label}</span>}</button>
-              <button type="button" onClick={() => setShowChatSettings((value) => !value)}
+              <button type="button" aria-expanded={showChannels} onClick={() => {setShowChatSettings(false);setShowChannels(v => !v);}} className="rounded px-2 py-2 text-xs text-fm-fg-muted hover:text-fm-fg">Channels</button>
+              <button type="button" onClick={() => {setShowChannels(false);setShowChatSettings((value) => !value);}}
                 className="flex items-center gap-1 text-[10px] text-fm-fg-muted hover:text-fm-fg"
                 aria-label="Chat settings" aria-expanded={showChatSettings}>
                 <Settings2 className="h-3 w-3" /> Settings
               </button>
             </div>
+            {showChannels && <ChatChannelDirectory key={JSON.stringify([authUserId, myProfileId])} rooms={rooms} shortcuts={channelPrefs.shortcuts} onToggle={channelPrefs.toggle} onReset={channelPrefs.reset} hasBand={!!bandId} onClose={() => setShowChannels(false)} onOpen={id => {setShowChannels(false);setActiveRoom(id);setActiveThreadId(null);setShowOnline(false);}} />}
             {showChatSettings && (
               <div className="max-h-[55%] shrink-0 overflow-y-auto border-b border-fm-border bg-fm-panel px-3 py-3 text-xs">
                 <label htmlFor="world-chat-notification-mode" className="mb-1 block text-fm-fg">New World Chat messages</label>
@@ -423,7 +431,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
               </div>
             )}
             <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-fm-border bg-fm-panel-2/60 px-2">
-              {rooms.map((room) => {
+              {rooms.filter(room => visibleRooms.includes(room.id)).map((room) => {
                 const Icon = room.icon;
                 const isActive = viewingRoom === room.id;
                 const roomUnread =
