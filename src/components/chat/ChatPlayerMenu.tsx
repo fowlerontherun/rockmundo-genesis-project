@@ -22,18 +22,19 @@ type Props = {
   player: ChatPlayerTarget;
   children: ReactNode;
   className?: string;
+  showChevron?: boolean;
   onMessage?: (player: ChatPlayerTarget) => void;
   onMention?: () => void;
 };
 
-export function ChatPlayerMenu({ player, children, className, onMessage, onMention }: Props) {
+export function ChatPlayerMenu({ player, children, className, showChevron = true, onMessage, onMention }: Props) {
   const [open, setOpen] = useState(false);
   const { profileId, userId } = useActiveProfile();
   if (!profileId || profileId === player.profileId) return <span className={className}>{children}</span>;
   return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
       <button type="button" aria-label={`Actions for ${player.displayName}`} className={cn("inline-flex min-w-0 items-center gap-1 rounded text-left hover:underline focus-visible:ring-2 focus-visible:ring-primary", className)}>
-        {children}<ChevronDown className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+        {children}{showChevron && <ChevronDown className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />}
       </button>
     </PopoverTrigger>
     <PopoverContent align="start" className="w-72 max-w-[calc(100vw-1.5rem)] max-h-[70dvh] overflow-y-auto p-3">
