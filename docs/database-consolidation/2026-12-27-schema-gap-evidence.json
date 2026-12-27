@@ -1,0 +1,238 @@
+{
+  "observed_on": "2026-12-27",
+  "source_commit": "5e99fa1f14ef9348e297be54ec248b9bc7b68d37",
+  "warning": "Targeted presence and marker evidence only; no semantic equivalence or deployment approval.",
+  "checks": [
+    {
+      "file": "20260722102540",
+      "kind": "column",
+      "identity": "bank_accounts.profile_id",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20260722102540",
+      "kind": "index",
+      "identity": "public.idx_bank_accounts_profile",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20291220092000",
+      "kind": "column",
+      "identity": "festival_sponsor_contracts.festival_sponsor_role",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220092000",
+      "kind": "routine",
+      "identity": "public.festival_enforce_sponsor_slots()",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220092000",
+      "kind": "trigger",
+      "identity": "festival_enforce_sponsor_slots_trigger",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220093000",
+      "kind": "view",
+      "identity": "public.festival_sponsor_slot_readiness",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220094000",
+      "kind": "routine",
+      "identity": "public.get_festival_canonical_brand_candidates(uuid,text,integer)",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20291220095000",
+      "kind": "routine",
+      "identity": "public.festival_require_main_sponsor_at_launch()",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220095000",
+      "kind": "trigger",
+      "identity": "festival_require_main_sponsor_at_launch_trigger",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220096000",
+      "kind": "routine",
+      "identity": "public.add_festival_canonical_brand_prospect(uuid,uuid)",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220097000",
+      "kind": "routine",
+      "identity": "public.festival_require_main_sponsor_at_launch()",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220104000",
+      "kind": "marker",
+      "identity": "public._simplified_festival_run_readiness(uuid,uuid)",
+      "marker": "festival_final_results_not_due",
+      "present": true
+    },
+    {
+      "file": "20291220104100",
+      "kind": "marker",
+      "identity": "public.get_public_festival_edition_history(uuid)",
+      "marker": "v_edition.ends_on IS NOT NULL",
+      "present": false
+    },
+    {
+      "file": "20291220104100",
+      "kind": "marker",
+      "identity": "public.get_public_festival_edition_history(uuid)",
+      "marker": "v_simplified.completed_at::date < v_edition.ends_on",
+      "present": false
+    },
+    {
+      "file": "20291220104200",
+      "kind": "marker",
+      "identity": "public.run_simplified_festival_edition(uuid,uuid,integer,uuid)",
+      "marker": "0,\n      b.bill_rank * 100000 + b.rn,",
+      "present": false
+    },
+    {
+      "file": "20291220104200",
+      "kind": "marker",
+      "identity": "public.run_simplified_festival_edition(uuid,uuid,integer,uuid)",
+      "marker": "1 grp,\n      f.n ord,",
+      "present": false
+    },
+    {
+      "file": "20291220104300",
+      "kind": "routine",
+      "identity": "public._pay_simplified_festival_artist_bookings(uuid)",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220104300",
+      "kind": "table",
+      "identity": "public.festival_simplified_artist_payouts",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220104400",
+      "kind": "routine",
+      "identity": "public.prepare_premature_simplified_festival_rerun(uuid,uuid,uuid,text,text)",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220104400",
+      "kind": "table",
+      "identity": "public.festival_simplified_rerun_archives",
+      "marker": null,
+      "present": false
+    },
+    {
+      "file": "20291220104500",
+      "kind": "marker",
+      "identity": "public.get_festival_edition_results(uuid,uuid)",
+      "marker": "artistFeesMinor",
+      "present": false
+    },
+    {
+      "file": "20291220104500",
+      "kind": "marker",
+      "identity": "public.get_festival_edition_results(uuid,uuid)",
+      "marker": "artistPayouts",
+      "present": false
+    },
+    {
+      "file": "20291220110100",
+      "kind": "routine",
+      "identity": "public.get_my_band_festival_appearances()",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20291220112000",
+      "kind": "routine",
+      "identity": "public._festival_reject_late_ticket_sale()",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20291220112000",
+      "kind": "trigger",
+      "identity": "festival_reject_late_ticket_sale",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20291220112100",
+      "kind": "routine",
+      "identity": "public.close_expired_festival_ticket_sales()",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20291220112200",
+      "kind": "routine",
+      "identity": "public.get_festival_player_ticket_sales_breakdown(uuid)",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20291221100000",
+      "kind": "routine",
+      "identity": "public._festival_plan_edition(uuid,text,text)",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20291221100000",
+      "kind": "routine",
+      "identity": "public.recent_festival_band_announcements(integer)",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20291221100000",
+      "kind": "routine",
+      "identity": "public.update_festival_booking_billing(uuid,text)",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20300101010100",
+      "kind": "routine",
+      "identity": "public.admin_get_player_retention_analytics()",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20300101010100",
+      "kind": "routine",
+      "identity": "public.record_player_open()",
+      "marker": null,
+      "present": true
+    },
+    {
+      "file": "20300101010100",
+      "kind": "table",
+      "identity": "public.player_engagement_days",
+      "marker": null,
+      "present": true
+    }
+  ]
+}
