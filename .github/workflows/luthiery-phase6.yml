@@ -70,14 +70,20 @@ jobs:
       - name: Verify dependency lock
         run: npm run verify:dependency-lock
       - name: Install dependencies
+        id: install
         run: npm ci
       - name: Focused Phase 6 tests
         run: npm run test:crafting:phase6
       - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run typecheck
       - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint:ci
       - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
 
   database:
