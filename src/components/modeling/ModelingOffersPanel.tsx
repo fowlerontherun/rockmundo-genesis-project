@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,8 +55,19 @@ const TIME_SLOTS = [
   { value: "20:00", label: "08:00 PM" },
 ];
 
-export const ModelingOffersPanel = ({ userId, profileId, playerLooks, playerFame, skillLevels = {} }: ModelingOffersPanelProps) => {
+// Scope the entire booking draft and mutation observer to the character.
+// A profile switch cannot retain a different character's offer dialog.
+export const ModelingOffersPanel = (props: ModelingOffersPanelProps) => (
+  <CharacterModelingOffersPanel key={`${props.userId}:${props.profileId}`} {...props} />
+);
+
+const CharacterModelingOffersPanel = ({ userId, profileId, playerLooks, playerFame, skillLevels = {} }: ModelingOffersPanelProps) => {
   const queryClient = useQueryClient();
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [bookingOffer, setBookingOffer] = useState<any | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date>();
   const [selectedTime, setSelectedTime] = useState<string>("");
@@ -122,17 +133,19 @@ export const ModelingOffersPanel = ({ userId, profileId, playerLooks, playerFame
   useEffect(() => {
     // No auto-generation until a successful read proves there are no offers.
     if (!userId || !profileId || !offersLoaded || isLoading || isError || !pendingOffers) return;
+    let cancelled = false;
     if (pendingOffers.length === 0 && isOfferCooldownExpired(profileId)) {
       generateModelingOffersForUser(profileId).then((count) => {
         if (count > 0) {
-          queryClient.invalidateQueries({ queryKey: ["modeling-offers-pending"] });
-          toast.info(`${count} new modeling offer${count > 1 ? "s" : ""} arrived!`);
+          queryClient.invalidateQueries({ queryKey: ["modeling-offers-pending", profileId], exact: true });
+          if (!cancelled && mounted.current) toast.info(`${count} new modeling offer${count > 1 ? "s" : ""} arrived!`);
         }
       }).catch((generationError) => {
         console.error("[modeling] offer generation failed", generationError);
-        toast.error("Unable to generate modeling offers. Please try again later.");
+        if (!cancelled && mounted.current) toast.error("Unable to generate modeling offers. Please try again later.");
       });
     }
+    return () => { cancelled = true; };
   }, [profileId, isLoading, isError, offersLoaded, pendingOffers, userId, queryClient]);
 
   // Accept mutation — opens scheduling dialog first, then confirms
@@ -161,19 +174,21 @@ export const ModelingOffersPanel = ({ userId, profileId, playerLooks, playerFame
       return { compensation: booking.compensation, shootStart };
     },
     onSuccess: (data) => {
-      toast.success(
-        `Modeling gig booked for ${format(data.shootStart, "MMM d 'at' h:mm a")}! You'll earn $${data.compensation.toLocaleString()}`
-      );
-      setBookingOffer(null);
-      setSelectedDate(undefined);
-      setSelectedTime("");
-      setConflictMessage(null);
-      queryClient.invalidateQueries({ queryKey: ["modeling-offers-pending"] });
-      queryClient.invalidateQueries({ queryKey: ["modeling-contracts-active"] });
+      if (mounted.current) {
+        toast.success(
+          `Modeling gig booked for ${format(data.shootStart, "MMM d 'at' h:mm a")}! You'll earn ${data.compensation.toLocaleString()}`
+        );
+        setBookingOffer(null);
+        setSelectedDate(undefined);
+        setSelectedTime("");
+        setConflictMessage(null);
+      }
+      queryClient.invalidateQueries({ queryKey: ["modeling-offers-pending", profileId], exact: true });
+      queryClient.invalidateQueries({ queryKey: ["modeling-contracts-active", profileId], exact: true });
       queryClient.invalidateQueries({ queryKey: ["scheduled-activities"] });
     },
     onError: (error: Error) => {
-      setConflictMessage(error.message);
+      if (mounted.current) setConflictMessage(error.message);
     },
   });
 
@@ -183,8 +198,8 @@ export const ModelingOffersPanel = ({ userId, profileId, playerLooks, playerFame
       await declineModelingOffer(offerId);
     },
     onSuccess: () => {
-      toast.info("Offer declined.");
-      queryClient.invalidateQueries({ queryKey: ["modeling-offers-pending"] });
+      if (mounted.current) toast.info("Offer declined.");
+      queryClient.invalidateQueries({ queryKey: ["modeling-offers-pending", profileId], exact: true });
     },
   });
 
