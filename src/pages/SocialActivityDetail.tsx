@@ -6,7 +6,7 @@ import { ArrowLeft, Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useSocialActivity, useSocialActivityActions } from "@/features/social-activities/hooks";
+import { useActivityClock, useSocialActivity, useSocialActivityActions } from "@/features/social-activities/hooks";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 
 export default function SocialActivityDetail() {
@@ -14,6 +14,8 @@ export default function SocialActivityDetail() {
   const { profileId, isLoading: loadingProfile } = useActiveProfile();
   const { data: activity, isLoading, isError, refetch } = useSocialActivity(activityId);
   const { respond, complete } = useSocialActivityActions();
+
+  const now = useActivityClock(activity ? [activity] : []);
 
   if (loadingProfile || isLoading) {
     return <Card><CardContent className="p-6 text-sm text-muted-foreground">Loading activity…</CardContent></Card>;
@@ -35,12 +37,12 @@ export default function SocialActivityDetail() {
   }
 
   const participants = activity.social_activity_participants ?? [];
-  const mine = participants.find((p) => p.player_id === profileId) ?? null;
-  const cost = activity.actual_cost ?? activity.estimated_cost;
+  const mine = participants.find((p) => p.profile_id === profileId) ?? null;
+  const cost = activity.estimated_cost;
   const isHost = activity.host_player_id === profileId;
-  const isOpen = !["completed", "cancelled", "expired"].includes(activity.status);
-  const canRespond = mine?.invitation_status === "pending" && isOpen;
-  const canComplete = isHost && isOpen && new Date(activity.end_at).getTime() <= Date.now();
+  const isOpen = activity.status === "scheduled" && Date.parse(activity.start_at) > now;
+  const canRespond = mine?.response === "pending" && isOpen;
+  const canComplete = isHost && activity.status === "scheduled" && Date.parse(activity.end_at) <= now;
 
   return (
     <div className={uiV2Class ? "rm-ui-v2 min-w-0 space-y-3 text-fm-fg [overflow-wrap:anywhere]" : "space-y-4"}>
@@ -70,7 +72,7 @@ export default function SocialActivityDetail() {
             <div>
               <span className="text-muted-foreground">Cost: </span>
               {cost == null ? "Unavailable" : Number(cost).toLocaleString()}
-              {cost != null && activity.actual_cost == null ? " (estimated)" : ""}
+              {cost != null ? " (estimated)" : ""}
               {cost != null && <span className="text-muted-foreground"> · Currency unspecified</span>}
             </div>
           </div>
@@ -112,14 +114,16 @@ export default function SocialActivityDetail() {
             <p className="text-sm text-muted-foreground">No participant records are visible to you.</p>
           ) : (
             participants.map((participant) => (
-              <div key={participant.player_id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
+              <div key={participant.profile_id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
                 <span className="font-medium">
                   {participant.profiles?.display_name ?? participant.profiles?.username ?? "Player"}
-                  {participant.player_id === activity.host_player_id ? " · host" : ""}
+                  {participant.profile_id === activity.host_player_id ? " · host" : ""}
                 </span>
                 <span className="flex flex-wrap gap-2">
-                  <Badge variant="secondary" className="capitalize">{participant.invitation_status}</Badge>
-                  <Badge variant="outline" className="capitalize">{participant.attendance_status.replace(/_/g, " ")}</Badge>
+                  <Badge variant="secondary" className="capitalize">{participant.response}</Badge>
+                  {activity.status === "completed" && (
+                    <Badge variant="outline">{participant.attended ? "Attended" : "Did not attend"}</Badge>
+                  )}
                 </span>
               </div>
             ))
