@@ -18,7 +18,14 @@ describe("D4 group conversation client contracts", () => {
     expect(service).toContain('rpc("send_conversation_message"');
     expect(hook).toContain("groupConversationId");
     expect(hook).toContain("sendConversationMessage(conversationId");
-    expect(hook).toContain("conversation_id=eq.${groupConversationId}");
+    // Private groups now use recipient-scoped hints and authorized history,
+    // not the old subscription to raw group message rows.
+    expect(hook).toContain('table: "chat_group_refresh_signals"');
+    expect(hook).toContain("filter: `profile_id=eq.${myProfileId}`");
+    expect(hook).toContain("row.profile_id === myProfileId && row.conversation_id === groupConversationId");
+    expect(hook).not.toContain("conversation_id=eq.${groupConversationId}");
+    expect(hook).toContain("if (groupHints) void supabase.removeChannel(groupHints)");
+    expect(hook).toContain("requireMessageReceipt(receipt, { senderProfileId: myProfileId, conversationId");
   });
 
   it("keeps group route identifiers separate from profile UUIDs", () => {

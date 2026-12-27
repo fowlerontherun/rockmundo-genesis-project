@@ -42,11 +42,20 @@ describe("direct history keyset pagination", () => {
     );
   });
 
+  it("preserves PostgreSQL microsecond timestamps and numeric offsets without rounding", () => {
+    const stamp = "2026-10-14T12:00:00.123456+00:00";
+    const cursor = JSON.stringify({ createdAt: stamp, id: A });
+    expect(parseDirectMessageCursor(cursor)).toEqual({createdAt: stamp, id: A});
+    expect(directMessageHistoryFilter(CONV, CHANNEL, cursor)).toContain("created_at.eq." + stamp);
+  });
+
   it("rejects fabricated cursors instead of interpolating arbitrary filters", () => {
     for (const value of [
       "{oops", "{}", "null",
       JSON.stringify({ createdAt: STAMP, id: "not-a-uuid" }),
       JSON.stringify({ createdAt: "no timestamp", id: A }),
+      JSON.stringify({ createdAt: "2026-10-14", id: A }),
+      JSON.stringify({ createdAt: "2026-10-14T12:00:00.000Z),id.eq." + A, id: A }),
     ]) {
       expect(() => directMessageHistoryFilter(CONV, CHANNEL, value)).toThrow("Invalid direct-message page cursor");
     }

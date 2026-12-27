@@ -7,6 +7,7 @@ import { countUnreadConversations } from "@/features/direct-messages/services/un
 import { mergeMessagePages, nextMessageCursor } from "@/features/direct-messages/services/messageHistory";
 import { directMessageHistoryFilter, nextDirectMessageCursor } from "@/features/direct-messages/services/directMessageKeyset";
 import { MessageRetryIdentities } from "@/features/direct-messages/services/messageRetryIdentity";
+import { requireMessageReceipt, messageRequestIdentity } from "@/features/direct-messages/services/messageReceipt";
 import { sendDirectMessage as sendDirectMessageService } from "@/features/direct-messages/services/directMessages";
 import {
   getConversationMessages,
@@ -204,16 +205,18 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
       const trimmed = body.trim();
       let identity: string;
       if (conversationId) {
-        identity = `canonical:${myProfileId}:${conversationId}:${trimmed}${replyId ? ':reply:' + replyId : ''}`;
+        identity = messageRequestIdentity("canonical", myProfileId, conversationId, trimmed, replyId);
         const messageId = retryIdentities.current.getOrCreate(identity, () => crypto.randomUUID());
-        await sendConversationMessage(conversationId, body, messageId, replyId);
+        const receipt = await sendConversationMessage(conversationId, body, messageId, replyId);
+        requireMessageReceipt(receipt, { senderProfileId: myProfileId, conversationId, body: trimmed, clientMessageId: messageId, replyToMessageId: replyId });
         return { identity, messageId };
       }
       if (directOtherProfileId && conversationQuery.isError) {
         // Use legacy idempotent sending only after an explicit failed lookup.
-        identity = `fallback:${myProfileId}:${directOtherProfileId}:${trimmed}`;
+        identity = messageRequestIdentity("fallback", myProfileId, directOtherProfileId, trimmed, null);
         const messageId = retryIdentities.current.getOrCreate(identity, () => crypto.randomUUID());
-        await sendDirectMessageService(directOtherProfileId, body, messageId);
+        const receipt = await sendDirectMessageService(directOtherProfileId, body, messageId);
+        requireMessageReceipt(receipt, { senderProfileId: myProfileId, recipientProfileId: directOtherProfileId, body: trimmed, clientMessageId: messageId, replyToMessageId: null });
         return { identity, messageId };
       }
       throw new Error("Conversation is not available for sending.");
@@ -230,8 +233,10 @@ export function useDirectMessages(myProfileId?: string | null, otherProfileId?: 
       if (!isCurrentCharacter || !myProfileId) throw new Error("Active character changed during read.");
       await verifyCharacter();
       if (conversationId) {
-        const { error } = await (supabase as any).rpc("mark_conversation_read", { conversation_id: conversationId, read_message_id: null });
+        const { data, error } = await (supabase as any).rpc("mark_conversation_read", { conversation_id: conversationId, read_message_id: null });
         if (error) throw error;
+        if (data !== true) throw new Error("Conversation read confirmation unavailable.");
+        await verifyCharacter();
       }
       if (directChannelId) {
         // The conversation RPC does not cover previously sent fallback rows.
