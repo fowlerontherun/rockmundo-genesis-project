@@ -8,6 +8,8 @@ import {
   ChevronUp,
   ChevronDown,
   X,
+  Maximize2,
+  Minimize2,
   Loader2,
   Globe,
   HelpCircle,
@@ -43,12 +45,28 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
   const { friendships, loading } = useFriendships(myProfileId);
   const { data: unreadDirectMessages = 0 } = useUnreadDirectMessageCount(myProfileId);
   const [activeRoom, setActiveRoom] = useState<RoomId>("world");
+  const [expanded, setExpanded] = useState(false);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const activeThread = threads.find((thread) => thread.profileId === activeThreadId);
+  const previousThreads = useRef(threads);
+  useEffect(() => {
+    const previous = previousThreads.current;
+    previousThreads.current = threads;
+    // Opening a conversation promotes it to the end of the dock's thread list.
+    if (threads.length && (threads.length >= previous.length || threads.some(t => !previous.some(p => p.profileId === t.profileId)))) {
+      setActiveThreadId(threads[threads.length - 1].profileId);
+      setShowOnline(false);
+    } else {
+      setActiveThreadId(id => threads.some(t => t.profileId === id) ? id : null);
+    }
+  }, [threads]);
+  const viewingRoom = showOnline || activeThread ? null : activeRoom;
   const [notificationMode, setNotificationMode] = useState<"auto" | "badge" | "off">(() => {
     try {
       const saved = localStorage.getItem("rockmundo-world-chat-notifications");
-      return saved === "auto" || saved === "badge" || saved === "off" ? saved : "auto";
+      return saved === "auto" || saved === "badge" || saved === "off" ? saved : "badge";
     } catch {
-      return "auto";
+      return "badge";
     }
   });
   const [showChatSettings, setShowChatSettings] = useState(false);
@@ -58,11 +76,11 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
   const seenWorldIds = useRef(new Set<string>());
   const worldReady = useRef(false);
   const openRef = useRef(open);
-  const activeRoomRef = useRef(activeRoom);
+  const activeRoomRef = useRef(viewingRoom);
   const modeRef = useRef(notificationMode);
   const profileRef = useRef(myProfileId);
   openRef.current = open;
-  activeRoomRef.current = activeRoom;
+  activeRoomRef.current = viewingRoom;
   modeRef.current = notificationMode;
   profileRef.current = myProfileId;
 
@@ -76,6 +94,8 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
       setWorldActivity(false);
       setShowChatSettings(false);
       setShowOnline(false);
+      setActiveThreadId(null);
+      setExpanded(false);
     }
     previousProfileId.current = myProfileId;
   }, [myProfileId, reset]);
@@ -89,11 +109,11 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
   }, [notificationMode]);
 
   useEffect(() => {
-    if (open && activeRoom === "world") {
+    if (open && viewingRoom === "world") {
       setUnreadWorld(0);
       setWorldActivity(false);
     }
-  }, [open, activeRoom]);
+  }, [open, viewingRoom]);
 
   // Keep the dock subscribed while minimised. Poll as a fallback for dropped
   // realtime events (including reconnects and missed events during startup).
@@ -123,8 +143,10 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
       if (openRef.current && activeRoomRef.current === "world") return;
       setUnreadWorld((count) => count + 1);
       setWorldActivity(true);
-      if (modeRef.current === "auto") {
+      if (modeRef.current === "auto" && !openRef.current) {
         setActiveRoom("world");
+        setActiveThreadId(null);
+        setShowOnline(false);
         setOpen(true);
       }
     };
@@ -219,10 +241,10 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
   }, [myProfileId, bandId]);
 
   useEffect(() => {
-    if (open && (activeRoom === "help" || activeRoom === "recruit" || activeRoom === "band")) {
-      setUnreadRooms((current) => current[activeRoom] ? { ...current, [activeRoom]: 0 } : current);
+    if (open && (viewingRoom === "help" || viewingRoom === "recruit" || viewingRoom === "band")) {
+      setUnreadRooms((current) => current[viewingRoom] ? { ...current, [viewingRoom]: 0 } : current);
     }
-  }, [open, activeRoom]);
+  }, [open, viewingRoom]);
 
   useEffect(() => {
     if (!myProfileId) return;
@@ -325,45 +347,14 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
   if (HIDDEN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) return null;
 
   return (
-    <div className="fixed bottom-0 left-3 z-40 flex flex-row-reverse items-end gap-2 pointer-events-none">
-      {open && threads.map((t, index) => (
-        <div
-          key={t.profileId}
-          className={cn(
-            "pointer-events-auto w-[320px] h-[420px] bg-fm-panel border border-fm-border border-b-0 rounded-t-sm shadow-lg flex flex-col",
-            threads.length > 1 && index < threads.length - 1 && "hidden xl:flex",
-          )}
-        >
-          <div className="h-8 flex items-center justify-between px-2 bg-fm-panel-2 border-b border-fm-border">
-            <span className="text-[11px] tracking-tight text-fm-fg font-medium truncate">
-              {t.displayName}
-            </span>
-            <button
-              type="button"
-              onClick={() => closeThread(t.profileId)}
-              className="text-fm-fg-muted hover:text-fm-fg"
-              aria-label={fmChatText(language, "closeChat")}
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <div className="flex-1 min-h-0 overflow-hidden">
-            <DirectMessageThread
-              myProfileId={myProfileId}
-              otherProfileId={t.profileId}
-              otherDisplayName={t.displayName}
-              compact
-            />
-          </div>
-        </div>
-      ))}
-
-      <div className="pointer-events-auto w-[min(440px,calc(100vw-1.5rem))] bg-fm-panel border border-fm-border border-b-0 rounded-t-xl shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed bottom-0 left-3 z-40 max-w-[calc(100vw-1.5rem)] pointer-events-none">
+      <div className={cn("pointer-events-auto bg-fm-panel border border-fm-border border-b-0 rounded-t-xl shadow-2xl flex flex-col overflow-hidden", open && expanded ? "w-[min(760px,calc(100vw-1.5rem))]" : "w-[min(460px,calc(100vw-1.5rem))]")}>
+        <div className="flex items-center bg-fm-panel-2 border-b border-fm-border">
         <button
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className="h-11 flex items-center justify-between px-3 bg-fm-panel-2 border-b border-fm-border hover:bg-fm-panel-2/80"
+          className="h-12 flex flex-1 min-w-0 items-center justify-between px-3 hover:bg-fm-panel-2/80"
         >
           <span className="flex items-center gap-2 text-sm tracking-tight text-fm-fg font-semibold">
             <MessageSquare className="h-3.5 w-3.5 text-fm-accent" />
@@ -376,16 +367,20 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
                 {totalUnread > 99 ? "99+" : totalUnread}
               </span>
             )}
-            <span className="text-fm-fg-muted">
-              ({activeRoom === "friends" ? accepted.length : rooms.find((r) => r.id === activeRoom)?.label})
+            <span className="max-w-[9rem] truncate text-fm-fg-muted">
+              ({activeThread?.displayName ?? (activeRoom === "friends" ? accepted.length : rooms.find((r) => r.id === activeRoom)?.label)})
             </span>
           </span>
           {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
         </button>
+        {open && <button type="button" aria-label={expanded ? "Restore chat size" : "Expand chat"} aria-pressed={expanded} onClick={() => setExpanded(v => !v)} className="flex h-12 w-11 shrink-0 items-center justify-center text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2 focus-visible:ring-inset">
+          {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+        </button>}
+        </div>
         {open && (
-          <div className="h-[min(480px,65dvh)] min-h-0 flex flex-col">
+          <div className={cn("min-h-0 flex flex-col", expanded ? "h-[min(690px,78dvh)]" : "h-[min(480px,65dvh)]")}>
             <div className="flex items-center justify-between border-b border-fm-border px-2 py-1">
-              <button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="flex items-center gap-1 text-xs text-fm-fg-muted"><Users className="h-3 w-3"/> {showOnline?"Back to chat":"Online players"}</button>
+              <button type="button" aria-pressed={showOnline} onClick={()=>{setActiveThreadId(null);setShowOnline(v=>!v);}} className="flex items-center gap-1 text-xs text-fm-fg-muted"><Users className="h-3 w-3"/> {showOnline?"Back to chat":"Online players"}</button>
               <button type="button" onClick={() => setShowChatSettings((value) => !value)}
                 className="flex items-center gap-1 text-[10px] text-fm-fg-muted hover:text-fm-fg"
                 aria-label="World Chat notification settings" aria-expanded={showChatSettings}>
@@ -404,10 +399,10 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
                 </select>
               </div>
             )}
-            <div className="flex flex-wrap gap-1 border-b border-fm-border bg-fm-panel-2/60 p-2">
+            <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-fm-border bg-fm-panel-2/60 px-2">
               {rooms.map((room) => {
                 const Icon = room.icon;
-                const isActive = activeRoom === room.id;
+                const isActive = viewingRoom === room.id;
                 const roomUnread =
                   room.id === "world"
                     ? unreadWorld
@@ -425,6 +420,8 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
                     aria-pressed={isActive}
                     onClick={() => {
                       setActiveRoom(room.id);
+                      setShowOnline(false);
+                      setActiveThreadId(null);
                       if (room.id === "world") {
                         setUnreadWorld(0);
                         setWorldActivity(false);
@@ -435,8 +432,8 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
                       }
                     }}
                     className={cn(
-                      "flex shrink-0 items-center gap-1.5 rounded-md px-2 py-2 text-xs font-medium text-fm-fg-muted hover:text-fm-fg hover:bg-fm-panel",
-                      isActive && "bg-fm-panel text-fm-accent ring-1 ring-inset ring-fm-accent",
+                      "flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 py-3 text-xs font-medium text-fm-fg-muted hover:text-fm-fg hover:bg-fm-panel",
+                      isActive && "border-fm-accent bg-fm-panel text-fm-accent",
                     )}
                   >
                     <Icon className="h-3 w-3" />
@@ -451,29 +448,38 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
               })}
             </div>
 
+            {threads.length > 0 && <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-fm-border px-2 py-1" aria-label="Open private conversations">
+              {threads.map(thread => <div key={thread.profileId} className={cn("flex shrink-0 items-center rounded-md border border-fm-border", activeThreadId === thread.profileId && "border-fm-accent bg-fm-panel-2")}>
+                <button type="button" aria-pressed={activeThreadId === thread.profileId} onClick={() => {setActiveThreadId(thread.profileId);setShowOnline(false);}} className="max-w-[10rem] truncate px-2 py-2 text-xs text-fm-fg">{thread.displayName}</button>
+                <button type="button" aria-label={`Close conversation with ${thread.displayName}`} onClick={() => closeThread(thread.profileId)} className="p-2 text-fm-fg-muted hover:text-fm-fg"><X className="h-3.5 w-3.5" /></button>
+              </div>)}
+            </div>}
+            {activeThread && !showOnline && <div key={myProfileId + ":" + activeThread.profileId} className="flex-1 min-h-0 overflow-hidden">
+              <DirectMessageThread myProfileId={myProfileId} otherProfileId={activeThread.profileId} otherDisplayName={activeThread.displayName} compact />
+            </div>}
             {showOnline && <ChatOnlinePlayers key={myProfileId} profileId={myProfileId} onMessage={openThread} />}
-            {!showOnline && activeRoom === "world" && (
+            {!showOnline && !activeThread && activeRoom === "world" && (
               <ChatRoomView
                 channelKey="world"
                 emptyMessage={fmChatText(language, "worldQuiet")}
                 placeholder={fmChatText(language, "worldPlaceholder")}
               />
             )}
-            {!showOnline && activeRoom === "help" && (
+            {!showOnline && !activeThread && activeRoom === "help" && (
               <ChatRoomView
                 channelKey="help"
                 emptyMessage={fmChatText(language, "helpEmpty")}
                 placeholder={fmChatText(language, "helpPlaceholder")}
               />
             )}
-            {!showOnline && activeRoom === "recruit" && (
+            {!showOnline && !activeThread && activeRoom === "recruit" && (
               <ChatRoomView
                 channelKey="recruit"
                 emptyMessage={fmChatText(language, "recruitEmpty")}
                 placeholder={fmChatText(language, "recruitPlaceholder")}
               />
             )}
-            {!showOnline && activeRoom === "band" && (
+            {!showOnline && !activeThread && activeRoom === "band" && (
               <ChatRoomView
                 channelKey={bandId ? `band:${bandId}` : null}
                 lockedMessage={bandId ? null : fmChatText(language, "bandLocked")}
@@ -481,7 +487,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
                 placeholder={fmChatText(language, "bandPlaceholder", { band: bandName })}
               />
             )}
-            {!showOnline && activeRoom === "friends" && (
+            {!showOnline && !activeThread && activeRoom === "friends" && (
               <div className="flex flex-1 min-h-0 flex-col overflow-y-auto">
                 <ChatRecentConversations key={myProfileId} profileId={myProfileId} onOpen={openThread} />
                 <p className="px-2 py-1 text-xs font-semibold">Friends</p>
