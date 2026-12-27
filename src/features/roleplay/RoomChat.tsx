@@ -17,7 +17,14 @@ type Row = { id: string; profile_id: string; kind: RoomMessageKind; body: string
 
 const nameOf = (r: Row) => r.author?.display_name || r.author?.username || "Someone";
 
-export function RoomChat({ roomKey, title, subtitle, readOnly = false, embedded = false }: { roomKey: string; title: string; subtitle?: string; readOnly?: boolean; embedded?: boolean }) {
+type RoomChatProps = { roomKey: string; title: string; subtitle?: string; readOnly?: boolean; embedded?: boolean };
+
+export function RoomChat(props: RoomChatProps) {
+  const { profileId, userId } = useActiveProfile();
+  return <ScopedRoomChat key={JSON.stringify([userId, profileId, props.roomKey])} {...props} />;
+}
+
+function ScopedRoomChat({ roomKey, title, subtitle, readOnly = false, embedded = false }: RoomChatProps) {
   const { profileId, userId } = useActiveProfile();
   const qc = useQueryClient();
   const [text, setText] = useState("");
@@ -28,7 +35,7 @@ export function RoomChat({ roomKey, title, subtitle, readOnly = false, embedded 
   const following = useRef(true);
   const sendInFlight = useRef(false);
   const [showLatest, setShowLatest] = useState(false);
-  const key = ["social-room", profileId, roomKey];
+  const key = ["social-room", profileId, roomKey, userId];
   const access = useQuery({
     queryKey: ["social-room-access", userId, profileId, roomKey],
     enabled: !!profileId && !!userId,
@@ -75,7 +82,7 @@ export function RoomChat({ roomKey, title, subtitle, readOnly = false, embedded 
   useEffect(() => {
     if (following.current && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight;
     else if (rows.length) setShowLatest(true);
-  }, [rows.at(-1)?.id, canAccess]);
+  }, [rows[rows.length - 1]?.id, canAccess]);
 
   const send = async () => {
     const parsed = parseChatInput(text, mode);
