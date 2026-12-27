@@ -87,6 +87,12 @@ serve(async (req) => {
       band_id: string | null;
       profile_id: string | null;
     };
+    // Reject unattributed claims before doing band reads or calculating
+    // metrics. The settlement RPC still checks exact profile/account
+    // ownership atomically; this preflight never replaces that authority.
+    if (!song?.profile_id) {
+      throw new Error("Claimed video has no owning song profile to credit");
+    }
     let sentiment = 0;
     let reputation = 0;
     if (song?.band_id) {
