@@ -1046,6 +1046,7 @@ export class ConcertScene {
       actor.featuredGuitarSolo = expressive && focused && section==='solo' && !state?.exchanging && !collective;
       actor.expressiveVocals = !this.options?.television && !this.options?.djClub;
       actor.responsiveCloth = !this.options?.television && !this.options?.djClub;
+      actor.songEndingActive=section==='release' && !!state && state.visible && actor.performing && !state.walking && !state.action && !state.turn && !state.exchanging && state.travelDistance===undefined && !this.settings.reducedMotion && !this.options?.television && !this.options?.djClub && this.playback?.finaleProgress===undefined;
       actor.soloKneel = soloKneelAmount(section,this.playback?.sectionProgress ?? 0,actorEnergy,actor.performanceGenre,
         expressive && focused && !!state && state.travelDistance===undefined && !state.exchanging && !collective
         && actor.instrumentRig?.root.userData.instrumentId==='electric_guitar');
@@ -1053,7 +1054,7 @@ export class ConcertScene {
         && !actor.walking && !actor.action && !this.settings.reducedMotion && !this.options?.television && !this.options?.djClub;
       actor.stageFlourish = stageFlourish(t, rhythm, actor.phase, actorEnergy, actor.role, section,
         this.playback?.sectionProgress ?? ((t % 12) / 12), actor.performanceGenre,
-        (expressive && !collective) || drummerFlourish);
+        ((expressive && !collective) || drummerFlourish) && !actor.songEndingActive);
       if (drummerFlourish && collectiveCue) actor.stageFlourish.drum = Math.max(actor.stageFlourish.drum, ensembleLightLift(collectiveElapsed,false)*.85);
       // Only replay-driven roots have an immutable base Y each frame. Never accumulate lift in the demo.
       if (state) actor.root.position.y += actor.performanceAccent.lift;

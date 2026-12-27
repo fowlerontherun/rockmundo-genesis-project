@@ -1,3 +1,4 @@
+import { songEndingPose, songEndingPlayingGain } from './songEnding';
 import { soloSupportPose } from './soloSupport';
 import { featuredFanGesture } from './featuredFanGesture';
 import { windPosture, windFollowOffset } from './windPosture';
@@ -499,6 +500,7 @@ export class Musician {
     interactionTarget: T.Vector3 | null = null;
     interactionStrength = 0;
     soloAcknowledgement = 0;
+    songEndingActive = false;
     sharedMicTarget: T.Vector3 | null = null;
     sharedMicBlend = 0;
     sharedMicGuest = false;
@@ -892,6 +894,8 @@ export class Musician {
             }
         }
 
+        const endingActive=this.songEndingActive && this.performanceSection==='release' && performing && !reduced && !this.walking && !this.action;
+        const endingGain=endingActive?songEndingPlayingGain(this.sectionProgress):1;
         const vocalActive = this.hasVocals() && performing;
         const expression = stageExpression(this.performanceSection, this.sectionProgress, t, this.phase, energy,
             performing && !reduced && !this.walking && !vocalActive && (this.role === 'guitar' || this.role === 'bass'), this.performanceGenre);
@@ -899,8 +903,8 @@ export class Musician {
         const vocals = expressiveVocal(baseVocals,t,this.phase,this.performanceSection,this.sectionProgress,energy,
             this.expressiveVocals && vocalActive && !reduced && !this.walking && !this.action && this.instrumentRig?.family==='voice' && this.sharedMicBlend<.01);
         const singalong = !reduced && !this.walking && performing && this.audienceInvitation ? singalongPose(this.audienceInvitation.progress,this.audienceInvitation.strength) : {invite:0,response:0};
-        vocals.opening *= 1-singalong.response;
-        vocals.singing *= 1-singalong.response;
+        vocals.opening *= (1-singalong.response)*endingGain;
+        vocals.singing *= (1-singalong.response)*endingGain;
         const windPose=windPosture(String(this.instrumentRig?.root.userData.instrumentId??''),this.instrumentRig?.family,t,motionEnergy,this.sectionProgress,
             performing && !reduced && !this.walking && !this.action && !this.stageTurn && !this.interactionTarget && !accent?.lift && !vocalActive && this.performanceSection!=='release');
         const contextualGaze=this.responsiveCloth && performing && !reduced && !this.walking && !this.action && !this.stageTurn && !this.interactionTarget && this.sharedMicBlend<.01 && !this.audienceInvitation && !this.soloKneel && !(gesture?.head) && !(accent?.lift);
@@ -980,7 +984,8 @@ export class Musician {
         if (torso && this.action === 'finale_bow' && !this.walking && !performing) {
             torso.rotateX(finaleBowPitch(this.actionProgress, reduced, !!this.instrumentRig?.stationary || !!this.instrumentRig?.seated));
         }
-        const acknowledgement=finaleAcknowledgement(this.actionProgress,this.role,!!this.instrumentRig?.stationary || !!this.instrumentRig?.seated,reduced || this.action!=='finale_acknowledgement' || this.walking || performing);
+        const stationary=!!this.instrumentRig?.stationary || !!this.instrumentRig?.seated;
+        const acknowledgement=endingActive ? songEndingPose(this.sectionProgress,this.phase,this.role,this.instrumentRig?.family,stationary,true) : finaleAcknowledgement(this.actionProgress,this.role,stationary,reduced || this.action!=='finale_acknowledgement' || this.walking || performing);
         if(torso && acknowledgement.bow>0) torso.rotateX(acknowledgement.bow);
         const head = this.bones.get('Head');
         if (head) {
@@ -1119,8 +1124,8 @@ export class Musician {
         }
         this.root.updateMatrixWorld(true);
         const rig = this.instrumentRig;
-        const releaseHold = this.performanceSection === 'release' ? 1 - smoothMotion(this.sectionProgress) : 0;
-        const playingEnergy=performing?motionEnergy*(1-releaseHold*.72):0;
+        const releaseHold = endingActive ? 1-endingGain : this.performanceSection === 'release' ? 1 - smoothMotion(this.sectionProgress) : 0;
+        const playingEnergy=performing?motionEnergy*(endingActive?endingGain:1-releaseHold*.72):0;
         const technique = guitarTechnique(t,this.phase,energy,this.sectionProgress,this.featuredGuitarSolo && performing && !this.walking && !reduced && !this.action && rig?.root.userData.instrumentId==='electric_guitar');
         const bassAccent=bassTechnique(t,playingEnergy,this.performanceSection,this.sectionProgress,this.performanceGenre,
             performing && !this.walking && !reduced && !this.action && !gesture?.windmill && !accent?.lift && rig?.root.userData.instrumentId==='bass_guitar');
@@ -1474,7 +1479,7 @@ export class Musician {
         if (acknowledgement.wave>0 && (!rig || rig.family==='voice')) {
             const hand=this.bones.get('Hand.L');
             if(hand) {
-                const wave=this.point(.42+.11*Math.sin(this.actionProgress*55),1.78,.24);
+                const wave=endingActive ? this.point(.42+.05*Math.sin(this.sectionProgress*18),1.59,.29) : this.point(.42+.11*Math.sin(this.actionProgress*55),1.78,.24);
                 this.hand('L',hand.getWorldPosition(new T.Vector3()).lerp(wave,acknowledgement.wave),this.point(.65,1.4,.22));
             }
         }
@@ -1489,7 +1494,7 @@ export class Musician {
             role: this.role,
             instrumentId: String(rig?.root.userData.instrumentId ?? ''),
             seconds: t,
-            energy: rig?.family==='keys' || rig?.family==='kit' || rig?.family==='brass' || rig?.family==='flute' || rig?.family==='reed' || rig?.family==='bow' || rig?.family==='upright' || rig?.root.userData.instrumentId==='bass_guitar' ? playingEnergy : motionEnergy,
+            energy: endingActive ? playingEnergy : rig?.family==='keys' || rig?.family==='kit' || rig?.family==='brass' || rig?.family==='flute' || rig?.family==='reed' || rig?.family==='bow' || rig?.family==='upright' || rig?.root.userData.instrumentId==='bass_guitar' ? playingEnergy : motionEnergy,
             reduced,
             phase: this.phase,
             guitarTechnique: technique,
@@ -1505,7 +1510,7 @@ export class Musician {
             }
             if (rightHand) {
                 const stroke = stringStrokePosition(t, bass);
-                rightHand.rotateZ((bass ? .055 : .075) + stroke * (bass ? .035 : .085) * (bass ? playingEnergy : motionEnergy));
+                rightHand.rotateZ((bass ? .055 : .075) + stroke * (bass ? .035 : .085) * (bass || endingActive ? playingEnergy : motionEnergy));
                 rightHand.rotateX(bass ? -.035-.075*bassAccent.slap+.055*bassAccent.pop : -.018);
             }
         } else if (kit && !this.walking) {
