@@ -132,7 +132,7 @@ export function FestivalLiveControlRoom({
         <Card className="overflow-hidden border-primary/30">
           <div className="bg-gradient-to-r from-violet-950 via-slate-950 to-fuchsia-950 p-6 text-white">
             <Badge className="mb-3">Festival simulation</Badge>
-            <h2 className="text-3xl font-black">The festival simulation is almost ready</h2>
+            <h2 className="text-3xl font-black">Annual Festival simulation</h2>
             <p className="mt-2 max-w-2xl text-sm text-violet-100">
               Finish the three big decisions, then run and complete the simulated event. Staffing, suppliers,
               safety and running-order detail stay automated behind the scenes.
@@ -178,12 +178,12 @@ export function FestivalLiveControlRoom({
                   </div>
                 ))}
 
-                {readiness.canRun && readiness.blockers.length === 0 ? (
+                {!availability.isError && !readinessQuery.isError && readiness.canRun && readiness.blockers.length === 0 ? (
                   <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 p-4">
                     <div className="flex gap-3">
                       <CheckCircle2 className="h-5 w-5 text-emerald-600" />
                       <div>
-                        <p className="font-semibold">Ready to simulate</p>
+                        <p className="font-semibold">Ready to run</p>
                         <p className="text-sm text-muted-foreground">Simulation completes the edition in one step and records the results.</p>
                       </div>
                     </div>
@@ -195,16 +195,16 @@ export function FestivalLiveControlRoom({
                 {availability.data?.canOpen && (
                   <Button
                     size="lg"
-                    disabled={availability.isPending || readinessQuery.isError || readiness.blockers.some((blocker) => !["festival_not_due", "festival_final_results_not_due"].includes(blocker.code)) || openMutation.isPending || runMutation.isPending}
+                    disabled={availability.isPending || availability.isError || readinessQuery.isError || readiness.blockers.some((blocker) => !["festival_not_due", "festival_final_results_not_due"].includes(blocker.code)) || openMutation.isPending || runMutation.isPending}
                     onClick={() => openMutation.mutate(readiness.editionVersion)}
                   >Open festival gates</Button>
                 )}
                 {openMutation.isError && <p role="alert" className="text-sm text-destructive">
                   {(openMutation.error as { message?: string }).message ?? "Festival gates could not be opened."}
                 </p>}
-                <Button size="lg" disabled={availability.isPending || availability.isError || !readiness.canRun || readiness.blockers.length > 0 || runMutation.isPending || openMutation.isPending} onClick={() => runMutation.mutate(readiness.editionVersion)}>
+                <Button size="lg" disabled={availability.isPending || availability.isError || readinessQuery.isError || !readiness.canRun || readiness.blockers.length > 0 || runMutation.isPending || openMutation.isPending} onClick={() => runMutation.mutate(readiness.editionVersion)}>
                   <Play className="mr-2 h-4 w-4" />
-                  {runMutation.isPending ? "Simulating Festival…" : "Simulate and complete edition"}
+                  {runMutation.isPending ? "Simulating Festival…" : "Run Festival and complete edition"}
                 </Button>
               </>
             ) : null}
@@ -212,9 +212,9 @@ export function FestivalLiveControlRoom({
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5" /> What happens automatically</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5" /> Automatic operations</CardTitle></CardHeader>
           <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
-            <p>• Stage running order and spare NPC slots (simulation)</p>
+            <p>• Stage running order and NPC acts for spare slots</p>
             <p>• Staff, supplier and safety readiness</p>
             <p>• Attendance, queues and crowd movement</p>
             <p>• Weather and operational incidents</p>

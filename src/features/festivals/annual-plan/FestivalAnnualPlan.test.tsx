@@ -73,6 +73,32 @@ afterEach(() => {
 });
 
 describe("annual Festival readiness checklist", () => {
+  it("counts today as zero before noon UTC", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2030-06-10T06:00:00Z"));
+    const { client } = renderPlan();
+    try {
+      expect(await screen.findByText("0 days")).toBeInTheDocument();
+    } finally { now.mockRestore(); client.clear(); }
+  });
+
+  it("keeps unsaved dates across a conflicting refresh until explicitly discarded", async () => {
+    const { client } = renderPlan();
+    try {
+      await screen.findByRole("button", { name: /Forest Folk/ });
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      const date = screen.getByLabelText("Start date");
+      fireEvent.change(date, { target: { value: "2030-07-12" } });
+      client.setQueryData(["annual-plan", plan.festivalCompanyId, plan.festivalEditionId],
+        { ...plan, version: 4, startsOn: "2030-08-10" });
+      const discard = await screen.findByRole("button", { name: "Discard edits and reload" });
+      expect(date).toHaveValue("2030-07-12");
+      expect(date).toBeDisabled();
+      fireEvent.click(discard);
+      expect(date).toHaveValue("2030-08-10");
+      expect(date).toBeEnabled();
+    } finally { client.clear(); }
+  });
+
   it("shows only the current step and prevents jumping straight to review", async () => {
     const { client } = renderPlan();
     try {
