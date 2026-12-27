@@ -79,7 +79,9 @@ describe("Top of the Pops programme continuity", () => {
     const variants = new Set<string>();
     for (let index = 0; index < 100; index++) {
       const acts = [
-        replay("previous-" + index, 1, 18, "Opening Act", "Unspoken First"),
+        // Vary one ID independently: varying both together only visits
+        // three hash buckets, so it cannot prove all six variants.
+        replay("previous-fixed", 1, 18, "Opening Act", "Unspoken First"),
         replay("next-" + index, 2, 7, "Second Act", "Unspoken Next", "rock_stage"),
       ];
       const copy = buildTotpContinuityCopy("between", acts, 0);

@@ -19,7 +19,11 @@ describe("skill maintenance", () => {
   it("does not rust during grace and enforces protected floor", () => {
     const now = new Date("2026-07-12T00:00:00Z");
     expect(calculateCurrentSharpness({ policyKey: "professional_standard", lastQualifiedUseAt: "2026-06-20T00:00:00Z", now })).toBe(100);
-    expect(calculateCurrentSharpness({ policyKey: "professional_standard", lastQualifiedUseAt: "2025-07-12T00:00:00Z", now })).toBe(MAINTENANCE_POLICIES.professional_standard.floor);
+    // 365 days minus 45 grace: 30*.08 + 60*.12 + 230*.04 = 18.8.
+    expect(calculateCurrentSharpness({ policyKey: "professional_standard", lastQualifiedUseAt: "2025-07-12T00:00:00Z", now })).toBe(81.2);
+    // Actually exceed the floor with a sufficiently old fixture.
+    expect(calculateCurrentSharpness({ policyKey: "professional_standard", lastQualifiedUseAt: "2024-07-12T00:00:00Z", now })).toBe(MAINTENANCE_POLICIES.professional_standard.floor);
+    expect(calculateCurrentSharpness({ policyKey: "professional_standard", lastQualifiedUseAt: "2024-07-12T00:00:00Z", now, roleProtected: true })).toBe(85);
   });
 
   it("uses a small bounded effectiveness modifier without changing displayed level", () => {
