@@ -37,8 +37,16 @@ describe('crowd phone attachment', () => {
     const packed=new Float32Array([5+11*16+.25,16*255,1,1]);
     expect(blendedCrowdHand(poses,packed[0],packed[1],packed[2],packed[3],0).y).toBeCloseTo((poses.idle.y+poses.raised.y)/2);
   });
+  it('mirrors the selected-arm acknowledgement without changing the other hand', () => {
+    const left=crowdPoseAnchor(poses,12,0,1);
+    expect(left.distanceTo(poses.clapOpen.clone().lerp(poses.raised,.22))).toBeLessThan(1e-8);
+    expect(crowdPoseAnchor(poses,13,0,1)).toEqual(poses.idle);
+    expect(crowdPoseAnchor(poses,12,0,0)).toEqual(poses.idle);
+    const packed=new Float32Array([12+5*16+.25,16*255,1,1]);
+    expect(blendedCrowdHand(poses,packed[0],packed[1],packed[2],packed[3],0).distanceTo(poses.raised.clone().lerp(left,.5))).toBeLessThan(1e-6);
+  });
   it('has finite anchors for all supported animation modes', () => {
-    for (let mode = 0; mode <= 11; mode++) {
+    for (let mode = 0; mode <= 13; mode++) {
       for (const phase of [0, .2, 5, 120]) expect(crowdPoseAnchor(poses, mode, phase, .7).toArray().every(Number.isFinite)).toBe(true);
     }
   });

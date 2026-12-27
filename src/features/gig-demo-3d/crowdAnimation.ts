@@ -1,3 +1,4 @@
+import { FEATURED_FAN_GLSL } from './featuredFanGesture';
 import { CROWD_HEADBANG_GLSL } from './crowdHeadbang';
 import { cheerMode, CROWD_CHEER_GLSL } from './crowdCheering';
 import * as T from 'three';
@@ -148,7 +149,7 @@ export function crowdMaterial(time: {
     value: number;
 }, headbangEnabled = true) {
     const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .88, flatShading: true });
-    material.customProgramCacheKey = () => 'crowd-articulation-v5';
+    material.customProgramCacheKey = () => 'crowd-articulation-v6';
     material.onBeforeCompile = shader => {
         shader.uniforms.crowdTime = time;
         shader.uniforms.crowdHeadbangEnabled = {value: headbangEnabled ? 1 : 0};
@@ -166,6 +167,7 @@ ${shader.vertexShader}`;
         shader.vertexShader = shader.vertexShader.replace('void main() {', `
 ${CROWD_CHEER_GLSL}
 ${CROWD_HEADBANG_GLSL}
+${FEATURED_FAN_GLSL}
 vec3 crowdPose(float mode, float phase, float amount) {
   vec3 pose = position;
   if (mode < .5) {
@@ -186,6 +188,7 @@ vec3 crowdPose(float mode, float phase, float amount) {
   if (mode > 7.5 && mode < 8.5) pose = mix(position, mix(poseRunLeft, poseRunRight, .5+.5*sin(phase*7.2)), amount);
   if (mode > 8.5 && mode < 9.5) pose = mix(position, mix(poseDanceLeft, poseDanceRight, .5+.5*sin(phase*1.6)), .35*amount);
   if (mode > 9.5 && mode < 11.5) pose = mix(position, poseRaised, cheerSideMask(position.x,mode)*(.76+.24*sin(phase*2.8))*amount);
+  if (mode > 11.5 && mode < 13.5) pose = mix(position, mix(poseClapOpen,poseRaised,.22+.05*sin(phase*2.1)),featuredArmMask(position.x,mode)*amount);
   return pose;
 }
 void main() {`);
