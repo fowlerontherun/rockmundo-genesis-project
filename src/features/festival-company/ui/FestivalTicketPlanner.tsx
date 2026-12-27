@@ -144,6 +144,7 @@ export function FestivalTicketPlanner({
   );
   const save = useSaveFestivalTicketPlan();
   const [draft, setDraft] = useState<FestivalTicketPlanDraft | null>(null);
+  const [draftVersion, setDraftVersion] = useState<number | null>(null);
   const [priceInput, setPriceInput] = useState<string | null>(null);
   const [capacityInput, setCapacityInput] = useState<string | null>(null);
   const retry = useRef<{ hash: string; key: string } | null>(null);
@@ -157,6 +158,7 @@ export function FestivalTicketPlanner({
     if (loadedKey.current !== editionKey) {
       loadedKey.current = editionKey;
       setDraft(null);
+      setDraftVersion(null);
       setPriceInput(null);
       setCapacityInput(null);
       retry.current = null;
@@ -164,6 +166,7 @@ export function FestivalTicketPlanner({
     if (query.data && loadedKey.current === editionKey) {
       const result = query.data;
       setDraft(current => current ?? simpleDraftFromResult(result));
+      setDraftVersion(current => current ?? result.planningVersion);
     }
   }, [query.data, editionKey]);
 
@@ -224,6 +227,8 @@ export function FestivalTicketPlanner({
     data.usableSiteCapacity,
   );
   const savedDraft = simpleDraftFromResult(data);
+  const stale = draftVersion !== data.planningVersion;
+  const demand = data.ticketPlan?.expectedSellThroughBasisPoints;
   const dirty = JSON.stringify(draft) !== JSON.stringify(savedDraft);
   const invalidInputs = (priceInput !== null && parseFestivalFee(priceInput) === null)
     || (capacityInput !== null && parseFestivalCapacity(capacityInput, data.usableSiteCapacity) === null);
@@ -265,7 +270,7 @@ export function FestivalTicketPlanner({
   };
 
   const persist = (complete = false) => {
-    if (save.isPending || !data.canWrite || invalidInputs) return;
+    if (stale || draftVersion === null || save.isPending || !data.canWrite || invalidInputs) return;
     const hash = JSON.stringify({ draft, complete });
     if (retry.current?.hash !== hash) {
       retry.current = { hash, key: crypto.randomUUID() };
@@ -274,7 +279,7 @@ export function FestivalTicketPlanner({
       {
         festivalCompanyId,
         festivalEditionId,
-        expectedVersion: data.planningVersion,
+        expectedVersion: draftVersion,
         draft,
         idempotencyKey: retry.current.key,
         complete,
@@ -283,6 +288,7 @@ export function FestivalTicketPlanner({
         onSuccess: (result) => {
           if (activeEditionKey.current !== editionKey) return;
           setDraft(simpleDraftFromResult(result));
+          setDraftVersion(result.planningVersion);
           setPriceInput(null);
           setCapacityInput(null);
           retry.current = null;
@@ -317,6 +323,7 @@ export function FestivalTicketPlanner({
               Standard ticket price ({currency})
             </Label>
             <Input
+              disabled={!data.canWrite || save.isPending || stale}
               id="festival-ticket-price"
               inputMode="decimal"
               value={priceInput ?? (admission.priceMinor / 100).toFixed(2)}
@@ -332,6 +339,7 @@ export function FestivalTicketPlanner({
           <div className="space-y-2">
             <Label htmlFor="festival-tickets-available">Tickets available</Label>
             <Input
+              disabled={!data.canWrite || save.isPending || stale}
               id="festival-tickets-available"
               type="number"
               min={0}
@@ -340,12 +348,29 @@ export function FestivalTicketPlanner({
               onChange={(event) => { setCapacityInput(event.target.value); const capacity = parseFestivalCapacity(event.target.value, data.usableSiteCapacity); if (capacity !== null) updateCapacity(capacity); }}
             />
             <p className="text-xs text-muted-foreground">
-              You can sell fewer tickets than capacity. Demand is recalculated
-              by the server after you save.
+              {stale ? "Reload the saved plan to see the latest forecast." :
+                dirty || invalidInputs || demand == null
+                  ? "Save your price and availability to recalculate demand."
+                  : `Forecast sell-through: ${demand / 100}%`}
             </p>
           </div>
         </CardContent>
       </Card>
+
+      {stale && (
+        <Alert role="alert">
+          <AlertDescription>
+            The saved plan changed. Review the latest choices before saving.
+            <Button type="button" variant="outline" disabled={save.isPending} onClick={() => {
+              setDraft(savedDraft);
+              setDraftVersion(data.planningVersion);
+              setPriceInput(null);
+              setCapacityInput(null);
+              retry.current = null;
+            }}>Discard edits and reload</Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {festivalEditionId ? (
         <FestivalOwnerSalesPreview
@@ -399,7 +424,7 @@ export function FestivalTicketPlanner({
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-4">
         <span role="status" className="text-sm text-muted-foreground">
-          {save.isPending
+          {stale ? "Newer ticket plan available" : invalidInputs ? "Check ticket choices" : save.isPending
             ? "Saving and recalculating Festival forecast…"
             : dirty
               ? "Unsaved ticket choices"
@@ -410,13 +435,13 @@ export function FestivalTicketPlanner({
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            disabled={!dirty || invalidInputs || save.isPending || !data.canWrite}
+            disabled={stale || !dirty || invalidInputs || save.isPending || !data.canWrite}
             onClick={() => persist(false)}
           >
             Save choices
           </Button>
           <Button
-            disabled={dirty || invalidInputs || issues.length > 0 || save.isPending || !data.canWrite}
+            disabled={stale || dirty || invalidInputs || issues.length > 0 || save.isPending || !data.canWrite}
             onClick={() => persist(true)}
           >
             <CheckCircle2 className="mr-2 h-4 w-4" /> Confirm tickets & budget
@@ -424,7 +449,7 @@ export function FestivalTicketPlanner({
         </div>
       </div>
 
-      {festivalEditionId && data.ready && !dirty ? (
+      {festivalEditionId && data.ready && !stale && !invalidInputs && !dirty ? (
         <Card className="border-primary/30 bg-primary/5">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
