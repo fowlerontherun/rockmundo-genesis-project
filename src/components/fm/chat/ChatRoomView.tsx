@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
 import { Loader2, Send, Reply, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -46,6 +46,7 @@ export function ChatRoomView({
   const releasePreviews = useChatReleasePreviews(messages.filter(msg => msg.channel === channelKey), profileId);
   const reactionState = useChatReactions(messages, profileId);
   const [draft, setDraft] = useState("");
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const [reply, setReply] = useState<{ id: string; displayName: string; message: string; channel: string } | null>(null);
   const selectedReply = reply?.channel === channelKey ? reply : null;
 
@@ -79,7 +80,7 @@ export function ChatRoomView({
   return (
     <div className="flex flex-1 min-h-0 flex-col">
       <ScrollArea ref={scrollRef} className="flex-1 min-h-0">
-        <div className="space-y-1 px-3 py-3">
+        <div className="space-y-0.5 px-3 py-3">
           {error ? (
             <div
               className="flex flex-col items-center justify-center gap-2 py-6 text-center text-xs text-fm-fg-muted"
@@ -118,7 +119,7 @@ export function ChatRoomView({
                       <span className="h-px flex-1 bg-fm-border" />
                     </div>
                   )}
-                  <div className={cn("group flex gap-2 rounded-md px-1 py-1 hover:bg-fm-panel-2", !grouped && "mt-2")}>
+                  <div className={cn("group flex gap-2 rounded-md px-1 py-0.5 hover:bg-fm-panel-2 focus-within:bg-fm-panel-2", !grouped && "mt-2.5")}>
                     {grouped ? <div className="w-8 shrink-0" /> : (
                       <Avatar className="h-8 w-8 shrink-0">
                         <AvatarImage src={msg.avatarUrl ?? undefined} alt="" />
@@ -138,15 +139,19 @@ export function ChatRoomView({
                         const parent = messages.find(m => m.id === msg.reply_to_id);
                         return parent ? <button type="button" className="mb-1 block max-w-full truncate border-l-2 border-fm-accent pl-2 text-left text-xs text-fm-fg-muted" onClick={() => document.getElementById(`room-message-${parent.id}`)?.scrollIntoView({ block: "center" })}>{parent.displayName}: {displayChatMentions(parent.message)}</button> : <p className="text-xs text-fm-fg-muted">Reply to an earlier message</p>;
                       })()}
-                      <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fm-fg">{displayChatMentions(msg.message)}</div>
+                      <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-snug text-fm-fg">{displayChatMentions(msg.message)}</div>
                       <ChatReleaseCards text={msg.message} releases={releasePreviews.data ?? []} />
                       <ChatGigCards text={msg.message} gigs={gigPreviews.data ?? []} />
                       <ChatFestivalCards text={msg.message} />
                       <ChatAchievementCards text={msg.message} senderProfileId={msg.profile_id} achievements={achievementPreviews.data ?? []} />
                       <ChatRecruitmentCards text={msg.message} adverts={recruitmentPreviews.data ?? []} />
-                      <div className="flex items-center gap-2"><ChatReactions messageId={msg.id} state={reactionState} /><button type="button" aria-label="Reply to message" className="rounded p-1 text-fm-fg-muted hover:text-fm-fg" onClick={() => setReply(msg)}><Reply className="h-4 w-4" /></button></div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <ChatReactions messageId={msg.id} state={reactionState} />
+                        <button type="button" aria-label="Reply to message" title="Reply" className="rounded p-1.5 text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2" onClick={() => {setReply(msg);composerRef.current?.focus();}}><Reply className="h-3.5 w-3.5" /></button>
                       {!mine && (
-                        <div className="flex justify-end">
+                        <details className="relative">
+                          <summary className="cursor-pointer list-none rounded px-2 py-1 text-xs text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2" aria-label={`More actions for ${msg.displayName}'s message`}>•••</summary>
+                          <div className="flex flex-wrap items-center rounded border border-fm-border bg-fm-panel-2 p-1">
                           <ChatPlayerSafety targetProfileId={msg.profile_id} displayName={msg.displayName} onChanged={()=>void refetch()} />
                           <ReportSocialTargetDialog
                             reportedProfileId={msg.profile_id}
@@ -155,8 +160,10 @@ export function ChatRoomView({
                             triggerLabel={fmChatText(language, "reportMessage")}
                             context={{ surface: "fm_room_chat", channel: msg.channel }}
                           />
-                        </div>
+                          </div>
+                        </details>
                       )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -188,19 +195,22 @@ export function ChatRoomView({
       {selectedReply && <div className="flex items-center gap-2 border-t border-fm-border px-3 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {displayChatMentions(selectedReply.message)}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
       <ChatShareMenu key={JSON.stringify([channelKey, profileId])} draft={draft} onChange={setDraft} profileId={profileId} />
       <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={draft} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setDraft} />
-      <div className="flex items-center gap-2 border-t border-fm-border bg-fm-panel-2 p-3">
-        <Input
+      <div className="border-t border-fm-border bg-fm-panel-2 p-3">
+        <div className="flex items-end gap-2">
+        <Textarea
+          ref={composerRef}
+          rows={2}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
               void handleSend();
             }
           }}
           placeholder={resolvedPlaceholder}
           maxLength={500}
-          className="h-10 min-w-0 text-sm"
+          className="min-h-[3rem] max-h-32 min-w-0 resize-y text-sm"
           aria-label={resolvedPlaceholder}
         />
         <Button
@@ -210,8 +220,10 @@ export function ChatRoomView({
           disabled={sending || !draft.trim()}
           aria-label={fmChatText(language, "sendMessage")}
         >
-          <Send className="h-3.5 w-3.5" />
+          <Send className="h-4 w-4" />
         </Button>
+        </div>
+        <div className="mt-1 flex justify-between gap-2 text-[10px] text-fm-fg-muted"><span>Enter to send · Shift+Enter for a new line</span><span className={cn("tabular-nums", draft.length >= 480 && "text-fm-accent")}>{draft.length}/500</span></div>
       </div>
     </div>
   );
