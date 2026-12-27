@@ -1,5 +1,6 @@
 import { CityChatChannel } from "@/components/chat/CityChatChannel";
-import { MapPin } from "lucide-react";
+import { Disc3, MapPin } from "lucide-react";
+import { NightclubChatChannel } from "@/components/chat/NightclubChatChannel";
 import type { ChatCommandDestination } from "@/components/chat/chatCommands";
 import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
 import { ChatOnlinePlayers, useChatPresenceHeartbeat, useVisibleChatPresence, visiblePresenceSummary } from "@/components/chat/ChatOnlinePlayers";
@@ -38,7 +39,7 @@ import { useUnreadDirectMessageCount } from "@/hooks/useDirectMessages";
 
 const HIDDEN_PATHS = ["/auth", "/onboarding", "/create-character"];
 
-type RoomId = "world" | "help" | "recruit" | "band" | "city" | "friends";
+type RoomId = "world" | "help" | "recruit" | "band" | "city" | "nightclub" | "friends";
 
 export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | null }) {
   const { pathname } = useLocation();
@@ -345,6 +346,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
       { id: "help" as RoomId, label: fmChatText(language, "help"), icon: HelpCircle },
       { id: "recruit" as RoomId, label: fmChatText(language, "recruit"), icon: UserPlus },
       { id: "city" as RoomId, label: "City", icon: MapPin },
+      { id: "nightclub" as RoomId, label: "Club", icon: Disc3 },
       { id: "band" as RoomId, label: translateFMLabel(language, "Band"), icon: Users },
       { id: "friends" as RoomId, label: translateFMLabel(language, "Friends"), icon: MessageSquare },
     ],
@@ -519,6 +521,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
               />
             )}
             {!showOnline && !activeThread && activeRoom === "city" && <CityChatChannel />}
+            {!showOnline && !activeThread && activeRoom === "nightclub" && <NightclubChatChannel />}
             {!showOnline && !activeThread && activeRoom === "friends" && (
               <div className="flex flex-1 min-h-0 flex-col overflow-y-auto">
                 <ChatRecentConversations key={myProfileId} profileId={myProfileId} onOpen={openThread} />
