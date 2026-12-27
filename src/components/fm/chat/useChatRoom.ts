@@ -1,4 +1,4 @@
-import { subscribeChatRoomRefresh } from "@/components/chat/chatRoomRefresh";
+import { subscribeChatRoomRefresh, type ChatConnectionStatus } from "@/components/chat/chatRoomRefresh";
 import { CHAT_FULL_REFRESH_MS, mergeChatTail } from "@/components/chat/chatHistoryTail";
 import { stableChatHistory } from "@/components/chat/chatHistory";
 import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdentity } from "@/components/chat/chatIdentityCache";
@@ -38,6 +38,7 @@ export function useChatRoom(channelKey: string | null) {
     setSnapshot(previous=>({scope:viewScope,rows:typeof next==="function"?next(previous.scope===viewScope?previous.rows:[]):next}));
   },[viewScope]);
   const [loading, setLoading] = useState(true);
+  const [connectionStatus, setConnectionStatus] = useState<ChatConnectionStatus>("connecting");
   const [sending, setSending] = useState(false);
   const sendInFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,9 +129,10 @@ export function useChatRoom(channelKey: string | null) {
   }, [fetchMessages, setMessages]);
 
   useEffect(() => {
-    if (!profileId || !channelKey) return;
-    return subscribeChatRoomRefresh(profileId,channelKey,incremental=>{void fetchMessages(incremental);});
-  }, [profileId,channelKey,fetchMessages]);
+    setConnectionStatus("connecting");
+    if (!profileId || !userId || !channelKey) return;
+    return subscribeChatRoomRefresh(profileId,channelKey,incremental=>{void fetchMessages(incremental);},setConnectionStatus);
+  }, [profileId,userId,channelKey,fetchMessages]);
 
   const sendMessage = useCallback(
     async (text: string, replyToId?: string | null, messageId = crypto.randomUUID()) => {
@@ -184,6 +186,7 @@ export function useChatRoom(channelKey: string | null) {
 
   return {
     messages,
+    connectionStatus,
     loading,
     sending,
     error,

@@ -51,7 +51,7 @@ function ScopedChatRoomView({
   const compact = appearance.density === "compact";
   const textClass = CHAT_TEXT_CLASS[appearance.fontSize];
   const { language } = useTranslation();
-  const { messages, loading, sending, error, sendMessage, refetch } = useChatRoom(
+  const { messages, loading, sending, error, sendMessage, refetch, connectionStatus } = useChatRoom(
     lockedMessage ? null : channelKey,
   );
   const recruitmentPreviews = useChatRecruitmentPreviews(messages.filter(msg => msg.channel === channelKey), profileId);
@@ -115,7 +115,7 @@ function ScopedChatRoomView({
     const text = draft;
     const body = text.trim();
     const replyId = selectedReply?.id ?? null;
-    if (!body || sending || activeSend.current) return;
+    if (!body || sending || activeSend.current || connectionStatus === "offline") return;
     const previous = retryAttempt.current;
     const attempt = previous?.body === body && previous.replyId === replyId
       ? previous : { id: crypto.randomUUID(), body, replyId };
@@ -142,6 +142,10 @@ function ScopedChatRoomView({
 
   return (
     <div className="flex flex-1 min-h-0 flex-col">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-fm-border px-3 py-1.5 text-[11px] text-fm-fg-muted">
+        <span role="status" className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", connectionStatus === "live" ? "bg-emerald-500" : connectionStatus === "offline" ? "bg-red-500" : "bg-amber-500")} />{connectionStatus === "live" ? "Live chat" : connectionStatus === "offline" ? "Offline" : connectionStatus === "reconnecting" ? "Reconnecting · history sync available" : "Connecting…"}</span>
+        {connectionStatus !== "live" && connectionStatus !== "offline" && <button type="button" onClick={() => void refetch()} className="rounded px-1 hover:text-fm-fg focus-visible:ring-2">Refresh history</button>}
+      </div>
       <ScrollArea ref={scrollRef} className="flex-1 min-h-0">
         <div className={cn("space-y-0.5", compact ? "px-2 py-1" : "px-3 py-3")}>
           {error ? (
@@ -300,13 +304,14 @@ function ScopedChatRoomView({
           size="icon"
           className="h-10 w-10 shrink-0"
           onClick={() => void handleSend()}
-          disabled={sending || !draft.trim()}
+          disabled={sending || !draft.trim() || connectionStatus === "offline"}
           aria-label={fmChatText(language, "sendMessage")}
         >
           <Send className="h-4 w-4" />
         </Button>
         </div>
         <div className="mt-1 flex justify-between gap-2 text-[10px] text-fm-fg-muted"><span>Enter to send · Shift+Enter for a new line</span><span className={cn("tabular-nums", draft.length >= 480 && "text-fm-accent")}>{draft.length}/500</span></div>
+        {connectionStatus === "offline" && <p className="mt-2 text-xs text-fm-fg-muted">You are offline. Keep writing and send when you reconnect.</p>}
         {deliveryFailed && <p role="alert" className="mt-2 text-xs text-destructive">Delivery not confirmed. Your draft is preserved; send again to retry.</p>}
       </div>
       </fieldset>
