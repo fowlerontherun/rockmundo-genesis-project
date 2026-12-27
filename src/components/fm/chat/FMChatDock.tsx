@@ -1,5 +1,5 @@
 import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
-import { ChatOnlinePlayers, useChatPresenceHeartbeat } from "@/components/chat/ChatOnlinePlayers";
+import { ChatOnlinePlayers, useChatPresenceHeartbeat, useVisibleChatPresence, visiblePresenceSummary } from "@/components/chat/ChatOnlinePlayers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocation } from "react-router-dom";
@@ -45,6 +45,8 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
   const [showOnline, setShowOnline] = useState(false);
   const { language } = useTranslation();
   const { open, setOpen, threads, openThread, closeThread, reset } = useChatDock();
+  const visiblePresence = useVisibleChatPresence(myProfileId, open && !HIDDEN_PATHS.some(p => pathname === p || pathname.startsWith(p + "/")));
+  const presenceSummary = visiblePresence.isError || !visiblePresence.data ? null : visiblePresenceSummary(visiblePresence.data);
   const { friendships, loading } = useFriendships(myProfileId);
   const { data: unreadDirectMessages = 0 } = useUnreadDirectMessageCount(myProfileId);
   const [activeRoom, setActiveRoom] = useState<RoomId>("world");
@@ -155,7 +157,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
     };
 
     const checkMissedMessages = async () => {
-      if (disposed || !worldReady.current || checking || !newestTimestamp) return;
+      if (disposed || !worldReady.current || checking || !newestTimestamp || document.visibilityState !== "visible" || navigator.onLine === false) return;
       checking = true;
       try {
         // Hold the lower bound stable while walking all pages. One 100-row page
@@ -263,12 +265,12 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
     const seenRoomIds = new Set<string>();
     let checking = false;
     const processRow = (row: { id: string; profile_id?: string | null; user_id?: string; channel?: string; created_at: string }) => {
-      if (seenRoomIds.has(row.id)) return;
+      if (disposed || seenRoomIds.has(row.id)) return;
       seenRoomIds.add(row.id);
       handle(row);
     };
     const reconcile = async () => {
-      if (disposed || checking) return;
+      if (disposed || checking || document.visibilityState !== "visible" || navigator.onLine === false) return;
       checking = true;
       try {
         for (const channelKey of channels) {
@@ -383,7 +385,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
         {open && (
           <div className="min-h-0 flex flex-col" style={{ height: expanded ? "min(700px, 78dvh)" : `min(${appearance.height}px, 65dvh)` }}>
             <div className="flex items-center justify-between border-b border-fm-border px-2 py-1">
-              <button type="button" aria-pressed={showOnline} onClick={()=>{setActiveThreadId(null);setShowOnline(v=>!v);}} className="flex items-center gap-1 text-xs text-fm-fg-muted"><Users className="h-3 w-3"/> {showOnline?"Back to chat":"Online players"}</button>
+              <button type="button" aria-pressed={showOnline} onClick={()=>{setActiveThreadId(null);setShowOnline(v=>!v);}} className="flex items-center gap-1 text-xs text-fm-fg-muted"><Users className="h-3 w-3"/> {showOnline?"Back to chat":"Online players"}{!showOnline && presenceSummary && <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-500" aria-label={`${presenceSummary.label} visible online players`}>{presenceSummary.label}</span>}</button>
               <button type="button" onClick={() => setShowChatSettings((value) => !value)}
                 className="flex items-center gap-1 text-[10px] text-fm-fg-muted hover:text-fm-fg"
                 aria-label="Chat settings" aria-expanded={showChatSettings}>
@@ -447,6 +449,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
                       </span>
                     )}
                     {room.label}
+                    {room.id === "friends" && presenceSummary && presenceSummary.friends > 0 && <span className="text-[10px] text-emerald-500" aria-label={`${presenceSummary.capped ? "At least " : ""}${presenceSummary.friends} recently online friends`}>· {presenceSummary.friends}{presenceSummary.capped ? "+" : ""}</span>}
                   </button>
                 );
               })}
