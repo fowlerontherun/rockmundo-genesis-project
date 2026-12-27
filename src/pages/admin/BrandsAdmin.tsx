@@ -254,7 +254,8 @@ const BrandsAdmin = () => {
       const needsArtworkReview = sponsorLogoNeedsArtworkReview(brand.logo_url);
       const matchesLogo = filters.logo === "all" ||
         (filters.logo === "missing" ? !safeLogo :
-          filters.logo === "placeholder" ? safeLogo && needsArtworkReview : safeLogo);
+          filters.logo === "placeholder" ? safeLogo && needsArtworkReview :
+            filters.logo === "review" ? needsArtworkReview : safeLogo);
       return matchesSearch && matchesCategory && matchesRegion && matchesActive && matchesLogo;
     });
   }, [brands, filters]);
@@ -290,8 +291,15 @@ const BrandsAdmin = () => {
             <CardContent><p className="text-3xl font-bold">{activeCount}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardDescription>Logos needing artwork review</CardDescription></CardHeader>
-            <CardContent><p className="text-3xl font-bold">{artworkReviewCount}</p></CardContent>
+            <CardHeader className="pb-2"><CardDescription>Brand logos to review</CardDescription></CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{artworkReviewCount}</p>
+              <Button type="button" variant="outline" size="sm" className="mt-2" disabled={loading || artworkReviewCount === 0}
+                onClick={() => {
+                  setFilters({ search: "", category: "all", region: "all", active: "all", logo: "review" });
+                  setActiveTab("catalog");
+                }}>Review artwork queue</Button>
+            </CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2"><CardDescription>Available sponsorship budget</CardDescription></CardHeader>
@@ -343,6 +351,7 @@ const BrandsAdmin = () => {
                   <SelectTrigger aria-label="Logo review filter"><SelectValue placeholder="All logos" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All logos</SelectItem>
+                    <SelectItem value="review">All artwork needing review</SelectItem>
                     <SelectItem value="missing">Missing or unsafe logos</SelectItem>
                     <SelectItem value="placeholder">Generated SVG placeholders</SelectItem>
                     <SelectItem value="present">Valid logo references</SelectItem>
