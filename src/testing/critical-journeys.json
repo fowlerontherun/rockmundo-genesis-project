@@ -152,13 +152,15 @@
       "id": "first-record",
       "label": "First song through streaming",
       "regressions": [
-        "Unfinished writing, interrupted recording and stream ownership"
+        "Unfinished writing, interrupted recording and stream ownership",
+        "Failed reward refresh and pass redemption during studio selection"
       ],
       "tests": [
         "src/components/recording/FirstSongRecordingShortcut.test.ts",
         "src/components/songwriting/SongwritingCompletionPolish.test.tsx",
         "src/lib/streaming/ownedStreaming.test.ts",
-        "src/mobile/music/MobileStarterJourney.test.ts"
+        "src/mobile/music/MobileStarterJourney.test.ts",
+        "src/components/recording/StarterRecovery.test.tsx"
       ]
     },
     {
@@ -256,7 +258,8 @@
       "id": "social-updates",
       "label": "Sharing, messages and realtime invitations",
       "regressions": [
-        "Share prompts, release links and durable notifications"
+        "Share prompts, release links and durable notifications",
+        "Delayed send confirmation, compact thread access and offline reconnect"
       ],
       "tests": [
         "src/components/chat/ChatReleaseShare.test.ts",
@@ -266,7 +269,10 @@
         "src/features/direct-messages/__tests__/directMessageKeyset.test.ts",
         "src/features/direct-messages/__tests__/groupConversations.test.ts",
         "src/features/direct-messages/__tests__/messageReceipt.test.ts",
-        "src/hooks/__tests__/messagingNotificationBatch.contract.test.ts"
+        "src/hooks/__tests__/messagingNotificationBatch.contract.test.ts",
+        "src/components/fm/chat/__tests__/ChatRoomDelivery.test.tsx",
+        "src/components/fm/chat/__tests__/chatDockLayout.contract.test.ts",
+        "src/components/chat/__tests__/chatRoomRefresh.test.ts"
       ]
     }
   ]
