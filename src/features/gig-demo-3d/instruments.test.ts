@@ -56,7 +56,11 @@ describe('complete stage instrument coverage', () => {
             const bounds = new T.Box3().setFromObject(spec.family === 'voice' ? actor.root.getObjectByName('playing-handheld-microphone')! : rig.root);
             expect(bounds.isEmpty()).toBe(false);
             expect(bounds.getSize(new T.Vector3()).length()).toBeLessThan(4.5);
-            for (const t of [0, 2.17, 18.4]) {
+            // Keep the existing threshold and exercise the extremes of the
+            // shared bowed-string motion in addition to the original times.
+            const times = ['viola', 'cello', 'upright_bass'].includes(id)
+                ? [0, .5, 1.5, 2.17, 18.4] : [0, 2.17, 18.4];
+            for (const t of times) {
                 actor.update(t, .8, false);
                 for (const bone of actor.bones.values())
                     expect(bone.matrixWorld.elements.every(Number.isFinite)).toBe(true);
@@ -64,7 +68,7 @@ describe('complete stage instrument coverage', () => {
                     if (spec.family === 'voice' && side === 'L')
                         continue;
                     const distance = actor.bones.get(`Hand.${side}`)!.getWorldPosition(new T.Vector3()).distanceTo(grip.getWorldPosition(new T.Vector3()));
-                    expect(distance, `${id} ${model.name} ${side} grip error ${distance}`).toBeLessThan(.13);
+                    expect(distance, `${id} ${model.name} ${side} grip error ${distance} at ${t}s`).toBeLessThan(.13);
                 }
             }
             actor.update(2.17, .8, false);
