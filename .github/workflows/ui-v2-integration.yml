@@ -7,6 +7,8 @@ on:
       - 'scripts/ui-v2-staging.mjs'
       - 'scripts/ui-v2-route-check.mjs'
       - 'docs/ui-v2/phase-20/routes.csv'
+      - 'docs/ui-v2/phase-20/release-blockers-2026-12-27.md'
+      - 'scripts/phase20-replay/**'
       - 'src/App.tsx'
       - 'src/components/DesktopOnlyGate.tsx'
       - 'src/components/Layout.tsx'
@@ -58,3 +60,16 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: npm run test:unit -- --reporter=default
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+  isolated-replay-lab:
+    # Synthetic diagnostics only. The real Supabase reset gates remain mandatory.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+          cache-dependency-path: scripts/phase20-replay/package-lock.json
+      - run: npm ci --prefix scripts/phase20-replay
+      - run: npm test --prefix scripts/phase20-replay
