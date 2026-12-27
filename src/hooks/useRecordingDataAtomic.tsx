@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { getActiveProfile } from "@/services/profileService";
+import { missingRecordingParticipants } from "@/utils/recordingProjectionCoverage";
 import {
   checkTimeSlotAvailable,
   createScheduledActivity,
@@ -106,6 +108,13 @@ export const useCreateRecordingSession = () => {
           data: { user },
         } = await supabase.auth.getUser();
         if (!user) throw new Error("Not authenticated");
+        const requireBookingCharacter = async () => {
+          const active = await getActiveProfile(user.id);
+          if (input.user_id !== user.id || !input.profile_id || active?.id !== input.profile_id) {
+            throw new Error("The active character changed. Reopen the recording booking before continuing.");
+          }
+        };
+        await requireBookingCharacter();
 
         if (!input.scheduled_start) {
           throw new Error("Choose a recording date and start time before booking.");
@@ -222,6 +231,7 @@ export const useCreateRecordingSession = () => {
         }
 
         stage = "confirming payment and recording session";
+        await requireBookingCharacter();
         const { data: booking, error } = await confirmRecordingSessionAtomic({
           bandId: input.band_id ?? null,
           studioId: input.studio_id,
@@ -271,6 +281,7 @@ export const useCreateRecordingSession = () => {
 
         let projectionPending = false;
         try {
+        await requireBookingCharacter();
         const [{ data: studioData }, { data: songData }] = await Promise.all([
           supabase
             .from("city_studios")
@@ -320,6 +331,7 @@ export const useCreateRecordingSession = () => {
           } else {
             await createScheduledActivity({
               userId: input.user_id,
+              expectedProfileId: input.profile_id!,
               activityType: "recording",
               scheduledStart,
               scheduledEnd,
@@ -335,11 +347,19 @@ export const useCreateRecordingSession = () => {
             });
           }
         }
-        // Never report a fully repaired diary when even the booking's first
-        // activity projection is still absent.
-        if (!(await hasScheduledBookingProjection("linked_recording_id", booking.bookingId))) {
+        // One visible activity is not proof that every booked character has
+        // a diary entry. Fail closed on unreadable or partial projections.
+        const expectedProfiles = input.band_id ? bookedProfileIds : [input.profile_id!];
+        const { data: projectedRows, error: projectedError } = await supabase
+          .from("player_scheduled_activities")
+          .select("profile_id,status")
+          .eq("linked_recording_id", booking.bookingId);
+        if (projectedError) throw projectedError;
+        const missingProfiles = missingRecordingParticipants(expectedProfiles, projectedRows ?? []);
+        if (!expectedProfiles.length || missingProfiles.length) {
           throw new Error("recording_booking_projection_still_missing");
         }
+        await requireBookingCharacter();
 
         if (input.band_id) {
           // An idempotent retry can be the first successful opportunity to
@@ -373,28 +393,26 @@ export const useCreateRecordingSession = () => {
           }
 
           try {
-            const [{ data: bandInfo }, { data: members }] = await Promise.all([
-              supabase
-                .from("bands")
-                .select("name")
-                .eq("id", input.band_id)
-                .single(),
-              supabase
-                .from("band_members")
-                .select("user_id, profile_id")
-                .eq("band_id", input.band_id)
-                .eq("member_status", "active")
-                .eq("is_touring_member", false),
-            ]);
+            const { data: bandInfo } = await supabase
+              .from("bands")
+              .select("name")
+              .eq("id", input.band_id)
+              .single();
             const bandName = bandInfo?.name || "Your band";
             const startLabel = scheduledStart.toLocaleString();
-            const recipientProfiles = (members ?? [])
-              .map(member => member.profile_id)
-              .filter((id): id is string => typeof id === "string" && !!id);
+            // Send the paid-booking notice to the booked roster, not later
+            // joiners or deliberately skipped members.
+            const recipientProfiles = [...new Set(bookedProfileIds)];
             const { data: scopedProfiles, error: scopeError } = recipientProfiles.length
               ? await supabase.from("profiles").select("id, user_id").in("id", recipientProfiles)
               : { data: [], error: null } as any;
             if (scopeError) throw scopeError;
+            const attributable = new Set((scopedProfiles ?? [])
+              .filter(profile => typeof profile.user_id === "string" && !!profile.user_id)
+              .map(profile => profile.id));
+            if (recipientProfiles.some(id => !attributable.has(id))) {
+              throw new Error("recording_notification_character_scope_missing");
+            }
             // Profiles are authoritative for character ownership. Do not
             // infer the active character from an account-level band member.
             const inboxRows: BookingInboxMessage[] = (scopedProfiles ?? [])
@@ -422,6 +440,7 @@ export const useCreateRecordingSession = () => {
               "Failed to notify band members of recording booking:",
               notifyError,
             );
+            throw notifyError;
           }
         } else {
           try {
@@ -449,6 +468,7 @@ export const useCreateRecordingSession = () => {
               "Failed to notify artist of recording booking:",
               notifyError,
             );
+            throw notifyError;
           }
         }
 

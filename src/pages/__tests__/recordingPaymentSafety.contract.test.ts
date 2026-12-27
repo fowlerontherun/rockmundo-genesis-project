@@ -8,7 +8,7 @@ const source = (path: string) => readFileSync(fileURLToPath(new URL(path, root))
 describe("recording payments and completion regression contracts", () => {
   it("#4100 invokes atomic booking RPC from the wizard", () => {
     const wizard = source("src/components/recording/SessionConfigurator.tsx");
-    expect(wizard).toContain('useCreateRecordingSession } from "@/hooks/useRecordingDataAtomic"');
+    expect(wizard).toMatch(/import\s*\{[^}]*\buseCreateRecordingSession\b[^}]*\}\s*from "@\/hooks\/useRecordingDataAtomic"/);
     expect(wizard).not.toMatch(/useCreateRecordingSession[\s\S]*from "@\/hooks\/useRecordingData";/);
     expect(source("src/hooks/useRecordingDataAtomic.tsx")).toContain("confirmRecordingSessionAtomic({");
   });
@@ -40,7 +40,10 @@ describe("recording payments and completion regression contracts", () => {
     const atomic = source("src/hooks/useRecordingDataAtomic.tsx");
     expect(atomic).toContain("let session: { id: string } = { id: booking.bookingId }");
     expect(atomic).toContain("catch (projectionError)");
-    expect(atomic).toContain("return session;");
+    expect(atomic).toContain("return { ...session, projectionPending, bookedProfileIds, confirmedTotalCost: booking.totalCost };");
+    expect(atomic).toContain("await requireBookingCharacter();");
+    expect(atomic).toContain("expectedProfileId: input.profile_id!");
+    expect(atomic).toContain("missingRecordingParticipants(expectedProfiles, projectedRows ?? [])");
   });
 
   it("#4102 refunds the original reservation before booking its replacement", () => {
