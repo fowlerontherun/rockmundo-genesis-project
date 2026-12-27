@@ -66,7 +66,8 @@ export function TourCityInsights({ city, genrePopularityIndex = 100 }: { city: C
     <section aria-label="Tour city insights" className="rounded-lg border p-4">
       <h3 className="font-semibold">Gig planning signals</h3>
       <ul className="mt-2 space-y-1 text-sm">
-        <li>Estimated local demand: {demand.estimatedPotentialAudience} / 500 attendees</li>
+        <li>Illustrative demand: {demand.estimatedPotentialAudience} / 500 attendees (forecast, not ticket sales)</li>
+        {demand.capacityLimited && <li className="text-muted-foreground">Forecast reaches the example venue capacity. Actual attendance is not confirmed.</li>}
         <li>Accommodation level: {labelForIndex(city.accommodationCostIndex)} · {money(accommodation.finalAmountMinor)} estimate</li>
         <li>Transport costs: {labelForIndex(city.transportCostIndex)} · {money(transport.finalAmountMinor)} estimate</li>
         <li>Consumer spending: {labelForIndex(city.consumerSpendingIndex)}</li>

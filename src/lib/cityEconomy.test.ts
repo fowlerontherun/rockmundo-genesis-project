@@ -38,7 +38,27 @@ describe("city economy calculations", () => {
   it("models demand with music market, consumer spending, tourism, genre and competition", () => {
     const globalDemand = calculateLocalAudienceDemand(globalCity, { genrePopularityIndex: 140, bandFame: 70, ticketPriceMinor: 2500, venueCapacity: 1000, competitionIndex: 80 });
     const cheapDemand = calculateLocalAudienceDemand(cheapCity, { genrePopularityIndex: 80, bandFame: 70, ticketPriceMinor: 2500, venueCapacity: 1000, competitionIndex: 140 });
-    expect(globalDemand.estimatedPotentialAudience).toBeGreaterThan(cheapDemand.estimatedPotentialAudience);
+    // Both original high-fame fixtures reach capacity. Preserve the cap
+    // while testing the strictly greater demand before the capacity limit.
+    expect(globalDemand.potentialAudienceBeforeCapacity).toBeGreaterThan(cheapDemand.potentialAudienceBeforeCapacity);
+    expect(globalDemand.estimatedPotentialAudience).toBe(1000);
+    expect(cheapDemand.estimatedPotentialAudience).toBe(1000);
+    expect(globalDemand.capacityLimited).toBe(true);
+    expect(cheapDemand.capacityLimited).toBe(true);
     expect(globalDemand.confidenceHigh).toBeLessThanOrEqual(1000);
+    const lowerFame = { bandFame: 0, ticketPriceMinor: 2500, venueCapacity: 1000 };
+    const globalLower = calculateLocalAudienceDemand(globalCity, { ...lowerFame, genrePopularityIndex: 140, competitionIndex: 80 });
+    const cheapLower = calculateLocalAudienceDemand(cheapCity, { ...lowerFame, genrePopularityIndex: 80, competitionIndex: 140 });
+    expect(globalLower.estimatedPotentialAudience).toBeGreaterThan(cheapLower.estimatedPotentialAudience);
+    expect(cheapLower.capacityLimited).toBe(false);
+  });
+
+  it.each([0, -5, NaN, Infinity, -Infinity])("returns no available audience for invalid capacity %s", venueCapacity => {
+    const forecast = calculateLocalAudienceDemand(globalCity, { venueCapacity });
+    expect(forecast.estimatedPotentialAudience).toBe(0);
+    expect(forecast.potentialAudienceBeforeCapacity).toBe(0);
+    expect(forecast.confidenceLow).toBe(0);
+    expect(forecast.confidenceHigh).toBe(0);
+    expect(forecast.capacityLimited).toBe(false);
   });
 });
