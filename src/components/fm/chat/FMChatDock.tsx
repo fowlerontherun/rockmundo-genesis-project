@@ -1,3 +1,4 @@
+import type { ChatCommandDestination } from "@/components/chat/chatCommands";
 import { ChatRecentConversations } from "@/components/chat/ChatRecentConversations";
 import { ChatOnlinePlayers, useChatPresenceHeartbeat, useVisibleChatPresence, visiblePresenceSummary } from "@/components/chat/ChatOnlinePlayers";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -240,6 +241,14 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
 
   const bandId = primaryBand?.band_id ?? null;
   const bandName = primaryBand?.bands?.name ?? translateFMLabel(language, "Band");
+  const navigateChat = (destination: ChatCommandDestination): boolean => {
+    if (destination === "band" && !bandId) return false;
+    setActiveThreadId(null);
+    if (destination === "online") { setShowOnline(true); return true; }
+    setShowOnline(false);
+    setActiveRoom(destination);
+    return true;
+  };
 
   useEffect(() => {
     setUnreadRooms({ help: 0, recruit: 0, band: 0 });
@@ -467,6 +476,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             {showOnline && <ChatOnlinePlayers key={myProfileId} profileId={myProfileId} onMessage={openThread} />}
             {!showOnline && !activeThread && activeRoom === "world" && (
               <ChatRoomView
+                onChatNavigate={navigateChat}
                 onMessagePlayer={openThread}
                 appearance={appearance}
                 channelKey="world"
@@ -476,6 +486,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             )}
             {!showOnline && !activeThread && activeRoom === "help" && (
               <ChatRoomView
+                onChatNavigate={navigateChat}
                 onMessagePlayer={openThread}
                 appearance={appearance}
                 channelKey="help"
@@ -485,6 +496,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             )}
             {!showOnline && !activeThread && activeRoom === "recruit" && (
               <ChatRoomView
+                onChatNavigate={navigateChat}
                 onMessagePlayer={openThread}
                 appearance={appearance}
                 channelKey="recruit"
@@ -494,6 +506,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             )}
             {!showOnline && !activeThread && activeRoom === "band" && (
               <ChatRoomView
+                onChatNavigate={navigateChat}
                 onMessagePlayer={openThread}
                 appearance={appearance}
                 channelKey={bandId ? `band:${bandId}` : null}
