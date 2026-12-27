@@ -21,6 +21,7 @@ import { fmChatText } from "@/i18n/fmChat";
 import { WORLD_CHAT_STARTERS, shouldOfferWorldChatStarters } from "@/features/chat-engagement/conversationStarters";
 import { ReportSocialTargetDialog } from "@/features/social-safety/components/ReportSocialTargetDialog";
 import { useChatRoom } from "./useChatRoom";
+import { CHAT_COMMANDS, parseChatCommand, suggestChatCommands, type ChatCommandDestination } from "@/components/chat/chatCommands";
 import { ChatPlayerMenu, type ChatPlayerTarget } from "@/components/chat/ChatPlayerMenu";
 import { toast } from "sonner";
 import { DEFAULT_CHAT_APPEARANCE, CHAT_TEXT_CLASS, type ChatAppearance } from "@/components/chat/chatAppearance";
@@ -29,6 +30,7 @@ interface ChatRoomViewProps {
   channelKey: string | null;
   appearance?: Readonly<ChatAppearance>;
   onMessagePlayer?: (player: ChatPlayerTarget) => void;
+  onChatNavigate?: (destination: ChatCommandDestination) => boolean;
   emptyMessage?: string;
   lockedMessage?: string | null;
   placeholder?: string;
@@ -46,6 +48,7 @@ function ScopedChatRoomView({
   placeholder,
   appearance = DEFAULT_CHAT_APPEARANCE,
   onMessagePlayer,
+  onChatNavigate,
 }: ChatRoomViewProps) {
   const { profileId, userId } = useActiveProfile();
   const compact = appearance.density === "compact";
@@ -60,6 +63,9 @@ function ScopedChatRoomView({
   const releasePreviews = useChatReleasePreviews(messages.filter(msg => msg.channel === channelKey), profileId);
   const reactionState = useChatReactions(messages, profileId);
   const [draft, setDraft] = useState("");
+  const [commandsOpen, setCommandsOpen] = useState(false);
+  const suggestions = onChatNavigate ? (commandsOpen && !draft.trim() ? CHAT_COMMANDS : suggestChatCommands(draft)) : [];
+  const isLocalCommand = !!onChatNavigate && !!parseChatCommand(draft);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const activeSend = useRef(false);
   const retryAttempt = useRef<{ id: ReturnType<Crypto["randomUUID"]>; body: string; replyId: string | null } | null>(null);
@@ -115,7 +121,28 @@ function ScopedChatRoomView({
     const text = draft;
     const body = text.trim();
     const replyId = selectedReply?.id ?? null;
-    if (!body || sending || activeSend.current || connectionStatus === "offline") return;
+    if (!body || sending || activeSend.current) return;
+    const command = onChatNavigate ? parseChatCommand(body) : null;
+    if (command) {
+      if (command === "commands") {
+        setCommandsOpen(true);
+      } else if (command === "latest") {
+        jumpToLatest();
+        setCommandsOpen(false);
+      } else if (!onChatNavigate?.(command)) {
+        toast.error("That chat channel is not available to your current character.");
+        return;
+      } else {
+        setCommandsOpen(false);
+      }
+      setDraft("");
+      setReply(null);
+      setDeliveryFailed(false);
+      retryAttempt.current = null;
+      return;
+    }
+    if (connectionStatus === "offline") return;
+    setCommandsOpen(false);
     const previous = retryAttempt.current;
     const attempt = previous?.body === body && previous.replyId === replyId
       ? previous : { id: crypto.randomUUID(), body, replyId };
@@ -282,13 +309,16 @@ function ScopedChatRoomView({
       <ChatShareMenu key={JSON.stringify([channelKey, profileId])} draft={draft} onChange={setDraft} profileId={profileId} />
       <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={draft} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setDraft} />
       <div className={cn("border-t border-fm-border bg-fm-panel-2", compact ? "p-1.5" : "p-3")}>
+        {suggestions.length > 0 && <div className="mb-2 max-h-36 overflow-y-auto rounded border border-fm-border bg-fm-panel p-1" aria-label="Available chat commands" role="group">
+          {suggestions.map(item => <button key={item.command} type="button" className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-fm-panel-2 focus-visible:ring-2" onClick={() => {setDraft(item.command); setCommandsOpen(false); composerRef.current?.focus();}}><span className="font-mono font-semibold text-fm-accent">{item.command}</span><span className="text-fm-fg-muted">{item.description}</span></button>)}
+        </div>}
         <div className="flex items-end gap-2">
         <Textarea
           ref={composerRef}
           disabled={sending}
           rows={compact ? 1 : 2}
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {setDraft(event.target.value); setCommandsOpen(false);}}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -304,13 +334,13 @@ function ScopedChatRoomView({
           size="icon"
           className="h-10 w-10 shrink-0"
           onClick={() => void handleSend()}
-          disabled={sending || !draft.trim() || connectionStatus === "offline"}
+          disabled={sending || !draft.trim() || (connectionStatus === "offline" && !isLocalCommand)}
           aria-label={fmChatText(language, "sendMessage")}
         >
           <Send className="h-4 w-4" />
         </Button>
         </div>
-        <div className="mt-1 flex justify-between gap-2 text-[10px] text-fm-fg-muted"><span>Enter to send · Shift+Enter for a new line</span><span className={cn("tabular-nums", draft.length >= 480 && "text-fm-accent")}>{draft.length}/500</span></div>
+        <div className="mt-1 flex justify-between gap-2 text-[10px] text-fm-fg-muted"><span>Enter to send · Shift+Enter for a new line{onChatNavigate && <> · <button type="button" disabled={!!draft.trim() && !suggestChatCommands(draft).length} aria-expanded={commandsOpen || suggestions.length > 0} onClick={() => {if (draft.trim()) setDraft("");setCommandsOpen(v => !v);}} className="underline hover:text-fm-fg focus-visible:ring-2">Commands</button></>}</span><span className={cn("tabular-nums", draft.length >= 480 && "text-fm-accent")}>{draft.length}/500</span></div>
         {connectionStatus === "offline" && <p className="mt-2 text-xs text-fm-fg-muted">You are offline. Keep writing and send when you reconnect.</p>}
         {deliveryFailed && <p role="alert" className="mt-2 text-xs text-destructive">Delivery not confirmed. Your draft is preserved; send again to retry.</p>}
       </div>
