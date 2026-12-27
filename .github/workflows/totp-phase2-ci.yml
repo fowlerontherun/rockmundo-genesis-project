@@ -28,12 +28,20 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - run: npm ci
+      - id: install
+        run: npm ci
       - name: Typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run typecheck
       - name: TOTP deterministic renderer tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:totp:phase2
+      - name: TV timeline and presenter regression tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx vitest run src/features/top-of-the-pops/broadcastTimeline.test.ts src/features/top-of-the-pops/broadcastTimeline.pacing.test.ts src/features/top-of-the-pops/presenterPhraseAudio.test.ts src/features/top-of-the-pops/broadcastCaptions.test.ts
       - name: Production build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           VITE_SUPABASE_URL: "https://yztogmdixmchsmimtent.supabase.co"
           VITE_SUPABASE_PUBLISHABLE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6Inl6dG9nbWRpeG1jaHNtaW10ZW50Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5ODU0ODcsImV4cCI6MjA3MzU2MTQ4N30.vqfz_ZIvCIEXAuoSYmydg-XA6oUiPbcCc6yjfb2zL0g"
