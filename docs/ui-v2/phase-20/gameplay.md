@@ -2,6 +2,26 @@
 
 Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inventory](routes.csv) covers 497 entries and 340 distinct source paths. A static match does not certify a player action.
 
+## Teaching, Festival owners and mobile chat
+
+| Revision | Legacy passed / failed | V2 passed / failed |
+| --- | --- | --- |
+| [Main baseline 29ac6a1](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52174059239) | 7,410 / 32 | 7,410 / 32 |
+| [Intermediate 5b476ba](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52174820268) | 7,431 / 27 | 7,431 / 27 |
+| [Combined da17e63](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52176965284) | 7,434 / 24 | 7,434 / 24 |
+
+The [failure comparison](gameplay-failures-da17e63.csv) lists each case reported by Vitest. Both modes had identical failures at each revision. The intermediate run introduced two Festival failures. #5652 restores the simulation action and separates the read-only server forecast from price and availability. Neither failure recurred on the combined run. All 24 remaining cases were present at baseline.
+
+Both modes passed production build, configured lint, typecheck, route checks and Chromium entry checks. Isolated SQL replay passed. On da17e63 the expanded critical suite passed 675 checks in 90 files per mode. The combined revision includes #5652 and the regression manifest. The earlier merged code with this manifest also passed 675 checks per mode.
+
+| Change | Focused verification per mode | Still to verify on staging |
+| --- | --- | --- |
+| #5648 Teaching preview | 41 checks covering production mapping, thresholds and blocked rewards | Compare preview with settled XP and maintenance |
+| #5649, #5650, #5652 Festival planning | 46 checks including zero demand, stale drafts, explicit discard, UTC dates and launch controls | Race two owners, reopen the edition and verify final receipts |
+| #5651 Mobile room access | 26 checks plus 28 isolated Chromium grid layouts across four widths | Deliver messages between two accounts, switch profiles and check badge visibility |
+
+Release remains blocked. Outstanding failures include food wellness, balance, recording and practice contracts, festival commerce and lifecycle, and migration checks. The TV studio geometry test counts 394 meshes against a limit below 45. Preserve moving camera and presenter groups when investigating batching. No isolated authenticated staging accounts were available. First release through live performance, economic reconciliation, paid entitlements and cross-character delivery still need live verification. Keep production unchanged.
+
 ## Recovery and chat follow-up
 
 | Revision | Legacy passed / failed | V2 passed / failed | Typecheck | Production builds and browser entry |
@@ -51,13 +71,13 @@ Only the browser entry checks use Playwright. The remaining rows describe automa
 | Write, save and rehearse a first song | Schedule, completion, starter rewards, rehearsal brief | Reload between save and rehearsal and verify one reward |
 | Record, publish commercially and stream | Studio shortcut, workflow, release finance and stream ownership | Follow one recording through distribution and reconcile its first payout |
 | Arrange a set and perform | Role changes, vocals plus keys, packing and handovers, gig events and consequences | Confirm booking credits, equipment ownership and replay after reconnect |
-| Tour and attend a festival | Tour presentation, local slots, attendee recap | Book travel, cross midnight, check in and verify settlement |
-| Education, skills and employment | Day boundary, skill caps, practice errors, shift identity and settlement guards | Interrupt a course and shift and verify a single award |
+| Tour and attend a festival | Tour presentation, local slots, attendee recap, owner draft conflicts and saved ticket demand | Book travel, cross midnight, check in and verify settlement |
+| Education, skills and employment | Teaching eligibility and preview, day boundary, skill caps, practice errors, shift identity and settlement guards | Interrupt a course and shift and verify a single award |
 | Relationships and pets | Affinity and management panel | Check consent across accounts and care after switching character |
 | Inventory, equipment and crafting | Material filters, component requirements, design submission and gear fit | Check stock debit, crafted ownership and equip after reload |
 | Banking, tax, royalties and company management | Personal banking, tax amounts, income classification and accounting authority | Trace gross to net, bank and company entries, retry and reconcile balances |
 | VIP, subscriptions, permissions and isolation | Membership window, role permissions, profile-scoped preferences and notifications | Renew across expiry and switch sibling characters during an in-flight request |
-| Inbox, messages, social feeds and realtime | Notification durability, chat links, sharing and invite listeners | Verify private delivery, feed visibility and deduplication on two clients |
+| Inbox, messages, social feeds and realtime | Mobile shortcut grid, notification durability, chat links, sharing and invite listeners | Verify private delivery, feed visibility and deduplication on two clients |
 | Breaks and recovery | Calendar validation, career wear and stage readiness on #5624 | Schedule a break across a day boundary and verify the first gig after return |
 | Scheduled activities and background jobs | Day schedule, completion guards and local festival time | Retry a worker across a timezone change and resume offline progress |
 | Mobile, tablet and desktop mode | Fixture browser at 390, 768 and 1280 px, companion and explicit desktop entry | Repeat with real accounts at all five staging sizes and capture latency |
