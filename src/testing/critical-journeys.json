@@ -204,7 +204,9 @@
         "src/features/festivals/ui/festivalAttendeeRecapJourney.test.ts",
         "src/mobile/hooks/useMobileDaySchedule.orchestration.test.ts",
         "src/mobile/hooks/useMobileDaySchedule.test.ts",
-        "src/test/scheduledCompletionGuards.4225.test.ts"
+        "src/test/scheduledCompletionGuards.4225.test.ts",
+        "src/features/festival-company/ui/FestivalTicketPlanner.test.tsx",
+        "src/features/festivals/annual-plan/FestivalAnnualPlan.test.tsx"
       ]
     },
     {
@@ -221,7 +223,8 @@
         "src/features/relationships/__tests__/verifiedRelationshipAffinity.test.ts",
         "src/lib/timeAwayWellness.test.ts",
         "src/utils/__tests__/skillCatalogue.test.ts",
-        "src/utils/__tests__/skillMaintenance.test.ts"
+        "src/utils/__tests__/skillMaintenance.test.ts",
+        "src/utils/teachingOutcomeCalculator.test.ts"
       ]
     },
     {
