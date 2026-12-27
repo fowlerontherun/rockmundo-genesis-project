@@ -39,10 +39,25 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 const lerp = ([min, max]: readonly [number, number], t: number) => min + (max - min) * clamp(t, 0, 1);
 
 export function calculateTeachingOutcome(input: TeachingCalculatorInput, state: TeachingCalculatorState): TeachingOutcome {
-  const skill = TEACHABLE_SKILLS.find((s) => s.slug === input.skillId || s.id === input.skillId);
+  const skillId = input.skillId === "production" ? "technical" : input.skillId;
+  const skill = TEACHABLE_SKILLS.find((s) => s.slug === skillId || s.id === skillId);
   const fallback = TEACHABLE_SKILLS[0];
   const resolvedSkill = skill ?? fallback;
-  const policy = TEACHING_POLICIES[input.sessionType === "group_workshop" ? "group_workshop" : input.sessionType === "bandmate_coaching" || input.sessionType === "rehearsal_linked_coaching" ? "bandmate_coaching" : input.sessionType === "professional_coaching" ? "advanced_specialist_lesson" : resolvedSkill.teaching_policy_key];
+  // A basic instrument can be learned early, but a standalone instrument
+  // lesson requires a standard teacher. Band and workshop rules stay separate.
+  let policyKey = resolvedSkill.teaching_policy_key;
+  switch (input.sessionType) {
+    case "group_workshop": policyKey = "group_workshop"; break;
+    case "bandmate_coaching":
+    case "rehearsal_linked_coaching": policyKey = "bandmate_coaching"; break;
+    case "professional_coaching": policyKey = "advanced_specialist_lesson"; break;
+    case "one_off_lesson":
+      if (resolvedSkill.skill_type === "instrument" && policyKey === "foundation_lesson") {
+        policyKey = "standard_skill_lesson";
+      }
+      break;
+  }
+  const policy = TEACHING_POLICIES[policyKey];
   const blockedReasons: string[] = [];
   if (!skill || !resolvedSkill.is_teachable) blockedReasons.push("skill_not_teachable");
   if (input.teacherProfileId === input.studentProfileId) blockedReasons.push("self_teaching_blocked");
@@ -85,5 +100,11 @@ export function calculateTeachingOutcome(input: TeachingCalculatorInput, state: 
   const maintenanceAllowed = maintenance.supports_maintenance && MAINTENANCE_POLICIES[maintenance.maintenance_policy_key].qualifyingActivities.includes("teaching");
   const teacherMaintenanceCredit = maintenanceAllowed ? Number((policy.maintenanceCredit * repetitionModifier).toFixed(3)) : 0;
   const masteryXp = policy.requiresMasteryRank ? calculateMasteryRewardXp({ profileId: input.teacherProfileId, skillId: resolvedSkill.slug, specialisationId: `${resolvedSkill.slug}_teaching`, source: "teaching", sourceRecordId: input.scheduledActivityId ?? "preview", baseXp: 35, difficulty: difficultyModifier, quality: teachingQuality, durationMinutes: input.durationMinutes, repetitionCount: state.priorPairSessions ?? 0, idempotencyKey: `${input.scheduledActivityId ?? "preview"}:${input.teacherProfileId}:${input.studentProfileId}:${resolvedSkill.slug}` }) : 0;
-  return { policy, skill: resolvedSkill, eligible: blockedReasons.length === 0, blockedReasons, teachingQuality: Number(teachingQuality.toFixed(3)), teachingQualityBand: teachingQuality >= 0.9 ? "elite" : teachingQuality >= 0.68 ? "strong" : teachingQuality >= 0.45 ? "solid" : "low", studentTargetXp, teacherTeachingXp, teacherMaintenanceCredit, masteryXp, repetitionModifier, price: input.price, balanceVersion: TEACHING_BALANCE_VERSION, progressionBalanceVersion: PROGRESSION_BALANCE.version ?? PROGRESSION_BALANCE_VERSION, telemetryEvents: ["lesson_preview", ...(repetitionModifier < 1 ? ["repetition_penalty_applied"] : [])] };
+  const eligible = blockedReasons.length === 0;
+  return { policy, skill: resolvedSkill, eligible, blockedReasons, teachingQuality: Number(teachingQuality.toFixed(3)), teachingQualityBand: teachingQuality >= 0.9 ? "elite" : teachingQuality >= 0.68 ? "strong" : teachingQuality >= 0.45 ? "solid" : "low",
+    studentTargetXp: eligible ? studentTargetXp : 0,
+    teacherTeachingXp: eligible ? teacherTeachingXp : 0,
+    teacherMaintenanceCredit: eligible ? teacherMaintenanceCredit : 0,
+    masteryXp: eligible ? masteryXp : 0,
+    repetitionModifier, price: input.price, balanceVersion: TEACHING_BALANCE_VERSION, progressionBalanceVersion: PROGRESSION_BALANCE.version ?? PROGRESSION_BALANCE_VERSION, telemetryEvents: ["lesson_preview", ...(repetitionModifier < 1 ? ["repetition_penalty_applied"] : [])] };
 }
