@@ -1,0 +1,44 @@
+Suite,Case,Legacy 5e99fa1,V2 5e99fa1,Focused rerun 33c8f3e
+src/balance/__tests__/balance.test.ts,balance configuration gates > keeps XP math and simulations inside baseline gates,Fail,Fail,Pending
+src/features/direct-messages/__tests__/groupConversations.test.ts,D4 group conversation client contracts > uses the existing message send authority for direct and group threads,Fail,Fail,Suite passed both flags
+src/features/festival-company/__tests__/festivalSetupExperience.test.ts,simplified Festival company setup experience > reduces founding to four high-impact choices,Fail,Fail,Pending
+src/features/festival-company/ui/SimplifiedFestivalLineupManager.test.ts,"festival billing and confirmed-band visibility > supports choosing billing on applications, invitations and confirmed bookings",Fail,Fail,Pending
+src/features/festivals/admin/__tests__/commerceB6.database.test.ts,"festival ticket, vendor and analytics B6 database contract > keeps new tables private and exposes only permission-checked RPCs",Fail,Fail,Pending
+src/features/festivals/admin/__tests__/lifecycleB5.database.test.ts,festival organiser lifecycle B5 database contract > atomically converges accepted band bookings on a canonical contract and stage slot,Fail,Fail,Pending
+src/features/festivals/projections/migration.test.ts,annual Festival internal projection SQL > provides exact-edition ticket and line-up owner boundaries,Fail,Fail,Pending
+src/features/festivals/projections/ticketDemandAuthority.test.ts,Festival ticket demand authority > shows demand as a read-only forecast in the simplified owner flow,Fail,Fail,Pending
+src/features/festivals/ui/festivalExperienceSimplification.test.ts,Festival experience simplification > keeps annual planning focused on four player decisions,Fail,Fail,Pending
+src/features/festivals/ui/simplifiedFestivalOwnerFlow.test.ts,simplified company-owned Festival owner flow > mounts one exact-edition high-level annual planning form,Fail,Fail,Pending
+src/features/festivals/ui/simplifiedFestivalOwnerFlow.test.ts,simplified company-owned Festival owner flow > runs an edition-native automatic Festival simulation,Fail,Fail,Pending
+src/features/gig-demo-3d/venueEnvironment.test.ts,"built venue architecture > builds bounded, batched geometry for tv_studio with an initially empty audience",Fail,Fail,Pending
+src/features/social-activities/catalog.test.ts,social activity catalogue > calculates quality bands from attendance and context,Fail,Fail,Pending
+src/features/top-of-the-pops/programmeContinuity.test.ts,Top of the Pops programme continuity > keeps every deterministic between-act variant tied to the frozen ranks and stage,Fail,Fail,Suite passed both flags
+src/hooks/__tests__/messagingNotificationBatch.contract.test.ts,"notification actions, character ownership and message history regressions > offers historical pagination for both group and direct DMs",Fail,Fail,Suite passed both flags
+src/hooks/__tests__/recordingFiveIssues.contract.test.ts,recording and AI audio five-issue regression contracts > #4112 preserves the parent genre and applies acoustic only to the child take,Fail,Fail,Pending
+src/hooks/__tests__/recordingFiveIssues.contract.test.ts,"recording and AI audio five-issue regression contracts > #4113 checks both child updates and session linkage, including retry recovery",Fail,Fail,Pending
+src/hooks/__tests__/skillPracticeLifecycle.contract.test.ts,authoritative skill-practice lifecycle contract > allows only the scheduler service to complete practice and retries failures,Fail,Fail,Pending
+src/lib/api/__tests__/authSignupTriggerMigrationOrder.database.test.ts,auth signup trigger migration authority > keeps every accidental duplicate seed timestamp as a no-op,Fail,Fail,Pending
+src/lib/api/__tests__/cityFestivalPermitUi.test.ts,simplified Festival permit UI > keeps City Hall permits out of the Festival owner workflow,Fail,Fail,Pending
+src/lib/api/__tests__/cleanLabelCatalogueBootstrap.database.test.ts,legacy label catalogue clean bootstrap > does not rely on an authenticated migration session,Fail,Fail,Pending
+src/lib/api/__tests__/duplicateLeaderboardPrototypeMigration.database.test.ts,duplicate leaderboard prototype migration > does not introduce the incompatible is_active leaderboard contract,Fail,Fail,Pending
+src/lib/api/__tests__/jamActivityCompatibilityMigration.database.test.ts,jam and activity compatibility migration > does not recreate or redefine the authoritative jam system,Fail,Fail,Pending
+src/lib/api/__tests__/labelSchemaCompatibilityMigration.database.test.ts,label schema compatibility migration > extends the canonical label schema instead of recreating it,Fail,Fail,Pending
+src/lib/api/__tests__/migrationVersion153000Consolidation.database.test.ts,20250916153000 migration authority > uses canonical song ownership throughout analytics and growth,Fail,Fail,Pending
+src/lib/api/__tests__/songProfileOwnershipMigration.database.test.ts,song profile ownership migration > maps canonical song ownership through artist_id,Fail,Fail,Pending
+src/lib/cityEconomy.test.ts,"city economy calculations > models demand with music market, consumer spending, tourism, genre and competition",Fail,Fail,Pending
+src/lib/foodWellness.test.ts,food wellness model > balanced meals improve rolling nutrition within bounds and duplicate processing can be ignored,Fail,Fail,Pending
+src/lib/timeAwayWellness.test.ts,timeAwayWellness > builds capped itineraries and return readiness restrictions,Fail,Fail,Suite passed both flags
+src/lib/timeAwayWellness.test.ts,timeAwayWellness > derives sustainability from aggregate workload and treats missing history safely,Fail,Fail,Suite passed both flags
+src/lib/timeAwayWellness.test.ts,timeAwayWellness > keeps staycations affordable and effective without instant burnout cures,Fail,Fail,Suite passed both flags
+src/pages/__tests__/fiveOpenIssueRuntimeCorrections.test.ts,five remaining open issue runtime corrections > #2002 preserves initial TOTP cues until approval catalogue loads and replays after rewind,Fail,Fail,Pending
+src/pages/__tests__/fiveRemainingIssues.contract.test.ts,remaining five-issue hardening regressions > #2002 loads crowd clips into state and pauses playback on visibility and navigation,Fail,Fail,Pending
+src/pages/__tests__/fiveRemainingOperationalFixes.contract.test.ts,five unresolved operational issue regression contracts > #2002 keeps first crowd entrance and applause pending until sound catalogue loads,Fail,Fail,Pending
+src/pages/__tests__/fiveRemainingVerifiedHardening.test.ts,five still-open issue regression checks > #2002 only consumes crowd reaction cooldown after playback really starts,Fail,Fail,Pending
+src/pages/__tests__/remainingFiveRuntimeIntegrity.test.ts,"next five open issue fixes > #2002 pauses Top of the Pops crowd playback on hide/exit, resumes safely, and frees media",Fail,Fail,Pending
+src/test/adminCronCutoverMigration.contract.test.ts,admin cron monitor historical model cutover > preserves the November 8 table rather than replacing it with a view in place,Fail,Fail,Pending
+src/utils/__tests__/skillCatalogue.test.ts,canonical skill catalogue > uses explicit weighted learning attributes,Fail,Fail,Suite passed both flags
+src/utils/__tests__/skillCatalogue.test.ts,canonical skill catalogue > warns and records diagnostics for legacy regex fallback only,Fail,Fail,Suite passed both flags
+src/utils/__tests__/skillCatalogue.test.ts,skill prerequisites and availability > detects circular relationships,Fail,Fail,Suite passed both flags
+src/utils/__tests__/skillMaintenance.test.ts,skill maintenance > does not rust during grace and enforces protected floor,Fail,Fail,Suite passed both flags
+src/utils/teachingOutcomeCalculator.test.ts,teachingOutcomeCalculator > blocks under-level teachers and insufficient skill advantage,Fail,Fail,Pending
+src/utils/teachingOutcomeCalculator.test.ts,teachingOutcomeCalculator > enforces teaching skill and mastery requirements,Fail,Fail,Pending

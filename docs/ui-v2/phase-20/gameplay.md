@@ -4,15 +4,26 @@ Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inven
 
 ## December 27 refresh
 
-The expanded gate on 5e99fa1 passed **579 of 579 tests in each flag configuration** across all 74 files. The rows below record the scope of those passes. The break and recovery row uses the separate #5624 branch.
+[Full integration run 52150383660](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52150383660) on 5e99fa1 (#5620) passed typecheck, configured lint, production builds and fixture Chromium entry in each mode. The separate isolated SQL replay passed. The [same 43 cases](gameplay-failures-5e99fa1.csv) failed in both modes. This result blocks release.
 
-[Full two-mode run 52150383660](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52150383660) targets 5e99fa1 (#5620). The isolated SQL replay lab passed. It does not certify a live database. The [earlier CI run](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52142892317) had 7,321 passes and 43 failures, including wellness, recording, messaging, festivals and migration tests. See the [release register](release-blockers-2026-12-27.md) for historical migration and staging risks. Later merges #5621–5623 changed progression and messaging after this baseline.
+| VITE_UI_V2_ENABLED | Passed | Failed | Failed files | Critical checks |
+| --- | ---: | ---: | ---: | ---: |
+| false | 7,321 | 43 | 36 | 579/579 |
+| true | 7,321 | 43 | 36 | 579/579 |
+
+The critical checks are a subset measured separately. On 33c8f3e, after #5621–5627, eight suites covering ten earlier failures passed 59 tests per mode. These exercise time away, skill imports and maintenance, messaging and programme continuity. The other 33 cases remain unverified on that revision. Do not subtract focused results from the historical totals. See the [release register](release-blockers-2026-12-27.md) for migration risks.
+
+The expanded gate on 33c8f3e passed **638 of 638 tests in both modes** across 82 files, including all eight follow-up suites.
 
 ## Earlier evidence
 
 - [Baseline ae82749](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51419338552) passed route checks, baseline lint, production builds and Chromium entry checks with both flag values. Typecheck failed. [Refresh 2af4a44](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/51419961541) includes #5592–5594. Keep full-suite results separate from focused tests.
 - On the initial checkout, 362 native tests passed locally. The selected 43 files passed 255 checks per mode. The expanded [journey manifest](../../../src/testing/critical-journeys.json) includes those files, Stagecraft and the live rig regressions. Run `npm run test:critical-journeys -- --maxWorkers=2` separately with VITE_UI_V2_ENABLED=false and true and the local backend settings in the integration workflow.
-- The 63c049f plus #5597 candidate passed local typecheck and 578 critical tests per mode. Both local production builds succeeded during development. Only the browser entry checks use Playwright. The remaining rows describe automated component, logic, contract or database coverage. No isolated staging session was supplied. Every last-column scenario remains open.
+- The 63c049f plus #5597 candidate passed local typecheck and 578 critical tests per mode. Both local production builds succeeded during development.
+
+## Journey coverage
+
+Only the browser entry checks use Playwright. The remaining rows describe automated component, logic, contract or database coverage. No isolated staging session was supplied. Every last-column scenario remains open.
 
 | Player journey | Evidence in both modes | Remaining authenticated check |
 | --- | --- | --- |

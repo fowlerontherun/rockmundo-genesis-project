@@ -80,7 +80,8 @@
       ],
       "tests": [
         "src/features/gig-experience/__tests__/GigExperienceService.test.ts",
-        "src/utils/__tests__/gigPostConsequences.test.ts"
+        "src/utils/__tests__/gigPostConsequences.test.ts",
+        "src/features/top-of-the-pops/programmeContinuity.test.ts"
       ]
     },
     {
@@ -215,7 +216,10 @@
         "src/features/education/utils/educationSkillCaps.test.ts",
         "src/features/pets/PetManagementPanel.test.tsx",
         "src/features/pets/petManagement.test.ts",
-        "src/features/relationships/__tests__/verifiedRelationshipAffinity.test.ts"
+        "src/features/relationships/__tests__/verifiedRelationshipAffinity.test.ts",
+        "src/lib/timeAwayWellness.test.ts",
+        "src/utils/__tests__/skillCatalogue.test.ts",
+        "src/utils/__tests__/skillMaintenance.test.ts"
       ]
     },
     {
@@ -258,7 +262,11 @@
         "src/components/chat/ChatReleaseShare.test.ts",
         "src/features/shareable-moments/ShareMomentSheet.test.tsx",
         "src/hooks/__tests__/gameEventNotificationDurability.contract.test.ts",
-        "src/hooks/useBandInvitationsRealtime.test.tsx"
+        "src/hooks/useBandInvitationsRealtime.test.tsx",
+        "src/features/direct-messages/__tests__/directMessageKeyset.test.ts",
+        "src/features/direct-messages/__tests__/groupConversations.test.ts",
+        "src/features/direct-messages/__tests__/messageReceipt.test.ts",
+        "src/hooks/__tests__/messagingNotificationBatch.contract.test.ts"
       ]
     }
   ]
