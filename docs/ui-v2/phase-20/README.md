@@ -1,5 +1,6 @@
 # Phase 20 release record
 
+[Master gameplay validation matrix](gameplay.md) tracks the automated gate and remaining authenticated journeys.
 Refs #5444 and #5464. **Hold production on legacy.** Baseline fe2b70d includes #5484. No open PRs at initial review. All heads from #5465 through #5487 were verified as ancestors of daeed6c, including the #5476 gig follow-up. Main 19155d9 also includes #5488 and #5489. Verify all fixes on the same candidate.
 
 ## Integration evidence
