@@ -471,11 +471,18 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
                 tube(g, [[x - .02, -.13, .12], [x, -.08, .12], [x, .05, .12], [x + .02, .12, .12]], .006, black);
         }
         g.scale.setScalar(erhu ? 1 : size);
-        g.position.set(upright ? .1 : .19, upright ? (id === 'upright_bass' ? .64 : .43) : 1.4, upright ? .38 : .25);
+        // The new string-local bow/neck targets extended farther forward and
+        // lower than the previously reachable wrists on both shipped rigs.
+        // Move the instrument itself (not just its grip markers) toward the
+        // player. Keep the cello's endpin on the floor and the bow in contact.
+        const bodyX = upright ? .1 : id === 'viola' ? .17 : .19;
+        const bodyY = upright ? (id === 'upright_bass' ? .64 : id === 'cello' ? .53 : .43) : 1.4;
+        const bodyZ = erhu ? .38 : upright ? .28 : id === 'viola' ? .21 : .25;
+        g.position.set(bodyX, bodyY, bodyZ);
         if (!upright)
             g.rotation.set(Math.PI / 2, 0, -.9);
         else
-            rod(root, [.1, 0, .38], [.1, .35, .38], .009, chrome);
+            rod(root, [bodyX, 0, bodyZ], [bodyX, .35, bodyZ], .009, chrome);
         l = upright ? [.13, id === 'upright_bass' ? 1.35 : 1.06, .44] : [.42, 1.37, .48];
         r = upright ? [-.12, id === 'upright_bass' ? 1.1 : .79, .44] : [-.1, 1.43, .4];
         seated = id === 'cello' || erhu;

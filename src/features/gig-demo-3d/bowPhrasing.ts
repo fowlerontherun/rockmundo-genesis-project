@@ -24,10 +24,13 @@ export function bowPhrase(seconds:number,energy:number){
 export function bowContact(id:string,seconds:number,energy:number){
   const phrase=bowPhrase(seconds,energy);
   const upright=id==='cello'||id==='upright_bass';
-  const length=id==='upright_bass' ? .72 : id==='cello' ? .66 : id==='viola' ? .56 : .52;
-  const contactY=upright ? .18 : -.06;
+  // A shorter usable bow span and a slightly higher string contact for
+  // the larger upright models keep the frog nearer the player's arm.
+  // The contact and the visible bow still share this same local trajectory.
+  const length=id==='upright_bass' ? .64 : id==='cello' ? .56 : id==='viola' ? .56 : .52;
+  const contactY=id==='upright_bass' ? .28 : id==='cello' ? .23 : -.06;
   const contactX=(phrase.stringIndex-1.5)*.019;
   const contactZ=.13-(contactY+.2)/1.27*.018;
-  const neckY=(id==='upright_bass' ? .53 : upright ? .63 : .72)+phrase.neckOffset;
+  const neckY=(upright ? .53 : id==='viola' ? .64 : .72)+phrase.neckOffset;
   return {...phrase,length,contact:[contactX,contactY,contactZ] as const,neck:[contactX,neckY,.145] as const};
 }
