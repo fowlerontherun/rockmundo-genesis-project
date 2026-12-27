@@ -4,6 +4,8 @@ Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inven
 
 ## December 27 refresh
 
+The expanded gate on 5e99fa1 passed **579 of 579 tests in each flag configuration** across all 74 files. The rows below record the scope of those passes. The break and recovery row uses the separate #5624 branch.
+
 [Full two-mode run 52150383660](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52150383660) targets 5e99fa1 (#5620). The isolated SQL replay lab passed. It does not certify a live database. The [earlier CI run](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52142892317) had 7,321 passes and 43 failures, including wellness, recording, messaging, festivals and migration tests. See the [release register](release-blockers-2026-12-27.md) for historical migration and staging risks. Later merges #5621–5623 changed progression and messaging after this baseline.
 
 ## Earlier evidence
