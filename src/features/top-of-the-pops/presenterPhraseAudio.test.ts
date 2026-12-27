@@ -37,6 +37,21 @@ describe("TOTP reusable presenter phrase library", () => {
     expect(selectTotpReusablePresenterPhrase({ rank: 1, stableKey: "demo" }).id).toBe("number-one-its");
   });
 
+  it("does not infer previous chart history from a current rank or a show debut", () => {
+    for (let i = 0; i < 50; i++) {
+      const stableKey = String(i);
+      expect(selectTotpReusablePresenterPhrase({ rank: 1, stableKey }).id).toBe("number-one-its");
+      expect(selectTotpReusablePresenterPhrase({ rank: 8, stableKey, isNewEntry: true }).category).toBe("new_entry");
+      expect(selectTotpReusablePresenterPhrase({ rank: 8, stableKey, isDebut: true }).id).toBe("debut-its");
+      const climb = selectTotpReusablePresenterPhrase({ rank: 22, stableKey, chartMovement: 12 });
+      expect(climb.category).toBe("climber");
+      expect(["biggest-movers-its", "still-climbing"]).not.toContain(climb.id);
+      for (const rank of [NaN, Infinity, 0, 41, 2.5]) {
+        expect(selectTotpReusablePresenterPhrase({ rank, stableKey }).category).toBe("general");
+      }
+    }
+  });
+
   it("matches an authored band-led line back to its reusable phrase", () => {
     expect(matchTotpReusablePresenterPhrase("And now, it's Shockmaster!", "Shockmaster")?.id).toBe("and-now-its");
     expect(matchTotpReusablePresenterPhrase("At number one, it's Untitled Audio!", "Untitled Audio")?.id).toBe("number-one-its");

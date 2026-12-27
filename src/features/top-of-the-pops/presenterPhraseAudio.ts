@@ -153,37 +153,37 @@ function choosePhrase(ids: string[], stableKey: string): TotpReusablePresenterPh
 export function selectTotpReusablePresenterPhrase(
   context: TotpPresenterPhraseContext,
 ): TotpReusablePresenterPhrase {
-  const rank = Math.max(1, Math.min(40, Math.round(context.rank)));
-  const key = `${context.stableKey}:${rank}`;
+  const rank = Number.isInteger(context.rank) && context.rank >= 1 && context.rank <= 40
+    ? context.rank : null;
+  const key = `${context.stableKey}:${rank ?? "unknown"}`;
 
   if (context.isDebut) {
-    return choosePhrase(["debut-its", "first-time-charting", "new-this-week"], key);
+    // Show debut alone does not prove this is the artist's first chart entry.
+    return choosePhrase(["debut-its"], key);
   }
 
   if (context.isNewEntry) {
-    if (rank <= 10) {
-      return choosePhrase(["straight-top-ten-its", "latest-entry-from", "brand-new-entry-from", "new-this-week", "fresh-into-chart"], key);
-    }
     return choosePhrase(["latest-entry-from", "brand-new-entry-from", "new-this-week", "fresh-into-chart"], key);
   }
 
-  const movement = Number(context.chartMovement ?? 0);
-  if (movement >= 10) {
-    return choosePhrase(["biggest-movers-its", "climbing-chart-its", "charging-up-chart", "still-climbing"], key);
-  }
-  if (movement > 0) {
-    return choosePhrase(["climbing-chart-its", "moving-up-its", "still-climbing", "on-the-rise"], key);
+  const movement = context.chartMovement;
+  if (typeof movement === "number" && Number.isFinite(movement) && movement > 0) {
+    // A positive change proves a climb, not multiple consecutive climbs
+    // or that this act is one of the chart's biggest movers.
+    return choosePhrase(["climbing-chart-its", "moving-up-its", "charging-up-chart", "on-the-rise"], key);
   }
 
   if (context.isReturning) {
-    return choosePhrase(["back-on-totp-its", "returning-studio-its", "back-again", "another-week-for", "welcome-back-to-stage"], key);
+    return choosePhrase(["back-on-totp-its", "returning-studio-its", "welcome-back-to-stage"], key);
   }
 
   if (rank === 1) {
-    return choosePhrase(["number-one-its", "top-of-chart", "country-number-one", "number-one-again"], key);
+    // Without known prior rank, the canonical number-one announcement
+    // avoids an unsupported "again" claim and uses the stable recorded clip.
+    return choosePhrase(["number-one-its"], key);
   }
 
-  if (rank <= 10) {
+  if (rank !== null && rank <= 10) {
     return choosePhrase(["top-ten-this-week-its", "inside-top-ten", "one-of-biggest", "top-ten-hit-from", "up-next-its", "and-now-its", "please-welcome"], key);
   }
 
@@ -192,7 +192,6 @@ export function selectTotpReusablePresenterPhrase(
     "up-next-its",
     "and-now-its",
     "time-for",
-    "another-hit-from",
     "studio-ready-for",
     "here-we-go-with",
     "coming-live-from",
