@@ -62,7 +62,11 @@ describe("Top of the Pops presenter dialogue", () => {
     expect(between).toContain("Neon Vows");
     expect(between).not.toContain("Glass Parade");
     expect(between).toContain("stage b");
-    expect(between).toContain("another chart hit from Neon Vows");
+    // All deterministic variants must convey the actual frozen ranks.
+    // Do not imply an earlier hit by the next act without evidence.
+    expect(between).toContain("number 4");
+    expect(between).toContain("number 1");
+    expect(between).not.toContain("another chart hit from Neon Vows");
     expect(closing).toContain("Neon Vows");
     expect(closing).not.toContain("Glass Parade");
   });
