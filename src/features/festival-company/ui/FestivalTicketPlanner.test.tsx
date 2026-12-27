@@ -32,3 +32,50 @@ describe("festival owner ticket load recovery", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("saved ticket demand and concurrent planning", () => {
+  const mutate = vi.fn();
+  function load(version: number, demand: number | null) {
+    vi.mocked(useFestivalTicketPlan).mockReturnValue({
+      data: {
+        festivalCompanyId: "owner", festivalDates: ["2027-04-01"], usableSiteCapacity: 200,
+        planningVersion: version, canWrite: true, ready: false,
+        ticketPlan: demand === null ? null : { currencyCode: "GBP", expectedSellThroughBasisPoints: demand },
+        products: [], releasePhases: [], capacityAllocations: [],
+      },
+    } as unknown as ReturnType<typeof useFestivalTicketPlan>);
+  }
+  beforeEach(() => {
+    mutate.mockReset();
+    vi.mocked(useFestivalSitePlan).mockReturnValue({ data: { ready: true } } as ReturnType<typeof useFestivalSitePlan>);
+    vi.mocked(useSaveFestivalTicketPlan).mockReturnValue({ isPending: false, mutate } as unknown as ReturnType<typeof useSaveFestivalTicketPlan>);
+  });
+
+  it("never presents the initial draft assumption as a server forecast", () => {
+    load(1, null);
+    render(<FestivalTicketPlanner festivalCompanyId="owner" />);
+    expect(screen.getByText(/Save your price and availability/)).toBeVisible();
+    expect(screen.queryByText(/80%/)).toBeNull();
+  });
+
+  it("preserves local edits but blocks overwriting a newer plan until explicitly reloaded", () => {
+    load(1, 7250);
+    const view = render(<FestivalTicketPlanner festivalCompanyId="owner" />);
+    const price = screen.getByLabelText(/Standard ticket price/);
+    expect(screen.getByText(/72.5%/)).toBeVisible();
+    fireEvent.change(price, { target: { value: "42" } });
+    expect(screen.queryByText(/72.5%/)).toBeNull();
+    load(2, 0);
+    view.rerender(<FestivalTicketPlanner festivalCompanyId="owner" />);
+    expect(price).toHaveValue("42");
+    const save = screen.getByRole("button", { name: "Save choices" });
+    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    expect(mutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Discard edits and reload/ }));
+    expect(screen.getByText(/Forecast sell-through: 0%/)).toBeVisible();
+    fireEvent.change(price, { target: { value: "25" } });
+    fireEvent.click(save);
+    expect(mutate.mock.calls[0][0].expectedVersion).toBe(2);
+  });
+});
