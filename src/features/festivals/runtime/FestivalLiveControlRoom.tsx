@@ -204,7 +204,7 @@ export function FestivalLiveControlRoom({
                 </p>}
                 <Button size="lg" disabled={availability.isPending || availability.isError || readinessQuery.isError || !readiness.canRun || readiness.blockers.length > 0 || runMutation.isPending || openMutation.isPending} onClick={() => runMutation.mutate(readiness.editionVersion)}>
                   <Play className="mr-2 h-4 w-4" />
-                  {runMutation.isPending ? "Simulating Festival…" : "Run Festival and complete edition"}
+                  {runMutation.isPending ? "Simulating Festival…" : "Simulate and complete edition"}
                 </Button>
               </>
             ) : null}

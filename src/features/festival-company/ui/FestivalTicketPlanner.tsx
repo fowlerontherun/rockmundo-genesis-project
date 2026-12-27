@@ -1,3 +1,4 @@
+import { FestivalDemandForecast } from "./FestivalDemandForecast";
 import "@/components/fm/ui-v2.css";
 import { uiV2Class } from "@/config/uiV2";
 import { useEffect, useRef, useState } from "react";
@@ -347,12 +348,7 @@ export function FestivalTicketPlanner({
               value={capacityInput ?? admission.capacityLimit}
               onChange={(event) => { setCapacityInput(event.target.value); const capacity = parseFestivalCapacity(event.target.value, data.usableSiteCapacity); if (capacity !== null) updateCapacity(capacity); }}
             />
-            <p className="text-xs text-muted-foreground">
-              {stale ? "Reload the saved plan to see the latest forecast." :
-                dirty || invalidInputs || demand == null
-                  ? "Save your price and availability to recalculate demand."
-                  : `Forecast sell-through: ${demand / 100}%`}
-            </p>
+            <FestivalDemandForecast stale={stale} changed={dirty || invalidInputs} basisPoints={demand} />
           </div>
         </CardContent>
       </Card>
