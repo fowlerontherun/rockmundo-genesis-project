@@ -84,7 +84,7 @@ export function MobileInstantChat() {
                 setParams((current) => { const next = new URLSearchParams(current); next.set("room", room.id); return next; }, { replace: true });
               }}
               className={cn(
-                "rm-tap relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[10px] font-medium text-fm-fg-muted",
+                "rm-tap relative flex min-h-12 min-w-[3.5rem] shrink-0 grow flex-col items-center justify-center gap-1 rounded-lg px-1 text-[10px] font-medium text-fm-fg-muted",
                 active && "bg-fm-panel text-fm-accent ring-1 ring-inset ring-fm-accent",
               )}
             >
