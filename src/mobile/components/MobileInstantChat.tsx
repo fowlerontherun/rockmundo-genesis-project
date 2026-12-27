@@ -1,3 +1,5 @@
+import { ChatChannelDirectory, useChatChannelShortcuts } from "@/components/chat/ChatChannelDirectory";
+import { visibleChannelShortcuts } from "@/components/chat/chatChannelPreferences";
 import { CityChatChannel } from "@/components/chat/CityChatChannel";
 import { Disc3, MapPin } from "lucide-react";
 import { FestivalChatChannel } from "@/components/chat/FestivalChatChannel";
@@ -35,7 +37,10 @@ const rooms = [
 export function MobileInstantChat() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { profileId } = useActiveProfile();
+  const { profileId, userId } = useActiveProfile();
+  const channelPrefs = useChatChannelShortcuts(userId, profileId);
+  const [showChannels, setShowChannels] = useState(false);
+  useEffect(() => setShowChannels(false), [userId, profileId]);
   useChatPresenceHeartbeat(profileId);
   const visiblePresence = useVisibleChatPresence(profileId);
   const presenceSummary = visiblePresence.isError || !visiblePresence.data ? null : visiblePresenceSummary(visiblePresence.data);
@@ -67,13 +72,14 @@ export function MobileInstantChat() {
     [friendships],
   );
 
+  const visibleRooms = visibleChannelShortcuts(channelPrefs.shortcuts, activeRoom);
   const selectedRoom = rooms.find((room) => room.id === activeRoom)!;
   const RoomIcon = selectedRoom.icon;
 
   return (
     <div className={uiV2Class ? "rm-mobile-conversation rm-game-panel flex min-w-0 min-h-[260px] flex-col overflow-hidden rounded-lg border bg-card" : "flex h-[max(320px,calc(100dvh-13rem))] min-h-0 flex-col overflow-hidden rounded-xl border border-fm-border bg-fm-panel shadow-sm"}>
       <div className="flex shrink-0 overflow-x-auto gap-1 border-b border-fm-border bg-fm-panel-2/60 p-1.5">
-        {rooms.map((room) => {
+        {rooms.filter(room => visibleRooms.includes(room.id)).map((room) => {
           const Icon = room.icon;
           const active = activeRoom === room.id;
           return (
@@ -100,6 +106,8 @@ export function MobileInstantChat() {
         })}
       </div>
 
+      <div className="flex shrink-0 items-center justify-end border-b px-2 py-1"><button type="button" aria-expanded={showChannels} onClick={() => setShowChannels(v => !v)} className="min-h-11 rounded border px-3 text-xs font-medium">Channels</button></div>
+      {showChannels && <ChatChannelDirectory key={JSON.stringify([userId, profileId])} rooms={rooms} shortcuts={channelPrefs.shortcuts} onToggle={channelPrefs.toggle} onReset={channelPrefs.reset} hasBand={!!bandId} onClose={() => setShowChannels(false)} onOpen={id => { setShowChannels(false); setShowOnline(false); setActiveRoom(id); setParams(current => { const next = new URLSearchParams(current); next.set("room", id); return next; }, { replace: true }); }} />}
       <div className={uiV2Class ? "flex flex-wrap shrink-0 min-w-0 items-center gap-2 border-b px-2 py-1 text-sm font-semibold [overflow-wrap:anywhere]" : "flex shrink-0 items-center gap-2 border-b border-fm-border px-3 py-2 text-sm font-semibold text-fm-fg"}><RoomIcon className="h-4 w-4 text-fm-accent" />{showOnline ? "Online players" : activeRoom === "band" ? bandName : selectedRoom.label}<button type="button" aria-pressed={showOnline} onClick={()=>setShowOnline(v=>!v)} className="ml-auto min-h-11 rounded border px-2 text-xs font-medium">{showOnline?"Back to chat":`Online players${presenceSummary ? ` (${presenceSummary.label})` : ""}`}</button></div>
       <div className="flex min-h-0 flex-1 flex-col">
         {showOnline && profileId && <ChatOnlinePlayers key={profileId} profileId={profileId} onMessage={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
