@@ -60,10 +60,15 @@ const percentScale = (value: unknown, fallback = 1) => {
   return Math.max(.1, Math.min(4, number > 10 ? number / 100 : number));
 };
 
-const signedPercent = (value: unknown, maxWorld: number, fallback = 0) => {
+// Creator sliders use whole percentages, including +/-1. The old heuristic
+// interpreted those two positions as +/-100%, causing a one-step garment jump.
+// Legacy offset aliases and fractional imported values retain normalized units.
+const signedPercent = (value: unknown, maxWorld: number, creatorSlider = false) => {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return 0;
   const number = Number(value);
-  if (!Number.isFinite(number)) return fallback;
-  const normalized = Math.abs(number) > 1 ? number / 100 : number;
+  if (!Number.isFinite(number)) return 0;
+  const normalized = Math.abs(number) > 1 || (creatorSlider && Number.isInteger(number))
+    ? number / 100 : number;
   return Math.max(-1, Math.min(1, normalized)) * maxWorld;
 };
 
@@ -140,8 +145,8 @@ export function buildRichGarmentVisualSpec(item: ClothingItem, variant?: Clothin
     scaleX: baseScale[0] * oversize * clamp(render.scale ? Number(render.scale) / 100 : 1, 0.7, 1.4, 1) * clamp(Number(garment.widthScale ?? garment.width_scale ?? 100) / 100, .7, 1.4, 1),
     scaleY: baseScale[1] * clamp(garment.lengthScale ?? garment.length_scale, 0.7, 1.35, 1) * clamp(Number(garment.bodyLengthScale ?? garment.body_length_scale ?? 100) / 100, .65, 1.5, 1),
     scaleZ: baseScale[2] * (fitName === 'oversized' ? 1.12 : fitName === 'skinny' ? 0.92 : 1),
-    y: baseY + signedPercent(render.bodyOffsetY ?? render.body_offset_y ?? render.offsetY ?? render.offset_y, .35),
-    z: signedPercent(render.depthOffset ?? render.depth_offset, .2),
+    y: baseY + signedPercent(render.bodyOffsetY ?? render.body_offset_y ?? render.offsetY ?? render.offset_y, .35, render.bodyOffsetY != null),
+    z: signedPercent(render.depthOffset ?? render.depth_offset, .2, render.depthOffset != null),
     flare,
     distress: percent01(wear.distress ?? wear.distressIntensity ?? wear.distress_intensity, /distress|stage-worn/.test(String(wear.condition || '')) ? 0.45 : 0),
     patternScale: percentScale(patternConfig.scale, 1),
@@ -153,7 +158,7 @@ export function buildRichGarmentVisualSpec(item: ClothingItem, variant?: Clothin
     collar,
     closure,
     length,
-    bodyOffsetX: signedPercent(render.bodyOffsetX ?? render.body_offset_x ?? render.offsetX ?? render.offset_x, .35),
+    bodyOffsetX: signedPercent(render.bodyOffsetX ?? render.body_offset_x ?? render.offsetX ?? render.offset_x, .35, render.bodyOffsetX != null),
     drape: percent01(fit.drape, .5),
     taper: percent01(fit.taper, .25),
     thickness: percent01(materialConfig.thickness, .5),

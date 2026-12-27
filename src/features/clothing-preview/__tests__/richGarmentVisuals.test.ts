@@ -87,8 +87,39 @@ describe('richGarmentVisuals', () => {
     expect(spec.metalness).toBeCloseTo(.37);
     expect(spec.patternScale).toBeCloseTo(2.74);
     expect(spec.opacity).toBe(1);
+    // The creator's 12% and -8% controls are small proportional offsets,
+    // not maximum displacement from the avatar.
+    expect(spec.bodyOffsetX).toBeCloseTo(.042);
+    expect(spec.y).toBeCloseTo(1.142);
+  });
+
+  it('keeps creator offset steps continuous through zero', () => {
+    for (const value of [-2, -1, 0, 1, 2]) {
+      const spec = buildRichGarmentVisualSpec(item({
+        render_config: { bodyOffsetX: value, bodyOffsetY: value, depthOffset: value },
+      }));
+      expect(spec.bodyOffsetX).toBeCloseTo(value * .0035);
+      expect(spec.y).toBeCloseTo(1.17 + value * .0035);
+      expect(spec.z).toBeCloseTo(value * .002);
+    }
+  });
+
+  it('preserves legacy normalized aliases and fractional imports', () => {
+    const spec = buildRichGarmentVisualSpec(item({
+      render_config: { offsetX: 1, offsetY: -.5, depthOffset: -.5 },
+    }));
     expect(spec.bodyOffsetX).toBe(.35);
-    expect(spec.y).toBeLessThan(1.15);
+    expect(spec.y).toBeCloseTo(.995);
+    expect(spec.z).toBeCloseTo(-.1);
+  });
+
+  it('rejects invalid offsets without shifting garments', () => {
+    const spec = buildRichGarmentVisualSpec(item({
+      render_config: { bodyOffsetX: true, bodyOffsetY: "invalid", depthOffset: Infinity } as any,
+    }));
+    expect(spec.bodyOffsetX).toBe(0);
+    expect(spec.y).toBe(1.17);
+    expect(spec.z).toBe(0);
   });
 
   it('carries garment construction choices into the render spec', () => {
@@ -107,13 +138,15 @@ describe('richGarmentVisuals', () => {
     const spec = buildRichGarmentVisualSpec(item({
       material_config: { roughness: 999, metallic: -8 },
       pattern_config: { scale: 999, rotation: 999 },
-      render_config: { scale: 1000, offsetY: 50, depthOffset: -50 },
+      render_config: { scale: 1000, offsetY: 500, depthOffset: -500, bodyOffsetX: 999 },
     }));
     expect(spec.roughness).toBe(1);
     expect(spec.metalness).toBe(0);
     expect(spec.patternScale).toBe(4);
     expect(spec.patternRotation).toBe(360);
-    expect(spec.y).toBeLessThanOrEqual(1.5);
+    expect(spec.y).toBeCloseTo(1.52);
     expect(spec.z).toBe(-.2);
+    expect(spec.bodyOffsetX).toBe(.35);
+    expect(spec.scaleX).toBeLessThanOrEqual(.54 * 1.4);
   });
 });
