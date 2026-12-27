@@ -63,6 +63,10 @@ describe("saved ticket demand and concurrent planning", () => {
     const view = render(<FestivalTicketPlanner festivalCompanyId="owner" />);
     const price = screen.getByLabelText(/Standard ticket price/);
     expect(screen.getByText(/72.5%/)).toBeVisible();
+    expect(screen.getByText(/72.5%/).tagName).toBe("OUTPUT");
+    expect([...view.container.querySelectorAll("input, select, textarea")]).toEqual([
+      price, screen.getByLabelText("Tickets available"),
+    ]);
     fireEvent.change(price, { target: { value: "42" } });
     expect(screen.queryByText(/72.5%/)).toBeNull();
     load(2, 0);
