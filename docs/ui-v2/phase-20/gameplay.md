@@ -2,6 +2,22 @@
 
 Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inventory](routes.csv) covers 497 entries and 340 distinct source paths. A static match does not certify a player action.
 
+## Meal history and TV studio performance
+
+| Revision | Legacy passed / failed | V2 passed / failed |
+| --- | --- | --- |
+| [Main at dispatch 0f91747](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52179972812) | 7,432 / 26 | 7,432 / 26 |
+| [Combined candidate 8162700](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52180306340) | 7,439 / 23 | 7,439 / 23 |
+
+The [case comparison](gameplay-failures-8162700.csv) shows no new failures. The candidate includes main through 1778307. Two Festival cases cleared with #5652. The third was the meal snapshot in #5654. Both configurations passed production builds, lint, typecheck, route and Chromium entry checks. The isolated replay lab passed. The candidate also passed 693 critical checks across 92 files per mode.
+
+| System | Evidence | Remaining check |
+| --- | --- | --- |
+| Wellness and interrupted meals, #5654 | 17 tests per flag in both Los Angeles and Kiritimati. Duplicate, future and invalid events no longer affect the model. Missed meals accrue over the UTC day. | Confirm the proposed nutrition balance against real character history and server settlement. |
+| TV studio performance, #5655 | The same seed produced 250 meshes, down from 394. Independent head transforms, geometry ownership and shadow settings passed. 32 of 33 focused checks passed per flag. | The existing under-45 mesh budget still fails. Measure frame times and inspect moving cameras and crew on real devices. |
+
+Rollout remains blocked by 23 failures per mode and missing authenticated staging evidence across the journeys below. The [separate live-gig SQL gate](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52179191393/job/161352308090) still fails at migration 20260722102540 because the earlier bank_accounts table lacks profile_id (DB-C01). No production database changes.
+
 ## Teaching, Festival owners and mobile chat
 
 | Revision | Legacy passed / failed | V2 passed / failed |
