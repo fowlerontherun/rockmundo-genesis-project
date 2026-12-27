@@ -132,10 +132,11 @@ Deno.serve(async (req) => {
     }
     const songMap = new Map<string, RecordingSong>()
     if (songIds.length > 0) {
-      const { data: songRows } = await supabase
+      const { data: songRows, error: songRowsError } = await supabase
         .from('songs')
         .select('id, quality_score, title, genre, lyrics, user_id, profile_id, band_id, parent_song_id, source_recording_session_id, version, duration_seconds, duration_display, songwriting_project_id')
         .in('id', songIds)
+      if (songRowsError) throw songRowsError
       for (const row of songRows || []) songMap.set(row.id, row)
     }
     const sessions = (rawSessions || []).map((s) => ({ ...s, songs: s.song_id ? songMap.get(s.song_id) || null : null }))
@@ -149,6 +150,24 @@ Deno.serve(async (req) => {
         if (claimError) throw claimError
         if (!claimId) continue
         completionClaimId = claimId
+
+        // Never grant recording XP or finalize without the booked song.
+        if (!session.song_id || !session.songs) {
+          throw new Error('recording_booked_song_missing')
+        }
+        // Use the original solo booking identity for every subsequent stage.
+        // A currently active sibling is not evidence of who booked the session.
+        const soloProfileId = session.band_id ? null : session.profile_id
+        if (!session.band_id) {
+          if (!soloProfileId || !session.user_id) {
+            throw new Error('recording_solo_booking_identity_missing')
+          }
+          const { data: soloOwner, error: soloOwnerError } = await supabase
+            .from('profiles').select('id')
+            .eq('id', soloProfileId).eq('user_id', session.user_id).maybeSingle()
+          if (soloOwnerError) throw soloOwnerError
+          if (!soloOwner?.id) throw new Error('recording_solo_booking_identity_mismatch')
+        }
 
         // #4104: read booked attendance exactly once and use the same
         // participant snapshot for location AND performance/XP calculations.
@@ -232,25 +251,16 @@ Deno.serve(async (req) => {
               }
             }
           } else {
-            let soloProfileId = session.profile_id || null
-            if (!soloProfileId && session.user_id) {
-              const { data: activeProfile } = await supabase
-                .from('profiles')
-                .select('id')
-                .eq('user_id', session.user_id)
-                .eq('is_active', true)
-                .is('died_at', null)
-                .maybeSingle()
-              soloProfileId = activeProfile?.id || null
-            }
-
             if (soloProfileId) {
-              const { data: profile } = await supabase
+              const { data: profile, error: soloLocationError } = await supabase
                 .from('profiles')
                 .select('id, user_id, display_name, username, current_city_id, is_traveling, travel_arrives_at')
                 .eq('id', soloProfileId)
+                .eq('user_id', session.user_id)
                 .maybeSingle()
-              if (profile && profile.current_city_id !== locationCityId) {
+              if (soloLocationError) throw soloLocationError
+              if (!profile) throw new Error('recording_solo_booking_identity_mismatch')
+              if (profile.current_city_id !== locationCityId) {
                 const { data: currentCity } = profile.current_city_id
                   ? await supabase.from('cities').select('id, name, country').eq('id', profile.current_city_id).maybeSingle()
                   : { data: null }
@@ -325,12 +335,6 @@ Deno.serve(async (req) => {
           : { data: [] as Array<{ profile_id: string | null; user_id: string | null; instrument_role: string | null; role: string | null; member_status: string | null }>, error: null }
         if (memberRowsError) throw memberRowsError
 
-        let soloProfileId = session.profile_id || null
-        if (!session.band_id && !soloProfileId && session.user_id) {
-          const { data: activeSoloProfile } = await supabase
-            .from('profiles').select('id').eq('user_id', session.user_id).eq('is_active', true).is('died_at', null).maybeSingle()
-          soloProfileId = activeSoloProfile?.id || null
-        }
         const soloProfiles = !session.band_id
           ? [{ profile_id: soloProfileId, user_id: session.user_id, instrument_role: 'lead_vocals', role: 'lead_vocals' }]
           : []
@@ -573,8 +577,10 @@ Deno.serve(async (req) => {
           } else {
             const songUpdate: Record<string, unknown> = { quality_score: newQuality, status: 'recorded', updated_at: new Date().toISOString() }
             if (session.band_id) songUpdate.band_id = session.band_id
-            const { error: songUpdateError } = await supabase.from('songs').update(songUpdate).eq('id', session.song_id)
+            const { data: updatedSong, error: songUpdateError } = await supabase
+              .from('songs').update(songUpdate).eq('id', session.song_id).select('id').maybeSingle()
             if (songUpdateError) throw songUpdateError
+            if (updatedSong?.id !== session.song_id) throw new Error('recording_song_update_not_confirmed')
             if (!songUpdateError) {
               try {
                 const { data: songData } = await supabase.from('songs').select('audio_url, audio_generation_status').eq('id', session.song_id).single()
