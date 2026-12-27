@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,10 +7,9 @@ import { completeSocialActivity, respondSocialActivity } from "./service";
 
 export interface SocialActivityParticipant {
   activity_id: string;
-  player_id: string;
-  invitation_status: string;
-  attendance_status: string;
-  cost_share: number | null;
+  profile_id: string;
+  response: string;
+  attended: boolean;
   profiles?: { id: string; username: string | null; display_name: string | null } | null;
 }
 
@@ -26,24 +26,54 @@ export interface SocialActivityDetailRow {
   duration_minutes: number;
   cost_payer: string;
   estimated_cost: number | null;
-  actual_cost: number | null;
   visibility: string;
   completed_at: string | null;
-  cancelled_at: string | null;
   social_activity_participants?: SocialActivityParticipant[];
 }
 
 const ACTIVITY_SELECT = `
   id, activity_type, host_player_id, band_id, title, description, status,
-  start_at, end_at, duration_minutes, cost_payer, estimated_cost, actual_cost,
-  visibility, completed_at, cancelled_at,
-  social_activity_participants (
-    activity_id, player_id, invitation_status, attendance_status, cost_share,
-    profiles:player_id ( id, username, display_name )
-  )
+  start_at, end_at, duration_minutes, cost_payer, estimated_cost, visibility, completed_at,
+  mine:social_activity_participants!inner(profile_id),
+  social_activity_participants(activity_id, profile_id, response, attended)
 `;
 
-/** Every social activity the active character can see (hosted, invited or band-visible). */
+// The account can own several characters. Scope before pagination and again
+// before loading names. The create RPC inserts an accepted row for the host.
+function activityQuery(profileId: string) {
+  return supabase.from("social_activities").select(ACTIVITY_SELECT).eq("mine.profile_id", profileId);
+}
+
+async function withNames(rows: SocialActivityDetailRow[], profileId: string) {
+  const visible = rows.filter(row => row.host_player_id === profileId ||
+    row.social_activity_participants?.some(p => p.profile_id === profileId));
+  const ids = [...new Set(visible.flatMap(row => row.social_activity_participants?.map(p => p.profile_id) ?? []))];
+  if (!ids.length) return visible;
+  const { data, error } = await supabase.from("profiles").select("id, username, display_name").in("id", ids);
+  // A name lookup failure must not prevent a response or completion.
+  const names = new Map((error ? [] : data ?? []).map(profile => [profile.id, profile]));
+  return visible.map(row => ({
+    ...row,
+    social_activity_participants: row.social_activity_participants?.map(p => ({ ...p, profiles: names.get(p.profile_id) })),
+  }));
+}
+
+export function useActivityClock(rows: SocialActivityDetailRow[]) {
+  const [, refresh] = useState(0);
+  const now = Date.now();
+  const next = rows.reduce((earliest, row) => {
+    if (row.status !== "scheduled") return earliest;
+    const start = Date.parse(row.start_at), end = Date.parse(row.end_at);
+    return Math.min(earliest, start > now ? start : end > now ? end : Infinity);
+  }, Infinity);
+  useEffect(() => {
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => refresh(n => n + 1), Math.min(2147483647, Math.max(0, next - Date.now())));
+    return () => window.clearTimeout(timer);
+  }, [next, now]);
+  return now;
+}
+
 export function useSocialActivities() {
   const { profileId } = useActiveProfile();
 
@@ -52,13 +82,15 @@ export function useSocialActivities() {
     enabled: !!profileId,
     staleTime: 30_000,
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("social_activities")
-        .select(ACTIVITY_SELECT)
-        .order("start_at", { ascending: true })
-        .limit(200);
-      if (error) throw error;
-      return (data ?? []) as SocialActivityDetailRow[];
+      if (!profileId) return [];
+      // A long history must not crowd invitations out of the first page.
+      const [scheduled, history] = await Promise.all([
+        activityQuery(profileId).eq("status", "scheduled").order("start_at").limit(200),
+        activityQuery(profileId).eq("status", "completed").order("end_at", { ascending: false }).limit(50),
+      ]);
+      if (scheduled.error) throw scheduled.error;
+      if (history.error) throw history.error;
+      return withNames([...(scheduled.data ?? []), ...(history.data ?? [])], profileId);
     },
   });
 }
@@ -70,13 +102,12 @@ export function useSocialActivity(activityId?: string) {
     queryKey: ["social-activity", activityId, profileId],
     enabled: !!activityId && !!profileId,
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("social_activities")
-        .select(ACTIVITY_SELECT)
+      if (!profileId || !activityId) return null;
+      const { data, error } = await activityQuery(profileId)
         .eq("id", activityId)
         .maybeSingle();
       if (error) throw error;
-      return (data ?? null) as SocialActivityDetailRow | null;
+      return data ? (await withNames([data], profileId))[0] ?? null : null;
     },
   });
 }
@@ -96,7 +127,7 @@ export function useSocialActivityActions() {
       invalidate();
       toast.success(
         variables.response === "accepted"
-          ? "Invitation accepted — it is now in your diary."
+          ? "Invitation accepted."
           : variables.response === "declined"
             ? "Invitation declined."
             : "Activity cancelled."
@@ -117,31 +148,23 @@ export function useSocialActivityActions() {
   return { respond, complete };
 }
 
-export function categorizeSocialActivities(rows: SocialActivityDetailRow[], profileId: string | null) {
-  const now = Date.now();
+export function categorizeSocialActivities(rows: SocialActivityDetailRow[], profileId: string | null, now = Date.now()) {
   const myEntry = (row: SocialActivityDetailRow) =>
-    row.social_activity_participants?.find((p) => p.player_id === profileId) ?? null;
+    row.social_activity_participants?.find((p) => p.profile_id === profileId) ?? null;
 
-  const invitations = rows.filter(
-    (row) => myEntry(row)?.invitation_status === "pending" && !["cancelled", "completed", "expired"].includes(row.status)
+  const scheduled = rows.filter(row => row.status === "scheduled");
+  const future = scheduled.filter(row => Date.parse(row.start_at) > now);
+  const invitations = future.filter(
+    (row) => myEntry(row)?.response === "pending"
   );
-  const hosting = rows.filter((row) => row.host_player_id === profileId && !["completed", "cancelled"].includes(row.status));
-  const upcoming = rows.filter(
-    (row) =>
-      new Date(row.start_at).getTime() >= now &&
-      !["completed", "cancelled", "expired"].includes(row.status) &&
-      ["host", "accepted"].includes(myEntry(row)?.invitation_status ?? "")
-  );
-  const readyToComplete = rows.filter(
-    (row) =>
-      row.host_player_id === profileId &&
-      new Date(row.end_at).getTime() <= now &&
-      !["completed", "cancelled", "expired"].includes(row.status)
-  );
+  const hosting = future.filter(row => row.host_player_id === profileId);
+  const upcoming = scheduled.filter(row => Date.parse(row.end_at) > now &&
+    (row.host_player_id === profileId || myEntry(row)?.response === "accepted"));
+  const readyToComplete = scheduled.filter(row => row.host_player_id === profileId && Date.parse(row.end_at) <= now);
   const completed = rows
     .filter((row) => row.status === "completed")
     .sort((a, b) => new Date(b.end_at).getTime() - new Date(a.end_at).getTime());
-  const bandActivities = rows.filter((row) => !!row.band_id && !["completed", "cancelled"].includes(row.status));
+  const bandActivities = scheduled.filter(row => !!row.band_id && Date.parse(row.end_at) > now);
 
   return { invitations, hosting, upcoming, readyToComplete, completed, bandActivities };
 }

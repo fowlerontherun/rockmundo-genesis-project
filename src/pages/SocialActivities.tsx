@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { SOCIAL_ACTIVITY_CATALOG } from "@/features/social-activities/catalog";
 import {
+  useActivityClock,
   categorizeSocialActivities,
   useSocialActivities,
   useSocialActivityActions,
@@ -90,7 +91,7 @@ export default function SocialActivities() {
   const { data, isLoading, isError, refetch } = useSocialActivities();
   const { respond, complete } = useSocialActivityActions();
   const rows = data ?? [];
-  const groups = categorizeSocialActivities(rows, profileId);
+  const groups = categorizeSocialActivities(rows, profileId, useActivityClock(rows));
 
   const suggested = SOCIAL_ACTIVITY_CATALOG.filter((a) =>
     ["coffee", "team_dinner", "tour_downtime", "conflict_resolution", "quiet_catch_up", "gig_afterparty"].includes(a.activity_type)
@@ -141,7 +142,7 @@ export default function SocialActivities() {
               </>
             )}
           />
-          <Section title="Upcoming" description="Confirmed plans in your diary." rows={groups.upcoming} />
+          <Section title="Upcoming and ongoing" description="Plans you have accepted." rows={groups.upcoming} />
           <Section
             title="Hosting"
             description="Activities you arranged."
