@@ -53,3 +53,32 @@ describe("food wellness model", () => {
     expect(chooseMealPlanOption(DEFAULT_FOOD_DEFINITIONS, "budget", 0, 0)?.id).toBe("free_water");
   });
 });
+
+describe("meal history recovery", () => {
+  const meal = { id: "lunch", food: food("standard_restaurant_meal"), consumedAt: at(2) };
+
+  it("ignores retries, future bookings, invalid timestamps and expired meals", () => {
+    const history = [
+      { ...meal, applied: false }, meal, { ...meal },
+      { ...meal, id: "later", consumedAt: at(-1) },
+      { ...meal, id: "expired", consumedAt: at(73) },
+      { ...meal, id: "invalid", consumedAt: new Date(NaN) },
+    ];
+    expect(buildNutritionSnapshot(history, now)).toEqual(buildNutritionSnapshot([meal], now));
+  });
+
+  it("applies repeat penalties in consumption order even when newest records arrive first", () => {
+    const earlier = { ...meal, id: "early", consumedAt: at(5), sourceQuality: 15 };
+    const later = { ...meal, sourceQuality: 98 };
+    expect(buildNutritionSnapshot([later, earlier], now)).toEqual(buildNutritionSnapshot([earlier, later], now));
+  });
+
+  it("starts the UTC day without charging for future meals", () => {
+    const midnight = at(12);
+    expect(buildNutritionSnapshot([], midnight, 55).nutritionScore).toBe(55);
+    expect(buildNutritionSnapshot([], now, 55).nutritionScore).toBe(48);
+    const yesterday = { ...meal, consumedAt: new Date(midnight.getTime() - 1) };
+    expect(buildNutritionSnapshot([yesterday], midnight).meaningfulMealsToday).toBe(0);
+    expect(buildNutritionSnapshot([{ ...meal, consumedAt: midnight }], midnight).meaningfulMealsToday).toBe(1);
+  });
+});
