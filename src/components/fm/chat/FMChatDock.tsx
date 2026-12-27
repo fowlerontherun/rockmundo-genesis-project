@@ -22,6 +22,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useChatDock } from "./ChatDockContext";
 import { ChatRoomView } from "./ChatRoomView";
+import { ChatAppearanceSettings, useChatAppearance } from "./ChatAppearanceSettings";
+import { CHAT_CHANNEL_COLOR } from "@/components/chat/chatAppearance";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import type { PrimaryBandRecord } from "@/hooks/usePrimaryBand";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -39,6 +41,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
   const { pathname } = useLocation();
   const { profileId: myProfileId, userId: authUserId } = useActiveProfile();
   useChatPresenceHeartbeat(myProfileId);
+  const { appearance, updateAppearance } = useChatAppearance(authUserId, myProfileId);
   const [showOnline, setShowOnline] = useState(false);
   const { language } = useTranslation();
   const { open, setOpen, threads, openThread, closeThread, reset } = useChatDock();
@@ -348,7 +351,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
 
   return (
     <div className="fixed bottom-0 left-3 z-40 max-w-[calc(100vw-1.5rem)] pointer-events-none">
-      <div className={cn("pointer-events-auto bg-fm-panel border border-fm-border border-b-0 rounded-t-xl shadow-2xl flex flex-col overflow-hidden", open && expanded ? "w-[min(760px,calc(100vw-1.5rem))]" : "w-[min(460px,calc(100vw-1.5rem))]")}>
+      <div className={cn("pointer-events-auto border border-fm-border border-b-0 rounded-t-xl shadow-2xl flex flex-col overflow-hidden", open && appearance.translucent ? "bg-fm-panel/90 backdrop-blur-md" : "bg-fm-panel")} style={{ width: `min(${open ? expanded ? 760 : appearance.width : 300}px, calc(100vw - 1.5rem))` }}>
         <div className="flex items-center bg-fm-panel-2 border-b border-fm-border">
         <button
           type="button"
@@ -378,17 +381,17 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
         </button>}
         </div>
         {open && (
-          <div className={cn("min-h-0 flex flex-col", expanded ? "h-[min(690px,78dvh)]" : "h-[min(480px,65dvh)]")}>
+          <div className="min-h-0 flex flex-col" style={{ height: expanded ? "min(700px, 78dvh)" : `min(${appearance.height}px, 65dvh)` }}>
             <div className="flex items-center justify-between border-b border-fm-border px-2 py-1">
               <button type="button" aria-pressed={showOnline} onClick={()=>{setActiveThreadId(null);setShowOnline(v=>!v);}} className="flex items-center gap-1 text-xs text-fm-fg-muted"><Users className="h-3 w-3"/> {showOnline?"Back to chat":"Online players"}</button>
               <button type="button" onClick={() => setShowChatSettings((value) => !value)}
                 className="flex items-center gap-1 text-[10px] text-fm-fg-muted hover:text-fm-fg"
-                aria-label="World Chat notification settings" aria-expanded={showChatSettings}>
-                <Settings2 className="h-3 w-3" /> Notifications
+                aria-label="Chat settings" aria-expanded={showChatSettings}>
+                <Settings2 className="h-3 w-3" /> Settings
               </button>
             </div>
             {showChatSettings && (
-              <div className="border-b border-fm-border px-2 py-2 text-xs">
+              <div className="max-h-[55%] shrink-0 overflow-y-auto border-b border-fm-border bg-fm-panel px-3 py-3 text-xs">
                 <label htmlFor="world-chat-notification-mode" className="mb-1 block text-fm-fg">New World Chat messages</label>
                 <select id="world-chat-notification-mode" value={notificationMode}
                   onChange={(event) => setNotificationMode(event.target.value as "auto" | "badge" | "off")}
@@ -397,6 +400,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
                   <option value="badge">Show unread badge only</option>
                   <option value="off">No notifications</option>
                 </select>
+                <div className="mt-3 border-t border-fm-border pt-3"><ChatAppearanceSettings value={appearance} onChange={updateAppearance} /></div>
               </div>
             )}
             <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-fm-border bg-fm-panel-2/60 px-2">
@@ -436,7 +440,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
                       isActive && "border-fm-accent bg-fm-panel text-fm-accent",
                     )}
                   >
-                    <Icon className="h-3 w-3" />
+                    <Icon className={cn("h-3.5 w-3.5", appearance.channelColors && CHAT_CHANNEL_COLOR[room.id])} />
                     {roomUnread > 0 && (
                       <span className="rounded-full bg-fm-accent px-1 text-[9px] text-fm-panel">
                         {roomUnread > 99 ? "99+" : roomUnread}
@@ -455,11 +459,12 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
               </div>)}
             </div>}
             {activeThread && !showOnline && <div key={myProfileId + ":" + activeThread.profileId} className="flex-1 min-h-0 overflow-hidden">
-              <DirectMessageThread myProfileId={myProfileId} otherProfileId={activeThread.profileId} otherDisplayName={activeThread.displayName} compact />
+              <DirectMessageThread myProfileId={myProfileId} otherProfileId={activeThread.profileId} otherDisplayName={activeThread.displayName} compact appearance={appearance} />
             </div>}
             {showOnline && <ChatOnlinePlayers key={myProfileId} profileId={myProfileId} onMessage={openThread} />}
             {!showOnline && !activeThread && activeRoom === "world" && (
               <ChatRoomView
+                appearance={appearance}
                 channelKey="world"
                 emptyMessage={fmChatText(language, "worldQuiet")}
                 placeholder={fmChatText(language, "worldPlaceholder")}
@@ -467,6 +472,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             )}
             {!showOnline && !activeThread && activeRoom === "help" && (
               <ChatRoomView
+                appearance={appearance}
                 channelKey="help"
                 emptyMessage={fmChatText(language, "helpEmpty")}
                 placeholder={fmChatText(language, "helpPlaceholder")}
@@ -474,6 +480,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             )}
             {!showOnline && !activeThread && activeRoom === "recruit" && (
               <ChatRoomView
+                appearance={appearance}
                 channelKey="recruit"
                 emptyMessage={fmChatText(language, "recruitEmpty")}
                 placeholder={fmChatText(language, "recruitPlaceholder")}
@@ -481,6 +488,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             )}
             {!showOnline && !activeThread && activeRoom === "band" && (
               <ChatRoomView
+                appearance={appearance}
                 channelKey={bandId ? `band:${bandId}` : null}
                 lockedMessage={bandId ? null : fmChatText(language, "bandLocked")}
                 emptyMessage={fmChatText(language, "bandEmpty", { band: bandName })}
