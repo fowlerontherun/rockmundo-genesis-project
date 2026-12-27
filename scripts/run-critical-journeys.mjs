@@ -19,6 +19,13 @@ const requiredJourneyIds = [
   "inbox-notifications",
   "mobile-dashboard-actions",
   "admin-bug-visibility",
+  "first-record",
+  "stagecraft",
+  "tour-schedule",
+  "player-progression",
+  "work-economy",
+  "craft-inventory",
+  "social-updates",
 ];
 
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
