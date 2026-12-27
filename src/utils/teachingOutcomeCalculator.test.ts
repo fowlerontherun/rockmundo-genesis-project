@@ -50,3 +50,33 @@ describe("teachingOutcomeCalculator", () => {
     expect(TEACHABLE_SKILLS.filter((s) => s.is_hidden).every((s) => !s.is_teachable)).toBe(true);
   });
 });
+
+describe("lesson preview integrity", () => {
+  it("resolves production coaching to the same skill as technical", () => {
+    const lesson = { ...baseInput, sessionType: "professional_coaching" as const, price: 800 };
+    const teacher = { ...baseState, teacherSkillLevel: 80, teachingSkillLevel: 20 };
+    const production = calculateTeachingOutcome({ ...lesson, skillId: "production" }, teacher);
+    expect(production.skill.slug).toBe("technical");
+    expect(production).toEqual(calculateTeachingOutcome({ ...lesson, skillId: "technical" }, teacher));
+  });
+
+  it("uses the standard instrument threshold at the exact boundary", () => {
+    const minimum = TEACHING_POLICIES.standard_skill_lesson.minimumTeacherLevel;
+    for (const skillId of ["guitar", "bass", "drums"]) {
+      const lesson = { ...baseInput, skillId };
+      expect(calculateTeachingOutcome(lesson, { ...baseState, teacherSkillLevel: minimum - 1 }).blockedReasons).toContain("teacher_level_too_low");
+      expect(calculateTeachingOutcome(lesson, { ...baseState, teacherSkillLevel: minimum }).eligible).toBe(true);
+    }
+  });
+
+  it.each(["paymentReserved", "activityCompleted", "studentAvailable"] as const)("shows no reward when %s is false", key => {
+    const outcome = calculateTeachingOutcome(baseInput, { ...baseState, [key]: false });
+    expect(outcome).toMatchObject({ eligible: false, studentTargetXp: 0, teacherTeachingXp: 0, masteryXp: 0, teacherMaintenanceCredit: 0 });
+  });
+
+  it("still blocks unknown skills", () => {
+    const result = calculateTeachingOutcome({ ...baseInput, skillId: "unknown" }, baseState);
+    expect(result.blockedReasons).toContain("skill_not_teachable");
+    expect(result.studentTargetXp).toBe(0);
+  });
+});
