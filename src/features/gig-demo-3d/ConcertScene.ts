@@ -888,9 +888,9 @@ export class ConcertScene {
           strength = duetStrength;
         } else if (soloWindow > 0 && soloist && actor !== soloist) {
           partner = soloist;
-          strength = soloWindow * .55;
+          strength = soloWindow * .85;
           if(support?.id===actor.id){
-            strength=Math.max(strength,support.weight*.9);
+            strength=Math.max(strength,support.weight*.95);
             actor.soloAcknowledgement=support.weight;
           }
         } else if (drumAccent > 0 && drummer && stringPlayers.includes(actor) && !states.get(actor.id)?.action && !actor.hasVocals()) {
