@@ -300,9 +300,9 @@ Route,View,Boundary,Legacy,V2,Responsive,Evidence or defect,View source,Static i
 /social/invitations,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
 /social/referrals,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
 /social/contracts,SocialHubUnified,Layout,pending,pending,pending,,src/pages/SocialHub.tsx,direct flag,Compare both layouts and nested controls
-/social/activities,SocialActivities,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/SocialActivities.tsx,direct flag,Review invite limits and unavailable activity states
+/social/activities,SocialActivities,Layout,pending,pending,pending,#5516 and #5658 mocked active character and history queries,src/pages/SocialActivities.tsx,direct flag,Verify two characters and actual invitation visibility on staging
 /social/activities/new,NewSocialActivity,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/NewSocialActivity.tsx,direct flag,Review invite limits and unavailable activity states
-/social/activities/:activityId,SocialActivityDetail,Layout,pending,pending,pending,#5516 invitation workflow,src/pages/SocialActivityDetail.tsx,direct flag,Review invite limits and unavailable activity states
+/social/activities/:activityId,SocialActivityDetail,Layout,pending,pending,pending,#5658 mocked deep link response and name lookup failure,src/pages/SocialActivityDetail.tsx,direct flag,Verify response delivery and host completion on staging
 /social/recruitment,BandRecruitmentDiscovery,Layout,pending,pending,pending,,src/pages/community/BandRecruitment.tsx,direct flag,Compare both layouts and nested controls / Dialog
 /social/share-studio,ShareStudio,Layout,pending,pending,pending,,src/pages/ShareStudio.tsx,direct flag,Compare both layouts and nested controls
 /social/roleplay,RoleplayHub,Layout,pending,pending,pending,,src/pages/RoleplayHub.tsx,shared scaffold,Verify inherited styling and nested controls / Tabs

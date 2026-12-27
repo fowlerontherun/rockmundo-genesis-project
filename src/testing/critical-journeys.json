@@ -209,6 +209,7 @@
         "src/mobile/hooks/useMobileDaySchedule.test.ts",
         "src/test/scheduledCompletionGuards.4225.test.ts",
         "src/features/festival-company/ui/FestivalTicketPlanner.test.tsx",
+        "src/features/festival-company/ui/SimplifiedFestivalLineupJourney.test.tsx",
         "src/features/festivals/annual-plan/FestivalAnnualPlan.test.tsx"
       ]
     },
@@ -269,6 +270,7 @@
       ],
       "tests": [
         "src/components/chat/ChatReleaseShare.test.ts",
+        "src/features/social-activities/socialJourney.test.tsx",
         "src/features/shareable-moments/ShareMomentSheet.test.tsx",
         "src/hooks/__tests__/gameEventNotificationDurability.contract.test.ts",
         "src/hooks/useBandInvitationsRealtime.test.tsx",
