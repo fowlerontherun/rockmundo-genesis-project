@@ -276,7 +276,11 @@ const OnboardingWizard = () => {
 
   const isLoading = authLoading || profileQuery.isLoading;
   const errorMessage =
-    profileQuery.error instanceof Error ? profileQuery.error.message : null;
+    profileQuery.isError
+      ? profileQuery.error instanceof Error
+        ? profileQuery.error.message
+        : "Unable to load your character. Try again."
+      : null;
 
   const canGoBack = currentStep > 0;
   const canGoNext = currentStep < STEPS.length - 1;
@@ -402,10 +406,10 @@ const OnboardingWizard = () => {
                 Loading your profile...
               </p>
             </div>
-          ) : errorMessage ? (
+          ) : errorMessage || !profileQuery.data ? (
             <div className="space-y-4">
-              <div className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-                {errorMessage}
+              <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+                {errorMessage || "Character information is unavailable. Try again."}
               </div>
               <Button
                 variant="outline"

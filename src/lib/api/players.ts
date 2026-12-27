@@ -25,7 +25,10 @@ export const getPlayerProfileForUser = async (
 
   if (error) {
     if (error.code === "PGRST116") {
-      return null;
+      // maybeSingle returns a successful null for zero rows. A cardinality
+      // error is not evidence that the account has no characters. Never
+      // create another profile when the existing identity is ambiguous.
+      throw new Error("Unable to identify a single character. Return to character selection before continuing.");
     }
     throw error;
   }
