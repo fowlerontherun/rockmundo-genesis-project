@@ -126,11 +126,12 @@ export function FestivalLineupWorkflowManager({
       {requiresConfirmedAct ? (
         <Card className="border-amber-500/40 bg-amber-500/5">
           <CardHeader>
-            <CardTitle>Confirm at least one player act</CardTitle>
+            <CardTitle>Confirm at least one act</CardTitle>
             <CardDescription>
-              Invite an act or review an application, send a performance offer
-              and wait for it to be accepted. NPC acts can be curated separately
-              below and automatic fallback can still fill unused spaces.
+              Invite a player act or review an application, send a performance offer
+              and wait for it to be accepted. One confirmed booking meets this line-up
+              requirement; other blocking programme issues still need resolving.
+              Automatic fallback can fill remaining Festival slots with suitable NPC acts.
             </CardDescription>
           </CardHeader>
         </Card>

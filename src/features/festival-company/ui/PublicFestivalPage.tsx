@@ -37,7 +37,7 @@ import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { isSafeSponsorLogoReference, SponsorIdentity } from "./SponsorIdentity";
 import { FestivalBrandArtwork, FestivalLineupRibbon } from "./FestivalBrandArtwork";
 import { canOfferFestivalCheckIn, canStartFestivalTicketPurchase } from "./publicFestivalEligibility";
-import { canDisplayFestivalCheckInMessage, festivalVisitorEventLabel, festivalVisitorSalesLabel, formatFestivalEditionDate, formatFestivalEditionTime, hasIssuedFestivalAdmission, isMainFestivalSponsor, isPublishedFestivalPerformance, orderFestivalPublicSponsors } from "./festivalPublicDisplay";
+import { auditFestivalSponsorSlots, canDisplayFestivalCheckInMessage, festivalVisitorEventLabel, festivalVisitorSalesLabel, formatFestivalEditionDate, formatFestivalEditionTime, hasIssuedFestivalAdmission, isMainFestivalSponsor, isPublishedFestivalPerformance, orderFestivalPublicSponsors } from "./festivalPublicDisplay";
 
 const Countdown = ({ target }: { target: string }) => {
   const [now, setNow] = useState(() => Date.now());
@@ -170,6 +170,7 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
   const eventPhaseLabel = festivalVisitorEventLabel(eventPhase, f.launchStatus);
   const salesStatus = festivalVisitorSalesLabel(eventPhase, f.launchStatus, f.soldOut);
   const publishedSponsors = orderFestivalPublicSponsors(f.sponsors);
+  const sponsorAudit = auditFestivalSponsorSlots(f.sponsors);
   // Audit the raw immutable projection before display-only deduplication.
   // Historical public projections can predate editor-side URL validation.
   // Never pass untrusted image protocols on to browsers or share rendering.
@@ -426,6 +427,11 @@ export default function PublicFestivalPage({ publicSlug }: { publicSlug?: string
                 <p>{f.description}</p>
                 <section aria-labelledby="festival-sponsors-title" className="mt-8 space-y-4">
                   <h2 id="festival-sponsors-title" className="text-2xl font-bold">Festival partners</h2>
+                  {sponsorAudit.missingLogos > 0 && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      Some partner logos are awaiting publication. Confirmed partners remain listed by name.
+                    </p>
+                  )}
                   {publishedSponsors.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Festival partners have not been announced yet.</p>
                   ) : (
