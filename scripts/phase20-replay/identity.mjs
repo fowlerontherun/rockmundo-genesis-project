@@ -120,26 +120,29 @@ async function validateChart() {
     assert.equal(typeof await call(sibling,uuid(51)),"string");
     assert.equal(typeof await call(sibling,uuid(52)),"string");
     await db.exec("TRUNCATE public.notifications,public.chart_notification_cooldowns");
-    const old = `IF v_song.id IS NULL OR NOT (
-      v_song.user_id=auth.uid()
-      OR EXISTS (`;
-    const replacement = `IF v_song.id IS NULL OR (
-      (v_song.profile_id=p_profile_id AND v_song.user_id=auth.uid())
-      OR EXISTS (`;
-    assert.ok(original.includes(old));
-    assert.ok(original.includes(") THEN RETURN NULL; END IF;"));
-    const candidate = original.replace(old,replacement).replace(
-      "    ) THEN RETURN NULL; END IF;",
-      "    ) IS NOT TRUE THEN RETURN NULL; END IF;");
-    assert.notEqual(candidate,original);
+    // Also reproduce the deployed schema's realistic case: user_id is
+    // NOT NULL, but profile_id can be NULL. Do not infer the creator.
+    await db.exec("UPDATE public.songs SET user_id="+q(account)+" WHERE user_id IS NULL");
+    await db.exec("ALTER TABLE public.songs ALTER COLUMN user_id SET NOT NULL");
+    assert.equal(typeof await call(sibling,uuid(52)),"string");
+    await db.exec("TRUNCATE public.notifications,public.chart_notification_cooldowns");
+    const candidate = readFileSync(new URL("./candidates/chart-notification-ownership.sql",import.meta.url),"utf8");
     await db.exec(candidate);
+    await db.exec(candidate); // repeat definition without changing existing data
+    assert.equal(await scalar(db,"SELECT has_function_privilege('anon','public.create_chart_entry_notification(uuid,uuid)','EXECUTE')"),false);
+    assert.equal(await scalar(db,"SELECT has_function_privilege('authenticated','public.create_chart_entry_notification(uuid,uuid)','EXECUTE')"),true);
+    await assert.rejects(asRole(db,"anon",()=>scalar(db,"SELECT public.create_chart_entry_notification("+q(creator)+","+q(uuid(51))+")")),/permission denied/);
     assert.equal(await call(sibling,uuid(51)),null);
     assert.equal(await call(sibling,uuid(52)),null);
+    assert.equal(await call(creator,uuid(52)),null);
     assert.equal(await count("notifications"),0);
     assert.equal(await count("chart_notification_cooldowns"),0);
     await assert.rejects(call(outsider,uuid(51)),/Active character is unavailable/);
     assert.equal(typeof await call(creator,uuid(51)),"string");
     assert.equal(await call(creator,uuid(51)),null);
+    await db.exec("UPDATE public.profiles SET died_at=now() WHERE id="+q(sibling));
+    await assert.rejects(call(sibling,uuid(53)),/Active character is unavailable/);
+    await db.exec("UPDATE public.profiles SET died_at=NULL WHERE id="+q(sibling));
     assert.equal(typeof await call(sibling,uuid(53)),"string");
     assert.equal(await call(sibling,uuid(53)),null);
     await db.exec("SELECT set_config('lab.uid',"+q(otherAccount)+",false)");
