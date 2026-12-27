@@ -476,8 +476,8 @@ export function buildInstrument(id: InstrumentId, colour = '#ab713d', skin?: Res
         // Move the instrument itself (not just its grip markers) toward the
         // player. Keep the cello's endpin on the floor and the bow in contact.
         const bodyX = upright ? .1 : id === 'viola' ? .17 : .19;
-        const bodyY = upright ? (id === 'upright_bass' ? .64 : id === 'cello' ? .53 : .43) : 1.4;
-        const bodyZ = erhu ? .38 : upright ? .28 : id === 'viola' ? .21 : .25;
+        const bodyY = upright ? (id === 'upright_bass' ? .68 : id === 'cello' ? .53 : .43) : 1.4;
+        const bodyZ = erhu ? .38 : id === 'upright_bass' ? .22 : upright ? .28 : id === 'viola' ? .21 : .25;
         g.position.set(bodyX, bodyY, bodyZ);
         if (!upright)
             g.rotation.set(Math.PI / 2, 0, -.9);

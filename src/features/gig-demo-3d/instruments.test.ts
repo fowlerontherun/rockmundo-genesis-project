@@ -68,7 +68,7 @@ describe('complete stage instrument coverage', () => {
                     if (spec.family === 'voice' && side === 'L')
                         continue;
                     const distance = actor.bones.get(`Hand.${side}`)!.getWorldPosition(new T.Vector3()).distanceTo(grip.getWorldPosition(new T.Vector3()));
-                    expect(distance, `${id} ${model.name} ${side} grip error ${distance}`).toBeLessThan(.13);
+                    expect(distance, `${id} ${model.name} ${side} grip error ${distance} at ${t}s`).toBeLessThan(.13);
                 }
             }
             actor.update(2.17, .8, false);
