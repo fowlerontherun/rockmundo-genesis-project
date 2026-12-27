@@ -1,0 +1,87 @@
+{
+  "observed_on": "2026-12-27",
+  "source_commit": "a3eff8017611d45a38e7d6314537d72dd854ba1d",
+  "warning": "Aggregate catalogue fingerprints are point-in-time evidence only; no source definitions or rows included.",
+  "categories": [
+    {
+      "kind": "bucket",
+      "objects": 23,
+      "fingerprint": "b2c101176663e21a4e52941d9f647d8d"
+    },
+    {
+      "kind": "column",
+      "objects": 15014,
+      "fingerprint": "3c13582cee8423f75988f86f11849d3f"
+    },
+    {
+      "kind": "constraint",
+      "objects": 6293,
+      "fingerprint": "8a9c2f6be0306fa6d1c59318eb3240b2"
+    },
+    {
+      "kind": "cron",
+      "objects": 130,
+      "fingerprint": "c58ed33650a163559fb9acb63c9917f7"
+    },
+    {
+      "kind": "default_acl",
+      "objects": 27,
+      "fingerprint": "672f2b3d6ea4df5f791472abc913c213"
+    },
+    {
+      "kind": "enum",
+      "objects": 58,
+      "fingerprint": "a980c67dc07165b149828e3c3f2816b0"
+    },
+    {
+      "kind": "extension",
+      "objects": 8,
+      "fingerprint": "e677472a3f0e5f21a62b542a05a5dade"
+    },
+    {
+      "kind": "index",
+      "objects": 3214,
+      "fingerprint": "0384ba30688bd97a3064824da1dc91e4"
+    },
+    {
+      "kind": "policy",
+      "objects": 1980,
+      "fingerprint": "6c127028508735fc332f3ecbfdc4c013"
+    },
+    {
+      "kind": "publication",
+      "objects": 2,
+      "fingerprint": "cde1d02ad4df622a6b7b496e56a8811c"
+    },
+    {
+      "kind": "publication_table",
+      "objects": 22,
+      "fingerprint": "3e8cd85e05048c2462a5e2c8fd71453e"
+    },
+    {
+      "kind": "relation",
+      "objects": 1278,
+      "fingerprint": "06fbea546a9ee7bf6a4a278bc1606c85"
+    },
+    {
+      "kind": "routine",
+      "objects": 2363,
+      "fingerprint": "60f5ad430bb0d91538d6e07e358ea954"
+    },
+    {
+      "kind": "schema",
+      "objects": 16,
+      "fingerprint": "3b1b8a4571bd97c38765663570b0f84e"
+    },
+    {
+      "kind": "sequence",
+      "objects": 4,
+      "fingerprint": "4b3aebedb4dfea9f5a71b7b0a125c8ac"
+    },
+    {
+      "kind": "trigger",
+      "objects": 597,
+      "fingerprint": "84fb27c68a4931863a3dd1f5d712cc34"
+    }
+  ]
+}
