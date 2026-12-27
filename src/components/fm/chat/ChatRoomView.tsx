@@ -47,7 +47,7 @@ function ScopedChatRoomView({
   appearance = DEFAULT_CHAT_APPEARANCE,
   onMessagePlayer,
 }: ChatRoomViewProps) {
-  const { profileId } = useActiveProfile();
+  const { profileId, userId } = useActiveProfile();
   const compact = appearance.density === "compact";
   const textClass = CHAT_TEXT_CLASS[appearance.fontSize];
   const { language } = useTranslation();
@@ -62,7 +62,7 @@ function ScopedChatRoomView({
   const [draft, setDraft] = useState("");
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const activeSend = useRef(false);
-  const retryAttempt = useRef<{ id: string; body: string; replyId: string | null } | null>(null);
+  const retryAttempt = useRef<{ id: ReturnType<Crypto["randomUUID"]>; body: string; replyId: string | null } | null>(null);
   const [deliveryFailed, setDeliveryFailed] = useState(false);
   const [outbox, setOutbox] = useState<Array<{ id: string; body: string; status: "sending" | "sent" }>>([]);
   useEffect(() => {
@@ -72,6 +72,24 @@ function ScopedChatRoomView({
   const visibleOutbox = outbox.filter(item => !messages.some(message => message.id === item.id));
   const [reply, setReply] = useState<{ id: string; displayName: string; message: string; channel: string } | null>(null);
   const selectedReply = reply?.channel === channelKey ? reply : null;
+
+  // History can confirm a committed send after both the insert and lookup timed out.
+  useEffect(() => {
+    const attempt = retryAttempt.current;
+    if (!deliveryFailed || !attempt || !userId || !profileId) return;
+    const confirmed = messages.some(message =>
+      message.id === attempt.id && message.user_id === userId &&
+      message.profile_id === profileId && message.channel === channelKey &&
+      message.message === attempt.body && (message.reply_to_id ?? null) === attempt.replyId
+    );
+    if (!confirmed) return;
+    retryAttempt.current = null;
+    setDeliveryFailed(false);
+    if (draft.trim() === attempt.body && (selectedReply?.id ?? null) === attempt.replyId) {
+      setDraft("");
+      setReply(null);
+    }
+  }, [deliveryFailed, messages, userId, profileId, channelKey, draft, selectedReply]);
 
   useEffect(() => {
     setDraft("");
