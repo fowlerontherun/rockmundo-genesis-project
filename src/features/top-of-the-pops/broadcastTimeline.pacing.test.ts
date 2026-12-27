@@ -47,4 +47,34 @@ describe("Top of the Pops broadcast pacing", () => {
     expect(performance[1].cameraShot).toBe("lead_close");
     expect(performance[2].cameraShot).toBe("studio_master");
   });
+
+  it("keeps small approved grammars alternating through the musical sections", () => {
+    const cues = buildTotpPerformanceTimeline({
+      artistName: "Band", songTitle: "Song", chartRank: 12,
+      presenterIntro: "Here they are!", stage: "stage_b",
+      performanceDurationMs: 60_001, shots: ["studio_master", "lead_close"],
+    });
+    const cuts = cues.filter(cue => cue.type === "performance");
+    expect(cuts.slice(0, -1).every((cue, i) =>
+      cue.cameraShot === (i % 2 === 0 ? "studio_master" : "lead_close"))).toBe(true);
+    expect(cuts.at(-1)?.cameraShot).toBe("finale_wide");
+    expect(cuts.reduce((sum, cue) => sum + cue.durationMs, 0)).toBe(60_001);
+    for (let i = 1; i < cuts.length; i++) {
+      expect(cuts[i].offsetMs).toBe(cuts[i-1].offsetMs + cuts[i-1].durationMs);
+    }
+    expect(cues.find(cue => cue.id === "applause")?.offsetMs).toBe(64_201);
+  });
+
+  it.each([NaN, Infinity, -Infinity, -1, 30_000.6])("normalizes invalid or fractional preview duration %s", duration => {
+    const cues = buildTotpPerformanceTimeline({
+      artistName: "Band", songTitle: "Song", chartRank: 12,
+      presenterIntro: "Here they are!", stage: "main_stage",
+      performanceDurationMs: duration, shots: [],
+    });
+    const cuts = cues.filter(cue => cue.type === "performance");
+    const expected = Number.isFinite(duration) ? Math.max(30_000, Math.round(duration)) : 30_000;
+    expect(cuts.reduce((sum, cue) => sum + cue.durationMs, 0)).toBe(expected);
+    expect(cues.every(cue => Number.isFinite(cue.offsetMs) && cue.durationMs > 0)).toBe(true);
+    expect(cues.find(cue => cue.id === "applause")?.offsetMs).toBe(expected + 4_200);
+  });
 });

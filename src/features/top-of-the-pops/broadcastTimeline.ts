@@ -65,7 +65,12 @@ const SECTION_PREFERENCES: Record<TotpMusicalSection, TotpCameraShot[]> = {
   finale: ["push_in", "lead_close", "audience_reverse", "pull_back", "finale_wide"],
 };
 
-const CUT_RHYTHM_MS = [5_200, 4_400, 6_100, 4_800, 5_700, 4_600] as const;
+const CUT_RHYTHM_MS = [5_200, 4_400, 5_400, 4_800, 5_300, 4_600] as const;
+
+// One duration is shared by section windows, performance cuts and applause.
+// Invalid preview inputs must not create NaN cues or an unbounded cut loop.
+const normalizedDuration = (value: number) =>
+  Number.isFinite(value) ? Math.max(30_000, Math.round(value)) : 30_000;
 
 function sectionWeights(durationMs: number): Array<[TotpMusicalSection, number]> {
   if (durationMs < 75_000) {
@@ -102,7 +107,7 @@ function sectionWeights(durationMs: number): Array<[TotpMusicalSection, number]>
  * repeating browser timer.
  */
 export function buildTotpMusicalSections(durationMs: number): SectionWindow[] {
-  const duration = Math.max(30_000, Math.round(durationMs));
+  const duration = normalizedDuration(durationMs);
   const weights = sectionWeights(duration);
   let cursor = 0;
 
@@ -118,12 +123,15 @@ export function buildTotpMusicalSections(durationMs: number): SectionWindow[] {
 }
 
 function candidateLibrary(input: TotpPerformanceTimelineInput, section: TotpMusicalSection): TotpCameraShot[] {
-  const requested: readonly TotpCameraShot[] = input.shots.length ? input.shots : ["studio_master"];
+  const requested = [...new Set(input.shots)].filter((shot) =>
+    shot !== "finale_wide" && shot !== "presenter_wide" && shot !== "presenter_close");
+  if (requested.length <= 2) return requested.length ? requested : ["studio_master"];
   const preferred = SECTION_PREFERENCES[section];
+  // Respect the caller's approved camera grammar. Section preferences order
+  // those cameras, not silently introduce additional viewpoints.
   return [...new Set<TotpCameraShot>([
     ...preferred.filter((shot) => requested.includes(shot)),
     ...requested,
-    ...preferred,
   ])];
 }
 
@@ -154,12 +162,17 @@ function pickDirectedShot(params: {
 
 function cutDuration(sectionIndex: number, cutIndex: number, remainingMs: number): number {
   const rhythm = CUT_RHYTHM_MS[(sectionIndex * 2 + cutIndex) % CUT_RHYTHM_MS.length];
+  // Avoid a near-instant cut immediately before a section boundary.
+  // Divide the remaining span into two usable shots if needed.
+  if (remainingMs > rhythm && remainingMs - rhythm < 1_000) {
+    return Math.ceil(remainingMs / 2);
+  }
   return Math.max(1, Math.min(remainingMs, rhythm));
 }
 
 /** Builds a deterministic, section-aware TV segment around one performance. */
 export function buildTotpPerformanceTimeline(input: TotpPerformanceTimelineInput): TotpBroadcastCue[] {
-  const duration = Math.max(30_000, input.performanceDurationMs);
+  const duration = normalizedDuration(input.performanceDurationMs);
   const presenterDuration = 4_200;
   const graphicDuration = 3_200;
   const performanceStart = presenterDuration;
