@@ -43,7 +43,9 @@ describe("recording and AI audio five-issue regression contracts", () => {
     expect(booking).not.toContain("else if (!booking.idempotent)");
     expect(inbox).toContain('onConflict: "id"');
     expect(inbox).toContain("ignoreDuplicates: true");
-    expect(inbox).toContain("recordingInboxMessageId(sessionId, row.user_id)");
+    expect(inbox).toContain("recordingInboxMessageId(sessionId, row.user_id, profileId)");
+    expect(booking).toContain("const recipientProfiles = [...new Set(bookedProfileIds)]");
+    expect(booking.match(/throw notifyError;/g)).toHaveLength(2);
     expect(notifications).toContain("recordingAbsentEventKey(params.linkedRecordingId, conflict.profileId || userId)");
   });
 });

@@ -40,7 +40,8 @@ describe("recording payment, completion and scope safety", () => {
     const atomic = source("src/hooks/useRecordingDataAtomic.tsx");
     const wizard = source("src/components/recording/SessionConfigurator.tsx");
     const receipt = source("src/components/recording/RecordingBookingConfirmation.tsx");
-    expect(atomic).toContain("return { ...session, projectionPending };");
+    expect(atomic).toContain("return { ...session, projectionPending, bookedProfileIds, confirmedTotalCost: booking.totalCost };");
+    expect(atomic).toContain("missingRecordingParticipants(expectedProfiles, projectedRows ?? [])");
     expect(atomic).toContain("if (input.repairOnly && !isConfirmedRetry)");
     expect(atomic).toContain("if (input.band_id || !hasProjection)");
     expect(atomic).toContain("bookedProfileIds = [...new Set(");
