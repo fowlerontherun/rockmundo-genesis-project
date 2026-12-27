@@ -1,4 +1,4 @@
-export type ChatCommandDestination = "world" | "help" | "recruit" | "band" | "city" | "nightclub" | "friends" | "online";
+export type ChatCommandDestination = "world" | "help" | "recruit" | "band" | "city" | "nightclub" | "festival" | "friends" | "online";
 export type ChatCommandAction = ChatCommandDestination | "latest" | "commands";
 
 export const CHAT_COMMANDS: ReadonlyArray<{ command: string; action: ChatCommandAction; description: string }> = [
@@ -7,6 +7,7 @@ export const CHAT_COMMANDS: ReadonlyArray<{ command: string; action: ChatCommand
   { command: "/recruit", action: "recruit", description: "Open Recruitment Chat" },
   { command: "/city", action: "city", description: "Open chat in your current city" },
   { command: "/club", action: "nightclub", description: "Open your active nightclub chat" },
+  { command: "/festival", action: "festival", description: "Open festival attendee chat" },
   { command: "/band", action: "band", description: "Open your Band Chat" },
   { command: "/friends", action: "friends", description: "Open friends and conversations" },
   { command: "/online", action: "online", description: "Find recently online players" },

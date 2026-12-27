@@ -1,3 +1,4 @@
+import { FestivalChatChannel } from "@/components/chat/FestivalChatChannel";
 import { uiV2Class } from "@/config/uiV2";
 import "@/components/fm/ui-v2.css";
 import { useResponsiveViewport } from "@/mobile/hooks/useResponsiveViewport";
@@ -20,7 +21,7 @@ import { FestivalModeRewards } from "./FestivalModeRewards";
 import { FestivalModeStageSchedule } from "./FestivalModeStageSchedule";
 import { isFestivalModeSupportPath } from "./festivalModeRouting";
 
-export type FestivalModeSection = "home" | "my-day" | "stages" | "food-drink" | "activities" | "moments" | "rewards";
+export type FestivalModeSection = "home" | "my-day" | "stages" | "food-drink" | "activities" | "moments" | "rewards" | "chat";
 
 const festivalSections: Array<{ id: FestivalModeSection; label: string; mobileLabel: string }> = [
   { id: "home", label: "Festival Home", mobileLabel: "Home" },
@@ -28,6 +29,7 @@ const festivalSections: Array<{ id: FestivalModeSection; label: string; mobileLa
   { id: "stages", label: "Stages", mobileLabel: "Stages" },
   { id: "food-drink", label: "Food & Drink", mobileLabel: "Food" },
   { id: "activities", label: "Activities", mobileLabel: "Do" },
+  { id: "chat", label: "Festival Chat", mobileLabel: "Chat" },
   { id: "moments", label: "Moments", mobileLabel: "Moments" },
   { id: "rewards", label: "Rewards & memories", mobileLabel: "Rewards" },
 ];
@@ -110,6 +112,7 @@ export const FestivalModeShell = ({ attendance, children, supportContent, isMobi
       case "stages": return <FestivalModeStageSchedule attendance={attendance} />;
       case "food-drink": return <FestivalModeActivityHub attendance={attendance} kind="food-drink" />;
       case "activities": return <FestivalModeActivityHub attendance={attendance} kind="activities" />;
+      case "chat": return <div className="flex h-[min(620px,65dvh)] min-h-[300px] flex-col overflow-hidden rounded-xl border bg-card"><FestivalChatChannel editionId={attendance.festivalEditionId} /></div>;
       case "moments": return <FestivalModeMoments attendance={attendance} />;
       case "rewards": return <FestivalModeRewards attendance={attendance} />;
       default: return children;

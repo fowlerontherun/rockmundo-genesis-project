@@ -1,5 +1,7 @@
 import { CityChatChannel } from "@/components/chat/CityChatChannel";
 import { Disc3, MapPin } from "lucide-react";
+import { FestivalChatChannel } from "@/components/chat/FestivalChatChannel";
+import { Tent } from "lucide-react";
 import { NightclubChatChannel } from "@/components/chat/NightclubChatChannel";
 import type { ChatCommandDestination } from "@/components/chat/chatCommands";
 import { uiV2Class } from "@/config/uiV2";
@@ -17,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "./EmptyState";
 
-type RoomId = "world" | "help" | "recruit" | "band" | "city" | "nightclub" | "friends";
+type RoomId = "world" | "help" | "recruit" | "band" | "city" | "nightclub" | "festival" | "friends";
 
 const rooms = [
   { id: "world" as RoomId, label: "World", icon: Globe },
@@ -25,6 +27,7 @@ const rooms = [
   { id: "recruit" as RoomId, label: "Recruit", icon: UserPlus },
   { id: "city" as RoomId, label: "City", icon: MapPin },
   { id: "nightclub" as RoomId, label: "Club", icon: Disc3 },
+  { id: "festival" as RoomId, label: "Festival", icon: Tent },
   { id: "band" as RoomId, label: "Band", icon: Users },
   { id: "friends" as RoomId, label: "Friends", icon: MessageSquare },
 ];
@@ -139,6 +142,7 @@ export function MobileInstantChat() {
         )}
         {!showOnline && activeRoom === "city" && <CityChatChannel />}
         {!showOnline && activeRoom === "nightclub" && <NightclubChatChannel />}
+        {!showOnline && activeRoom === "festival" && <FestivalChatChannel />}
         {!showOnline && activeRoom === "friends" && (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2">
             {profileId && <ChatRecentConversations key={profileId} profileId={profileId} onOpen={p=>navigate(`/mobile/conversation/${p.profileId}`)} />}
