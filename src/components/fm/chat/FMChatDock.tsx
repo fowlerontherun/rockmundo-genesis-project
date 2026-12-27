@@ -1,3 +1,5 @@
+import { ChatNotificationSettings, useChatNotificationPreferences } from "@/components/chat/ChatNotificationSettings";
+import { shouldNotifyChatMessage, type NotificationMode, type NotificationRoom } from "@/components/chat/chatNotificationPreferences";
 import { ChatChannelDirectory, useChatChannelShortcuts } from "@/components/chat/ChatChannelDirectory";
 import { visibleChannelShortcuts } from "@/components/chat/chatChannelPreferences";
 import { CityChatChannel } from "@/components/chat/CityChatChannel";
@@ -74,14 +76,8 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
     }
   }, [threads]);
   const viewingRoom = showOnline || activeThread ? null : activeRoom;
-  const [notificationMode, setNotificationMode] = useState<"auto" | "badge" | "off">(() => {
-    try {
-      const saved = localStorage.getItem("rockmundo-world-chat-notifications");
-      return saved === "auto" || saved === "badge" || saved === "off" ? saved : "badge";
-    } catch {
-      return "badge";
-    }
-  });
+  const notificationPrefs = useChatNotificationPreferences(authUserId, myProfileId);
+  const notificationMode = notificationPrefs.preferences.world;
   const [showChatSettings, setShowChatSettings] = useState(false);
   const [showChannels, setShowChannels] = useState(false);
   const channelPrefs = useChatChannelShortcuts(authUserId, myProfileId);
@@ -94,10 +90,12 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
   const openRef = useRef(open);
   const activeRoomRef = useRef(viewingRoom);
   const modeRef = useRef(notificationMode);
+  const notificationPrefsRef = useRef(notificationPrefs.preferences);
   const profileRef = useRef(myProfileId);
   openRef.current = open;
   activeRoomRef.current = viewingRoom;
   modeRef.current = notificationMode;
+  notificationPrefsRef.current = notificationPrefs.preferences;
   profileRef.current = myProfileId;
 
   const previousProfileId = useRef<string | null>(null);
@@ -116,13 +114,16 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
     previousProfileId.current = myProfileId;
   }, [myProfileId, reset]);
 
-  useEffect(() => {
-    try { localStorage.setItem("rockmundo-world-chat-notifications", notificationMode); } catch { /* Storage unavailable. */ }
-    if (notificationMode === "off") {
+  const updateNotificationMode = (room: NotificationRoom, mode: NotificationMode) => {
+    if (notificationPrefs.preferences[room] === mode) return;
+    notificationPrefs.setMode(room, mode);
+    if (room === "world") {
       setUnreadWorld(0);
       setWorldActivity(false);
+    } else {
+      setUnreadRooms(current => ({ ...current, [room]: 0 }));
     }
-  }, [notificationMode]);
+  };
 
   useEffect(() => {
     if (open && viewingRoom === "world") {
@@ -140,11 +141,11 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
     let newestTimestamp: string | null = null;
     let newestScannedId: string | null = null;
     let checking = false;
-    const pending: Array<{ id: string; profile_id?: string | null; user_id?: string; created_at: string }> = [];
+    const pending: Array<{ id: string; profile_id?: string | null; user_id?: string; message?: string; created_at: string }> = [];
     worldReady.current = false;
     seenWorldIds.current.clear();
 
-    const handleMessage = (row: { id: string; profile_id?: string | null; user_id?: string; created_at: string }) => {
+    const handleMessage = (row: { id: string; profile_id?: string | null; user_id?: string; message?: string; created_at: string }) => {
       if (disposed || seenWorldIds.current.has(row.id)) return;
       if (!worldReady.current) {
         pending.push(row);
@@ -155,7 +156,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
         seenWorldIds.current = new Set(Array.from(seenWorldIds.current).slice(-150));
       }
       if (row.profile_id === profileRef.current || row.user_id === currentUserId) return;
-      if (modeRef.current === "off") return;
+      if (!shouldNotifyChatMessage(modeRef.current, row.message, myProfileId)) return;
       if (openRef.current && activeRoomRef.current === "world") return;
       setUnreadWorld((count) => count + 1);
       setWorldActivity(true);
@@ -178,7 +179,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
         let lastId = newestScannedId;
         for (let offset = 0; offset < 100_000; offset += 500) {
           const { data, error } = await supabase.from("global_chat")
-            .select("id, profile_id, user_id, created_at")
+            .select("id, profile_id, user_id, message, created_at")
             .eq("channel", "world")
             .gte("created_at", lowerBound)
             .order("created_at", { ascending: true })
@@ -208,7 +209,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
     const channel = supabase.channel(`world-chat-dock-${myProfileId}`)
       .on("postgres_changes", {
         event: "INSERT", schema: "public", table: "global_chat", filter: "channel=eq.world",
-      }, (payload) => handleMessage(payload.new as { id: string; profile_id?: string | null; user_id?: string; created_at: string }))
+      }, (payload) => handleMessage(payload.new as { id: string; profile_id?: string | null; user_id?: string; message?: string; created_at: string }))
       .subscribe((status) => {
         if (status === "SUBSCRIBED") void checkMissedMessages();
       });
@@ -273,17 +274,18 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
   useEffect(() => {
     if (!myProfileId) return;
     const channels = ["help", "recruit", ...(bandId ? [`band:${bandId}`] : [])];
-    const handle = (row: { profile_id?: string | null; user_id?: string; channel?: string }) => {
+    const handle = (row: { profile_id?: string | null; user_id?: string; channel?: string; message?: string }) => {
       if (row.profile_id === myProfileId || (!row.profile_id && row.user_id === authUserId)) return;
       const room = row.channel === "help" ? "help" : row.channel === "recruit" ? "recruit" : row.channel === `band:${bandId}` ? "band" : null;
       if (!room || (openRef.current && activeRoomRef.current === room)) return;
+      if (!shouldNotifyChatMessage(notificationPrefsRef.current[room], row.message, myProfileId)) return;
       setUnreadRooms((current) => ({ ...current, [room]: current[room] + 1 }));
     };
     let disposed = false;
     const lastScanned = new Map<string, string>();
     const seenRoomIds = new Set<string>();
     let checking = false;
-    const processRow = (row: { id: string; profile_id?: string | null; user_id?: string; channel?: string; created_at: string }) => {
+    const processRow = (row: { id: string; profile_id?: string | null; user_id?: string; channel?: string; message?: string; created_at: string }) => {
       if (disposed || seenRoomIds.has(row.id)) return;
       seenRoomIds.add(row.id);
       handle(row);
@@ -311,7 +313,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
           let latest = from;
           for (let offset = 0; offset < 100_000; offset += 500) {
             const { data, error } = await supabase.from("global_chat")
-              .select("id, profile_id, user_id, channel, created_at")
+              .select("id, profile_id, user_id, channel, message, created_at")
               .eq("channel", channelKey).gte("created_at", from)
               .order("created_at", { ascending: true })
               .order("id", { ascending: true }).range(offset, offset + 499);
@@ -333,7 +335,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
     const subscriptions = channels.map((channelKey) => supabase
       .channel(`chat-dock-unread-${myProfileId}-${channelKey}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "global_chat", filter: `channel=eq.${channelKey}` },
-        (payload) => processRow(payload.new as { id: string; profile_id?: string | null; user_id?: string; channel?: string; created_at: string }))
+        (payload) => processRow(payload.new as { id: string; profile_id?: string | null; user_id?: string; channel?: string; message?: string; created_at: string }))
       .subscribe((status) => { if (status === "SUBSCRIBED") void reconcile(); }));
     void reconcile();
     const timer = window.setInterval(() => void reconcile(), 15000);
@@ -419,14 +421,7 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
             {showChannels && <ChatChannelDirectory key={JSON.stringify([authUserId, myProfileId])} rooms={rooms} shortcuts={channelPrefs.shortcuts} onToggle={channelPrefs.toggle} onReset={channelPrefs.reset} hasBand={!!bandId} onClose={() => setShowChannels(false)} onOpen={id => {setShowChannels(false);setActiveRoom(id);setActiveThreadId(null);setShowOnline(false);}} />}
             {showChatSettings && (
               <div className="max-h-[55%] shrink-0 overflow-y-auto border-b border-fm-border bg-fm-panel px-3 py-3 text-xs">
-                <label htmlFor="world-chat-notification-mode" className="mb-1 block text-fm-fg">New World Chat messages</label>
-                <select id="world-chat-notification-mode" value={notificationMode}
-                  onChange={(event) => setNotificationMode(event.target.value as "auto" | "badge" | "off")}
-                  className="w-full rounded border border-fm-border bg-fm-panel p-1 text-fm-fg">
-                  <option value="auto">Automatically open chat</option>
-                  <option value="badge">Show unread badge only</option>
-                  <option value="off">No notifications</option>
-                </select>
+                <ChatNotificationSettings value={notificationPrefs.preferences} onChange={updateNotificationMode} />
                 <div className="mt-3 border-t border-fm-border pt-3"><ChatAppearanceSettings value={appearance} onChange={updateAppearance} /></div>
               </div>
             )}
