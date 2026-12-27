@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { availableNightclubRooms } from "../NightclubChatChannel";
+import { availableNightclubRooms } from "../nightclubChatRooms";
 import { parseChatCommand } from "../chatCommands";
 
 const now = Date.parse("2026-12-27T19:00:00Z");
