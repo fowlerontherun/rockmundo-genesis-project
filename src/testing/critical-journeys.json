@@ -146,6 +146,120 @@
         "src/components/admin/AdminBugReportsPanel.test.tsx",
         "src/config/__tests__/routeOwnershipAudit.test.ts"
       ]
+    },
+    {
+      "id": "first-record",
+      "label": "First song through streaming",
+      "regressions": [
+        "Unfinished writing, interrupted recording and stream ownership"
+      ],
+      "tests": [
+        "src/components/recording/FirstSongRecordingShortcut.test.ts",
+        "src/components/songwriting/SongwritingCompletionPolish.test.tsx",
+        "src/lib/streaming/ownedStreaming.test.ts",
+        "src/mobile/music/MobileStarterJourney.test.ts"
+      ]
+    },
+    {
+      "id": "stagecraft",
+      "label": "Instrument selection and live performance",
+      "regressions": [
+        "Multi-role arrangements, VIP windows, gear availability and replay reach"
+      ],
+      "tests": [
+        "src/features/gig-demo-3d/instruments.test.ts",
+        "src/features/gig-experience/events/__tests__/schema.test.ts",
+        "src/features/stagecraft/SetlistArrangementPlanner.test.tsx",
+        "src/features/stagecraft/SetlistEquipmentManifest.test.tsx",
+        "src/features/stagecraft/arrangementDraft.test.ts",
+        "src/features/stagecraft/arrangementPersistence.test.ts",
+        "src/features/stagecraft/bookingArrangement.test.ts",
+        "src/features/stagecraft/equipmentManifest.test.ts",
+        "src/features/stagecraft/handoverTimeline.test.ts",
+        "src/features/stagecraft/ownedInstruments.test.ts",
+        "src/features/stagecraft/performancePlan.test.ts",
+        "src/features/stagecraft/personalHandoverPreview.test.ts",
+        "src/features/stagecraft/recordingPlan.test.ts",
+        "src/features/stagecraft/rehearsalBrief.test.ts",
+        "src/features/stagecraft/rosterCapabilities.test.ts",
+        "src/features/stagecraft/setlistArrangementPlan.test.ts",
+        "src/features/stagecraft/songInstrumentPreferences.test.ts",
+        "src/hooks/useVipStatus.test.ts",
+        "src/utils/__tests__/liveSetup.test.ts",
+        "src/utils/__tests__/personalGear.test.ts"
+      ]
+    },
+    {
+      "id": "tour-schedule",
+      "label": "Tours, festivals and scheduled activities",
+      "regressions": [
+        "Local event time, completion guards and mobile schedule recovery"
+      ],
+      "tests": [
+        "src/components/tours/tourPresentation.test.ts",
+        "src/features/festivals/scheduling/festivalScheduleLocalTime.test.ts",
+        "src/features/festivals/ui/festivalAttendeeRecapJourney.test.ts",
+        "src/mobile/hooks/useMobileDaySchedule.orchestration.test.ts",
+        "src/mobile/hooks/useMobileDaySchedule.test.ts",
+        "src/test/scheduledCompletionGuards.4225.test.ts"
+      ]
+    },
+    {
+      "id": "player-progression",
+      "label": "Learning, relationships and pets",
+      "regressions": [
+        "Skill caps, daily boundaries, affinity and pet management"
+      ],
+      "tests": [
+        "src/features/education/utils/educationDayStart.test.ts",
+        "src/features/education/utils/educationSkillCaps.test.ts",
+        "src/features/pets/PetManagementPanel.test.tsx",
+        "src/features/pets/petManagement.test.ts",
+        "src/features/relationships/__tests__/verifiedRelationshipAffinity.test.ts"
+      ]
+    },
+    {
+      "id": "work-economy",
+      "label": "Work, company accounts and personal finances",
+      "regressions": [
+        "Shift identity, banking, royalty categories and tax calculations"
+      ],
+      "tests": [
+        "src/components/company/__tests__/companyAccountingAuthority.test.ts",
+        "src/lib/api/__tests__/personalBanking.database.test.ts",
+        "src/lib/labelFinance.test.ts",
+        "src/lib/taxStatementAmounts.test.ts",
+        "src/mobile/money/mobileMoney.test.ts",
+        "src/pages/workShiftHealthSafety.test.ts",
+        "src/test/workShiftAccountIdentity.contract.test.ts",
+        "src/test/workShiftAtomicSettlement.contract.test.ts",
+        "src/test/workShiftSettlementIntegrity.contract.test.ts"
+      ]
+    },
+    {
+      "id": "craft-inventory",
+      "label": "Materials and instrument crafting",
+      "regressions": [
+        "Insufficient stock and confirmed design submission"
+      ],
+      "tests": [
+        "src/components/crafting/LuthieryWorkbench.test.tsx",
+        "src/components/crafting/MaterialInventory.test.tsx",
+        "src/data/luthieryWorkbench.test.ts"
+      ]
+    },
+    {
+      "id": "social-updates",
+      "label": "Sharing, messages and realtime invitations",
+      "regressions": [
+        "Share prompts, release links and durable notifications"
+      ],
+      "tests": [
+        "src/components/chat/ChatReleaseShare.test.ts",
+        "src/features/shareable-moments/ShareMomentSheet.test.tsx",
+        "src/hooks/__tests__/gameEventNotificationDurability.contract.test.ts",
+        "src/hooks/useBandInvitationsRealtime.test.tsx"
+      ]
     }
   ]
 }
