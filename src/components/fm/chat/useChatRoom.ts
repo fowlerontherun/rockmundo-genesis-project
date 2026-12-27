@@ -161,9 +161,11 @@ export function useChatRoom(channelKey: string | null) {
         // A response can be lost after the insert commits. Reconcile using the
         // same client-generated ID and exact sender/channel before reporting failure.
         try {
-          const { data, error: lookupError } = await supabase.from("global_chat")
+          let lookup = (supabase as any).from("global_chat")
             .select("id").eq("id", messageId).eq("profile_id", profileId)
-            .eq("user_id", userId).eq("channel", channelKey).maybeSingle();
+            .eq("user_id", userId).eq("channel", channelKey).eq("message", body);
+          lookup = replyToId ? lookup.eq("reply_to_id", replyToId) : lookup.is("reply_to_id", null);
+          const { data, error: lookupError } = await lookup.maybeSingle();
           if (!lookupError && data?.id === messageId) {
             void fetchMessages();
             return true;
