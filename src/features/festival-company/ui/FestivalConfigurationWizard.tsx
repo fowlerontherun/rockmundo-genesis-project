@@ -160,7 +160,7 @@ export function FestivalConfigurationWizard({
             <Tent className="h-5 w-5" /> Create your Festival
           </CardTitle>
           <CardDescription>
-            Create your first annual edition.
+            Start the Festival company with four decisions about its name, home city, starting size and first date.
           </CardDescription>
         </CardHeader>
       </Card>

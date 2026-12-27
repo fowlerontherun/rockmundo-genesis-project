@@ -1,6 +1,6 @@
 import "@/components/fm/ui-v2.css";
 import { uiV2Class } from "@/config/uiV2";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
@@ -65,6 +65,7 @@ const formatMoney = (minor: number, currencyCode: string) =>
 const formatDate = (value: string) => {
   if (!value) return "Choose a date";
   return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -75,10 +76,14 @@ const daysUntil = (value: string) => {
   if (!value) return null;
   const target = new Date(`${value}T12:00:00.000Z`).getTime();
   if (Number.isNaN(target)) return null;
-  return Math.ceil((target - Date.now()) / 86_400_000);
+  return Math.floor(target / 86_400_000) - Math.floor(Date.now() / 86_400_000);
 };
 
-export function FestivalAnnualPlan({
+export function FestivalAnnualPlan(props: { festivalCompanyId: string; editionId: string }) {
+  return <AnnualPlanEditor key={JSON.stringify([props.festivalCompanyId, props.editionId])} {...props} />;
+}
+
+function AnnualPlanEditor({
   festivalCompanyId,
   editionId,
 }: {
@@ -90,14 +95,13 @@ export function FestivalAnnualPlan({
     queryKey: festivalAnnualPlanQueryKey(festivalCompanyId, editionId),
     queryFn: () => getFestivalAnnualPlan(festivalCompanyId, editionId),
   });
-  const [draft, setDraft] = useState<FestivalAnnualPlanDraft | null>(null);
+  const [edits, setEdits] = useState<{
+    version: number;
+    draft: FestivalAnnualPlanDraft;
+    branding: FestivalBranding;
+  } | null>(null);
   const [step, setStep] = useState(0);
-  const [branding, setBranding] = useState<FestivalBranding>(defaultFestivalBranding);
   const retry = useRef<{ hash: string; key: string } | null>(null);
-
-  useEffect(() => {
-    if (query.data) { setDraft(annualPlanToDraft(query.data)); setBranding(query.data.branding ?? defaultFestivalBranding); }
-  }, [query.data]);
 
   const save = useMutation({
     mutationFn: (input: {
@@ -111,10 +115,9 @@ export function FestivalAnnualPlan({
         festivalEditionId: editionId,
         ...input,
       }),
-    onSuccess: async (result) => {
-      setDraft(annualPlanToDraft(result));
-      setBranding(result.branding ?? branding);
-      queryClient.setQueryData(festivalBrandingKey(editionId), result.branding ?? branding);
+    onSuccess: async (result, input) => {
+      setEdits(null);
+      queryClient.setQueryData(festivalBrandingKey(editionId), result.branding ?? input.branding);
       retry.current = null;
       queryClient.setQueryData(
         festivalAnnualPlanQueryKey(festivalCompanyId, editionId),
@@ -133,17 +136,22 @@ export function FestivalAnnualPlan({
   });
 
   if (query.isLoading) return <p role="status">Loading Festival plan…</p>;
-  if (query.isError || !query.data || !draft) {
+  if (query.isError || !query.data) {
     return (
       <Alert variant="destructive">
         <AlertDescription>
           The annual Festival plan could not be loaded. Check company access and try again.
+          <Button onClick={() => void query.refetch()}>Retry</Button>
         </AlertDescription>
       </Alert>
     );
   }
 
   const data = query.data;
+  const draft = edits?.draft ?? annualPlanToDraft(data);
+  const branding = edits?.branding ?? data.branding ?? defaultFestivalBranding;
+  const version = edits?.version ?? data.version;
+  const stale = version !== data.version;
   const selectedCity = data.cities.find((city) => city.id === draft.cityId);
   const selectedScale = data.scales.find((scale) => scale.key === draft.festivalScale);
   const selectedSite = data.siteTypes.find((item) => item.key === draft.siteType);
@@ -158,7 +166,7 @@ export function FestivalAnnualPlan({
   const projection = getAnnualPlanCapacityProjection(data);
   const complete = annualPlanDraftIsComplete(draft);
   const dirty = JSON.stringify(draft) !== JSON.stringify(annualPlanToDraft(data)) || JSON.stringify(branding) !== JSON.stringify(data.branding ?? defaultFestivalBranding);
-  const canEdit = data.editable && data.canWrite && !save.isPending;
+  const canEdit = !stale && data.editable && data.canWrite && !save.isPending;
   const countdown = daysUntil(draft.startsOn);
   const demandShift = selectedMarketing
     ? Math.round((selectedMarketing.demandBasisPoints - 10000) / 100)
@@ -173,16 +181,16 @@ export function FestivalAnnualPlan({
   };
 
   const patch = (values: Partial<FestivalAnnualPlanDraft>) =>
-    setDraft((current) => (current ? { ...current, ...values } : current));
+    setEdits({ version, branding, draft: { ...draft, ...values } });
 
   const persist = () => {
-    if (!complete || !dirty || save.isPending || !data.canWrite || !data.editable) return;
-    const hash = JSON.stringify({ version: data.version, draft, branding });
+    if (!complete || !dirty || !canEdit) return;
+    const hash = JSON.stringify({ version, draft, branding });
     if (retry.current?.hash !== hash) {
       retry.current = { hash, key: crypto.randomUUID() };
     }
     save.mutate({
-      expectedVersion: data.version,
+      expectedVersion: version,
       plan: draft,
       idempotencyKey: retry.current.key,
       branding,
@@ -201,7 +209,7 @@ export function FestivalAnnualPlan({
                 <Sparkles className="h-5 w-5" /> {data.name}
               </CardTitle>
               <CardDescription>
-                Make the big decisions. The Festival company handles the operational detail.
+                Annual Festival choices determine the programme. Stage schedules and operational detail are generated automatically.
               </CardDescription>
             </div>
             <Badge variant={planReady ? "default" : "secondary"}>
@@ -220,7 +228,7 @@ export function FestivalAnnualPlan({
             value={formatMoney(data.estimatedOperatingCostMinor, data.currencyCode)}
           />
           <Summary
-            label="Countdown"
+            label="Festival countdown"
             value={countdown === null ? "Not scheduled" : countdown < 0 ? "Festival date passed" : `${countdown} day${countdown === 1 ? "" : "s"}`}
           />
         </CardContent>
@@ -268,9 +276,17 @@ export function FestivalAnnualPlan({
         ) : null}
       </Card>}
 
+      {stale && <Alert><AlertDescription>
+        Another owner or process updated this edition. Your edits are preserved. Reload before saving.
+        <Button disabled={save.isPending} onClick={() => {
+          retry.current = null;
+          save.reset();
+          setEdits(null);
+        }}>Discard edits and reload</Button>
+      </AlertDescription></Alert>}
       <FestivalSetupSteps step={step} onChange={setStep} busy={save.isPending}
         canContinue={step === 1 ? Boolean(draft.startsOn && draft.cityId) : step === 2 ? Boolean(selectedScale && selectedSite && selectedVibe && selectedEnvironment && draft.durationDays <= selectedScale.maximumDurationDays) : step === 3 ? complete : true}>
-      {step === 0 && <FestivalThemePicker value={branding} onChange={setBranding} disabled={!canEdit}
+      {step === 0 && <FestivalThemePicker value={branding} onChange={(next) => setEdits({ version, draft, branding: next })} disabled={!canEdit}
         name={data.name} place={selectedCity?.name ?? ""} dates={formatDate(draft.startsOn)} />}
       <fieldset disabled={!canEdit} className="grid min-w-0 gap-5 sm:grid-cols-2">
         <ChoiceCard
@@ -298,6 +314,7 @@ export function FestivalAnnualPlan({
                   patch({ startsOn, preferredMonth });
                 }}
               />
+              {draft.startsOn && <p>Festival month: {new Date(draft.startsOn).toLocaleString("en-GB", { month: "long", timeZone: "UTC" })}</p>}
             </div>
             <div className="space-y-2">
               <Label>City</Label>
@@ -382,15 +399,15 @@ export function FestivalAnnualPlan({
       <h4 className="font-semibold">Edition summary</h4>
       <div className="grid gap-4 sm:grid-cols-2">
         <Summary label="Location & dates" value={`${selectedCity?.name ?? "Choose city"} · ${formatDate(draft.startsOn)} – ${formatDate(endDate ?? draft.startsOn)}`} />
-        <Summary label="Size & duration" value={`${selectedScale?.displayName ?? "Choose size"} · ${draft.durationDays} days`} />
-        <Summary label="Atmosphere" value={`${selectedVibe?.displayName ?? "—"} · ${selectedEnvironment?.displayName ?? "—"}`} />
+        <Summary label="Festival size & duration" value={`${selectedScale?.displayName ?? "Choose size"} · ${draft.durationDays} days`} />
+        <Summary label="Festival vibe & values" value={`${selectedVibe?.displayName ?? "—"} · ${selectedEnvironment?.displayName ?? "—"}`} />
         <Summary label="Promotion" value={selectedMarketing?.displayName ?? "—"} />
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Last saved projections</CardTitle>
+          <CardTitle>What these choices mean</CardTitle>
           <CardDescription>
-            The useful consequences stay visible without making you manage suppliers, staff or infrastructure manually.
+            Capacity and costs reflect the last save. Demand and site style preview your choices.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
