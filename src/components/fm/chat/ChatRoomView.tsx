@@ -21,9 +21,11 @@ import { fmChatText } from "@/i18n/fmChat";
 import { WORLD_CHAT_STARTERS, shouldOfferWorldChatStarters } from "@/features/chat-engagement/conversationStarters";
 import { ReportSocialTargetDialog } from "@/features/social-safety/components/ReportSocialTargetDialog";
 import { useChatRoom } from "./useChatRoom";
+import { DEFAULT_CHAT_APPEARANCE, CHAT_TEXT_CLASS, type ChatAppearance } from "@/components/chat/chatAppearance";
 
 interface ChatRoomViewProps {
   channelKey: string | null;
+  appearance?: Readonly<ChatAppearance>;
   emptyMessage?: string;
   lockedMessage?: string | null;
   placeholder?: string;
@@ -39,8 +41,11 @@ function ScopedChatRoomView({
   emptyMessage,
   lockedMessage = null,
   placeholder,
+  appearance = DEFAULT_CHAT_APPEARANCE,
 }: ChatRoomViewProps) {
   const { profileId } = useActiveProfile();
+  const compact = appearance.density === "compact";
+  const textClass = CHAT_TEXT_CLASS[appearance.fontSize];
   const { language } = useTranslation();
   const { messages, loading, sending, error, sendMessage, refetch } = useChatRoom(
     lockedMessage ? null : channelKey,
@@ -116,7 +121,7 @@ function ScopedChatRoomView({
   return (
     <div className="flex flex-1 min-h-0 flex-col">
       <ScrollArea ref={scrollRef} className="flex-1 min-h-0">
-        <div className="space-y-0.5 px-3 py-3">
+        <div className={cn("space-y-0.5", compact ? "px-2 py-1" : "px-3 py-3")}>
           {error ? (
             <div
               className="flex flex-col items-center justify-center gap-2 py-6 text-center text-xs text-fm-fg-muted"
@@ -155,27 +160,27 @@ function ScopedChatRoomView({
                       <span className="h-px flex-1 bg-fm-border" />
                     </div>
                   )}
-                  <div className={cn("group flex gap-2 rounded-md px-1 py-0.5 hover:bg-fm-panel-2 focus-within:bg-fm-panel-2", !grouped && "mt-2.5")}>
-                    {grouped ? <div className="w-8 shrink-0" /> : (
-                      <Avatar className="h-8 w-8 shrink-0">
+                  <div className={cn("group flex rounded-md px-1 py-0.5 hover:bg-fm-panel-2 focus-within:bg-fm-panel-2", compact ? "gap-1.5" : "gap-2", !grouped && (compact ? "mt-1" : "mt-2.5"))}>
+                    {appearance.avatars && (grouped ? <div className={cn("shrink-0", compact ? "w-6" : "w-8")} /> : (
+                      <Avatar className={cn("shrink-0", compact ? "h-6 w-6" : "h-8 w-8")}>
                         <AvatarImage src={msg.avatarUrl ?? undefined} alt="" />
                         <AvatarFallback className="bg-fm-panel-2 text-xs text-fm-accent">{msg.displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
-                    )}
+                    ))}
                     <div className="min-w-0 flex-1">
                       {!grouped && (
                         <div className="flex flex-wrap items-baseline gap-x-2">
                           {msg.profile_id ? (
                             <Link to={`/player/${msg.profile_id}`} className={cn("break-words text-xs font-semibold hover:underline focus-visible:underline", mine ? "text-fm-accent" : "text-fm-fg")}>{msg.displayName}</Link>
                           ) : <span className="break-words text-xs font-semibold text-fm-fg">{msg.displayName}</span>}
-                          <time dateTime={msg.created_at} className="text-[10px] text-fm-fg-muted">{date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                          {appearance.timestamps && <time dateTime={msg.created_at} className="text-[10px] text-fm-fg-muted">{date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>}
                         </div>
                       )}
                       {msg.reply_to_id && (() => {
                         const parent = messages.find(m => m.id === msg.reply_to_id);
                         return parent ? <button type="button" className="mb-1 block max-w-full truncate border-l-2 border-fm-accent pl-2 text-left text-xs text-fm-fg-muted" onClick={() => document.getElementById(`room-message-${parent.id}`)?.scrollIntoView({ block: "center" })}>{parent.displayName}: {displayChatMentions(parent.message)}</button> : <p className="text-xs text-fm-fg-muted">Reply to an earlier message</p>;
                       })()}
-                      <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-snug text-fm-fg">{displayChatMentions(msg.message)}</div>
+                      <div className={cn("whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-snug text-fm-fg", textClass)}>{displayChatMentions(msg.message)}</div>
                       <ChatReleaseCards text={msg.message} releases={releasePreviews.data ?? []} />
                       <ChatGigCards text={msg.message} gigs={gigPreviews.data ?? []} />
                       <ChatFestivalCards text={msg.message} />
@@ -211,7 +216,7 @@ function ScopedChatRoomView({
               <span className="font-semibold text-fm-accent">You</span>
               <span role="status" className="flex items-center gap-1">{item.status === "sending" ? <><Loader2 className="h-3 w-3 animate-spin" /> Sending…</> : <><Check className="h-3 w-3" /> Sent · syncing history</>}</span>
             </div>
-            <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm text-fm-fg">{displayChatMentions(item.body)}</p>
+            <p className={cn("whitespace-pre-wrap [overflow-wrap:anywhere] text-fm-fg", textClass)}>{displayChatMentions(item.body)}</p>
           </div>)}
         </div>
       </ScrollArea>
@@ -242,12 +247,12 @@ function ScopedChatRoomView({
       {selectedReply && <div className="flex items-center gap-2 border-t border-fm-border px-3 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {displayChatMentions(selectedReply.message)}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
       <ChatShareMenu key={JSON.stringify([channelKey, profileId])} draft={draft} onChange={setDraft} profileId={profileId} />
       <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={draft} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setDraft} />
-      <div className="border-t border-fm-border bg-fm-panel-2 p-3">
+      <div className={cn("border-t border-fm-border bg-fm-panel-2", compact ? "p-1.5" : "p-3")}>
         <div className="flex items-end gap-2">
         <Textarea
           ref={composerRef}
           disabled={sending}
-          rows={2}
+          rows={compact ? 1 : 2}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -258,7 +263,7 @@ function ScopedChatRoomView({
           }}
           placeholder={resolvedPlaceholder}
           maxLength={500}
-          className="min-h-[3rem] max-h-32 min-w-0 resize-y text-sm"
+          className={cn("max-h-32 min-w-0 resize-y", compact ? "min-h-10" : "min-h-[3rem]", textClass)}
           aria-label={resolvedPlaceholder}
         />
         <Button

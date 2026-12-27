@@ -13,12 +13,14 @@ import { useDirectMessages, type DirectMessageRow } from "@/hooks/useDirectMessa
 import { ReportSocialTargetDialog } from "@/features/social-safety/components/ReportSocialTargetDialog";
 import { DirectVoiceChat } from "./DirectVoiceChat";
 import { cn } from "@/lib/utils";
+import { DEFAULT_CHAT_APPEARANCE, CHAT_TEXT_CLASS, type ChatAppearance } from "@/components/chat/chatAppearance";
 
 interface Props {
   myProfileId: string;
   otherProfileId: string;
   otherDisplayName: string;
   compact?: boolean;
+  appearance?: Readonly<ChatAppearance>;
 }
 
 export function DirectMessageThread({
@@ -26,7 +28,10 @@ export function DirectMessageThread({
   otherProfileId,
   otherDisplayName,
   compact = false,
+  appearance = DEFAULT_CHAT_APPEARANCE,
 }: Props) {
+  const dense = appearance.density === "compact";
+  const textClass = CHAT_TEXT_CLASS[appearance.fontSize];
   const { channelId, conversationId, otherAvatarUrl, isGroupConversation, messages, isLoading, sendMessage, markRead, hasOlderMessages, loadOlderMessages, isLoadingOlderMessages, isError, retry, error } = useDirectMessages(
     myProfileId,
     otherProfileId,
@@ -91,7 +96,7 @@ export function DirectMessageThread({
         )}
       >
         <CardTitle className={compact ? "text-xs" : "text-base"}>
-          <span className="flex items-center gap-2"><Avatar className="h-8 w-8 shrink-0"><AvatarImage src={otherAvatarUrl ?? undefined}/><AvatarFallback>{otherDisplayName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar><span className="min-w-0"><span className="block truncate">{otherDisplayName}</span><span className="block text-[10px] font-normal text-muted-foreground">{isGroupConversation ? "Group conversation" : "Private conversation"}</span></span></span>
+          <span className="flex items-center gap-2">{appearance.avatars && <Avatar className="h-8 w-8 shrink-0"><AvatarImage src={otherAvatarUrl ?? undefined}/><AvatarFallback>{otherDisplayName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}<span className="min-w-0"><span className="block truncate">{otherDisplayName}</span><span className="block text-[10px] font-normal text-muted-foreground">{isGroupConversation ? "Group conversation" : "Private conversation"}</span></span></span>
         </CardTitle>
         <Button
           variant={voiceOpen ? "destructive" : "outline"}
@@ -128,7 +133,7 @@ export function DirectMessageThread({
         )}
         {isError && <div role="alert" className="mb-2 text-xs text-destructive">{chatErrorMessage(error, "Could not load this conversation.")} <Button size="sm" variant="outline" onClick={() => void retry()}>Retry</Button></div>}
         <ScrollArea className={compact ? "min-h-0 flex-1" : "h-[360px]"} ref={scrollRef}>
-          <div className="space-y-2 pr-3">
+          <div className={cn("pr-3", dense ? "space-y-1" : "space-y-2")}>
             {hasOlderMessages && (
               <div className="flex justify-center">
                 <Button variant="outline" size="sm" disabled={isLoadingOlderMessages}
@@ -159,20 +164,18 @@ export function DirectMessageThread({
                   <div key={m.id}>
                   {newDay && <div className="my-3 flex items-center gap-2 text-[10px] text-muted-foreground"><span className="h-px flex-1 bg-border"/><time dateTime={m.created_at}>{isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" : format(date,"EEE, d MMM yyyy")}</time><span className="h-px flex-1 bg-border"/></div>}
                   {m.id === unreadId && <div ref={unreadRef} className="my-3 flex items-center gap-2 text-xs font-semibold text-primary" role="separator" aria-label="New messages"><span className="h-px flex-1 bg-primary/50"/>New messages<span className="h-px flex-1 bg-primary/50"/></div>}
-                  <div className={cn("flex",isSelf?"justify-end":"justify-start",grouped?"-mt-1":"mt-2")}>
-                    {!isSelf && <div className="mr-1.5 w-6 shrink-0">{!grouped && <Avatar className="h-6 w-6"><AvatarImage src={senderAvatar ?? undefined}/><AvatarFallback className="text-[9px]">{senderName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}</div>}
+                  <div className={cn("flex",isSelf?"justify-end":"justify-start",grouped?"-mt-1":dense?"mt-1":"mt-2")}>
+                    {appearance.avatars && !isSelf && <div className="mr-1.5 w-6 shrink-0">{!grouped && <Avatar className="h-6 w-6"><AvatarImage src={senderAvatar ?? undefined}/><AvatarFallback className="text-[9px]">{senderName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}</div>}
                     <div
-                      className={`max-w-[78%] rounded-lg px-3 py-2 text-sm shadow-sm ${
-                        isSelf ? "bg-primary text-primary-foreground" : "bg-muted"
-                      }`}
+                      className={cn("max-w-[78%] min-w-0 rounded-lg shadow-sm", dense ? "px-2 py-1" : "px-3 py-2", textClass, isSelf ? "bg-primary text-primary-foreground" : "bg-muted")}
                     >
                       {isGroupConversation && !grouped && !isSelf && <p className="mb-1 break-words text-xs font-semibold">{senderName}</p>}
                       {m.reply_to_message_id && <div className="mb-1 border-l-2 border-current pl-2 text-xs opacity-80"><span className="block font-semibold">{quoted ? quoted.sender_profile_id === myProfileId ? "You" : quoted.sender_display_name || (otherProfileId.startsWith("group-") ? "Participant" : otherDisplayName) : "Earlier message"}</span><span className="line-clamp-2 break-words">{quoted?.body ?? "Original message not loaded"}</span></div>}
-                      <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                      <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.body}</p>
                       {(m.recipient_profile_id || (isGroupConversation && conversationId && m.conversation_id === conversationId)) && <ChatReactions messageId={m.id} state={reactionState} />}
                       {conversationId && m.conversation_id === conversationId && <button type="button" disabled={sendMessage.isPending} className="mt-1 text-xs underline opacity-80" onClick={()=>setReply(m)}>Reply</button>}
                       <div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-80">
-                        <time dateTime={m.created_at}>{format(date, "HH:mm")}</time>
+                        {appearance.timestamps && <time dateTime={m.created_at}>{format(date, "HH:mm")}</time>}
                         {isSelf && (!isGroupConversation && m.recipient_profile_id && m.read_at ? <span className="inline-flex items-center gap-1" aria-label="Read" title="Marked read by recipient"><CheckCheck className="h-3 w-3" aria-hidden="true"/>Read</span> : <span className="inline-flex items-center gap-1" aria-label="Sent" title="Saved to conversation"><Check className="h-3 w-3" aria-hidden="true"/>Sent</span>)}
                       </div>
                       {!isSelf && (
