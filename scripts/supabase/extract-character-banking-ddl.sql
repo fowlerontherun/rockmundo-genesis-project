@@ -1,0 +1,8 @@
+-- Read only: a limited table-DDL projection, not a complete pg_dump replacement.
+WITH rel AS (SELECT c.oid,c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('bank_accounts','bank_transactions','savings_goals','player_banking_operations') AND c.relkind='r'), ddl AS (
+SELECT 10 AS step,r.relname::text AS name,format('CREATE TABLE public.%I (%s);',r.relname,E'\n'||string_agg(format('  %I %s%s%s',a.attname,format_type(a.atttypid,a.atttypmod),CASE WHEN d.adbin IS NOT NULL THEN ' DEFAULT '||pg_get_expr(d.adbin,d.adrelid) ELSE '' END,CASE WHEN a.attnotnull THEN ' NOT NULL' ELSE '' END),E',\n' ORDER BY a.attnum)||E'\n') AS sql FROM rel r JOIN pg_attribute a ON a.attrelid=r.oid AND a.attnum>0 AND NOT a.attisdropped LEFT JOIN pg_attrdef d ON d.adrelid=r.oid AND d.adnum=a.attnum GROUP BY r.relname
+UNION ALL SELECT 20,r.relname::text||'.'||c.conname,format('ALTER TABLE public.%I ADD CONSTRAINT %I %s;',r.relname,c.conname,pg_get_constraintdef(c.oid)) FROM rel r JOIN pg_constraint c ON c.conrelid=r.oid WHERE c.contype<>'f'
+UNION ALL SELECT 30,r.relname::text||'.'||c.conname,format('ALTER TABLE public.%I ADD CONSTRAINT %I %s;',r.relname,c.conname,pg_get_constraintdef(c.oid)) FROM rel r JOIN pg_constraint c ON c.conrelid=r.oid WHERE c.contype='f'
+UNION ALL SELECT 40,r.relname::text||'.'||i.indexrelid::regclass::text,pg_get_indexdef(i.indexrelid)||';' FROM rel r JOIN pg_index i ON i.indrelid=r.oid WHERE NOT EXISTS(SELECT 1 FROM pg_constraint c WHERE c.conindid=i.indexrelid)
+UNION ALL SELECT 50,r.relname::text,format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;',r.relname) FROM rel r
+) SELECT * FROM ddl ORDER BY step,name;

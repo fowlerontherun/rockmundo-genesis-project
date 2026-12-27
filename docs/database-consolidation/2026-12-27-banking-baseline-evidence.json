@@ -1,0 +1,226 @@
+{
+  "observed_on": "2026-12-27",
+  "source_commit": "f300bb090ff62923492c2377a952f1173cbddc7a",
+  "table_ddl_statements": 25,
+  "table_checks": [
+    {
+      "name": "bank_accounts",
+      "present": true,
+      "rls_enabled": true,
+      "columns": 15,
+      "nonnull_profile_id": true,
+      "linked_finance_account_id": false,
+      "authenticated_select": true,
+      "authenticated_any_mutation": false,
+      "anon_truncate": false,
+      "authenticated_maintain": true
+    },
+    {
+      "name": "bank_transactions",
+      "present": true,
+      "rls_enabled": true,
+      "columns": 14,
+      "nonnull_profile_id": true,
+      "linked_finance_account_id": false,
+      "authenticated_select": true,
+      "authenticated_any_mutation": false,
+      "anon_truncate": false,
+      "authenticated_maintain": true
+    },
+    {
+      "name": "player_banking_operations",
+      "present": true,
+      "rls_enabled": true,
+      "columns": 7,
+      "nonnull_profile_id": true,
+      "linked_finance_account_id": false,
+      "authenticated_select": false,
+      "authenticated_any_mutation": false,
+      "anon_truncate": false,
+      "authenticated_maintain": false
+    },
+    {
+      "name": "savings_goals",
+      "present": true,
+      "rls_enabled": true,
+      "columns": 11,
+      "nonnull_profile_id": true,
+      "linked_finance_account_id": false,
+      "authenticated_select": true,
+      "authenticated_any_mutation": true,
+      "anon_truncate": true,
+      "authenticated_maintain": true
+    }
+  ],
+  "acl": [
+    {
+      "relname": "bank_accounts",
+      "role": "authenticated",
+      "privileges": [
+        "MAINTAIN",
+        "SELECT"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "bank_accounts",
+      "role": "postgres",
+      "privileges": [
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "bank_accounts",
+      "role": "service_role",
+      "privileges": [
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "bank_transactions",
+      "role": "authenticated",
+      "privileges": [
+        "MAINTAIN",
+        "SELECT"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "bank_transactions",
+      "role": "postgres",
+      "privileges": [
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "bank_transactions",
+      "role": "service_role",
+      "privileges": [
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "player_banking_operations",
+      "role": "postgres",
+      "privileges": [
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "player_banking_operations",
+      "role": "service_role",
+      "privileges": [
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "savings_goals",
+      "role": "anon",
+      "privileges": [
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "savings_goals",
+      "role": "authenticated",
+      "privileges": [
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "savings_goals",
+      "role": "postgres",
+      "privileges": [
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE"
+      ],
+      "grantable": false
+    },
+    {
+      "relname": "savings_goals",
+      "role": "service_role",
+      "privileges": [
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE"
+      ],
+      "grantable": false
+    }
+  ],
+  "warning": "Live privileges are evidence, not approved final permissions. Table-only candidate intentionally excludes policies, triggers, routines and client grants."
+}
