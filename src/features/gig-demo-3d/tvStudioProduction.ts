@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, cylinder, rod, matte, metal } from './stage';
 import type { VenueProfile } from './venueProfile';
 import { resolveTotpPresenter } from '@/features/top-of-the-pops/presenters';
@@ -180,13 +181,16 @@ function buildCameraBody(root: T.Group, x: number, z: number, yaw = 0, handheld 
   return camera;
 }
 
+// Share geometry only within one studio so disposing a venue cannot affect another.
+const crewTemplates = new WeakMap<T.Group, T.Group>();
+
 function buildOperator(root: T.Group, x: number, z: number, yaw = 0, name = 'totp-camera-operator') {
-  const skin = matte('#b98968');
-  const blackTop = matte('#111318');
-  const blackTrousers = matte('#0b0d10');
-  const blackShoes = matte('#08090b');
-  const hair = matte('#2a211c');
-  const operator = new T.Group();
+  let template = crewTemplates.get(root);
+  if (!template) {
+    template = buildCrewTemplate();
+    crewTemplates.set(root, template);
+  }
+  const operator = template.clone();
   operator.name = name;
   operator.userData.crew = true;
   operator.userData.department = 'camera';
@@ -196,6 +200,17 @@ function buildOperator(root: T.Group, x: number, z: number, yaw = 0, name = 'tot
   operator.position.set(x, 0, z);
   operator.rotation.y = yaw;
 
+  root.add(operator);
+  return operator;
+}
+
+function buildCrewTemplate() {
+  const skin = matte('#b98968');
+  const blackTop = matte('#111318');
+  const blackTrousers = matte('#0b0d10');
+  const blackShoes = matte('#08090b');
+  const hair = matte('#2a211c');
+  const operator = new T.Group();
   // Use the same human proportions as the low-poly audience rather than a
   // cylinder-shaped prop. Clothing is intentionally all black for TV crew.
   cylinder(operator, .20, .15, .52, [0, 1.12, 0], blackTop, 8);
@@ -226,7 +241,29 @@ function buildOperator(root: T.Group, x: number, z: number, yaw = 0, name = 'tot
   operator.add(headband);
   rod(operator, [.145, 1.57, -.01], [.18, 1.49, -.12], .012, blackTop).name = 'totp-camera-crew-headset-mic';
 
-  root.add(operator);
+  // The head has its own animation. All other pieces are rigid matte surfaces.
+  // Keep the two shadow policies separate and bake each piece's linear colour.
+  for (const shadows of [true, false]) {
+    const meshes = operator.children.filter((child): child is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> =>
+      child instanceof T.Mesh && child !== head && child.castShadow === shadows);
+    const parts = meshes.map(mesh => {
+      mesh.updateMatrix();
+      const part = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+      part.applyMatrix4(mesh.matrix);
+      const colors = new Float32Array(part.attributes.position.count * 3);
+      for (let i = 0; i < colors.length; i += 3) mesh.material.color.toArray(colors, i);
+      part.setAttribute('color', new T.BufferAttribute(colors, 3));
+      return part;
+    });
+    const geometry = mergeGeometries(parts, false);
+    parts.forEach(part => part.dispose());
+    if (!geometry) continue;
+    const body = new T.Mesh(geometry, new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }));
+    body.name = shadows ? 'totp-crew-body' : 'totp-crew-details';
+    body.castShadow = body.receiveShadow = shadows;
+    meshes.forEach(mesh => { operator.remove(mesh); mesh.geometry.dispose(); });
+    operator.add(body);
+  }
   return operator;
 }
 
