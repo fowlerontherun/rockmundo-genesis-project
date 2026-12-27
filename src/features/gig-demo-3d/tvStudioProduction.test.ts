@@ -173,3 +173,22 @@ describe('Top of the Pops TV studio production', () => {
     expect(root.children).toHaveLength(0);
   });
 });
+it('shares rigid crew geometry within one studio while preserving independent animation and shadows', () => {
+  const profile = resolveVenueProfile({ type: 'tv_studio' });
+  const first = new T.Group(), second = new T.Group();
+  buildTvStudioProduction(first, profile);
+  buildTvStudioProduction(second, profile);
+  const left = first.getObjectByName('totp-operator-left')!;
+  const right = first.getObjectByName('totp-operator-right')!;
+  const body = (root: T.Object3D) => root.getObjectByName('totp-crew-body') as T.Mesh;
+  expect(body(left).geometry).toBe(body(right).geometry);
+  expect(body(left).geometry).not.toBe(body(second).geometry);
+  expect(body(left).castShadow).toBe(true);
+  expect((left.getObjectByName('totp-crew-details') as T.Mesh).castShadow).toBe(false);
+  expect(body(left).geometry.attributes.color.count).toBe(body(left).geometry.attributes.position.count);
+  expect(left.children.filter(child => child instanceof T.Mesh)).toHaveLength(3);
+  const original = right.getObjectByName('totp-camera-operator-head')!.rotation.x;
+  left.getObjectByName('totp-camera-operator-head')!.rotation.x = .2;
+  expect(right.getObjectByName('totp-camera-operator-head')!.rotation.x).toBe(original);
+  expect(left.getObjectByName('totp-crew-body')).not.toBe(right.getObjectByName('totp-crew-body'));
+});
