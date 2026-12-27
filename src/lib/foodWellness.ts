@@ -134,19 +134,31 @@ export function calculateMealEffect(event: MealEvent, recentEvents: MealEvent[] 
 }
 
 export function buildNutritionSnapshot(events: MealEvent[], now = new Date(), baseNutrition = 68, baseHydration = 76): NutritionSnapshot {
-  const recent = events.filter((event) => now.getTime() - event.consumedAt.getTime() <= 72 * 36e5 && event.applied !== false);
-  const todayStart = new Date(now); todayStart.setHours(0, 0, 0, 0);
+  const nowMs = now.getTime();
+  const seen = new Set<string>();
+  const recent = events.filter((event) => {
+    const age = nowMs - event.consumedAt.getTime();
+    if (!(age >= 0 && age <= 72 * 36e5) || event.applied === false || seen.has(event.id)) return false;
+    seen.add(event.id);
+    return true;
+  }).sort((a, b) => a.consumedAt.getTime() - b.consumedAt.getTime() || a.id.localeCompare(b.id));
+  const todayStart = new Date(now);
+  todayStart.setUTCHours(0, 0, 0, 0);
+  const elapsedHours = (nowMs - todayStart.getTime()) / 36e5;
   const meaningful = recent.filter((event) => event.food.satiety >= 40 || event.food.nutrition_value >= 45);
+  const meaningfulMealsToday = meaningful.filter((event) => event.consumedAt >= todayStart).length;
   const effects = recent.map((event, index) => calculateMealEffect(event, recent.slice(Math.max(0, index - 2), index)));
-  const nutritionScore = clampWellness(baseNutrition - 10 + effects.reduce((sum, e) => sum + e.nutrition / 18, 0) - Math.max(0, FOOD_WELLNESS_BALANCE.dailyMeaningfulMealsExpected - meaningful.filter((e) => e.consumedAt >= todayStart).length) * 7);
-  const hoursSinceStart = Math.max(1, (now.getTime() - todayStart.getTime()) / 36e5);
+  // Apply the missed-meal penalty only to the elapsed share of the UTC day.
+  const mealsDue = FOOD_WELLNESS_BALANCE.dailyMeaningfulMealsExpected * elapsedHours / 24;
+  const nutritionScore = clampWellness(baseNutrition + effects.reduce((sum, e) => sum + e.nutrition / 18, 0) - Math.max(0, mealsDue - meaningfulMealsToday) * 7);
+  const hoursSinceStart = Math.max(1, elapsedHours);
   const hydrationScore = clampWellness(baseHydration + effects.reduce((sum, e) => sum + e.hydration / 5, 0) - hoursSinceStart * FOOD_WELLNESS_BALANCE.hydrationDriftPerHour);
-  const lastMeaningfulMealAt = meaningful.sort((a, b) => b.consumedAt.getTime() - a.consumedAt.getTime())[0]?.consumedAt ?? null;
+  const lastMeaningfulMealAt = meaningful[meaningful.length - 1]?.consumedAt ?? null;
   const mealTimingState = getMealTimingState(lastMeaningfulMealAt, now);
   const nutritionState = stateFromScore(nutritionScore, FOOD_WELLNESS_BALANCE.nutritionThresholds);
   const hydrationState = stateFromScore(hydrationScore, FOOD_WELLNESS_BALANCE.hydrationThresholds);
   const warning = hydrationScore < 50 ? "Rehydrate before demanding activity." : nutritionScore < 50 ? "Nutrition has been poor recently." : mealTimingState === "Hungry" || mealTimingState === "Very hungry" ? "Eat before the next major activity." : null;
-  return { nutritionScore, hydrationScore, nutritionState, hydrationState, mealTimingState, lastMeaningfulMealAt, meaningfulMealsToday: meaningful.filter((e) => e.consumedAt >= todayStart).length, warning, suggestedAction: warning ?? "Maintain your current meal rhythm." };
+  return { nutritionScore, hydrationScore, nutritionState, hydrationState, mealTimingState, lastMeaningfulMealAt, meaningfulMealsToday, warning, suggestedAction: warning ?? "Maintain your current meal rhythm." };
 }
 
 export function getFoodRecoveryModifier(snapshot: Pick<NutritionSnapshot, "nutritionScore" | "hydrationScore">) {
