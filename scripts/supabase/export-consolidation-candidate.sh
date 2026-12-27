@@ -24,6 +24,8 @@ psql_read -c "select jsonb_build_object(
  'triggers',(select coalesce(jsonb_agg(distinct lower(t.tgname)),'[]'::jsonb) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where not t.tgisinternal and n.nspname in ('public','private','storage','auth','realtime'))
 )" > "$out/live-snapshot.json"
 (cd "$root" && node scripts/supabase/classify-migrations-against-live.mjs --snapshot "$out/live-snapshot.json" --history "$out/history.txt" --output "$out/migration-classification.json")
+psql_read -f "$root/scripts/supabase/ledger-content-fingerprints.sql" > "$out/ledger-content-fingerprints.json"
+(cd "$root" && node scripts/supabase/migration-content-evidence.mjs "$out/ledger-content-fingerprints.json" "$out/migration-content-evidence.json")
 psql_read -f "$root/scripts/supabase/consolidation-catalog.sql" > "$out/catalog-before.json"
 # Native pg_dump preserves dependency order, routine overloads, owners and ACLs.
 # Managed schemas are deliberately excluded; overlay review is required.
@@ -37,5 +39,5 @@ cmp "$out/catalog-before.json" "$out/catalog-after.json" || {
 }
 # Never automatically commit or apply this SQL. It may contain environment-specific
 # references, hard-coded secrets, ownership clauses or managed dependencies.
-(cd "$out" && sha256sum database-creation.candidate.sql catalog-before.json migration-classification.json > SHA256SUMS)
+(cd "$out" && sha256sum database-creation.candidate.sql catalog-before.json migration-classification.json migration-content-evidence.json > SHA256SUMS)
 echo "Read-only candidate and audit generated. Managed overlays, approved seed data, secret scan and isolated restore remain mandatory."
