@@ -28,7 +28,7 @@ describe("recording refund and completion five-issue safety contracts", () => {
     expect(worker).toContain(".eq('linked_recording_id', session.id)");
     expect(worker).toContain(".in('status', ['scheduled', 'in_progress', 'completed'])");
     expect(worker).toContain("const members = bookedParticipants");
-    expect(worker).toContain("bookedParticipants.map((booked: any) => ({");
+    expect(worker).toContain("bookedParticipants.map((booked) => ({");
     expect(worker).toContain("profile_id: booked.profile_id");
     expect(worker).toContain("recording_booked_participants_missing");
     expect(worker).not.toContain("const participants = [...resolvedBandMembers, ...soloProfiles]");
