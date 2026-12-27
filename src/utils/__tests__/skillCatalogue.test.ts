@@ -31,7 +31,8 @@ describe("canonical skill catalogue", () => {
         musical_ability: 1000,
         musicality: 0,
       }).boostPercent,
-    ).toBe(35);
+    // Versioned progression policy: 1000/(1000+500) * .15 * .7 = .07.
+    ).toBe(7);
   });
   it("warns and records diagnostics for legacy regex fallback only", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -41,7 +42,9 @@ describe("canonical skill catalogue", () => {
         musical_ability: 1000,
         creative_insight: 1000,
       }).boostPercent,
-    ).toBe(50);
+    // Legacy links still use the current primary/secondary bonus caps.
+    // 2/3 * (.15*.5 + .10*.5) rounds to 8 percent.
+    ).toBe(8);
     expect(
       skillLearningDiagnostics.fallbackSkillSlugs.has("genres_basic_rock"),
     ).toBe(true);
@@ -75,6 +78,14 @@ describe("skill prerequisites and availability", () => {
     expect(getAvailabilityForSkill({ guitar: 100 }, "guitar").status).toBe(
       "maxed",
     );
+  });
+  it("detects self-cycles and disconnected imported cycles without treating recommended links as mandatory", () => {
+    const edge = (skill_slug: string, prerequisite_skill_slug: string, prerequisite_type: "required" | "recommended" = "required") =>
+      ({ skill_slug, prerequisite_skill_slug, required_level: 1, prerequisite_type });
+    expect(detectPrerequisiteCycles([edge("new","new")])).toEqual([["new","new"]]);
+    expect(detectPrerequisiteCycles([edge("a","b"), edge("b","c"), edge("c","a"), edge("other","leaf")])).toEqual([["a","b","c","a"]]);
+    expect(detectPrerequisiteCycles([edge("a","b"), edge("b","a","recommended")])).toEqual([]);
+    expect(detectPrerequisiteCycles([edge("__proto__","constructor"), edge("constructor","__proto__")])).toHaveLength(1);
   });
   it("detects circular relationships", () =>
     expect(

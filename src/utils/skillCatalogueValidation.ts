@@ -27,20 +27,33 @@ const groupBy = <T, K extends string>(items: T[], key: (item: T) => K) =>
 export function detectPrerequisiteCycles(
   prerequisites = CANONICAL_PREREQUISITES,
 ): string[][] {
-  const graph = groupBy(
-    prerequisites.filter((p) => p.prerequisite_type === "required"),
-    (p) => p.prerequisite_skill_slug,
-  );
+  // Validate the supplied graph, including imported or newly proposed skills,
+  // not just nodes already present in the built-in catalogue.
+  const graph = new Map<string, string[]>();
+  for (const edge of prerequisites) {
+    if (edge.prerequisite_type !== "required") continue;
+    if (!graph.has(edge.skill_slug)) graph.set(edge.skill_slug, []);
+    if (!graph.has(edge.prerequisite_skill_slug)) graph.set(edge.prerequisite_skill_slug, []);
+    graph.get(edge.skill_slug)!.push(edge.prerequisite_skill_slug);
+  }
   const cycles: string[][] = [];
-  const visit = (node: string, path: string[]) => {
-    if (path.includes(node)) {
+  const visited = new Set<string>();
+  const active = new Set<string>();
+  const path: string[] = [];
+  const visit = (node: string) => {
+    if (active.has(node)) {
       cycles.push([...path.slice(path.indexOf(node)), node]);
       return;
     }
-    for (const edge of graph[node] ?? [])
-      visit(edge.skill_slug, [...path, node]);
+    if (visited.has(node)) return;
+    active.add(node);
+    path.push(node);
+    for (const next of graph.get(node) ?? []) visit(next);
+    path.pop();
+    active.delete(node);
+    visited.add(node);
   };
-  CANONICAL_SKILLS.forEach((s) => visit(s.slug, []));
+  for (const node of graph.keys()) visit(node);
   return cycles;
 }
 
