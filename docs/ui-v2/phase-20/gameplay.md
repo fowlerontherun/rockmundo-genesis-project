@@ -2,6 +2,19 @@
 
 Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inventory](routes.csv) covers 497 entries and 340 distinct source paths. A static match does not certify a player action.
 
+## Recovery and chat follow-up
+
+[Baseline b97bf0e](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52156986875) had 7,360 passes and 34 failures per mode. Both builds and Chromium entry checks passed. Typecheck failed on the chat retry UUID. The two failure lists matched. They include the 33 remaining cases in the [prior matrix](gameplay-failures-5e99fa1.csv) and one private conversation layout regression.
+
+| Area | Change | Evidence and remaining checks |
+| --- | --- | --- |
+| Chat delivery | #5631 retains typed retry IDs and matches delayed receipts by sender, room, body and reply | A sibling receipt cannot clear a draft. A later matching receipt preserves new text. Verify two live clients after a dropped acknowledgement. |
+| Compact desktop | #5633 fits both conversation tabs and close controls | Chromium with isolated dock classes measured 395 px of content before correction at 320 px. Both controls fit at 296, 320, 460 and 760 px after correction. Full device checks remain open. |
+| Studio pass | #5635 hides stale eligibility and offers retry on failed reads | Dashboard and studio recover to a spent pass. A second redemption during selection returns to sessions. Verify the ledger and booking on staging. |
+| Realtime | #5636 cancels queued offline reads and waits for a fresh subscription before showing live status | Fake timers reproduced two spurious reads. All 60 focused chat checks passed in each mode. Verify live reconnect across device sleep. |
+
+[Candidate d3ab440](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52157931925) passed 651 critical tests in 86 files per mode locally. This candidate combined #5635 and #5636 with #5633 before the slash-command merge. On f300bb0 with #5634 included, 16 targeted checks passed per mode. On 7fb6ef9 after city and nightclub chat, the static route check passed. The local rerun was interrupted.
+
 ## December 27 refresh
 
 [Full integration run 52150383660](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52150383660) on 5e99fa1 (#5620) passed typecheck, configured lint, production builds and fixture Chromium entry in each mode. The separate isolated SQL replay passed. The [same 43 cases](gameplay-failures-5e99fa1.csv) failed in both modes. This result blocks release.
