@@ -53,19 +53,23 @@ export function classify(fp, live, laterDrops) {
   let expected = 0;
   let present = 0;
   const missing = [];
+  const supersessionHints = [];
   for (const kind of ["tables", "views", "functions", "policies", "triggers"]) {
     for (const name of fp[kind]) {
       // Objects removed by a later migration are not expected to exist.
-      if (laterDrops[kind]?.has(name)) continue;
+      // A later DROP may be followed by a recreation, be conditional, or itself
+      // be undeployed. Never suppress current absence just from file order.
+      // Preserve the hint separately for manual review.
+      if (laterDrops[kind]?.has(name) && !live[kind].has(name)) supersessionHints.push(`${kind}:${name}`);
       expected += 1;
       if (live[kind].has(kind === "policies" ? name : name.toLowerCase())) present += 1;
       else missing.push(`${kind}:${name}`);
     }
   }
-  if (expected === 0) return { status: "unverifiable", expected, present, missing };
-  if (present === expected) return { status: "applied", expected, present, missing };
-  if (present === 0) return { status: "missing", expected, present, missing };
-  return { status: "partial", expected, present, missing };
+  if (expected === 0) return { status: "unverifiable", expected, present, missing, supersessionHints };
+  if (present === expected) return { status: "objects_present", expected, present, missing, supersessionHints };
+  if (present === 0) return { status: "missing", expected, present, missing, supersessionHints };
+  return { status: "partial", expected, present, missing, supersessionHints };
 }
 
 function arg(name) {
@@ -92,9 +96,6 @@ function main() {
     triggers: new Set((snap.triggers ?? []).map((s) => s.toLowerCase())),
     policies: new Set(snap.policies ?? []),
   };
-  // Views live in the table list of information_schema.tables too.
-  for (const v of live.views) live.tables.add(v);
-  for (const t of live.tables) live.views.add(t);
   const historyPath = arg("--history");
   const history = historyPath ? new Set(readFileSync(historyPath, "utf8").split(/\s+/).filter(Boolean)) : null;
 
@@ -121,7 +122,7 @@ function main() {
 
   const summary = {};
   for (const r of rows) summary[r.status] = (summary[r.status] ?? 0) + 1;
-  writeFileSync(outputPath, JSON.stringify({ generatedAt: new Date().toISOString(), summary, rows }, null, 2), { mode: 0o600, flag: "wx" });
+  writeFileSync(outputPath, JSON.stringify({ generatedAt: new Date().toISOString(), warning: 'Name-only presence hints, not proof of application; schema, overload, body, ALTER, grant and DML review required.', summary, rows }, null, 2), { mode: 0o600, flag: "wx" });
   console.log(JSON.stringify(summary));
 }
 

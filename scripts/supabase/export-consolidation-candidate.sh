@@ -17,7 +17,7 @@ psql_read -c "select current_setting('server_version')" > "$out/server-version.t
 git -C "$root" rev-parse HEAD > "$out/source-commit.txt"
 psql_read -c "select version from supabase_migrations.schema_migrations order by version" > "$out/history.txt"
 psql_read -c "select jsonb_build_object(
- 'tables',(select coalesce(jsonb_agg(distinct lower(table_name)),'[]'::jsonb) from information_schema.tables where table_schema in ('public','private','career_resume_private','chat_internal','community_goal_private','cooking_internal')),
+ 'tables',(select coalesce(jsonb_agg(distinct lower(table_name)),'[]'::jsonb) from information_schema.tables where table_type = 'BASE TABLE' and table_schema in ('public','private','career_resume_private','chat_internal','community_goal_private','cooking_internal')),
  'views',(select coalesce(jsonb_agg(distinct lower(c.relname)),'[]'::jsonb) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('v','m') and n.nspname in ('public','private','career_resume_private','chat_internal','community_goal_private','cooking_internal')),
  'functions',(select coalesce(jsonb_agg(distinct lower(p.proname)),'[]'::jsonb) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private','career_resume_private','chat_internal','community_goal_private','cooking_internal')),
  'policies',(select coalesce(jsonb_agg(distinct tablename||'|'||policyname),'[]'::jsonb) from pg_policies where schemaname in ('public','private','storage','auth','realtime')),
@@ -26,6 +26,7 @@ psql_read -c "select jsonb_build_object(
 (cd "$root" && node scripts/supabase/classify-migrations-against-live.mjs --snapshot "$out/live-snapshot.json" --history "$out/history.txt" --output "$out/migration-classification.json")
 psql_read -f "$root/scripts/supabase/ledger-content-fingerprints.sql" > "$out/ledger-content-fingerprints.json"
 (cd "$root" && node scripts/supabase/migration-content-evidence.mjs "$out/ledger-content-fingerprints.json" "$out/migration-content-evidence.json")
+psql_read -f "$root/scripts/supabase/consolidation-known-gaps.sql" > "$out/known-gap-observations.txt"
 psql_read -f "$root/scripts/supabase/consolidation-catalog.sql" > "$out/catalog-before.json"
 # Native pg_dump preserves dependency order, routine overloads, owners and ACLs.
 # Managed schemas are deliberately excluded; overlay review is required.
@@ -39,5 +40,5 @@ cmp "$out/catalog-before.json" "$out/catalog-after.json" || {
 }
 # Never automatically commit or apply this SQL. It may contain environment-specific
 # references, hard-coded secrets, ownership clauses or managed dependencies.
-(cd "$out" && sha256sum database-creation.candidate.sql catalog-before.json migration-classification.json migration-content-evidence.json > SHA256SUMS)
+(cd "$out" && sha256sum database-creation.candidate.sql catalog-before.json migration-classification.json migration-content-evidence.json known-gap-observations.txt > SHA256SUMS)
 echo "Read-only candidate and audit generated. Managed overlays, approved seed data, secret scan and isolated restore remain mandatory."
