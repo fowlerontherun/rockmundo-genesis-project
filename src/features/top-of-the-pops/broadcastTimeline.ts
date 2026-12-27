@@ -123,7 +123,7 @@ export function buildTotpMusicalSections(durationMs: number): SectionWindow[] {
 }
 
 function candidateLibrary(input: TotpPerformanceTimelineInput, section: TotpMusicalSection): TotpCameraShot[] {
-  const requested = [...new Set(input.shots)].filter((shot) =>
+  const requested: TotpCameraShot[] = [...new Set(input.shots)].filter((shot) =>
     shot !== "finale_wide" && shot !== "presenter_wide" && shot !== "presenter_close");
   if (requested.length <= 2) return requested.length ? requested : ["studio_master"];
   const preferred = SECTION_PREFERENCES[section];
