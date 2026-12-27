@@ -60,6 +60,7 @@ it('uses the immutable replay wardrobe instead of loading a changed live outfit'
     tuning={DEFAULT_CROWD_TUNING} pyrotechnics={false} pyroIntensity={0} /></MemoryRouter></QueryClientProvider>);
   // No current-wardrobe query is allowed once replay evidence exists.
   expect(vi.mocked(useGigPlayerModels)).toHaveBeenCalledWith([]);
+  expect(screen.getByRole('img').closest('[data-player-model-source]')).toHaveAttribute('data-player-model-source', 'snapshot');
   expect(ConcertScene).toHaveBeenCalledOnce();
   const stageOptions = vi.mocked(ConcertScene).mock.calls[0][4];
   const singer = stageOptions?.performers.find(p => p.id === performerId(0));
