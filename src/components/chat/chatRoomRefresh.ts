@@ -23,23 +23,28 @@ export function subscribeChatRoomRefresh(profileId:string,channelKey:string,list
    for(const fn of [...statusListeners])fn(status);
   };
   const refresh=(incremental:boolean)=>{
-   if(!active)return;
+   if(!active || navigator.onLine===false || document.visibilityState!=="visible")return;
    for(const fn of [...listeners])fn(incremental);
   };
   const onInsert=()=>{
-   if(!active || pending!==null || document.visibilityState!=="visible")return;
+   if(!active || navigator.onLine===false || pending!==null || document.visibilityState!=="visible")return;
    pending=setTimeout(()=>{pending=null;if(document.visibilityState==="visible")refresh(true);},120);
   };
   const channel=supabase.channel(`shared-room-refresh-${crypto.randomUUID()}`)
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"global_chat",filter:`channel=eq.${channelKey}`},onInsert)
    .subscribe(status=>{
     if(!active)return;
-    subscribed=status==="SUBSCRIBED";
+    subscribed=navigator.onLine!==false && status==="SUBSCRIBED";
     publish(navigator.onLine===false?"offline":subscribed?"live":"reconnecting");
     if(subscribed&&document.visibilityState==="visible")refresh(false);
    });
   const onVisible=()=>{if(document.visibilityState==="visible"&&navigator.onLine!==false)refresh(false);};
-  const onOffline=()=>{subscribed=false;publish("offline");};
+  const onOffline=()=>{
+   if(pending!==null)clearTimeout(pending);
+   pending=null;
+   subscribed=false;
+   publish("offline");
+  };
   const onOnline=()=>{publish(subscribed?"live":"reconnecting");onVisible();};
   const timer=window.setInterval(onVisible,15000);
   document.addEventListener("visibilitychange",onVisible);
