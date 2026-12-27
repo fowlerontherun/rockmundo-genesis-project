@@ -1,3 +1,4 @@
+import { StarterRewardsError } from "@/components/recording/StarterRewardsError";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -48,12 +49,13 @@ export function FirstSongRecordingShortcut({ userId, profileId, currentCityId }:
       return { song: song.data, studios: (studios.data ?? []).filter(studio => isStarterStudio(studio, currentCityId)) };
     },
   });
+  if (!open && rewards.isError) return <StarterRewardsError rewards={rewards} />;
   // Keep the confirmation mounted when the server marks the pass spent.
   if (!open && (!starter?.eligible || !starter.songId || (!starter.drinkAvailable && !starter.passAvailable && !starter.passUsed))) return null;
   const studio = booking.data?.studios.find(item => item.id === studioId);
   return (
     <>
-      <Card className="border-primary/30 bg-primary/5">
+      {!rewards.isError && <Card className="border-primary/30 bg-primary/5">
         <CardContent className="p-4 space-y-3">
           <h2 className="font-semibold">Record your first song</h2>
           <p className="text-sm">{starter?.songTitle}</p>
@@ -64,19 +66,24 @@ export function FirstSongRecordingShortcut({ userId, profileId, currentCityId }:
             {currentCityId ? <Button onClick={() => changeOpen(true)}>Book free recording</Button> : <Link to="/travel" className="underline">Set your current city first</Link>}</>}
           {starter?.passUsed && <p className="text-sm">Pass used. Check your recording sessions below.</p>}
         </CardContent>
-      </Card>
+      </Card>}
       <Dialog open={open} onOpenChange={changeOpen}>
         <DialogContent className="max-w-3xl max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Book your free recording</DialogTitle>
             <DialogDescription>Four-hour standard solo demo · Self-produce · $0 with Starter Studio Pass</DialogDescription>
           </DialogHeader>
-          {booking.isLoading ? <p>Loading local studios…</p> : booking.isError ? (
+          {rewards.isError && !studio ? <StarterRewardsError rewards={rewards} /> : !studio && !starter?.passAvailable ? (
+            <div role="status" className="space-y-2">
+              <p>Your free pass is no longer available. Check your recording sessions before booking again.</p>
+              <Button onClick={() => changeOpen(false)}>Return to sessions</Button>
+            </div>
+          ) : booking.isLoading ? <p>Loading local studios…</p> : booking.isError ? (
             <div role="alert" className="space-y-2"><p>Could not load your song or local studios.</p><Button onClick={() => void booking.refetch()}>Retry</Button></div>
           ) : studio && booking.data?.song ? (
             <div className="space-y-3">
               <p className="font-semibold">{studio.name} · {booking.data.song.title}</p>
-              {starter?.passAvailable && <Button variant="outline" size="sm" onClick={() => setStudioId(null)}>Change studio</Button>}
+              {!rewards.isError && starter?.passAvailable && <Button variant="outline" size="sm" onClick={() => setStudioId(null)}>Change studio</Button>}
               <SessionConfigurator key={studio.id} userId={userId} profileId={profileId}
                 studio={studio} song={booking.data.song} producer={SELF_PRODUCER}
                 recordingType="demo" recordingVersion="standard" starterOnly
