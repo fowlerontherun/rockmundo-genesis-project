@@ -88,7 +88,15 @@ const minorToMajorInput = (minor: number) => String(Math.max(0, minor) / 100);
 
 const majorInputToMinor = (value: string, _fallbackMinor: number) => parseFestivalFee(value);
 
-export function SimplifiedFestivalLineupManager({
+export function SimplifiedFestivalLineupManager(props: {
+  festivalCompanyId: string;
+  festivalEditionId: string;
+  data: FestivalArtistProgrammeResult;
+}) {
+  return <EditionLineup key={JSON.stringify([props.festivalCompanyId, props.festivalEditionId])} {...props} />;
+}
+
+function EditionLineup({
   festivalCompanyId,
   festivalEditionId,
   data,
@@ -103,15 +111,19 @@ export function SimplifiedFestivalLineupManager({
   const [responseDeadlineInput, setResponseDeadlineInput] = useState(() =>
     toDateTimeLocalInput(suggestedFestivalResponseDeadline(data.festivalDates)),
   );
+  const previousDates = useRef(data.festivalDates.join("|"));
   useEffect(() => {
+    const dates = data.festivalDates.join("|");
+    if (previousDates.current === dates) return;
+    previousDates.current = dates;
     setResponseDeadlineInput(toDateTimeLocalInput(suggestedFestivalResponseDeadline(data.festivalDates)));
-  }, [festivalEditionId, data.festivalDates.join("|")]);
+  }, [data.festivalDates]);
   const queryClient = useQueryClient();
   // Keep a created draft available for retry when the separate send request fails.
   const pendingOfferBySource = useRef(new Map<string, { id: string; version: number; sendKey: string }>());
   const changeBilling = useMutation({
     mutationFn: async ({ bookingId, position }: { bookingId: string; position: (typeof billingPositions)[number] }) => {
-      const { error } = await (supabase as any).rpc("update_festival_booking_billing", { p_booking_id: bookingId, p_position: position });
+      const { error } = await supabase.rpc("update_festival_booking_billing", { p_booking_id: bookingId, p_position: position });
       if (error) throw error;
     },
     onSuccess: async () => {
@@ -283,7 +295,7 @@ export function SimplifiedFestivalLineupManager({
       suggestedSetMinutes: 60,
       suggestedDates: data.festivalDates[0] ? [data.festivalDates[0]] : [],
       responseDeadline: submittedDeadline,
-      message: `We would like to invite you to perform at this year\'s Festival. Proposed billing: ${billingLabel(billingInputs[key] ?? "support")}.`,
+      message: `We would like to invite you to perform at this year's Festival. Proposed billing: ${billingLabel(billingInputs[key] ?? "support")}.`,
       idempotencyKey: crypto.randomUUID(),
     });
   };
@@ -302,7 +314,11 @@ export function SimplifiedFestivalLineupManager({
       billingPosition: billingInputs[`application:${application.id}`] ?? "support",
     });
 
-  const offerInvitation = (invitation: FestivalArtistInvitation) => {
+  const offerInvitation = async (invitation: FestivalArtistInvitation) => {
+    if (deadlineAwareStatus(invitation.status, invitation.expiresAt, ["interested"]) !== "interested") {
+      toast.error("This invitation has expired. Send a new invitation before making an offer.");
+      return;
+    }
     const key = `invitation:${invitation.id}`;
     const suggestedFeeMinor = invitation.suggestedFeeMinor ?? 0;
     const feeMinor = majorInputToMinor(feeInputs[key] ?? minorToMajorInput(suggestedFeeMinor), suggestedFeeMinor);
@@ -648,7 +664,7 @@ export function SimplifiedFestivalLineupManager({
                       {withdrawInvitation.isPending ? "Withdrawing…" : "Withdraw invite"}
                     </Button>
                   ) : null}
-                  {invitation.status === "interested" ? (
+                  {deadlineAwareStatus(invitation.status, invitation.expiresAt, ["interested"]) === "interested" ? (
                     <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
                       <div className="flex-1 space-y-1">
                         <label
@@ -661,7 +677,7 @@ export function SimplifiedFestivalLineupManager({
                           id={`festival-offer-${invitation.id}`}
                           type="number"
                           min={0}
-                          step="1"
+                          step="0.01"
                           inputMode="decimal"
                           value={
                             feeInputs[key] ?? minorToMajorInput(suggestedFeeMinor)
@@ -674,7 +690,7 @@ export function SimplifiedFestivalLineupManager({
                           }
                         />
                       </div>
-                      <Select value={billingInputs[key] ?? "support"} onValueChange={(value) => setBillingInputs((current) => ({ ...current, [key]: value as (typeof billingPositions)[number] }))}>
+                      <Select value={billingInputs[key] ?? invitedBilling(invitation.message)} onValueChange={(value) => setBillingInputs((current) => ({ ...current, [key]: value as (typeof billingPositions)[number] }))}>
                         <SelectTrigger aria-label="Billing position"><SelectValue placeholder="Billing position" /></SelectTrigger>
                         <SelectContent>{billingPositions.map((position) => <SelectItem key={position} value={position} className="capitalize">{billingLabel(position)}</SelectItem>)}</SelectContent>
                       </Select>
