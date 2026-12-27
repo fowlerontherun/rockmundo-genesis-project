@@ -24,7 +24,11 @@ describe("FM chat dock layout regressions", () => {
     expect(dock).toContain("const totalUnread = totalRoomUnread + unreadDirectMessages");
     expect(dock).toContain("? unreadRooms.help");
     expect(dock).toContain("? unreadRooms.recruit");
-    expect(dock).toContain(": unreadRooms.band");
+    expect(dock).toContain('room.id === "band" ? unreadRooms.band : 0');
+    expect(dock).toMatch(/room\.id === "world"\s+\? unreadWorld/);
+    expect(dock).toMatch(/room\.id === "friends"\s+\? unreadDirectMessages/);
+    expect(dock).toMatch(/room\.id === "help"\s+\? unreadRooms\.help/);
+    expect(dock).toMatch(/room\.id === "recruit"\s+\? unreadRooms\.recruit/);
   });
 
   it("preserves the selected room when the dock is reopened", () => {
