@@ -9,10 +9,15 @@ const reconciliation = readFileSync(
   "supabase/reconciliation/festival/20260823_festival_server_ticket_demand.sql",
   "utf8",
 );
-const ticketPlanner = readFileSync(
+const plannerSource = readFileSync(
   "src/features/festival-company/ui/FestivalTicketPlanner.tsx",
   "utf8",
 );
+
+const ticketPlanner = [plannerSource, readFileSync(
+  "src/features/festival-company/ui/FestivalDemandForecast.tsx",
+  "utf8",
+)].join("\n");
 
 describe("Festival ticket demand authority", () => {
   it("calculates demand on the server from game-owned inputs", () => {
@@ -53,6 +58,7 @@ describe("Festival ticket demand authority", () => {
   });
 
   it("shows demand as a read-only forecast in the simplified owner flow", () => {
+    expect(plannerSource).toContain("<FestivalDemandForecast");
     expect(ticketPlanner).toContain("Forecast sell-through");
     expect(ticketPlanner).toContain(
       "Save your price and availability to recalculate demand.",
