@@ -17,14 +17,14 @@ type Row = { id: string; profile_id: string; kind: RoomMessageKind; body: string
 
 const nameOf = (r: Row) => r.author?.display_name || r.author?.username || "Someone";
 
-type RoomChatProps = { roomKey: string; title: string; subtitle?: string; readOnly?: boolean; embedded?: boolean };
+type RoomChatProps = { roomKey: string; title: string; subtitle?: string; readOnly?: boolean; embedded?: boolean; textOnly?: boolean };
 
 export function RoomChat(props: RoomChatProps) {
   const { profileId, userId } = useActiveProfile();
   return <ScopedRoomChat key={JSON.stringify([userId, profileId, props.roomKey])} {...props} />;
 }
 
-function ScopedRoomChat({ roomKey, title, subtitle, readOnly = false, embedded = false }: RoomChatProps) {
+function ScopedRoomChat({ roomKey, title, subtitle, readOnly = false, embedded = false, textOnly = false }: RoomChatProps) {
   const { profileId, userId } = useActiveProfile();
   const qc = useQueryClient();
   const [text, setText] = useState("");
@@ -101,7 +101,7 @@ function ScopedRoomChat({ roomKey, title, subtitle, readOnly = false, embedded =
   };
 
   const interact = async (target: string, kind: string) => {
-    if (!profileId || readOnly || !canAccess) return;
+    if (!profileId || readOnly || textOnly || !canAccess) return;
     const { data, error } = await (supabase as any).rpc("perform_social_interaction", { p_actor: profileId, p_target: target, p_kind: kind, p_room: roomKey });
     if (error) return toast.error(friendlyRoleplayError(error.message));
     toast.success(data?.xp ? `${data.line} (+${data.xp} XP)` : data?.line ?? "Done");
@@ -149,7 +149,7 @@ function ScopedRoomChat({ roomKey, title, subtitle, readOnly = false, embedded =
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuLabel className="text-xs">{nameOf(r)}</DropdownMenuLabel>
-                    {!readOnly && INTERACTIONS.map((i) => <DropdownMenuItem key={i.kind} className="text-xs" onClick={() => void interact(r.profile_id, i.kind)}>{i.emoji} {i.label}</DropdownMenuItem>)}
+                    {!readOnly && !textOnly && INTERACTIONS.map((i) => <DropdownMenuItem key={i.kind} className="text-xs" onClick={() => void interact(r.profile_id, i.kind)}>{i.emoji} {i.label}</DropdownMenuItem>)}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="text-xs" onClick={() => void report(r)}><Flag className="mr-1 h-3 w-3" />Report message</DropdownMenuItem>
                     <DropdownMenuItem className="text-xs text-destructive" onClick={() => void block(r)}><ShieldOff className="mr-1 h-3 w-3" />Block player</DropdownMenuItem>
