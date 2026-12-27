@@ -10,7 +10,7 @@ import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions
 import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
-import { Loader2, Send, Reply, X } from "lucide-react";
+import { ArrowDown, Check, Loader2, Send, Reply, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,12 @@ interface ChatRoomViewProps {
   placeholder?: string;
 }
 
-export function ChatRoomView({
+export function ChatRoomView(props: ChatRoomViewProps) {
+  const { profileId, userId } = useActiveProfile();
+  return <ScopedChatRoomView key={JSON.stringify([userId, profileId, props.channelKey, Boolean(props.lockedMessage)])} {...props} />;
+}
+
+function ScopedChatRoomView({
   channelKey,
   emptyMessage,
   lockedMessage = null,
@@ -47,6 +52,15 @@ export function ChatRoomView({
   const reactionState = useChatReactions(messages, profileId);
   const [draft, setDraft] = useState("");
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const activeSend = useRef(false);
+  const retryAttempt = useRef<{ id: string; body: string; replyId: string | null } | null>(null);
+  const [deliveryFailed, setDeliveryFailed] = useState(false);
+  const [outbox, setOutbox] = useState<Array<{ id: string; body: string; status: "sending" | "sent" }>>([]);
+  useEffect(() => {
+    const received = new Set(messages.map(message => message.id));
+    setOutbox(current => current.some(item => received.has(item.id)) ? current.filter(item => !received.has(item.id)) : current);
+  }, [messages]);
+  const visibleOutbox = outbox.filter(item => !messages.some(message => message.id === item.id));
   const [reply, setReply] = useState<{ id: string; displayName: string; message: string; channel: string } | null>(null);
   const selectedReply = reply?.channel === channelKey ? reply : null;
 
@@ -60,7 +74,7 @@ export function ChatRoomView({
   const lastMessageAt = messages[messages.length - 1]?.created_at ?? null;
   const showStarterPrompts = !loading && !error && shouldOfferWorldChatStarters(channelKey, lastMessageAt);
 
-  useChatFollowBottom(scrollRef,JSON.stringify([channelKey,profileId]),messages[messages.length-1]?.id);
+  const {isFollowing, hasNewMessages, jumpToLatest} = useChatFollowBottom(scrollRef,JSON.stringify([channelKey,profileId]),visibleOutbox[visibleOutbox.length-1]?.id ?? messages[messages.length-1]?.id);
 
   if (lockedMessage) {
     return (
@@ -72,9 +86,31 @@ export function ChatRoomView({
 
   const handleSend = async () => {
     const text = draft;
-    if (!text.trim() || sending) return;
-    const ok = await sendMessage(text, selectedReply?.id);
-    if (ok) { setDraft(""); setReply(null); }
+    const body = text.trim();
+    const replyId = selectedReply?.id ?? null;
+    if (!body || sending || activeSend.current) return;
+    const previous = retryAttempt.current;
+    const attempt = previous?.body === body && previous.replyId === replyId
+      ? previous : { id: crypto.randomUUID(), body, replyId };
+    retryAttempt.current = attempt;
+    activeSend.current = true;
+    setDeliveryFailed(false);
+    setOutbox(current => [...current.filter(item => item.id !== attempt.id), { id: attempt.id, body, status: "sending" }]);
+    jumpToLatest();
+    try {
+      const ok = await sendMessage(body, replyId, attempt.id);
+      if (ok) {
+        retryAttempt.current = null;
+        setOutbox(current => current.map(item => item.id === attempt.id ? { ...item, status: "sent" } : item));
+        setDraft(current => current === text ? "" : current);
+        setReply(current => current?.id === replyId ? null : current);
+      } else {
+        setOutbox(current => current.filter(item => item.id !== attempt.id));
+        setDeliveryFailed(true);
+      }
+    } finally {
+      activeSend.current = false;
+    }
   };
 
   return (
@@ -147,7 +183,7 @@ export function ChatRoomView({
                       <ChatRecruitmentCards text={msg.message} adverts={recruitmentPreviews.data ?? []} />
                       <div className="flex flex-wrap items-center gap-1">
                         <ChatReactions messageId={msg.id} state={reactionState} />
-                        <button type="button" aria-label="Reply to message" title="Reply" className="rounded p-1.5 text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2" onClick={() => {setReply(msg);composerRef.current?.focus();}}><Reply className="h-3.5 w-3.5" /></button>
+                        <button type="button" aria-label="Reply to message" title="Reply" className="rounded p-1.5 text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2" disabled={sending} onClick={() => {setReply(msg);composerRef.current?.focus();}}><Reply className="h-3.5 w-3.5" /></button>
                       {!mine && (
                         <details className="relative">
                           <summary className="cursor-pointer list-none rounded px-2 py-1 text-xs text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2" aria-label={`More actions for ${msg.displayName}'s message`}>•••</summary>
@@ -170,8 +206,18 @@ export function ChatRoomView({
               );
             })
           )}
+          {visibleOutbox.map(item => <div key={item.id} className="mt-2 rounded-md border border-dashed border-fm-border bg-fm-panel-2 px-3 py-2">
+            <div className="flex items-center gap-2 text-xs text-fm-fg-muted">
+              <span className="font-semibold text-fm-accent">You</span>
+              <span role="status" className="flex items-center gap-1">{item.status === "sending" ? <><Loader2 className="h-3 w-3 animate-spin" /> Sending…</> : <><Check className="h-3 w-3" /> Sent · syncing history</>}</span>
+            </div>
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm text-fm-fg">{displayChatMentions(item.body)}</p>
+          </div>)}
         </div>
       </ScrollArea>
+      {!isFollowing && <div className="flex justify-center border-t border-fm-border bg-fm-panel px-2 py-1">
+        <Button type="button" size="sm" variant="outline" onClick={jumpToLatest} className="gap-1"><ArrowDown className="h-3.5 w-3.5" />{hasNewMessages ? "New messages · Jump to latest" : "Jump to latest"}</Button>
+      </div>}
       {showStarterPrompts && (
         <div className="space-y-1 border-t border-fm-border p-1.5">
           <p className="text-[10px] text-fm-fg-muted">Start a conversation — tap to fill a draft:</p>
@@ -192,6 +238,7 @@ export function ChatRoomView({
           </div>
         </div>
       )}
+      <fieldset disabled={sending} className="min-w-0 shrink-0 border-0 p-0">
       {selectedReply && <div className="flex items-center gap-2 border-t border-fm-border px-3 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {displayChatMentions(selectedReply.message)}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
       <ChatShareMenu key={JSON.stringify([channelKey, profileId])} draft={draft} onChange={setDraft} profileId={profileId} />
       <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={draft} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setDraft} />
@@ -199,6 +246,7 @@ export function ChatRoomView({
         <div className="flex items-end gap-2">
         <Textarea
           ref={composerRef}
+          disabled={sending}
           rows={2}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -224,7 +272,9 @@ export function ChatRoomView({
         </Button>
         </div>
         <div className="mt-1 flex justify-between gap-2 text-[10px] text-fm-fg-muted"><span>Enter to send · Shift+Enter for a new line</span><span className={cn("tabular-nums", draft.length >= 480 && "text-fm-accent")}>{draft.length}/500</span></div>
+        {deliveryFailed && <p role="alert" className="mt-2 text-xs text-destructive">Delivery not confirmed. Your draft is preserved; send again to retry.</p>}
       </div>
+      </fieldset>
     </div>
   );
 }
