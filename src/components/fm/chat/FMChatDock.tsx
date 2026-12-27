@@ -452,10 +452,10 @@ export function FMChatDock({ primaryBand }: { primaryBand?: PrimaryBandRecord | 
               })}
             </div>
 
-            {threads.length > 0 && <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-fm-border px-2 py-1" aria-label="Open private conversations">
-              {threads.map(thread => <div key={thread.profileId} className={cn("flex shrink-0 items-center rounded-md border border-fm-border", activeThreadId === thread.profileId && "border-fm-accent bg-fm-panel-2")}>
-                <button type="button" aria-pressed={activeThreadId === thread.profileId} onClick={() => {setActiveThreadId(thread.profileId);setShowOnline(false);}} className="max-w-[10rem] truncate px-2 py-2 text-xs text-fm-fg">{thread.displayName}</button>
-                <button type="button" aria-label={`Close conversation with ${thread.displayName}`} onClick={() => closeThread(thread.profileId)} className="p-2 text-fm-fg-muted hover:text-fm-fg"><X className="h-3.5 w-3.5" /></button>
+            {threads.length > 0 && <div className="flex min-w-0 shrink-0 gap-1 border-b border-fm-border px-2 py-1" aria-label="Open private conversations">
+              {threads.map(thread => <div key={thread.profileId} className={cn("flex min-w-0 flex-1 items-center rounded-md border border-fm-border", activeThreadId === thread.profileId && "border-fm-accent bg-fm-panel-2")}>
+                <button type="button" aria-pressed={activeThreadId === thread.profileId} onClick={() => {setActiveThreadId(thread.profileId);setShowOnline(false);}} title={thread.displayName} className="min-w-0 flex-1 truncate px-2 py-2 text-left text-xs text-fm-fg">{thread.displayName}</button>
+                <button type="button" aria-label={`Close conversation with ${thread.displayName}`} onClick={() => closeThread(thread.profileId)} className="shrink-0 p-2 text-fm-fg-muted hover:text-fm-fg"><X className="h-3.5 w-3.5" /></button>
               </div>)}
             </div>}
             {activeThread && !showOnline && <div key={myProfileId + ":" + activeThread.profileId} className="flex-1 min-h-0 overflow-hidden">
