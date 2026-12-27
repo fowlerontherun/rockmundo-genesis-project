@@ -1,3 +1,4 @@
+import { soloSupportCue } from './soloSupport';
 import { songBridgeLighting } from './songLightingTransition';
 import { fabricReflection } from './garmentPerformance';
 import { buildFrontCurtain } from "./venueCurtain";
@@ -803,6 +804,12 @@ export class ConcertScene {
       return position.add(new T.Vector3(0, height, 0));
     };
     const soloist = visibleActors.find(actor => actor.id === this.playback?.focusId);
+    const supportMembers=visibleActors.flatMap(actor=>{
+      const state=states.get(actor.id);
+      return state?[{id:actor.id,position:state.position,available:!state.action && !state.walking && !state.turn && !state.exchanging && state.travelDistance===undefined && (state.partnerBlend??0)<=.001}]:[];
+    });
+    const support=soloSupportCue(supportMembers.find(member=>member.id===soloist?.id),supportMembers,rhythm,soloProgress,energy,
+      active && section==='solo' && !collectiveCue && !this.options?.television && !this.options?.djClub && ![...states.values()].some(state=>!!state.action));
     const paired = !this.options?.television && active && !collectiveCue && section === 'chorus'
       ? stringPlayers.filter(actor => actor.instrumentRig?.family === 'strum' && !actor.instrumentRig.stationary && !actor.hasVocals() && states.has(actor.id) && !states.get(actor.id)?.action && !states.get(actor.id)?.exchanging)
       : [];
@@ -866,6 +873,7 @@ export class ConcertScene {
     this.actors.forEach(actor => {
       actor.interactionTarget = null;
       actor.interactionStrength = 0;
+      actor.soloAcknowledgement = 0;
       actor.pairedStep = null;
       actor.sharedMicBlend = duet.includes(actor) ? sharedBlend : 0;
       actor.sharedMicTarget = actor.sharedMicBlend > 0 ? sharedTarget : null;
@@ -881,6 +889,10 @@ export class ConcertScene {
         } else if (soloWindow > 0 && soloist && actor !== soloist) {
           partner = soloist;
           strength = soloWindow * .85;
+          if(support?.id===actor.id){
+            strength=Math.max(strength,support.weight*.95);
+            actor.soloAcknowledgement=support.weight;
+          }
         } else if (drumAccent > 0 && drummer && stringPlayers.includes(actor) && !states.get(actor.id)?.action && !actor.hasVocals()) {
           partner = drummer;
           strength = drumAccent * .55;

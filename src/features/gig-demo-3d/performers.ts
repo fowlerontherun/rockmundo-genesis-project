@@ -1,3 +1,4 @@
+import { soloSupportPose } from './soloSupport';
 import { featuredFanGesture } from './featuredFanGesture';
 import { windPosture, windFollowOffset } from './windPosture';
 import { bassTechnique } from './bassTechniques';
@@ -497,6 +498,7 @@ export class Musician {
     actionProgress = 0;
     interactionTarget: T.Vector3 | null = null;
     interactionStrength = 0;
+    soloAcknowledgement = 0;
     sharedMicTarget: T.Vector3 | null = null;
     sharedMicBlend = 0;
     sharedMicGuest = false;
@@ -917,6 +919,8 @@ export class Musician {
         const phrase = Math.sin(t * .54 + this.phase);
         const vocalAccent = vocalActive ? Math.max(0, Math.sin(t * 1.08 + this.phase)) : 0;
         const emphasis = performing && !reduced ? Math.pow(Math.max(0, Math.sin(t * .71 + this.phase)), 3) * energy : 0;
+        const supportTarget=this.interactionTarget && this.soloAcknowledgement>0 ? this.root.worldToLocal(this.interactionTarget.clone()) : null;
+        const supportPose=soloSupportPose(t,supportTarget && performing && !reduced && !this.walking && !this.action && !accent?.lift && !gesture?.head ? this.soloAcknowledgement : 0,supportTarget?.x??0,supportTarget?.z??0);
         const torso = this.bones.get('Torso') ?? this.bones.get('Spine2') ?? this.bones.get('Spine1');
         if (torso)
             torso.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
@@ -1007,7 +1011,7 @@ export class Musician {
                 interactionPitch = T.MathUtils.clamp(-Math.atan2(localTarget.y - 1.42, horizontal), -.14, .14) * this.interactionStrength;
             }
             head.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(
-                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0) + vocals.head + acknowledgement.nod + facial.pitch - windPose.head,
+                Math.sin(bodyTime * 3.2 + this.phase) * 0.049 * energy + singingLean - vocalAccent * .025 + emphasis * (vocalActive ? -.035 : .07) + fretLook * .12 + drummerNod + sectionLook + interactionPitch + expression.headPitch + (gesture?.head ?? 0) + vocals.head + acknowledgement.nod + facial.pitch - windPose.head + supportPose.nod,
                 Math.sin(t * 0.58 + this.phase) * (vocalActive ? .075 : .11) + glanceSide * glanceWindow * .18 + interactionYaw + facial.yaw,
                 (vocalActive ? Math.sin(t * .42 + this.phase) * .018 : 0) + glanceSide * glanceWindow * .025,
             )));
@@ -1345,6 +1349,13 @@ export class Musician {
                     this.hand('L', this.point(.34, height, .25), this.point(.67, 1.4, .18));
                 } else {
                     this.hand('L', this.point(...singerGesture(t, this.phase)), this.point(.68, 1.18, .12));
+                }
+                if(supportPose.arm>0 && !this.audienceInvitation && this.sharedMicBlend<=.001 && !(gesture && gesture.singer>0)){
+                    const hand=this.bones.get('Hand.L');
+                    if(hand){
+                        const target=hand.getWorldPosition(new T.Vector3()).lerp(this.point(...supportPose.target),supportPose.arm);
+                        this.hand('L',target,this.point(.68,1.37,.22));
+                    }
                 }
                 if (gesture && gesture.singer > 0) {
                     const hand = this.bones.get('Hand.L');
