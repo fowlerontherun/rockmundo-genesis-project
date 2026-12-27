@@ -22,4 +22,23 @@ describe("chat room resilience", () => {
     expect(view).toContain("Retry");
     expect(view).toContain("onClick={() => void refetch()}");
   });
+
+  it("reuses an attempt ID for unchanged retries and scopes delivery confirmation", () => {
+    expect(hook).toContain("sendInFlight.current");
+    expect(hook).toContain("id: messageId");
+    expect(hook).toContain('.eq("id", messageId).eq("profile_id", profileId)');
+    expect(hook).toContain('.eq("user_id", userId).eq("channel", channelKey).eq("message", body)');
+    expect(view).toContain("previous?.body === body && previous.replyId === replyId");
+    expect(view).toContain("retryAttempt.current = attempt");
+    expect(view).toContain("Delivery not confirmed. Your draft is preserved");
+    expect(view).toContain("JSON.stringify([userId, profileId, props.channelKey");
+  });
+
+  it("keeps local pending entries separate from confirmed history and exposes unread navigation", () => {
+    expect(view).toContain("visibleOutbox");
+    expect(view).toContain("!messages.some(message => message.id === item.id)");
+    expect(view).toContain("Sent · syncing history");
+    expect(view).toContain("New messages · Jump to latest");
+    expect(view).toContain("onClick={jumpToLatest}");
+  });
 });

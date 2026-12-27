@@ -39,6 +39,7 @@ export function useChatRoom(channelKey: string | null) {
   },[viewScope]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const sendInFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const identityCacheRef = useRef<{scope:string; entries:Map<string,ChatIdentity>}>({scope:"",entries:new Map()});
   const requestIdRef = useRef(0);
@@ -132,17 +133,19 @@ export function useChatRoom(channelKey: string | null) {
   }, [profileId,channelKey,fetchMessages]);
 
   const sendMessage = useCallback(
-    async (text: string, replyToId?: string | null) => {
+    async (text: string, replyToId?: string | null, messageId = crypto.randomUUID()) => {
       const body = text.trim();
-      if (!body || !channelKey || !userId || !profileId) return false;
+      if (!body || !channelKey || !userId || !profileId || sendInFlight.current) return false;
       if (body.length > 500) {
         toast.error("Messages cannot exceed 500 characters. Shorten your message and try again.");
         return false;
       }
 
+      sendInFlight.current = true;
       setSending(true);
       try {
         const { error } = await supabase.from("global_chat").insert({
+          id: messageId,
           user_id: userId,
           profile_id: profileId,
           channel: channelKey,
@@ -155,10 +158,24 @@ export function useChatRoom(channelKey: string | null) {
         void fetchMessages();
         return true;
       } catch (error) {
+        // A response can be lost after the insert commits. Reconcile using the
+        // same client-generated ID and exact sender/channel before reporting failure.
+        try {
+          let lookup = (supabase as any).from("global_chat")
+            .select("id").eq("id", messageId).eq("profile_id", profileId)
+            .eq("user_id", userId).eq("channel", channelKey).eq("message", body);
+          lookup = replyToId ? lookup.eq("reply_to_id", replyToId) : lookup.is("reply_to_id", null);
+          const { data, error: lookupError } = await lookup.maybeSingle();
+          if (!lookupError && data?.id === messageId) {
+            void fetchMessages();
+            return true;
+          }
+        } catch { /* Preserve the original error and retry ID. */ }
         console.error("Failed to send message", error);
         toast.error(chatErrorMessage(error, "Message could not be sent. Try again."));
         return false;
       } finally {
+        sendInFlight.current = false;
         setSending(false);
       }
     },
