@@ -117,6 +117,7 @@
       ],
       "tests": [
         "src/hooks/useUnifiedInbox.test.ts",
+        "src/mobile/components/MobileInstantChat.contract.test.ts",
         "src/lib/notificationModels.test.ts",
         "src/hooks/__tests__/multiCharacterNotificationScope.contract.test.ts"
       ]
