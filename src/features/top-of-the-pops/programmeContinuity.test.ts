@@ -75,6 +75,27 @@ describe("Top of the Pops programme continuity", () => {
     expect(copy.nextAct?.stage).toBe("rock_stage");
   });
 
+  it("keeps every deterministic between-act variant tied to the frozen ranks and stage", () => {
+    const variants = new Set<string>();
+    for (let index = 0; index < 100; index++) {
+      const acts = [
+        replay("previous-" + index, 1, 18, "Opening Act", "Unspoken First"),
+        replay("next-" + index, 2, 7, "Second Act", "Unspoken Next", "rock_stage"),
+      ];
+      const copy = buildTotpContinuityCopy("between", acts, 0);
+      const spoken = copy.headline + " " + copy.body;
+      variants.add(copy.eyebrow);
+      expect(spoken).toContain("Opening Act");
+      expect(spoken).toContain("Second Act");
+      expect(spoken).toContain("number 18");
+      expect(spoken).toContain("number 7");
+      expect(spoken).toContain("rock stage");
+      expect(spoken).not.toContain("Unspoken");
+      expect(buildTotpContinuityCopy("between", [...acts].reverse(), 0)).toEqual(copy);
+    }
+    expect(variants.size).toBe(6);
+  });
+
   it("calls out a performed number one in the closing sequence", () => {
     const copy = buildTotpContinuityCopy("closing", fixtures, 2);
     expect(`${copy.headline} ${copy.body}`).toContain("The Number Ones");

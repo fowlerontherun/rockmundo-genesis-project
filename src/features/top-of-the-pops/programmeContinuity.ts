@@ -101,7 +101,7 @@ export function buildTotpContinuityCopyFromActs(
 
   if (kind === "between" && current && nextAct) {
     const stageMove = nextAct.stage === current.stage
-      ? "straight back to the same stage"
+      ? `straight back to the same stage (${nextAct.stage.replaceAll("_", " ")})`
       : `across the studio to ${nextAct.stage.replaceAll("_", " ")}`;
     const variants = [
       {
@@ -113,31 +113,31 @@ export function buildTotpContinuityCopyFromActs(
       {
         eyebrow: "Studio audience",
         headline: "Keep that noise going!",
-        body: `A huge reaction for ${current.bandName}. We're moving ${stageMove}, where ${nextAct.bandName} are ready to go.`,
+        body: `A huge reaction for ${current.bandName} at number ${current.chartRank}. We're moving ${stageMove}, where ${nextAct.bandName} are ready to go at number ${nextAct.chartRank}.`,
         presentation: "audience_floor" as const,
       },
       {
         eyebrow: "Across the studio",
         headline: `Next: ${nextAct.bandName}`,
-        body: `While the floor crew reset after ${current.bandName}, we're heading ${stageMove}. ${nextAct.bandName} are currently number ${nextAct.chartRank}.`,
+        body: `While the floor crew reset after ${current.bandName} at number ${current.chartRank}, we're heading ${stageMove}. ${nextAct.bandName} are currently number ${nextAct.chartRank}.`,
         presentation: "camera_walk" as const,
       },
       {
         eyebrow: "Chart watch",
         headline: `#${nextAct.chartRank} and live next`,
-        body: `${current.bandName} have just brought the studio to life. Coming up now, another charting performance from ${nextAct.bandName}.`,
+        body: `${current.bandName} at number ${current.chartRank} have just brought the studio to life. We're heading ${stageMove} for the next charting performance from ${nextAct.bandName} at number ${nextAct.chartRank}.`,
         presentation: "chart_wall" as const,
       },
       {
         eyebrow: "Side-stage",
         headline: "The next act is ready",
-        body: `The applause is still going for ${current.bandName}, but ${nextAct.bandName} are already taking their marks on ${nextAct.stage.replaceAll("_", " ")}.`,
+        body: `The applause is still going for ${current.bandName} at number ${current.chartRank}, but ${nextAct.bandName} at number ${nextAct.chartRank} are already taking their marks on ${nextAct.stage.replaceAll("_", " ")}.`,
         presentation: "side_stage" as const,
       },
       {
         eyebrow: "Top of the Pops",
         headline: "No time to slow down",
-        body: `From number ${current.chartRank} to number ${nextAct.chartRank}: ${nextAct.bandName} are coming up next.`,
+        body: `From ${current.bandName} at number ${current.chartRank} to ${nextAct.bandName} at number ${nextAct.chartRank}: we're heading ${stageMove}.`,
         presentation: "audience_floor" as const,
       },
     ];

@@ -52,11 +52,24 @@ describe('Top of the Pops archived performer visuals', () => {
     expect(result?.appearances[PROFILE_ID]).toMatchObject(appearance);
     expect(result?.appearances[PROFILE_ID].body.muscle).toBe('bodybuilder');
     expect(result?.appearances[PROFILE_ID].equipment.top.itemId).toBe('starter.top.topless');
-    expect(result?.appearances[PROFILE_ID].accessories).toEqual({ hat: 'none', hatColor: '#20232b', glasses: 'none', glassesColor: '#20232b' });
+    // Legacy snapshots must not acquire live jewellery from a newer model.
+    expect(result?.appearances[PROFILE_ID].accessories).toEqual({ hat: 'none', hatColor: '#20232b', glasses: 'none', glassesColor: '#20232b', earrings: 'none', leftEarring: 'none', rightEarring: 'none', earringColor: '#d8ad49' });
     expect(result?.richClothing[PROFILE_ID]).toEqual([]);
     expect(result?.tattoos?.[PROFILE_ID]).toEqual([{
       id: 'tattoo-1', profile_id: PROFILE_ID, body_slot: 'left_forearm', ink_color: '#1a2230', quality_score: 91, is_infected: false, category: 'musical',
     }]);
+  });
+
+  it('preserves recorded asymmetric earrings rather than filling them from live appearance', () => {
+    const appearance = {
+      version: 1,
+      accessories: { hat: 'none', hatColor: '#20232b', glasses: 'none', glassesColor: '#20232b', earrings: 'studs', leftEarring: 'hoops', rightEarring: 'none', earringColor: '#aabbcc' },
+    };
+    const result = archivedPlayerModels(replayWithMember({
+      profile_id: PROFILE_ID, display_name: 'Frozen Player', role: 'vocals',
+      visual_snapshot: { appearance, legacyAvatar: null, richClothing: [] },
+    }));
+    expect(result?.appearances[PROFILE_ID].accessories).toEqual(appearance.accessories);
   });
 
   it('restores the exact frozen Merch Studio wearable', () => {
