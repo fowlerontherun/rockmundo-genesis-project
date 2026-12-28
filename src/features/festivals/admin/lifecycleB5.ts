@@ -74,10 +74,14 @@ export type FestivalEditionAuditEvent = {
 export async function fetchFestivalArtistScheduleQueue(editionId: string): Promise<FestivalArtistScheduleQueue> {
   const { data, error } = await (supabase as any).rpc("get_festival_artist_booking_schedule_queue", { p_edition_id: editionId });
   if (error) throw error;
+  if (data?.editionId !== editionId || !Array.isArray(data.bookings) || !Array.isArray(data.slots) ||
+      (data.lineup != null && !Array.isArray(data.lineup))) {
+    throw new Error("festival_schedule_queue_invalid");
+  }
   return {
-    editionId: String(data?.editionId ?? editionId),
-    bookings: Array.isArray(data?.bookings) ? data.bookings : [],
-    slots: Array.isArray(data?.slots) ? data.slots : [],
+    editionId,
+    bookings: data.bookings,
+    slots: data.slots,
     lineup: Array.isArray(data?.lineup) ? data.lineup : [],
   };
 }
@@ -89,6 +93,10 @@ export async function finaliseFestivalArtistBookingSlot(input: { bookingId: stri
     p_idempotency_key: input.idempotencyKey,
   });
   if (error) throw error;
+  if (data?.bookingId !== input.bookingId || data.stageSlotId !== input.stageSlotId ||
+      typeof data.contractId !== "string" || !data.contractId.trim()) {
+    throw new Error("festival_slot_confirmation_invalid");
+  }
   return data as { bookingId: string; contractId: string; stageSlotId: string; replayed: boolean };
 }
 
@@ -103,6 +111,9 @@ export async function moveFestivalArtistBookingSlot(input: {
     p_expected_current_stage_slot_id: input.expectedCurrentStageSlotId,
   });
   if (error) throw error;
+  if (data?.contractId !== input.contractId || data.stageSlotId !== input.targetStageSlotId) {
+    throw new Error("festival_slot_move_unconfirmed");
+  }
   return data as {
     contractId: string;
     bookingId?: string;
@@ -128,6 +139,9 @@ export async function setFestivalStageSlotNpcDj(input: {
     p_quality: input.quality ?? 50,
   });
   if (error) throw error;
+  if (data?.stageSlotId !== input.stageSlotId || data.isNpcDj !== input.enabled) {
+    throw new Error("festival_dj_change_unconfirmed");
+  }
   return data as {
     stageSlotId: string;
     isNpcDj: boolean;

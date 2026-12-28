@@ -12,6 +12,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 import {
   fetchFestivalArtistScheduleQueue,
+  finaliseFestivalArtistBookingSlot,
   moveFestivalArtistBookingSlot,
   setFestivalStageSlotNpcDj,
 } from "../admin/lifecycleB5";
@@ -103,5 +104,34 @@ describe("festival B5 lineup RPC client", () => {
       targetStageSlotId: "slot-new",
       expectedCurrentStageSlotId: "slot-old",
     })).rejects.toBe(error);
+  });
+});
+
+describe("schedule receipt reconciliation", () => {
+  it("does not present a failed or unrelated edition read as an empty lineup", async () => {
+    for (const data of [null, { editionId: "other", bookings: [], slots: [] }, { editionId: "current" }]) {
+      mocks.rpc.mockResolvedValueOnce({ data });
+      await expect(fetchFestivalArtistScheduleQueue("current")).rejects.toThrow("festival_schedule_queue_invalid");
+    }
+  });
+
+  it("accepts a matching replay but rejects a booking already tied to another slot", async () => {
+    const request = { bookingId: "band", stageSlotId: "chosen", idempotencyKey: "retry" };
+    const receipt = { bookingId: "band", stageSlotId: "chosen", contractId: "contract", replayed: true };
+    for (const data of [null, { ...receipt, stageSlotId: "other" }, { ...receipt, contractId: "" }]) {
+      mocks.rpc.mockResolvedValueOnce({ data });
+      await expect(finaliseFestivalArtistBookingSlot(request)).rejects.toThrow("festival_slot_confirmation_invalid");
+    }
+    mocks.rpc.mockResolvedValueOnce({ data: receipt });
+    await expect(finaliseFestivalArtistBookingSlot(request)).resolves.toEqual(receipt);
+  });
+
+  it("requires a matching move and DJ result", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { contractId: "c", stageSlotId: "old" } });
+    await expect(moveFestivalArtistBookingSlot({
+      contractId: "c", targetStageSlotId: "new", expectedCurrentStageSlotId: "old",
+    })).rejects.toThrow("festival_slot_move_unconfirmed");
+    mocks.rpc.mockResolvedValueOnce({ data: { stageSlotId: "slot", isNpcDj: false } });
+    await expect(setFestivalStageSlotNpcDj({ stageSlotId: "slot", enabled: true })).rejects.toThrow("festival_dj_change_unconfirmed");
   });
 });
