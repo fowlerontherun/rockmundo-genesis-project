@@ -1,3 +1,4 @@
+import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
@@ -33,9 +34,10 @@ export function useChatPresenceHeartbeat(profileId?:string|null) {
 }
 
 export function useVisibleChatPresence(profileId?:string|null,enabled=true) {
+  const {userId,profileId:activeProfileId}=useActiveProfile();
   return useQuery({
-    queryKey:["chat-visible-presence",profileId],
-    enabled:!!profileId&&enabled,
+    queryKey:["chat-visible-presence",profileId,userId],
+    enabled:!!userId&&!!profileId&&profileId===activeProfileId&&enabled,
     queryFn:async():Promise<VisiblePlayer[]>=>{
       if(!profileId)return [];
       const {data,error}=await (supabase as any).rpc("chat_visible_presence",{p_viewer:profileId});
