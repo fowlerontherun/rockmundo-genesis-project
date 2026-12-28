@@ -1,5 +1,6 @@
 import { subscribeChatRoomRefresh, type ChatConnectionStatus } from "@/components/chat/chatRoomRefresh";
-import { CHAT_FULL_REFRESH_MS, mergeChatTail } from "@/components/chat/chatHistoryTail";
+import { CHAT_FULL_REFRESH_MS } from "@/components/chat/chatHistoryTail";
+import { CHAT_HISTORY_PAGE_SIZE, CHAT_HISTORY_MAX, nextChatHistoryLimit, resolveChatHistoryWindow } from "@/components/chat/chatHistoryWindow";
 import { stableChatHistory } from "@/components/chat/chatHistory";
 import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdentity } from "@/components/chat/chatIdentityCache";
 import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
@@ -21,7 +22,7 @@ export interface ChatRoomMessage {
   reply_to_id?: string | null;
 }
 
-const MESSAGE_LIMIT = 80;
+const MESSAGE_LIMIT = CHAT_HISTORY_PAGE_SIZE;
 
 /**
  * Realtime room chat backed by public.global_chat.
@@ -44,7 +45,11 @@ export function useChatRoom(channelKey: string | null) {
   const [error, setError] = useState<string | null>(null);
   const identityCacheRef = useRef<{scope:string; entries:Map<string,ChatIdentity>}>({scope:"",entries:new Map()});
   const requestIdRef = useRef(0);
-  const historyRef=useRef<{scope:string;fullAt:number;rows:ChatRoomMessage[]}|null>(null);
+  const historyRef=useRef<{scope:string;fullAt:number;rows:ChatRoomMessage[];limit:number;hasOlder:boolean}|null>(null);
+  const requestedLimit = useRef(MESSAGE_LIMIT);
+  const expandingRef = useRef(false);
+  const [historyWindow, setHistoryWindow] = useState({ limit: MESSAGE_LIMIT, hasOlder: false });
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   const fetchMessages = useCallback(async (incremental=false) => {
     const requestId = ++requestIdRef.current;
@@ -63,33 +68,34 @@ export function useChatRoom(channelKey: string | null) {
 
     const historyScope=JSON.stringify([userId,profileId,channelKey]);
     const prior=historyRef.current;
-    const cursor=incremental && prior?.scope===historyScope && Date.now()-prior.fullAt<CHAT_FULL_REFRESH_MS ? prior.rows[prior.rows.length-1]?.created_at : undefined;
-    if(!cursor)historyRef.current=null;
+    const limit = requestedLimit.current;
+    const cursor=incremental && prior?.scope===historyScope && prior.limit===limit && Date.now()-prior.fullAt<CHAT_FULL_REFRESH_MS ? prior.rows[prior.rows.length-1]?.created_at : undefined;
+    if(!cursor && prior) prior.fullAt = 0;
     try {
       let query=(supabase as any)
         .from("global_chat")
         .select("id, user_id, profile_id, channel, message, created_at, reply_to_id")
         .eq("channel", channelKey)
         .order("created_at", { ascending: false }).order("id", { ascending: false })
-        .limit(MESSAGE_LIMIT);
+        .limit(limit + 1);
       if(cursor)query=query.gte("created_at",cursor);
       const {data,error}=await query;
 
       if (error) throw error;
 
-      const tail = ((data ?? []) as ChatRoomMessage[]).slice().reverse();
       if(requestId!==requestIdRef.current)return;
-      const rows=cursor && prior ? mergeChatTail(prior.rows,tail,MESSAGE_LIMIT) : tail;
-      historyRef.current={scope:historyScope,fullAt:cursor&&prior?prior.fullAt:Date.now(),rows:rows};
+      const { rows, hasOlder } = resolveChatHistoryWindow((data ?? []) as ChatRoomMessage[], limit, cursor && prior ? prior : undefined);
       if (requestId !== requestIdRef.current) return;
       const expires=Date.now()+CHAT_IDENTITY_TTL;
       const profileIds=Array.from(new Set<string>(rows.map(row=>row.profile_id).filter((id):id is string=>typeof id==="string"))).filter(id=>!getChatIdentity(cache,"p:"+id));
-      if(profileIds.length){
-        const {data,error}=await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id",profileIds);
+      for(let offset=0;offset<profileIds.length;offset+=80){
+        const {data,error}=await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id",profileIds.slice(offset,offset+80));
         if(requestId!==requestIdRef.current)return;
         if(!error)for(const p of data??[])cache.set("p:"+p.id,{name:p.display_name?.trim()||p.username?.trim()||"Player",avatar:p.avatar_url??null,expires});
       }
       if(requestId!==requestIdRef.current)return;
+      historyRef.current={scope:historyScope,fullAt:cursor&&prior?prior.fullAt:Date.now(),rows,limit,hasOlder};
+      setHistoryWindow({limit,hasOlder});
       setMessages(previous=>stableChatHistory(previous,rows.map(row=>{
         // Account-only history cannot identify which character spoke.
         const identity = row.profile_id ? getChatIdentity(cache, "p:" + row.profile_id) : undefined;
@@ -99,16 +105,34 @@ export function useChatRoom(channelKey: string | null) {
     } catch (loadError) {
       if (requestId !== requestIdRef.current) return;
       console.error("Failed to load room messages", loadError);
+      if (expandingRef.current) requestedLimit.current = prior?.scope === historyScope ? prior.limit : MESSAGE_LIMIT;
       setError("Chat messages could not be loaded.");
     } finally {
-      if (requestId === requestIdRef.current) setLoading(false);
+      if (requestId === requestIdRef.current) {
+        expandingRef.current = false;
+        setLoadingOlder(false);
+        setLoading(false);
+      }
     }
   }, [channelKey, profileId, userId, setMessages]);
+
+  const loadOlder = useCallback(() => {
+    const current = historyRef.current;
+    if (!current || current.scope !== viewScope || !current.hasOlder || expandingRef.current || current.limit >= CHAT_HISTORY_MAX || error) return;
+    expandingRef.current = true;
+    requestedLimit.current = nextChatHistoryLimit(current.limit);
+    setLoadingOlder(true);
+    void fetchMessages();
+  }, [viewScope, error, fetchMessages]);
 
   useEffect(() => {
     const refreshSafety = (event: Event) => {
       if ((event as CustomEvent<{profileId:string}>).detail?.profileId !== profileId) return;
       historyRef.current=null;
+      requestedLimit.current=MESSAGE_LIMIT;
+      expandingRef.current=false;
+      setLoadingOlder(false);
+      setHistoryWindow({limit:MESSAGE_LIMIT,hasOlder:false});
       identityCacheRef.current.entries.clear();
       setMessages([]);
       void fetchMessages();
@@ -119,6 +143,10 @@ export function useChatRoom(channelKey: string | null) {
 
   useEffect(() => {
     historyRef.current=null;
+    requestedLimit.current=MESSAGE_LIMIT;
+    expandingRef.current=false;
+    setLoadingOlder(false);
+    setHistoryWindow({limit:MESSAGE_LIMIT,hasOlder:false});
     setMessages([]);
     setLoading(true);
     setError(null);
@@ -192,6 +220,11 @@ export function useChatRoom(channelKey: string | null) {
     error,
     sendMessage,
     refetch: fetchMessages,
+    loadOlder,
+    loadingOlder,
+    historyLimit: historyWindow.limit,
+    hasOlder: historyWindow.hasOlder,
+    historyLimitReached: historyWindow.limit >= CHAT_HISTORY_MAX,
     canPost: Boolean(userId && profileId && channelKey),
   };
 }
