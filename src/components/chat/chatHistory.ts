@@ -48,5 +48,13 @@ export function useChatFollowBottom(ref:RefObject<HTMLDivElement|null>,scope:str
   if(viewport&&follow.current)viewport.scrollTop=viewport.scrollHeight;
   else if(previous&&lastId&&previous!==lastId)setHasNewMessages(true);
  },[ref,scope,lastId]);
- return {isFollowing,hasNewMessages,jumpToLatest};
+ const jumpToMessage=useCallback((messageId:string)=>{
+  const viewport=ref.current?.querySelector("[data-radix-scroll-area-viewport]") as HTMLElement|null;
+  const target=document.getElementById(`room-message-${messageId}`);
+  if(!viewport||!target||!viewport.contains(target))return;
+  follow.current=false;
+  setIsFollowing(false);
+  viewport.scrollTop+=target.getBoundingClientRect().top-viewport.getBoundingClientRect().top;
+ },[ref]);
+ return {isFollowing,hasNewMessages,jumpToLatest,jumpToMessage};
 }
