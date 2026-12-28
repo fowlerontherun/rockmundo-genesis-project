@@ -125,7 +125,7 @@ export function usePracticeSkill({ immediateOnly = false }: { immediateOnly?: bo
       if (immediateOnly && typeof navigator !== "undefined" && navigator.onLine === false) {
         throw new Error("Reconnect before booking practice.");
       }
-      const { data, error } = await (supabase as any).rpc('schedule_skill_practice', {
+      const { data, error } = await supabase.rpc('schedule_skill_practice', {
         p_profile_id: profile.id,
         p_skill_slug: skillSlug,
         p_scheduled_start: scheduledStart.toISOString(),
@@ -135,7 +135,14 @@ export function usePracticeSkill({ immediateOnly = false }: { immediateOnly?: bo
         const diagnostic = [error.message, error.details, error.hint, error.code].filter(Boolean).join(' | ');
         throw new Error(toPracticeBookingMessage(diagnostic));
       }
-      return data as { sessions_remaining?: number } | null;
+      const receipt = data as { activity_id?: unknown; skill_slug?: unknown; practice_date?: unknown; sessions_remaining?: unknown } | null;
+      if (!receipt || typeof receipt.activity_id !== 'string' || !receipt.activity_id.trim() ||
+          receipt.skill_slug !== skillSlug || receipt.practice_date !== practiceUtcDayKey(scheduledStart) ||
+          typeof receipt.sessions_remaining !== 'number' || !Number.isInteger(receipt.sessions_remaining) ||
+          receipt.sessions_remaining < 0 || receipt.sessions_remaining >= SKILL_PRACTICE_CONFIG.maxDailySessions) {
+        throw new Error('The server did not confirm this practice session. Check your schedule before trying again.');
+      }
+      return { ...receipt, sessions_remaining: receipt.sessions_remaining };
     },
     onSuccess: (result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['scheduled-activities'] });

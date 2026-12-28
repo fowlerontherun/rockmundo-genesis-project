@@ -7,6 +7,7 @@ import {
   startJobRun,
 } from "../_shared/job-logger.ts";
 import {
+  practiceCompletionResult,
   failedCompletionMetadata,
   isCompletionRetryDue,
   requireWorkerSuccess,
@@ -170,7 +171,11 @@ Deno.serve(async (req) => {
       if (activity.activity_type === 'work' || activity.activity_type === 'university' ||
           activity.activity_type === 'travel') continue;
       try {
-        await processActivityCompletion(supabase, activity);
+        const outcome = await processActivityCompletion(supabase, activity);
+        if (outcome === 'settled') {
+          completedCount++;
+          continue;
+        }
         const { data: completed, error: statusError } = await supabase
           .from('player_scheduled_activities')
           .update({ status: 'completed', completed_at: now })
@@ -326,9 +331,9 @@ async function processActivityCompletion(supabase: any, activity: ScheduledActiv
 
   switch (activity.activity_type) {
     case 'skill_practice': {
-      const { error } = await supabase.rpc('complete_skill_practice', { p_activity_id: activity.id });
-      if (error) throw error;
-      break;
+      const { data, error: completionError } = await supabase.rpc('complete_skill_practice', { p_activity_id: activity.id });
+      if (completionError) throw completionError;
+      return practiceCompletionResult(data);
     }
     case 'gig':
       if (!activity.linked_gig_id) throw new Error('Gig schedule is missing a linked gig');
