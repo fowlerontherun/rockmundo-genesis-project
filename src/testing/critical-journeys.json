@@ -56,6 +56,8 @@
         "invalid stage transitions"
       ],
       "tests": [
+        "src/hooks/__tests__/recordingAudioEligibility.test.ts",
+        "src/hooks/__tests__/recordingFiveIssues.contract.test.ts",
         "src/lib/workflows/__tests__/recording.workflow.test.ts"
       ]
     },
@@ -106,6 +108,8 @@
       "tests": [
         "src/lib/wellnessRecovery.test.ts",
         "src/lib/foodWellness.test.ts",
+        "src/hooks/__tests__/practiceReceipts.test.tsx",
+        "src/hooks/__tests__/skillPracticeLifecycle.contract.test.ts",
         "src/hooks/__tests__/skillPracticeErrors.test.ts"
       ]
     },
