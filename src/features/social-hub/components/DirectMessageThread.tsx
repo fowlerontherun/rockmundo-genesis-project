@@ -48,10 +48,10 @@ function ScopedDirectMessageThread({
   const isCurrentCharacter = !!userId && activeProfileId === myProfileId;
   const canShowPresence = isCurrentCharacter && !!conversationId && !isGroupConversation && !isLoading && !isError;
   const presence = useVisibleChatPresence(myProfileId, canShowPresence);
-  const presenceLabel = privateConversationPresence({ rows: presence.data, viewerId: myProfileId, activeProfileId, targetId: otherProfileId, group: isGroupConversation, ready: canShowPresence && presence.isSuccess && !presence.isFetching && !presence.isPlaceholderData });
   const reactionState = useChatReactions(messages.filter(m => isGroupConversation ? !!conversationId && m.conversation_id === conversationId : m.recipient_profile_id && (m.sender_profile_id === myProfileId || m.recipient_profile_id === myProfileId)), myProfileId, "direct_message_reactions", isGroupConversation ? conversationId : null);
   const [draft, setDraft] = useState("");
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine !== false);
+  const presenceLabel = privateConversationPresence({ rows: presence.data, viewerId: myProfileId, activeProfileId, targetId: otherProfileId, group: isGroupConversation, ready: online && canShowPresence && presence.isSuccess && presence.fetchStatus === "idle" && !presence.isPlaceholderData });
   const sendInFlight = useRef(false);
   const [awaitingSend, setAwaitingSend] = useState(false);
   useEffect(() => {
