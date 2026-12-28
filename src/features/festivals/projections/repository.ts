@@ -30,10 +30,29 @@ type ProjectionRpcResult = {
   error: { message?: string } | null;
 };
 
-const projectionRpc = supabase.rpc.bind(supabase) as unknown as (
+type ProjectionRequest = (
   functionName: string,
   args: Record<string, Json>,
 ) => Promise<ProjectionRpcResult>;
+
+const projectionRpc = supabase.rpc as unknown as ProjectionRequest;
+
+// Keep the Supabase receiver and verify any identity echoed by the server
+// before an edition-specific response reaches the query cache.
+const requestProjection: ProjectionRequest = async (name, args) => {
+  const result = await projectionRpc.call(supabase, name, args);
+  if (!result.error && result.data && typeof result.data === "object") {
+    const row = result.data as Record<string, unknown>;
+    for (const [field, key] of [["festivalCompanyId", "p_festival_company_id"], ["festivalEditionId", "p_festival_edition_id"]]) {
+      if (field in row && String(row[field]).toLowerCase() !== String(args[key]).toLowerCase()) {
+        throw new Error("festival_projection_identity_mismatch");
+      }
+    }
+  }
+  return result;
+};
+
+const validCount = (value: number) => Number.isSafeInteger(value) && value >= 0;
 
 const assertIdentity = (festivalCompanyId: string, festivalEditionId: string) => {
   if (!UUID.test(festivalCompanyId) || !UUID.test(festivalEditionId)) {
@@ -43,6 +62,9 @@ const assertIdentity = (festivalCompanyId: string, festivalEditionId: string) =>
 
 const toJson = (value: unknown): Json => {
   if (value === null) return null;
+  if (typeof value === "number" && (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER)) {
+    throw new Error("festival_payload_not_serializable");
+  }
   if (
     typeof value === "string" ||
     typeof value === "number" ||
@@ -70,7 +92,7 @@ export async function getFestivalEditionSitePlan(
   festivalEditionId: string,
 ): Promise<FestivalSitePlanResult> {
   assertIdentity(festivalCompanyId, festivalEditionId);
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "get_festival_edition_site_plan",
     {
       p_festival_company_id: festivalCompanyId,
@@ -92,7 +114,7 @@ export async function getFestivalEditionTicketPlan(
   festivalEditionId: string,
 ): Promise<FestivalTicketPlanResult> {
   assertIdentity(festivalCompanyId, festivalEditionId);
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "get_festival_edition_ticket_plan",
     {
       p_festival_company_id: festivalCompanyId,
@@ -118,10 +140,10 @@ export async function saveFestivalEditionTicketPlan(input: {
   complete?: boolean;
 }): Promise<FestivalTicketPlanResult> {
   assertIdentity(input.festivalCompanyId, input.festivalEditionId);
-  if (!UUID.test(input.idempotencyKey) || input.expectedVersion < 0) {
+  if (!UUID.test(input.idempotencyKey) || !validCount(input.expectedVersion)) {
     throw new Error("festival_ticket_plan_invalid");
   }
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "save_festival_edition_ticket_plan",
     {
       p_festival_company_id: input.festivalCompanyId,
@@ -154,7 +176,7 @@ export async function getFestivalEditionArtistProgramme(
   festivalEditionId: string,
 ): Promise<FestivalArtistProgrammeResult> {
   assertIdentity(festivalCompanyId, festivalEditionId);
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "get_festival_edition_artist_programme",
     {
       p_festival_company_id: festivalCompanyId,
@@ -181,10 +203,10 @@ export async function saveFestivalEditionArtistProgramme(input: {
   complete?: boolean;
 }): Promise<FestivalArtistProgrammeResult> {
   assertIdentity(input.festivalCompanyId, input.festivalEditionId);
-  if (!UUID.test(input.idempotencyKey) || input.expectedVersion < 0) {
+  if (!UUID.test(input.idempotencyKey) || !validCount(input.expectedVersion)) {
     throw new Error("festival_artist_programme_invalid");
   }
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "save_festival_edition_artist_programme",
     {
       p_festival_company_id: input.festivalCompanyId,
@@ -217,7 +239,7 @@ export async function searchFestivalEditionArtistCandidates(input: {
   offset?: number;
 }) {
   assertIdentity(input.festivalCompanyId, input.festivalEditionId);
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "search_festival_edition_artist_candidates",
     {
       p_festival_company_id: input.festivalCompanyId,
@@ -249,10 +271,10 @@ export async function sendFestivalEditionArtistInvitation(input: {
   idempotencyKey: string;
 }): Promise<FestivalArtistActionResult> {
   assertIdentity(input.festivalCompanyId, input.festivalEditionId);
-  if (!UUID.test(input.idempotencyKey)) {
+  if (!UUID.test(input.idempotencyKey) || !validCount(input.suggestedFeeMinor)) {
     throw new Error("festival_artist_invitation_invalid");
   }
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "send_festival_edition_artist_invitation",
     {
       p_festival_company_id: input.festivalCompanyId,
@@ -295,7 +317,7 @@ export async function createFestivalEditionArtistOffer(input: {
   idempotencyKey: string;
 }): Promise<FestivalArtistActionResult> {
   assertIdentity(input.festivalCompanyId, input.festivalEditionId);
-  if (!UUID.test(input.idempotencyKey)) {
+  if (!UUID.test(input.idempotencyKey) || !validCount(input.feeMinor)) {
     throw new Error("festival_artist_offer_invalid");
   }
   const terms = {
@@ -311,7 +333,7 @@ export async function createFestivalEditionArtistOffer(input: {
     responseDeadline: input.responseDeadline,
     message: input.message ?? null,
   };
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "create_festival_edition_artist_offer",
     {
       p_festival_company_id: input.festivalCompanyId,
@@ -345,10 +367,10 @@ export async function sendFestivalEditionArtistOffer(input: {
   idempotencyKey: string;
 }): Promise<FestivalArtistActionResult> {
   assertIdentity(input.festivalCompanyId, input.festivalEditionId);
-  if (!UUID.test(input.offerId) || !UUID.test(input.idempotencyKey)) {
+  if (!UUID.test(input.offerId) || !UUID.test(input.idempotencyKey) || !validCount(input.expectedVersion)) {
     throw new Error("festival_artist_offer_invalid");
   }
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "send_festival_edition_artist_offer",
     {
       p_festival_company_id: input.festivalCompanyId,
@@ -380,10 +402,10 @@ export async function withdrawFestivalEditionArtistInvitation(input: {
   idempotencyKey: string;
 }): Promise<FestivalArtistActionResult> {
   assertIdentity(input.festivalCompanyId, input.festivalEditionId);
-  if (!UUID.test(input.invitationId) || !UUID.test(input.idempotencyKey)) {
+  if (!UUID.test(input.invitationId) || !UUID.test(input.idempotencyKey) || !validCount(input.expectedVersion)) {
     throw new Error("festival_artist_invitation_invalid");
   }
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "withdraw_festival_edition_artist_invitation",
     {
       p_festival_company_id: input.festivalCompanyId,
@@ -413,10 +435,10 @@ export async function withdrawFestivalEditionArtistOffer(input: {
   idempotencyKey: string;
 }): Promise<FestivalArtistActionResult> {
   assertIdentity(input.festivalCompanyId, input.festivalEditionId);
-  if (!UUID.test(input.offerId) || !UUID.test(input.idempotencyKey)) {
+  if (!UUID.test(input.offerId) || !UUID.test(input.idempotencyKey) || !validCount(input.expectedVersion)) {
     throw new Error("festival_artist_offer_invalid");
   }
-  const { data, error } = await projectionRpc(
+  const { data, error } = await requestProjection(
     "withdraw_festival_edition_artist_offer",
     {
       p_festival_company_id: input.festivalCompanyId,

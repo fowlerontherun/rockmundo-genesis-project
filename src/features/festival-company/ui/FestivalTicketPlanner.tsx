@@ -29,7 +29,7 @@ import {
   type FestivalTicketPlanResult,
   type FestivalTicketProduct,
 } from "../domain/festivalTicketPlan";
-import { parseFestivalCapacity, parseFestivalFee } from "../domain/festivalOwnerInputs";
+import { festivalFeeInput, parseFestivalCapacity, parseFestivalFee } from "../domain/festivalOwnerInputs";
 import { validateFestivalTicketDraft } from "../domain/festivalTicketValidation";
 
 const SIMPLE_TICKET_SLUG = "standard-festival-ticket";
@@ -327,7 +327,7 @@ export function FestivalTicketPlanner({
               disabled={!data.canWrite || save.isPending || stale}
               id="festival-ticket-price"
               inputMode="decimal"
-              value={priceInput ?? (admission.priceMinor / 100).toFixed(2)}
+              value={priceInput ?? festivalFeeInput(admission.priceMinor)}
               onChange={(event) => {
                 setPriceInput(event.target.value);
                 const amount = parseFestivalFee(event.target.value);

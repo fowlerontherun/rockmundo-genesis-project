@@ -31,7 +31,7 @@ import type {
 import type { FestivalArtistCandidate } from "../domain/festivalArtistWorkflows";
 import { formatMinorMoney } from "../domain/festivalTicketPlan";
 import { suggestedFestivalResponseDeadline, validateFestivalResponseDeadline } from "../domain/festivalResponseDeadline";
-import { parseFestivalFee } from "../domain/festivalOwnerInputs";
+import { festivalFeeInput as minorToMajorInput, parseFestivalFee } from "../domain/festivalOwnerInputs";
 
 const billingLabel = (value: string) => value.replaceAll("_", " ");
 const invitedBilling = (message: string) => billingPositions.find((position) =>
@@ -84,7 +84,6 @@ const offerVersionFromAction = (value: unknown) => {
   return id && Number.isInteger(version) && version > 0 ? { id, version } : null;
 };
 
-const minorToMajorInput = (minor: number) => String(Math.max(0, minor) / 100);
 
 const majorInputToMinor = (value: string, _fallbackMinor: number) => parseFestivalFee(value);
 
@@ -237,7 +236,7 @@ function EditionLineup({
       identity: input.identity,
       applicationId: input.applicationId ?? null,
       invitationId: input.invitationId ?? null,
-      feeMinor: Math.max(0, input.feeMinor),
+      feeMinor: input.feeMinor,
       setMinutes: Math.max(10, Math.min(240, input.setMinutes)),
       preferredDate: preferredDate(data.festivalDates, input.requestedDates),
       billingPosition: input.billingPosition ?? "support",
@@ -580,7 +579,7 @@ function EditionLineup({
                         id={`festival-fee-${key}`}
                         type="number"
                         min={0}
-                        step="1"
+                        step="0.01"
                         inputMode="decimal"
                         value={candidateFeeInput(candidate)}
                         disabled={!data.canWrite || candidate.relationshipState !== "none"}
