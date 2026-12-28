@@ -2,6 +2,23 @@
 
 Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inventory](routes.csv) covers 497 entries and 340 distinct source paths. A static match does not certify a player action.
 
+## Festival scheduling and commerce
+
+| Revision | Legacy passed / failed | V2 passed / failed |
+| --- | --- | --- |
+| [Main 44e5446](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52257088438) | 7,460 / 20 | 7,460 / 20 |
+| [Combined candidate bae0484](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52257985243) | 7,472 / 17 | 7,472 / 17 |
+
+The [case comparison](gameplay-failures-bae0484.csv) shows three cleared source contracts and no new failing cases. The commerce test now checks the grouped SQL revocation against all three roles and requires the service-role grant. SQL and privileges are unchanged. Production builds, configured lint, typechecks, Chromium entry checks and route validation passed in both modes. Isolated SQL replay passed. The expanded critical suite passed 734 checks in 103 files per mode.
+
+| Journey | Focused evidence per mode | Remaining authenticated validation |
+| --- | --- | --- |
+| #5664 Stage assignment and rescheduling | 15 checks including a slot shortened to 59:59 for a 60-minute set, a mismatched contract response and explicit zero DJ quality | Race two organisers and verify a single contract, slot and notification |
+| #5665 Ticket and artist offers | 36 checks including exact minor-unit round trips, invalid versions and mismatched company or edition responses | Confirm accepted offer and ticket amounts against the server ledger |
+| #5666 Dynamic ticket prices and vendor shares | 15 checks including negative adjustments, cleared prices, invalid shares, zero share and edition switches | Reconcile ticket purchases, sales tax and vendor payouts through Finance |
+
+Merge #5665 before #5666, then include #5664 and both financial changes before the manifest. Release remains blocked by 17 failures per mode, the separate DB-C01 banking replay conflict and missing authenticated gameplay evidence. Browser entry checks and mocked component journeys do not verify live settlement.
+
 ## Practice and recording recovery
 
 | Revision | Legacy passed / failed | V2 passed / failed |
