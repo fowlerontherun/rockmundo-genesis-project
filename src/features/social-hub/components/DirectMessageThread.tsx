@@ -1,7 +1,10 @@
+import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { useVisibleChatPresence } from "@/components/chat/ChatOnlinePlayers";
+import { privateConversationPresence } from "@/components/chat/chatConversationPresence";
 import { ChatPlayerSafety } from "@/components/chat/ChatPlayerSafety";
 import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,7 +26,12 @@ interface Props {
   appearance?: Readonly<ChatAppearance>;
 }
 
-export function DirectMessageThread({
+export function DirectMessageThread(props: Props) {
+  const { userId, profileId } = useActiveProfile();
+  return <ScopedDirectMessageThread key={JSON.stringify([userId, profileId, props.myProfileId, props.otherProfileId])} {...props} />;
+}
+
+function ScopedDirectMessageThread({
   myProfileId,
   otherProfileId,
   otherDisplayName,
@@ -36,8 +44,22 @@ export function DirectMessageThread({
     myProfileId,
     otherProfileId,
   );
+  const { userId, profileId: activeProfileId } = useActiveProfile();
+  const isCurrentCharacter = !!userId && activeProfileId === myProfileId;
+  const canShowPresence = isCurrentCharacter && !!conversationId && !isGroupConversation && !isLoading && !isError;
+  const presence = useVisibleChatPresence(myProfileId, canShowPresence);
+  const presenceLabel = privateConversationPresence({ rows: presence.data, viewerId: myProfileId, activeProfileId, targetId: otherProfileId, group: isGroupConversation, ready: canShowPresence && presence.isSuccess && !presence.isFetching && !presence.isPlaceholderData });
   const reactionState = useChatReactions(messages.filter(m => isGroupConversation ? !!conversationId && m.conversation_id === conversationId : m.recipient_profile_id && (m.sender_profile_id === myProfileId || m.recipient_profile_id === myProfileId)), myProfileId, "direct_message_reactions", isGroupConversation ? conversationId : null);
   const [draft, setDraft] = useState("");
+  const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine !== false);
+  const sendInFlight = useRef(false);
+  const [awaitingSend, setAwaitingSend] = useState(false);
+  useEffect(() => {
+    const refresh = () => setOnline(navigator.onLine !== false);
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", refresh);
+    return () => { window.removeEventListener("online", refresh); window.removeEventListener("offline", refresh); };
+  }, []);
   const [reply, setReply] = useState<DirectMessageRow | null>(null);
   const selectedReply = reply && conversationId && reply.conversation_id === conversationId ? reply : null;
   const [voiceOpen, setVoiceOpen] = useState(false);
@@ -50,13 +72,36 @@ export function DirectMessageThread({
   const unreadId = unreadBoundary?.scope === scope ? unreadBoundary.id : firstUnread;
   const initialScrollScope = useRef<string | null>(null);
   const unreadRef = useRef<HTMLDivElement>(null);
+  const olderAnchor = useRef<{ id: string; offset: number } | null>(null);
+  const olderInFlight = useRef(false);
+  const handleLoadOlder = async () => {
+    if (olderInFlight.current || isLoadingOlderMessages || isError || !isCurrentCharacter) return;
+    const viewport = scrollRef.current?.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]");
+    if (viewport) {
+      const top = viewport.getBoundingClientRect().top;
+      const row = Array.from(viewport.querySelectorAll<HTMLElement>("[data-dm-message-id]")).find(el => el.getBoundingClientRect().bottom > top);
+      if (row?.dataset.dmMessageId) olderAnchor.current = { id: row.dataset.dmMessageId, offset: row.getBoundingClientRect().top - top };
+    }
+    olderInFlight.current = true;
+    try { await loadOlderMessages(); } catch { /* Query state exposes the history error. */ }
+    finally { olderInFlight.current = false; }
+  };
+  useLayoutEffect(() => {
+    if (!olderAnchor.current || isLoadingOlderMessages) return;
+    const anchor = olderAnchor.current;
+    olderAnchor.current = null;
+    if (isError) return;
+    const viewport = scrollRef.current?.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]");
+    const target = viewport && Array.from(viewport.querySelectorAll<HTMLElement>("[data-dm-message-id]")).find(el => el.dataset.dmMessageId === anchor.id);
+    if (viewport && target) viewport.scrollTop += target.getBoundingClientRect().top - viewport.getBoundingClientRect().top - anchor.offset;
+  }, [messages, isLoadingOlderMessages, isError]);
   useEffect(() => {
     if (isLoading || isError || !messages.length || unreadBoundary?.scope === scope) return;
     setUnreadBoundary({scope,id:firstUnread});
   }, [scope, isLoading, isError, firstUnread, unreadBoundary?.scope, messages.length]);
 
   useEffect(() => {
-    if (isLoading || isError || !messages.length) return;
+    if (isLoading || isError || !messages.length || olderInFlight.current || isLoadingOlderMessages) return;
     const viewport = scrollRef.current?.querySelector("[data-radix-scroll-area-viewport]") as HTMLDivElement | null;
     if (!viewport) return;
     if (initialScrollScope.current !== scope) {
@@ -69,7 +114,7 @@ export function DirectMessageThread({
     } else if (viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 160) {
       viewport.scrollTop = viewport.scrollHeight;
     }
-  }, [scope, isLoading, isError, unreadId, messages[messages.length - 1]?.id]);
+  }, [scope, isLoading, isError, unreadId, isLoadingOlderMessages, messages[messages.length - 1]?.id]);
 
   useEffect(() => {
     const markVisible = () => {
@@ -82,9 +127,18 @@ export function DirectMessageThread({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myProfileId, otherProfileId, isError, isLoading, messages[messages.length - 1]?.id]);
 
-  const handleSend = () => {
-    if (!draft.trim() || sendMessage.isPending || isLoading) return;
-    sendMessage.mutate(selectedReply && conversationId ? { body: draft, replyToMessageId: selectedReply.id, conversationId } : draft, { onSuccess: () => { setDraft(""); setReply(null); } });
+  const handleSend = async () => {
+    if (!draft.trim() || sendInFlight.current || sendMessage.isPending || isLoading || !online || !isCurrentCharacter) return;
+    const body = draft;
+    const replyId = selectedReply?.id ?? null;
+    sendInFlight.current = true;
+    setAwaitingSend(true);
+    try {
+      await sendMessage.mutateAsync(selectedReply && conversationId ? { body, replyToMessageId: selectedReply.id, conversationId } : body);
+      setDraft(current => current === body ? "" : current);
+      setReply(current => current?.id === replyId ? null : current);
+    } catch { /* Preserve draft and retry identity; existing mutation renders the error. */ }
+    finally { sendInFlight.current = false; setAwaitingSend(false); }
   };
 
   return (
@@ -96,7 +150,7 @@ export function DirectMessageThread({
         )}
       >
         <CardTitle className={compact ? "text-xs" : "text-base"}>
-          <span className="flex items-center gap-2">{appearance.avatars && <Avatar className="h-8 w-8 shrink-0"><AvatarImage src={otherAvatarUrl ?? undefined}/><AvatarFallback>{otherDisplayName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}<span className="min-w-0"><span className="block truncate">{otherDisplayName}</span><span className="block text-[10px] font-normal text-muted-foreground">{isGroupConversation ? "Group conversation" : "Private conversation"}</span></span></span>
+          <span className="flex items-center gap-2">{appearance.avatars && <Avatar className="h-8 w-8 shrink-0"><AvatarImage src={otherAvatarUrl ?? undefined}/><AvatarFallback>{otherDisplayName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}<span className="min-w-0"><span className="block truncate">{otherDisplayName}</span><span className="block text-[10px] font-normal text-muted-foreground">{isGroupConversation ? "Group conversation" : "Private conversation"}</span>{presenceLabel && <span className="flex items-center gap-1 text-[10px] font-normal text-emerald-600 dark:text-emerald-400"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"/>{presenceLabel}</span>}</span></span>
         </CardTitle>
         <Button
           variant={voiceOpen ? "destructive" : "outline"}
@@ -137,7 +191,7 @@ export function DirectMessageThread({
             {hasOlderMessages && (
               <div className="flex justify-center">
                 <Button variant="outline" size="sm" disabled={isLoadingOlderMessages}
-                  onClick={() => void loadOlderMessages()}>
+                  onClick={() => void handleLoadOlder()}>
                   {isLoadingOlderMessages ? "Loading earlier messages…" : "Load older messages"}
                 </Button>
               </div>
@@ -161,7 +215,7 @@ export function DirectMessageThread({
                 const newDay = !previous || !isSameDay(date, new Date(previous.created_at));
                 const grouped = !newDay && previous.sender_profile_id === m.sender_profile_id && date.getTime() - new Date(previous.created_at).getTime() < 300000;
                 return (
-                  <div key={m.id}>
+                  <div key={m.id} data-dm-message-id={m.id}>
                   {newDay && <div className="my-3 flex items-center gap-2 text-[10px] text-muted-foreground"><span className="h-px flex-1 bg-border"/><time dateTime={m.created_at}>{isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" : format(date,"EEE, d MMM yyyy")}</time><span className="h-px flex-1 bg-border"/></div>}
                   {m.id === unreadId && <div ref={unreadRef} className="my-3 flex items-center gap-2 text-xs font-semibold text-primary" role="separator" aria-label="New messages"><span className="h-px flex-1 bg-primary/50"/>New messages<span className="h-px flex-1 bg-primary/50"/></div>}
                   <div className={cn("flex",isSelf?"justify-end":"justify-start",grouped?"-mt-1":dense?"mt-1":"mt-2")}>
@@ -201,23 +255,25 @@ export function DirectMessageThread({
       </CardContent>
       <CardFooter className={cn("flex flex-col gap-2", compact && "shrink-0 px-2 pb-2")}>
         {selectedReply && <div className="flex w-full items-center gap-2 rounded border p-2 text-xs"><div className="min-w-0 flex-1"><span className="font-semibold">Replying to {selectedReply.sender_profile_id === myProfileId ? "your message" : selectedReply.sender_display_name || (isGroupConversation ? "participant" : otherDisplayName)}</span><p className="truncate">{selectedReply.body}</p></div><button type="button" aria-label="Cancel reply" disabled={sendMessage.isPending} onClick={()=>setReply(null)}><X className="h-4 w-4"/></button></div>}
+        {!online && <p role="status" className="w-full text-xs text-muted-foreground">Offline · your draft is kept until you reconnect.</p>}
+        {awaitingSend && <p role="status" className="w-full text-xs text-muted-foreground">Sending message…</p>}
         <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={`Message ${otherDisplayName}`}
           aria-label={`Message ${otherDisplayName}`}
           maxLength={2000}
-          disabled={sendMessage.isPending}
+          disabled={awaitingSend || sendMessage.isPending || !isCurrentCharacter}
           className={compact ? "min-h-[44px] max-h-[64px] resize-none" : "min-h-[72px]"}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); handleSend(); }
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void handleSend(); }
           }}
         />
         <div className="flex w-full justify-between text-xs text-muted-foreground">
           <span className={compact ? "sr-only" : undefined}>
-            ⌘/Ctrl + Enter to send · {draft.trim().length}/2,000
+            Enter to send · Shift+Enter for a new line · {draft.trim().length}/2,000
           </span>
-          <Button onClick={handleSend} disabled={sendMessage.isPending || isLoading || !draft.trim()} size="sm" aria-label={`Send message to ${otherDisplayName}`}>
+          <Button onClick={() => void handleSend()} disabled={awaitingSend || sendMessage.isPending || isLoading || !online || !isCurrentCharacter || !draft.trim()} size="sm" aria-label={`Send message to ${otherDisplayName}`}>
             {sendMessage.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             <SendHorizontal className="mr-1 h-4 w-4" /> {sendMessage.isPending ? "Sending…" : "Send"}
           </Button>
