@@ -1,3 +1,5 @@
+import { useChatReadMarker } from "@/components/chat/useChatReadMarker";
+import { shouldNotifyChatMessage } from "@/components/chat/chatNotificationPreferences";
 import { useChatFollowBottom } from "@/components/chat/chatHistory";
 import { ChatPlayerSafety } from "@/components/chat/ChatPlayerSafety";
 import { ChatRecruitmentCards, useChatRecruitmentPreviews } from "@/components/chat/ChatRecruitmentShare";
@@ -107,7 +109,9 @@ function ScopedChatRoomView({
   const lastMessageAt = messages[messages.length - 1]?.created_at ?? null;
   const showStarterPrompts = !loading && !error && shouldOfferWorldChatStarters(channelKey, lastMessageAt);
 
-  const {isFollowing, hasNewMessages, jumpToLatest} = useChatFollowBottom(scrollRef,JSON.stringify([channelKey,profileId]),visibleOutbox[visibleOutbox.length-1]?.id ?? messages[messages.length-1]?.id);
+  const {isFollowing, hasNewMessages, jumpToLatest, jumpToMessage} = useChatFollowBottom(scrollRef,JSON.stringify([channelKey,profileId]),visibleOutbox[visibleOutbox.length-1]?.id ?? messages[messages.length-1]?.id);
+
+  const readMarker = useChatReadMarker({ userId, profileId, channel: channelKey, rows: messages, ready: !loading && !error && !lockedMessage, isFollowing });
 
   if (lockedMessage) {
     return (
@@ -173,6 +177,7 @@ function ScopedChatRoomView({
         <span role="status" className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", connectionStatus === "live" ? "bg-emerald-500" : connectionStatus === "offline" ? "bg-red-500" : "bg-amber-500")} />{connectionStatus === "live" ? "Live chat" : connectionStatus === "offline" ? "Offline" : connectionStatus === "reconnecting" ? "Reconnecting · history sync available" : "Connecting…"}</span>
         {connectionStatus !== "live" && connectionStatus !== "offline" && <button type="button" onClick={() => void refetch()} className="rounded px-1 hover:text-fm-fg focus-visible:ring-2">Refresh history</button>}
       </div>
+      {readMarker.firstUnreadId && <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-fm-border bg-fm-panel-2 px-3 py-1.5 text-xs"><button type="button" className="font-medium text-fm-accent hover:underline" onClick={() => jumpToMessage(readMarker.firstUnreadId!)}>{readMarker.unreadCount} newer in recent history · Jump to first</button><button type="button" className="text-fm-fg-muted hover:underline" onClick={readMarker.markRead}>Mark room read</button></div>}
       <ScrollArea ref={scrollRef} className="flex-1 min-h-0">
         <div className={cn("space-y-0.5", compact ? "px-2 py-1" : "px-3 py-3")}>
           {error ? (
@@ -200,6 +205,7 @@ function ScopedChatRoomView({
           ) : (
             messages.map((msg, index) => {
               const mine = msg.profile_id === profileId;
+              const mentionsMe = !mine && shouldNotifyChatMessage("mentions", msg.message, profileId);
               const player = msg.profile_id && !mine ? { profileId: msg.profile_id, displayName: msg.displayName, avatarUrl: msg.avatarUrl } : null;
               const mention = sending || !player ? undefined : () => {
                 const next = (draft.trimEnd() + " " + mentionToken(msg)).trimStart() + " ";
@@ -213,6 +219,7 @@ function ScopedChatRoomView({
               const grouped = !newDay && previous && (previous.profile_id ?? previous.user_id) === (msg.profile_id ?? msg.user_id) && date.getTime() - new Date(previous.created_at).getTime() < 120000;
               return (
                 <div key={msg.id} id={`room-message-${msg.id}`}>
+                  {msg.id === readMarker.firstUnreadId && <div className="my-2 flex items-center gap-2 text-[11px] font-semibold text-fm-accent"><span className="h-px flex-1 bg-fm-accent/60" />New since last read position<span className="h-px flex-1 bg-fm-accent/60" /></div>}
                   {newDay && (
                     <div className="my-3 flex items-center gap-2 text-[10px] text-fm-fg-muted">
                       <span className="h-px flex-1 bg-fm-border" />
@@ -220,7 +227,7 @@ function ScopedChatRoomView({
                       <span className="h-px flex-1 bg-fm-border" />
                     </div>
                   )}
-                  <div className={cn("group flex rounded-md px-1 py-0.5 hover:bg-fm-panel-2 focus-within:bg-fm-panel-2", compact ? "gap-1.5" : "gap-2", !grouped && (compact ? "mt-1" : "mt-2.5"))}>
+                  <div className={cn("group flex rounded-md px-1 py-0.5 hover:bg-fm-panel-2 focus-within:bg-fm-panel-2", compact ? "gap-1.5" : "gap-2", !grouped && (compact ? "mt-1" : "mt-2.5"), mentionsMe && "border-l-2 border-amber-500 bg-amber-500/10")}>
                     {appearance.avatars && (grouped ? <div className={cn("shrink-0", compact ? "w-6" : "w-8")} /> : (() => {
                       const portrait = <Avatar className={cn("shrink-0", compact ? "h-6 w-6" : "h-8 w-8")}>
                         <AvatarImage src={msg.avatarUrl ?? undefined} alt="" />
@@ -241,6 +248,7 @@ function ScopedChatRoomView({
                         const parent = messages.find(m => m.id === msg.reply_to_id);
                         return parent ? <button type="button" className="mb-1 block max-w-full truncate border-l-2 border-fm-accent pl-2 text-left text-xs text-fm-fg-muted" onClick={() => document.getElementById(`room-message-${parent.id}`)?.scrollIntoView({ block: "center" })}>{parent.displayName}: {displayChatMentions(parent.message)}</button> : <p className="text-xs text-fm-fg-muted">Reply to an earlier message</p>;
                       })()}
+                      {mentionsMe && <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-300">Mentioned you</span>}
                       <div className={cn("whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-snug text-fm-fg", textClass)}>{displayChatMentions(msg.message)}</div>
                       <ChatReleaseCards text={msg.message} releases={releasePreviews.data ?? []} />
                       <ChatGigCards text={msg.message} gigs={gigPreviews.data ?? []} />
