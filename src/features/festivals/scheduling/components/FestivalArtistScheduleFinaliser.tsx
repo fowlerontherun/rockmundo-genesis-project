@@ -18,7 +18,7 @@ const money = (amount: number, currency: string) =>
   new Intl.NumberFormat(undefined, { style: "currency", currency: currency || "USD" }).format(amount / 100);
 
 const slotMinutes = (slot: { startAt: string; endAt: string }) =>
-  Math.max(0, Math.round((new Date(slot.endAt).getTime() - new Date(slot.startAt).getTime()) / 60000));
+  Math.max(0, Math.floor((new Date(slot.endAt).getTime() - new Date(slot.startAt).getTime()) / 60000));
 
 const slotLabel = (slot: {
   stageName: string;
@@ -44,6 +44,10 @@ const setlistFitLabel = (slot: FestivalLineupSlot) => {
 };
 
 export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: string }) {
+  return <EditionSchedule key={editionId} editionId={editionId} />;
+}
+
+function EditionSchedule({ editionId }: { editionId: string }) {
   const qc = useQueryClient();
   const [slotByBooking, setSlotByBooking] = useState<Record<string, string>>({});
   const [moveSlotByContract, setMoveSlotByContract] = useState<Record<string, string>>({});
@@ -74,6 +78,10 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
       setSlotByBooking((current) => ({ ...current, [variables.bookingId]: "" }));
       await refreshSchedule();
       toast.success("Band added to the festival lineup");
+    },
+    onError: async (_, variables) => {
+      setSlotByBooking(current => ({ ...current, [variables.bookingId]: "" }));
+      await refreshSchedule();
     },
   });
 
@@ -135,6 +143,10 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
   }
 
   const { bookings, slots, lineup } = queue.data;
+  const busy = finalise.isPending || moveBooking.isPending || npcDj.isPending;
+  const selectedDjSlot = slots.find(slot => slot.id === djSlotId)?.id ?? "";
+  const quality = Number(djQuality);
+  const validQuality = djQuality.trim() !== "" && Number.isInteger(quality) && quality >= 0 && quality <= 100;
   const bandLineup = lineup.filter((item) => !item.isNpcDj);
   const djLineup = lineup.filter((item) => item.isNpcDj);
 
@@ -151,8 +163,8 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
           {bookings.length === 0 ? (
             <p className="text-sm text-muted-foreground">No accepted bookings are waiting for a stage slot.</p>
           ) : bookings.map((booking) => {
-            const chosen = slotByBooking[booking.id] ?? "";
             const compatibleSlots = slots.filter((slot) => slotMinutes(slot) >= booking.setMinutes);
+            const chosen = compatibleSlots.find(slot => slot.id === slotByBooking[booking.id])?.id ?? "";
             return (
               <div key={booking.id} className="grid gap-3 rounded border p-3 lg:grid-cols-[1fr_1.5fr_auto] lg:items-center">
                 <div>
@@ -170,7 +182,7 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
                 </div>
                 <Select
                   value={chosen}
-                  disabled={!booking.supported || compatibleSlots.length === 0 || finalise.isPending}
+                  disabled={!booking.supported || compatibleSlots.length === 0 || busy}
                   onValueChange={(value) => setSlotByBooking((current) => ({ ...current, [booking.id]: value }))}
                 >
                   <SelectTrigger><SelectValue placeholder={compatibleSlots.length ? "Choose stage and running-order slot" : "No compatible stage slots"} /></SelectTrigger>
@@ -179,16 +191,16 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
                   </SelectContent>
                 </Select>
                 <Button
-                  disabled={!booking.supported || !chosen || finalise.isPending}
+                  disabled={!booking.supported || !chosen || busy}
                   onClick={() => finalise.mutate({ bookingId: booking.id, stageSlotId: chosen })}
                 >
-                  {finalise.isPending ? "Confirming…" : "Add to lineup"}
+                  {finalise.isPending ? "Confirming…" : "Confirm slot"}
                 </Button>
               </div>
             );
           })}
           {finalise.error && (
-            <p className="text-sm text-destructive">The booking was not changed. Refresh the lineup and choose another available slot before retrying.</p>
+            <p className="text-sm text-destructive">The booking could not be confirmed. Check the refreshed lineup before retrying.</p>
           )}
         </CardContent>
       </Card>
@@ -205,10 +217,10 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
             <p className="text-sm text-muted-foreground">The festival lineup is still empty.</p>
           ) : lineup.map((item) => {
             const contractId = item.contractId ?? "";
-            const moveTarget = contractId ? moveSlotByContract[contractId] ?? "" : "";
             const compatibleMoveSlots = item.isNpcDj
               ? []
               : slots.filter((slot) => slotMinutes(slot) >= (item.allocatedSetMinutes ?? 0));
+            const moveTarget = compatibleMoveSlots.find(slot => slot.id === moveSlotByContract[contractId])?.id ?? "";
 
             return (
               <div key={item.id} className="grid gap-3 rounded border p-3 lg:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_minmax(16rem,1.1fr)] lg:items-center">
@@ -251,7 +263,7 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={npcDj.isPending}
+                    disabled={busy}
                     onClick={() => npcDj.mutate({ stageSlotId: item.id, enabled: false })}
                   >
                     Remove DJ
@@ -260,7 +272,7 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <Select
                       value={moveTarget}
-                      disabled={compatibleMoveSlots.length === 0 || moveBooking.isPending}
+                      disabled={compatibleMoveSlots.length === 0 || busy}
                       onValueChange={(value) => setMoveSlotByContract((current) => ({ ...current, [contractId]: value }))}
                     >
                       <SelectTrigger className="min-w-0 flex-1">
@@ -273,7 +285,7 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={!moveTarget || moveBooking.isPending}
+                      disabled={!moveTarget || busy}
                       onClick={() => moveBooking.mutate({
                         contractId,
                         targetStageSlotId: moveTarget,
@@ -311,7 +323,7 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
             <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr_1fr_8rem_auto] lg:items-end">
               <div>
                 <label className="mb-1 block text-sm font-medium">Empty slot</label>
-                <Select value={djSlotId} onValueChange={setDjSlotId} disabled={npcDj.isPending}>
+                <Select value={selectedDjSlot} onValueChange={setDjSlotId} disabled={busy}>
                   <SelectTrigger><SelectValue placeholder="Choose an empty stage slot" /></SelectTrigger>
                   <SelectContent>
                     {slots.map((slot) => <SelectItem key={slot.id} value={slot.id}>{slotLabel(slot)}</SelectItem>)}
@@ -320,11 +332,11 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium">DJ name</label>
-                <Input value={djName} onChange={(event) => setDjName(event.target.value)} placeholder="Festival DJ" />
+                <Input disabled={busy} value={djName} onChange={(event) => setDjName(event.target.value)} placeholder="Festival DJ" />
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium">Genre</label>
-                <Input value={djGenre} onChange={(event) => setDjGenre(event.target.value)} placeholder="Open format" />
+                <Input disabled={busy} value={djGenre} onChange={(event) => setDjGenre(event.target.value)} placeholder="Open format" />
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium">Quality</label>
@@ -332,18 +344,22 @@ export function FestivalArtistScheduleFinaliser({ editionId }: { editionId: stri
                   type="number"
                   min={0}
                   max={100}
+                  aria-label="DJ quality"
+                  aria-invalid={!validQuality}
+                  disabled={busy}
                   value={djQuality}
                   onChange={(event) => setDjQuality(event.target.value)}
                 />
+                {!validQuality && <p role="alert">Enter a whole number from 0 to 100.</p>}
               </div>
               <Button
-                disabled={!djSlotId || npcDj.isPending}
+                disabled={!selectedDjSlot || !validQuality || busy}
                 onClick={() => npcDj.mutate({
-                  stageSlotId: djSlotId,
+                  stageSlotId: selectedDjSlot,
                   enabled: true,
                   name: djName,
                   genre: djGenre,
-                  quality: Math.max(0, Math.min(100, Number(djQuality) || 50)),
+                  quality,
                 })}
               >
                 {npcDj.isPending ? "Saving…" : "Add DJ"}
