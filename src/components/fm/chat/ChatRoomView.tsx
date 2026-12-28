@@ -1,3 +1,4 @@
+import { findLoadedChatMessages } from "@/components/chat/chatHistoryWindow";
 import { useChatReadMarker } from "@/components/chat/useChatReadMarker";
 import { shouldNotifyChatMessage } from "@/components/chat/chatNotificationPreferences";
 import { useChatFollowBottom } from "@/components/chat/chatHistory";
@@ -9,7 +10,7 @@ import { ChatGigCards, useChatGigPreviews } from "@/components/chat/ChatGigShare
 import { ChatReleaseCards, useChatReleasePreviews } from "@/components/chat/ChatReleaseShare";
 import { ChatMentionSuggestions, displayChatMentions, mentionToken } from "@/components/chat/ChatMentionSuggestions";
 import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
 import { ArrowDown, Check, Loader2, Send, Reply, X } from "lucide-react";
@@ -56,7 +57,7 @@ function ScopedChatRoomView({
   const compact = appearance.density === "compact";
   const textClass = CHAT_TEXT_CLASS[appearance.fontSize];
   const { language } = useTranslation();
-  const { messages, loading, sending, error, sendMessage, refetch, connectionStatus } = useChatRoom(
+  const { messages, loading, sending, error, sendMessage, refetch, connectionStatus, loadOlder, loadingOlder, historyLimit, hasOlder, historyLimitReached } = useChatRoom(
     lockedMessage ? null : channelKey,
   );
   const recruitmentPreviews = useChatRecruitmentPreviews(messages.filter(msg => msg.channel === channelKey), profileId);
@@ -109,7 +110,52 @@ function ScopedChatRoomView({
   const lastMessageAt = messages[messages.length - 1]?.created_at ?? null;
   const showStarterPrompts = !loading && !error && shouldOfferWorldChatStarters(channelKey, lastMessageAt);
 
-  const {isFollowing, hasNewMessages, jumpToLatest, jumpToMessage} = useChatFollowBottom(scrollRef,JSON.stringify([channelKey,profileId]),visibleOutbox[visibleOutbox.length-1]?.id ?? messages[messages.length-1]?.id);
+  const {isFollowing, hasNewMessages, jumpToLatest, jumpToMessage, pauseFollowing} = useChatFollowBottom(scrollRef,JSON.stringify([channelKey,profileId]),visibleOutbox[visibleOutbox.length-1]?.id ?? messages[messages.length-1]?.id);
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [historySearch, setHistorySearch] = useState("");
+  const searchResults = useMemo(() => !error && !loading ? findLoadedChatMessages(messages, historySearch) : [], [messages, historySearch, error, loading]);
+  const [selectedMatch, setSelectedMatch] = useState<string | null>(null);
+  const currentMatch = searchResults.findIndex(row => row.id === selectedMatch);
+  const dayEntries = useMemo(() => {
+    const days = new Map<string, string>();
+    if (!error && !loading) for (const row of messages) {
+      const day = new Date(row.created_at).toLocaleDateString();
+      if (!days.has(day)) days.set(day, row.id);
+    }
+    return Array.from(days.entries());
+  }, [messages, error, loading]);
+  const scrollAnchor = useRef<{ id: string; offset: number; limit: number } | null>(null);
+  const expandHistory = () => {
+    if (!hasOlder || historyLimitReached || loadingOlder || error || loading) return;
+    const viewport = scrollRef.current?.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]");
+    const top = viewport?.getBoundingClientRect().top;
+    if (viewport && top !== undefined) {
+      const anchor = Array.from(viewport.querySelectorAll<HTMLElement>('[id^="room-message-"]')).find(row => row.getBoundingClientRect().bottom > top);
+      if (anchor) scrollAnchor.current = { id: anchor.id, offset: anchor.getBoundingClientRect().top - top, limit: historyLimit };
+    }
+    pauseFollowing();
+    loadOlder();
+  };
+  useLayoutEffect(() => {
+    const anchor = scrollAnchor.current;
+    if (!anchor) return;
+    if (error || (!loadingOlder && historyLimit <= anchor.limit)) { scrollAnchor.current = null; return; }
+    if (historyLimit <= anchor.limit) return;
+    const viewport = scrollRef.current?.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]");
+    const target = document.getElementById(anchor.id);
+    if (viewport && target && viewport.contains(target)) {
+      viewport.scrollTop += target.getBoundingClientRect().top - viewport.getBoundingClientRect().top - anchor.offset;
+    }
+    scrollAnchor.current = null;
+  }, [historyLimit, loadingOlder, error, messages]);
+  const moveMatch = (direction: number) => {
+    if (!searchResults.length) return;
+    const next = currentMatch < 0 ? (direction > 0 ? 0 : searchResults.length - 1) : (currentMatch + direction + searchResults.length) % searchResults.length;
+    const row = searchResults[next];
+    setSelectedMatch(row.id);
+    jumpToMessage(row.id);
+  };
 
   const readMarker = useChatReadMarker({ userId, profileId, channel: channelKey, rows: messages, ready: !loading && !error && !lockedMessage, isFollowing });
 
@@ -175,11 +221,29 @@ function ScopedChatRoomView({
     <div className="flex flex-1 min-h-0 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-fm-border px-3 py-1.5 text-[11px] text-fm-fg-muted">
         <span role="status" className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", connectionStatus === "live" ? "bg-emerald-500" : connectionStatus === "offline" ? "bg-red-500" : "bg-amber-500")} />{connectionStatus === "live" ? "Live chat" : connectionStatus === "offline" ? "Offline" : connectionStatus === "reconnecting" ? "Reconnecting · history sync available" : "Connecting…"}</span>
+        <button type="button" aria-expanded={searchOpen} onClick={() => { setSearchOpen(value => !value); setHistorySearch(""); setSelectedMatch(null); }} className="rounded px-1 hover:text-fm-fg focus-visible:ring-2">Search history</button>
         {connectionStatus !== "live" && connectionStatus !== "offline" && <button type="button" onClick={() => void refetch()} className="rounded px-1 hover:text-fm-fg focus-visible:ring-2">Refresh history</button>}
       </div>
+      {searchOpen && <div className="shrink-0 space-y-2 border-b border-fm-border bg-fm-panel-2 px-3 py-2 text-xs">
+        <input aria-label="Search loaded messages" placeholder="Search loaded messages or players…" maxLength={100} className="w-full rounded border border-fm-border bg-fm-panel p-2" value={historySearch} onChange={event => {setHistorySearch(event.target.value);setSelectedMatch(null);}} onKeyDown={event => {if(event.key==="Enter" && !event.nativeEvent.isComposing){event.preventDefault();moveMatch(event.shiftKey?-1:1);}}} />
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="status">{historySearch.trim() ? `${searchResults.length} matches in loaded history` : "Search only loaded messages"}</span>
+          <button type="button" className="rounded border px-2 py-1 disabled:opacity-50" disabled={!searchResults.length} onClick={() => moveMatch(-1)}>Previous</button>
+          <button type="button" className="rounded border px-2 py-1 disabled:opacity-50" disabled={!searchResults.length} onClick={() => moveMatch(1)}>Next</button>
+          {currentMatch >= 0 && <span>{currentMatch + 1}/{searchResults.length}</span>}
+          <select aria-label="Jump to date in loaded history" value="" disabled={!dayEntries.length} onChange={event => {if(event.target.value) jumpToMessage(event.target.value);}} className="max-w-full rounded border border-fm-border bg-fm-panel p-1">
+            <option value="">Jump to date…</option>
+            {dayEntries.map(([day,id]) => <option key={day} value={id}>{day}</option>)}
+          </select>
+        </div>
+      </div>}
       {readMarker.firstUnreadId && <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-fm-border bg-fm-panel-2 px-3 py-1.5 text-xs"><button type="button" className="font-medium text-fm-accent hover:underline" onClick={() => jumpToMessage(readMarker.firstUnreadId!)}>{readMarker.unreadCount} newer in recent history · Jump to first</button><button type="button" className="text-fm-fg-muted hover:underline" onClick={readMarker.markRead}>Mark room read</button></div>}
       <ScrollArea ref={scrollRef} className="flex-1 min-h-0">
         <div className={cn("space-y-0.5", compact ? "px-2 py-1" : "px-3 py-3")}>
+          {!loading && !error && messages.length > 0 && <div className="flex flex-col items-center gap-1 pb-2 text-center text-[11px] text-fm-fg-muted">
+            {hasOlder && !historyLimitReached ? <Button type="button" size="sm" variant="outline" disabled={loadingOlder} onClick={expandHistory}>{loadingOlder ? "Loading older messages…" : "Load older messages"}</Button> : <span>{hasOlder ? "Recent history limit reached" : "Beginning of available history"}</span>}
+            <span>{messages.length} messages loaded</span>
+          </div>}
           {error ? (
             <div
               className="flex flex-col items-center justify-center gap-2 py-6 text-center text-xs text-fm-fg-muted"
@@ -227,7 +291,7 @@ function ScopedChatRoomView({
                       <span className="h-px flex-1 bg-fm-border" />
                     </div>
                   )}
-                  <div className={cn("group flex rounded-md px-1 py-0.5 hover:bg-fm-panel-2 focus-within:bg-fm-panel-2", compact ? "gap-1.5" : "gap-2", !grouped && (compact ? "mt-1" : "mt-2.5"), mentionsMe && "border-l-2 border-amber-500 bg-amber-500/10")}>
+                  <div className={cn("group flex rounded-md px-1 py-0.5 hover:bg-fm-panel-2 focus-within:bg-fm-panel-2", compact ? "gap-1.5" : "gap-2", !grouped && (compact ? "mt-1" : "mt-2.5"), mentionsMe && "border-l-2 border-amber-500 bg-amber-500/10", selectedMatch === msg.id && "ring-2 ring-inset ring-fm-accent")}>
                     {appearance.avatars && (grouped ? <div className={cn("shrink-0", compact ? "w-6" : "w-8")} /> : (() => {
                       const portrait = <Avatar className={cn("shrink-0", compact ? "h-6 w-6" : "h-8 w-8")}>
                         <AvatarImage src={msg.avatarUrl ?? undefined} alt="" />

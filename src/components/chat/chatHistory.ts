@@ -56,5 +56,9 @@ export function useChatFollowBottom(ref:RefObject<HTMLDivElement|null>,scope:str
   setIsFollowing(false);
   viewport.scrollTop+=target.getBoundingClientRect().top-viewport.getBoundingClientRect().top;
  },[ref]);
- return {isFollowing,hasNewMessages,jumpToLatest,jumpToMessage};
+ const pauseFollowing=useCallback(()=>{
+  follow.current=false;
+  setIsFollowing(false);
+ },[]);
+ return {isFollowing,hasNewMessages,jumpToLatest,jumpToMessage,pauseFollowing};
 }
