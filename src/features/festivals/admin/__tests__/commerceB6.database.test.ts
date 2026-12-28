@@ -113,7 +113,14 @@ describe("festival ticket, vendor and analytics B6 database contract", () => {
     expect(b6).toContain("ALTER TABLE public.festival_ticket_dynamic_pricing_rules ENABLE ROW LEVEL SECURITY");
     expect(b6).toContain("ALTER TABLE public.festival_vendor_settlement_obligations ENABLE ROW LEVEL SECURITY");
     expect(b6).toContain("REVOKE ALL ON public.festival_commerce_requests FROM PUBLIC,anon,authenticated");
-    expect(b6).toContain("REVOKE ALL ON FUNCTION public._festival_reprice_ticket_product(uuid,text)");
+    // PostgreSQL permits one REVOKE for a list of functions. Require the exact
+    // signature and all three grantees in the same statement, plus service-only execution.
+    const helper = "public._festival_reprice_ticket_product(uuid,text)";
+    const permissions = b6.split(";").map(sql => sql.trim()).filter(sql =>
+      /^(REVOKE ALL|GRANT EXECUTE) ON FUNCTION /.test(sql) && sql.includes(helper));
+    expect(permissions).toHaveLength(2);
+    expect(permissions[0]).toMatch(/^REVOKE ALL ON FUNCTION [^;]+ FROM PUBLIC,anon,authenticated$/);
+    expect(permissions[1]).toBe(`GRANT EXECUTE ON FUNCTION ${helper} TO service_role`);
     expect(b6).toContain("GRANT EXECUTE ON FUNCTION public.get_festival_edition_commerce_analytics(uuid) TO authenticated");
     expect(b6).toContain("SECURITY DEFINER SET search_path='' ");
   });

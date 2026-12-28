@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { festivalFeeInput, parseFestivalFee } from "@/features/festival-company/domain/festivalOwnerInputs";
 import { AlertTriangle, BarChart3, Store, Ticket, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,10 +11,15 @@ import {
   useSaveFestivalVendorAssignment,
 } from "../commerceB6";
 
-const numberValue = (value: string, fallback = 0) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-};
+function adjustmentBps(value: string) {
+  const text = value.trim();
+  const negative = text.startsWith("-");
+  const magnitude = parseFestivalFee(negative ? text.slice(1) : text);
+  if (magnitude === null) return null;
+  const bps = negative ? -magnitude : magnitude;
+  return bps >= -9000 && bps <= 30000 ? bps : null;
+}
+
 const requestKey = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -22,6 +28,10 @@ const money = (minor: number, currency = "USD") =>
   new Intl.NumberFormat(undefined, { style: "currency", currency }).format((minor ?? 0) / 100);
 
 export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) {
+  return <EditionCommerce key={editionId} editionId={editionId} />;
+}
+
+function EditionCommerce({ editionId }: { editionId: string }) {
   const analytics = useFestivalCommerceAnalytics(editionId);
   const pricingMutation = useSaveFestivalTicketPricingRule(editionId);
   const vendorMutation = useSaveFestivalVendorAssignment(editionId);
@@ -35,8 +45,8 @@ export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) 
   const [fromPercent, setFromPercent] = useState("70");
   const [toPercent, setToPercent] = useState("100");
   const [adjustPercent, setAdjustPercent] = useState("10");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
+  const [minPrice, setMinPrice] = useState<string | null>(null);
+  const [maxPrice, setMaxPrice] = useState<string | null>(null);
   const [priority, setPriority] = useState("100");
 
   const [stallName, setStallName] = useState("");
@@ -49,20 +59,27 @@ export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) 
   const [vendorSharePercent, setVendorSharePercent] = useState("20");
   const [shareBase, setShareBase] = useState<"gross" | "gross_after_tax">("gross_after_tax");
 
-  useEffect(() => {
-    if (!selectedProductId && products[0]) setSelectedProductId(products[0].id);
-  }, [products, selectedProductId]);
-
-  const selectedProduct = useMemo(
-    () => products.find((product) => product.id === selectedProductId),
-    [products, selectedProductId],
-  );
-
-  useEffect(() => {
-    if (!selectedProduct) return;
-    if (!minPrice) setMinPrice((selectedProduct.basePriceMinor / 100).toFixed(2));
-    if (!maxPrice) setMaxPrice(((selectedProduct.basePriceMinor * 1.5) / 100).toFixed(2));
-  }, [selectedProduct, minPrice, maxPrice]);
+  const selectedProduct = selectedProductId
+    ? products.find(product => product.id === selectedProductId)
+    : products[0];
+  const base = selectedProduct?.basePriceMinor ?? 0;
+  const minimum = minPrice ?? festivalFeeInput(base);
+  const maximum = maxPrice ?? festivalFeeInput(Math.round(base * 1.5));
+  const low = parseFestivalFee(minimum);
+  const high = parseFestivalFee(maximum);
+  const from = parseFestivalFee(fromPercent);
+  const to = parseFestivalFee(toPercent);
+  const adjustment = adjustmentBps(adjustPercent);
+  const share = parseFestivalFee(vendorSharePercent);
+  const rank = /^\d+$/.test(priority.trim()) ? Number(priority) : NaN;
+  const validPrices = low !== null && high !== null && low <= high;
+  const validRange = from !== null && to !== null && from <= to && to <= 10000;
+  const validShare = share !== null && share <= 10000;
+  const validRank = Number.isInteger(rank) && rank <= 10000;
+  const pricingValid = !!data?.festivalLaunchId && !!selectedProduct && ruleName.trim().length >= 2 &&
+    validPrices && validRange && validRank && adjustment !== null;
+  const vendorValid = !!data?.festivalLaunchId && stallName.trim().length >= 2 &&
+    vendorName.trim().length >= 2 && !!vendorOwnerId.trim() && validShare;
 
   if (analytics.isLoading) {
     return (
@@ -115,7 +132,7 @@ export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) 
   const vendorError = vendorMutation.error instanceof Error ? vendorMutation.error.message : null;
 
   const savePricing = () => {
-    if (!data.festivalLaunchId || !selectedProduct) return;
+    if (!pricingValid || !data.festivalLaunchId || !selectedProduct || pricingMutation.isPending) return;
     const existing = selectedProduct.rules.find(
       (rule) => rule.name.trim().toLowerCase() === ruleName.trim().toLowerCase(),
     );
@@ -123,12 +140,12 @@ export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) 
       festivalLaunchId: data.festivalLaunchId,
       ticketProductId: selectedProduct.id,
       ruleName: ruleName.trim(),
-      minSellThroughBasisPoints: Math.round(numberValue(fromPercent) * 100),
-      maxSellThroughBasisPoints: Math.round(numberValue(toPercent, 100) * 100),
-      adjustmentBasisPoints: Math.round(numberValue(adjustPercent) * 100),
-      minPriceMinor: Math.round(numberValue(minPrice) * 100),
-      maxPriceMinor: Math.round(numberValue(maxPrice) * 100),
-      priority: Math.round(numberValue(priority, 100)),
+      minSellThroughBasisPoints: from,
+      maxSellThroughBasisPoints: to,
+      adjustmentBasisPoints: adjustment,
+      minPriceMinor: low,
+      maxPriceMinor: high,
+      priority: rank,
       active: true,
       expectedVersion: existing?.version ?? 0,
       idempotencyKey: requestKey(),
@@ -136,7 +153,7 @@ export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) 
   };
 
   const saveVendor = () => {
-    if (!data.festivalLaunchId || !stallName.trim() || !vendorName.trim() || !vendorOwnerId.trim())
+    if (!vendorValid || !data.festivalLaunchId || vendorMutation.isPending)
       return;
     const existing = stalls.find(
       (stall) => stall.stallName.trim().toLowerCase() === stallName.trim().toLowerCase(),
@@ -148,7 +165,7 @@ export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) 
       vendorName: vendorName.trim(),
       vendorOwnerType,
       vendorOwnerId: vendorOwnerId.trim(),
-      revenueShareBasisPoints: Math.round(numberValue(vendorSharePercent) * 100),
+      revenueShareBasisPoints: share,
       shareBase,
       expectedVersion: existing?.version ?? 0,
       idempotencyKey: requestKey(),
@@ -255,13 +272,14 @@ export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) 
               <Field label="Ticket tier">
                 <select
                   className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                  value={selectedProductId}
+                  value={selectedProduct?.id ?? ""}
                   onChange={(event) => {
                     setSelectedProductId(event.target.value);
-                    setMinPrice("");
-                    setMaxPrice("");
+                    setMinPrice(null);
+                    setMaxPrice(null);
                   }}
                 >
+                  {!selectedProduct && <option value="">Select a current ticket tier</option>}
                   {products.map((product) => (
                     <option key={product.id} value={product.id}>
                       {product.name}
@@ -282,16 +300,16 @@ export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) 
                 <Input inputMode="decimal" value={adjustPercent} onChange={(event) => setAdjustPercent(event.target.value)} />
               </Field>
               <Field label={`Minimum price (${currency})`}>
-                <Input inputMode="decimal" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} />
+                <Input inputMode="decimal" value={minimum} onChange={(event) => setMinPrice(event.target.value)} />
               </Field>
               <Field label={`Maximum price (${currency})`}>
-                <Input inputMode="decimal" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} />
+                <Input inputMode="decimal" value={maximum} onChange={(event) => setMaxPrice(event.target.value)} />
               </Field>
               <Field label="Priority">
                 <Input inputMode="numeric" value={priority} onChange={(event) => setPriority(event.target.value)} />
               </Field>
               <div className="md:col-span-4 flex items-center gap-3">
-                <Button onClick={savePricing} disabled={pricingMutation.isPending || !ruleName.trim()}>
+                <Button onClick={savePricing} disabled={pricingMutation.isPending || !pricingValid}>
                   {pricingMutation.isPending ? "Saving…" : "Save pricing rule"}
                 </Button>
                 <p className="text-xs text-muted-foreground">
@@ -299,6 +317,10 @@ export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) 
                   browser never supplies the checkout price.
                 </p>
               </div>
+              {!validPrices && <p role="alert">Enter non-negative prices with up to two decimals. Maximum must cover minimum.</p>}
+              {!validRange && <p role="alert">Enter an ascending sell-through range from 0 to 100% with up to two decimals.</p>}
+              {adjustment === null && <p role="alert">Enter an adjustment from -90 to 300% with up to two decimals.</p>}
+              {!validRank && <p role="alert">Priority must be a whole number from 0 to 10000.</p>}
               {pricingError && <p className="md:col-span-4 text-sm text-destructive">{pricingError}</p>}
             </div>
           )}
@@ -386,12 +408,13 @@ export function FestivalCommerceAnalytics({ editionId }: { editionId: string }) 
                 className="w-full"
                 onClick={saveVendor}
                 disabled={
-                  vendorMutation.isPending || !stallName.trim() || !vendorName.trim() || !vendorOwnerId.trim()
+                  vendorMutation.isPending || !vendorValid
                 }
               >
                 {vendorMutation.isPending ? "Saving…" : "Save vendor assignment"}
               </Button>
             </div>
+            {!validShare && <p role="alert">Enter a revenue share from 0 to 100% with up to two decimals.</p>}
             {vendorError && <p className="md:col-span-4 text-sm text-destructive">{vendorError}</p>}
           </div>
           <p className="text-xs text-muted-foreground">
