@@ -1,0 +1,42 @@
+{
+  "observed_on": "2026-12-28",
+  "source_commit": "17f1dde9d753da301e041f351571e8adb3f274f4",
+  "scope": "public reference catalogues, not player state",
+  "source_before": [
+    {
+      "table_name": "cities",
+      "row_count": 180,
+      "distinct_ids": 180,
+      "distinct_keys": 180,
+      "data_fingerprint": "e6c4fbee136688988baba4fbf9ada322"
+    },
+    {
+      "table_name": "skill_definitions",
+      "row_count": 590,
+      "distinct_ids": 590,
+      "distinct_keys": 590,
+      "data_fingerprint": "2f1de2fa8f35534d6cbd644902886029"
+    }
+  ],
+  "source_after": [
+    {
+      "table_name": "cities",
+      "row_count": 180,
+      "distinct_ids": 180,
+      "distinct_keys": 180,
+      "data_fingerprint": "e6c4fbee136688988baba4fbf9ada322"
+    },
+    {
+      "table_name": "skill_definitions",
+      "row_count": 590,
+      "distinct_ids": 590,
+      "distinct_keys": 590,
+      "data_fingerprint": "2f1de2fa8f35534d6cbd644902886029"
+    }
+  ],
+  "foreign_key_references": {
+    "cities": 114,
+    "skill_definitions": 6
+  },
+  "review": "Columns explicitly allowlisted. Public read policies verified. Basic credential-pattern screening passed; full independent release review remains required."
+}
