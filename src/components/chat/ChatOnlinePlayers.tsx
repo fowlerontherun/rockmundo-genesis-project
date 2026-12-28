@@ -46,7 +46,7 @@ export function useVisibleChatPresence(profileId?:string|null,enabled=true) {
       const activities=new Map<string,string>((activityError?[]:statuses??[]).map((s:{profile_id:string;activity:string})=>[s.profile_id,s.activity]));
       return ((data??[]) as Player[]).map(p=>({...p,activity:activities.get(p.profile_id)}));
     },
-    refetchInterval:30000,refetchIntervalInBackground:false,staleTime:15000,
+    refetchInterval:30000,refetchIntervalInBackground:false,staleTime:15000,refetchOnMount:"always",
   });
 }
 
