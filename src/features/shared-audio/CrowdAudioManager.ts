@@ -30,6 +30,9 @@ export class CrowdAudioManager {
   private limiter: DynamicsCompressorNode | null = null;
   private ambient: Slot | null = null;
   private reaction: Slot | null = null;
+  // Includes pending play() calls and outgoing crossfade slots, not just
+  // the currently selected ambience and reaction.
+  private slots = new Set<Slot>();
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private cooldown = new CrowdReactionCooldown();
   private volume = 0.6;
@@ -131,7 +134,9 @@ export class CrowdAudioManager {
     gain.gain.value = 0;
     source.connect(gain);
     gain.connect(bus);
-    return { clip, audio, source, gain };
+    const slot = { clip, audio, source, gain };
+    this.slots.add(slot);
+    return slot;
   }
 
   private schedule(task: () => void, ms: number): ReturnType<typeof setTimeout> {
@@ -152,6 +157,7 @@ export class CrowdAudioManager {
   }
 
   private release(slot: Slot, fadeOutMs = 0): void {
+    if (!this.slots.has(slot)) return;
     if (slot.stopTimer) {
       clearTimeout(slot.stopTimer);
       this.timers.delete(slot.stopTimer);
@@ -165,6 +171,7 @@ export class CrowdAudioManager {
       slot.stopTimer = this.schedule(() => this.release(slot), fadeOutMs + 20);
       return;
     }
+    this.slots.delete(slot);
     slot.audio.onended = null;
     slot.audio.pause();
     slot.audio.removeAttribute("src");
@@ -191,7 +198,12 @@ export class CrowdAudioManager {
     const generation = this.generation;
     try {
       await slot.audio.play();
-      if (generation !== this.generation || epoch !== this.ambienceEpoch) { this.release(slot); return false; }
+      if (generation !== this.generation || epoch !== this.ambienceEpoch) {
+        // A delayed media promise must not revive a released viewer.
+        slot.audio.pause();
+        this.release(slot);
+        return false;
+      }
       this.pendingAmbienceId = null;
       const previous = this.ambient;
       this.ambient = slot;
@@ -215,7 +227,11 @@ export class CrowdAudioManager {
     const generation = this.generation;
     try {
       await slot.audio.play();
-      if (generation !== this.generation || epoch !== this.reactionEpoch) { this.release(slot); return false; }
+      if (generation !== this.generation || epoch !== this.reactionEpoch) {
+        slot.audio.pause();
+        this.release(slot);
+        return false;
+      }
       this.pendingReactionId = null;
       const previous = this.reaction;
       this.reaction = slot;
@@ -250,8 +266,9 @@ export class CrowdAudioManager {
     this.pendingReactionId = null;
     for (const timer of this.timers) clearTimeout(timer);
     this.timers.clear();
-    if (this.ambient) this.release(this.ambient);
-    if (this.reaction) this.release(this.reaction);
+    // Cancelling timers alone would strand outgoing crossfades; pending
+    // media promises can also outlive navigation. Release every owned slot.
+    for (const slot of this.slots) this.release(slot);
     this.ambient = this.reaction = null;
     this.cooldown.reset();
   }
