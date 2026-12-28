@@ -2,6 +2,22 @@
 
 Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inventory](routes.csv) covers 497 entries and 340 distinct source paths. A static match does not certify a player action.
 
+## Festival and social invitations
+
+| Revision | Legacy passed / failed | V2 passed / failed |
+| --- | --- | --- |
+| [Main 3806fe6](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52182443832) | 7,439 / 23 | 7,439 / 23 |
+| [Combined candidate 72e9afe](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52182852387) | 7,444 / 22 | 7,444 / 22 |
+
+The [case comparison](gameplay-failures-72e9afe.csv) shows the Festival billing failure cleared in both modes with no new failures. Application code matches merged main 63bfe34. The candidate adds two suites to the critical manifest. Both modes passed 697 critical checks in 94 files, production builds, configured lint, typecheck, route checks and browser entry checks. Isolated SQL replay passed.
+
+| Journey | Automated evidence | Remaining staging check |
+| --- | --- | --- |
+| #5657 Festival invitation to offer | Confirmed proposed headliner billing, invalid decimal recovery, edition isolation, precise fees, offer version and expired invitation state | Verify the artist receives the same terms and that an interrupted send retries once |
+| #5658 Social invitation to completion | Mocked character-scoped list and deep link, unavailable profile names, acceptance, start and completion boundaries | Verify row policies with sibling characters and a separate account, accept from a notification and reconcile completion effects |
+
+Release remains blocked. The 22 failures include the separate social quality calculation, TV studio mesh budget, database contracts, recording and practice checks. DB-C01 and authenticated gameplay validation remain open. No isolated staging credentials were available.
+
 ## Meal history and TV studio performance
 
 | Revision | Legacy passed / failed | V2 passed / failed |
