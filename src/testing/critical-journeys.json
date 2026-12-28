@@ -213,6 +213,11 @@
         "src/mobile/hooks/useMobileDaySchedule.test.ts",
         "src/test/scheduledCompletionGuards.4225.test.ts",
         "src/features/festival-company/ui/FestivalTicketPlanner.test.tsx",
+        "src/features/festival-company/domain/festivalOwnerInputs.test.ts",
+        "src/features/festivals/__tests__/scheduleRecovery.test.tsx",
+        "src/features/festivals/__tests__/lifecycleB5.test.ts",
+        "src/features/festivals/admin/__tests__/commerceInputs.test.tsx",
+        "src/features/festivals/projections/__tests__/editionFinance.test.ts",
         "src/features/festival-company/ui/SimplifiedFestivalLineupJourney.test.tsx",
         "src/features/festivals/annual-plan/FestivalAnnualPlan.test.tsx"
       ]
