@@ -7,6 +7,7 @@ import {
   startJobRun,
 } from '../_shared/job-logger.ts'
 import { calculateRecordingOutcome } from '../_shared/recordingOutcomeCalculator.ts'
+import { canRequestInitialAudio } from '../_shared/recordingAudioEligibility.ts'
 import { matchesRecordingTakeIdentity } from '../_shared/recordingTakeIdentity.ts'
 import { applyRecordingQualityBoost, selectRecordingQualityBoost } from '../_shared/recordingUnderworldBoost.ts'
 
@@ -23,6 +24,7 @@ async function requestInitialSongAudio(supabase: ReturnType<typeof createClient>
   const { data: previousAttempts, error: historyError } = await supabase
     .from('song_generation_attempts').select('id').eq('song_id', songId).limit(1)
   if (historyError) throw new Error(`Audio attempt history unavailable: ${historyError.message}`)
+  if (!Array.isArray(previousAttempts)) throw new Error('Audio attempt history was not confirmed')
   if (previousAttempts?.length) {
     console.log(`[complete-recording-sessions] Skipped automatic re-generation for ${songId}: prior attempt exists`)
     return
@@ -518,6 +520,20 @@ Deno.serve(async (req) => {
         if (session.song_id && session.songs) {
           const originalSong = session.songs
           const recordingVersion = session.recording_version || 'standard'
+          if (recordingVersion === 'standard') {
+            const songUpdate: Record<string, unknown> = { quality_score: newQuality, status: 'recorded', updated_at: new Date().toISOString() }
+            if (session.band_id) songUpdate.band_id = session.band_id
+            const { data: updatedSong, error: songUpdateError } = await supabase
+              .from('songs').update(songUpdate).eq('id', session.song_id).select('id,user_id,audio_url,audio_generation_status').maybeSingle()
+            if (songUpdateError) throw songUpdateError
+            if (updatedSong?.id !== session.song_id) throw new Error('recording_song_update_not_confirmed')
+            if (originalSong.user_id && updatedSong.user_id === originalSong.user_id && canRequestInitialAudio(updatedSong)) {
+              try {
+                await requestInitialSongAudio(supabase, session.song_id, originalSong.user_id)
+              } catch (e) { console.error('Audio generation trigger error:', e) }
+            }
+          }
+
           if (recordingVersion !== 'standard') {
             // #4114: one immutable acoustic/remix song per *recording*.
             // Earlier takes and any audio already used on releases remain intact.
@@ -577,27 +593,13 @@ Deno.serve(async (req) => {
             }
             if (targetSongId) {
               try {
-                const { data: versionSongData } = await supabase
+                const { data: versionSongData, error: versionAudioError } = await supabase
                   .from('songs').select('user_id, audio_url, audio_generation_status').eq('id', targetSongId).single()
-                if (versionSongData?.user_id && !versionSongData.audio_url && !['generating','completed'].includes(versionSongData.audio_generation_status)) {
+                if (versionAudioError) throw versionAudioError
+                if (versionSongData?.user_id && versionSongData.user_id === originalSong.user_id && canRequestInitialAudio(versionSongData)) {
                   await requestInitialSongAudio(supabase, targetSongId, versionSongData.user_id)
                 }
               } catch (e) { console.error('Version audio generation error:', e) }
-            }
-          } else {
-            const songUpdate: Record<string, unknown> = { quality_score: newQuality, status: 'recorded', updated_at: new Date().toISOString() }
-            if (session.band_id) songUpdate.band_id = session.band_id
-            const { data: updatedSong, error: songUpdateError } = await supabase
-              .from('songs').update(songUpdate).eq('id', session.song_id).select('id').maybeSingle()
-            if (songUpdateError) throw songUpdateError
-            if (updatedSong?.id !== session.song_id) throw new Error('recording_song_update_not_confirmed')
-            if (!songUpdateError) {
-              try {
-                const { data: songData } = await supabase.from('songs').select('audio_url, audio_generation_status').eq('id', session.song_id).single()
-                if (originalSong.user_id && !songData?.audio_url && !['generating','completed'].includes(songData?.audio_generation_status)) {
-                  await requestInitialSongAudio(supabase, session.song_id, originalSong.user_id)
-                }
-              } catch (e) { console.error('Audio generation trigger error:', e) }
             }
           }
         }
