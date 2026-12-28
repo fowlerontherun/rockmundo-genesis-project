@@ -37,6 +37,7 @@ class FakeContext {
 class FakeAudio {
   static created: FakeAudio[] = [];
   static rejectPlay = false;
+  static playGate: Promise<void> | null = null;
   paused = true;
   crossOrigin = "";
   preload = "";
@@ -47,7 +48,11 @@ class FakeAudio {
   src: string;
   constructor(url: string) { this.src = url; FakeAudio.created.push(this); }
   addEventListener = vi.fn();
-  play = vi.fn(async () => { if (FakeAudio.rejectPlay) throw Error("autoplay blocked"); this.paused = false; });
+  play = vi.fn(async () => {
+    if (FakeAudio.rejectPlay) throw Error("autoplay blocked");
+    if (FakeAudio.playGate) await FakeAudio.playGate;
+    this.paused = false;
+  });
   pause = vi.fn(() => { this.paused = true; });
   load = vi.fn();
   removeAttribute = vi.fn((attr: string) => { if (attr === "src") this.src = ""; });
@@ -61,6 +66,7 @@ beforeEach(() => {
   FakeContext.created = [];
   FakeAudio.created = [];
   FakeAudio.rejectPlay = false;
+  FakeAudio.playGate = null;
   vi.stubGlobal("Audio", FakeAudio);
   vi.stubGlobal("AudioContext", FakeContext);
   vi.useFakeTimers();
@@ -134,6 +140,44 @@ describe("shared crowd Web Audio mixer", () => {
     expect(FakeContext.created[0].close).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(20000);
     expect(FakeAudio.created.every((audio) => audio.paused)).toBe(true);
+  });
+
+  it("releases both current and outgoing crossfades immediately on navigation", async () => {
+    const owner = Symbol("episode");
+    manager.claim(owner);
+    await manager.setAmbience(clip("old-bed", true));
+    await manager.setAmbience(clip("new-bed", true));
+    await manager.playReaction(clip("old-cheer"), 1000);
+    await manager.playReaction(clip("new-cheer"), 2000);
+    expect(FakeAudio.created).toHaveLength(4);
+    expect(FakeAudio.created.every(audio => !audio.paused)).toBe(true);
+    manager.releaseOwner(owner);
+    expect(FakeAudio.created.every(audio => audio.paused && !audio.src)).toBe(true);
+    expect(FakeAudio.created.every(audio => audio.removeAttribute.mock.calls.length === 1)).toBe(true);
+    vi.advanceTimersByTime(20000);
+    expect(FakeAudio.created.every(audio => audio.paused && !audio.src)).toBe(true);
+  });
+
+  it("immediately releases pending playback and ignores its late resolution after an owner switch", async () => {
+    const old = Symbol("old-viewer");
+    const next = Symbol("new-viewer");
+    manager.claim(old);
+    let resolvePlay!: () => void;
+    FakeAudio.playGate = new Promise<void>(resolve => { resolvePlay = resolve; });
+    const bed = manager.setAmbience(clip("pending-bed", true));
+    const cheer = manager.playReaction(clip("pending-cheer"), 100);
+    expect(FakeAudio.created).toHaveLength(2);
+    manager.claim(next);
+    expect(FakeAudio.created.every(audio => audio.paused && !audio.src)).toBe(true);
+    FakeAudio.playGate = null;
+    expect(await manager.setAmbience(clip("next-bed", true))).toBe(true);
+    resolvePlay();
+    expect(await bed).toBe(false);
+    expect(await cheer).toBe(false);
+    expect(FakeAudio.created.slice(0,2).every(audio => audio.paused && !audio.src)).toBe(true);
+    expect(FakeAudio.created[2].paused).toBe(false);
+    manager.releaseOwner(old);
+    expect(FakeAudio.created[2].paused).toBe(false);
   });
 
   it("does not consume cooldown after autoplay rejection or invalid asset URLs", async () => {
