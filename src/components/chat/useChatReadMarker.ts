@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { advanceChatMarker, chatReadMarkerKey, compareChatReadMarkers, firstUnreadMessage, readChatMarker, type ChatReadMarker } from "./chatReadMarkers";
 
 function storage() {
@@ -14,6 +14,7 @@ export function useChatReadMarker({ userId, profileId, channel, rows, ready, isF
   // The parent is keyed by account, character and actual channel (including band ID).
   const key = userId && profileId && channel ? chatReadMarkerKey(userId, profileId, channel) : null;
   const initial = useMemo(() => readChatMarker(storage(), key), [key]);
+  const acknowledged = useRef<{ key: string; pending: boolean } | null>(null);
   const [boundary, setBoundary] = useState<{ key: string | null; marker: ChatReadMarker | null } | null>(null);
   const marker = boundary?.key === key ? boundary.marker : initial;
   const scopedRows = ready && key ? rows.filter(row => row.channel === channel) : [];
@@ -24,19 +25,21 @@ export function useChatReadMarker({ userId, profileId, channel, rows, ready, isF
 
   useEffect(() => {
     if (!key || !latest || !ready) return;
+    if (acknowledged.current?.key !== key) acknowledged.current = { key, pending: !!firstUnread };
     const save = () => {
-      if (!isFollowing || document.visibilityState !== "visible") return;
+      if (acknowledged.current?.pending || !isFollowing || document.visibilityState !== "visible") return;
       advanceChatMarker(storage(), key, latest);
-      // On first visit, establish a baseline without calling existing history unread.
-      if (!marker) setBoundary({ key, marker: latest });
+      // Following the live tail advances the saved cursor and visible boundary.
+      if (!marker || compareChatReadMarkers(latest, marker) > 0) setBoundary({ key, marker: latest });
     };
     save();
     document.addEventListener("visibilitychange", save);
     return () => document.removeEventListener("visibilitychange", save);
-  }, [key, latest, ready, isFollowing, marker]);
+  }, [key, latest, ready, isFollowing, marker, firstUnread]);
 
   const markRead = () => {
     if (!key || !latest || !ready || document.visibilityState !== "visible") return;
+    acknowledged.current = { key, pending: false };
     advanceChatMarker(storage(), key, latest);
     setBoundary({ key, marker: latest });
   };
