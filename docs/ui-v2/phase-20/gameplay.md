@@ -2,6 +2,24 @@
 
 Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inventory](routes.csv) covers 497 entries and 340 distinct source paths. A static match does not certify a player action.
 
+## Practice and recording recovery
+
+| Revision | Legacy passed / failed | V2 passed / failed |
+| --- | --- | --- |
+| [Main 12fcefe](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52251969334) | 7,444 / 22 | 7,444 / 22 |
+| [Combined candidate 010ce4a](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52252382606) | 7,455 / 20 | 7,455 / 20 |
+
+The [case comparison](gameplay-failures-010ce4a.csv) shows identical failures across modes. The practice lifecycle and acoustic take contracts cleared. No new failing cases appeared. The candidate includes #5660, #5662 and the expanded test manifest. Merge both implementations before the manifest.
+
+Both modes passed configured lint, typecheck, production builds, route checks and Chromium entry checks. The isolated SQL lab passed. The critical suite passed 718 checks across 98 files per flag. Static route validation matched 497 entries and 340 source files.
+
+| Journey | Evidence per flag | Required staging verification |
+| --- | --- | --- |
+| #5660 Practice scheduling and reward recovery | 41 focused checks. The booking hook rejects incomplete and mismatched receipts across a UTC boundary. Fresh SQL awards and ledger replays take separate paths. | Book the last slot on mobile, interrupt the response and verify one calendar entry and one ledger reward across retries. |
+| #5662 Standard recording and acoustic or remix takes | 117 focused checks. The standard update returns audio state directly. The worker requires confirmed unstarted state and attempt history before requesting initial audio. | Verify the parent remains unchanged, replay a child take and reconcile XP, commercial release eligibility and provider attempt counts in an isolated environment. |
+
+Release is blocked by the remaining 20 failures, the separate banking migration conflict DB-C01 and missing authenticated gameplay evidence. No isolated staging accounts were available. Hook and worker guard tests do not establish deployed worker behavior.
+
 ## Festival and social invitations
 
 | Revision | Legacy passed / failed | V2 passed / failed |
