@@ -76,3 +76,29 @@ describe("social invitation and host recovery", () => {
     hook.unmount();
   });
 });
+
+it("displays the saved outcome on a completed activity without offering another response", async () => {
+  const { query, client } = fixture();
+  query.maybeSingle.mockResolvedValueOnce({ data: { ...activity, status: "completed", quality: "enjoyable" } });
+  const page = render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/social/activities/coffee"]}>
+    <Routes><Route path="/social/activities/:activityId" element={<SocialActivityDetail />} /></Routes>
+  </MemoryRouter></QueryClientProvider>);
+  expect(await screen.findByText("Outcome · enjoyable")).toBeVisible();
+  expect(query.select.mock.calls[0][0]).toContain("quality");
+  expect(screen.queryByRole("button", { name: /Accept invitation|Complete activity/ })).toBeNull();
+  page.unmount();
+  client.clear();
+});
+
+it("rejects missing, unfinished and unrelated responses but accepts the completed replay", async () => {
+  const { completeSocialActivity, respondSocialActivity } = await import("./service");
+  for (const data of [null, activity, { ...activity, id: "sibling", status: "completed" }]) {
+    rpc.mockResolvedValueOnce({ data });
+    await expect(completeSocialActivity(activity.id)).rejects.toThrow(/not confirmed/);
+  }
+  rpc.mockResolvedValueOnce({ data: activity });
+  await expect(respondSocialActivity(activity.id, "cancelled")).rejects.toThrow(/not confirmed/);
+  const receipt = { ...activity, status: "completed", quality: "great" };
+  rpc.mockResolvedValueOnce({ data: receipt });
+  await expect(completeSocialActivity(activity.id)).resolves.toEqual(receipt);
+});

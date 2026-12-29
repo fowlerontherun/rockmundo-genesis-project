@@ -40,6 +40,9 @@ function ActivityRow({
           <p className="mt-0.5 text-xs text-muted-foreground">
             {format(new Date(row.start_at), "EEE d MMM, HH:mm")} · {row.duration_minutes} min
           </p>
+          {row.status === "completed" && row.quality && (
+            <p className="text-sm font-medium">Outcome · {row.quality.replace(/_/g, " ")}</p>
+          )}
           {participantNames(row) && (
             <p className="mt-0.5 truncate text-xs text-muted-foreground">With {participantNames(row)}</p>
           )}

@@ -11,4 +11,13 @@ export function getSocialActivityDefinition(type: SocialActivityType) { return S
 export function calculateRepetitionMultiplier(repetitionsThisWeek: number) { if (repetitionsThisWeek <= 0) return 1; if (repetitionsThisWeek === 1) return 0.55; if (repetitionsThisWeek === 2) return 0.2; return 0.05; }
 export function calculateGroupScaling(attendeeCount: number) { if (attendeeCount <= 2) return 1; return Math.max(0.35, 1 / Math.sqrt(attendeeCount - 1)); }
 export function estimatePersonalCost(definition: SocialActivityDefinition, costPayer: CostPayer, participantCount: number) { if (definition.cost_type === "free" || costPayer === "free" || costPayer === "host" || costPayer === "band" || costPayer === "company_later") return 0; const total = definition.base_cost * Math.max(1, participantCount); return costPayer === "split" ? Math.ceil(total / Math.max(1, participantCount)) : definition.base_cost; }
-export function calculateActivityQuality(input: { attendanceRate: number; averageEnergy?: number; averageStress?: number; groupSize: number; repetitionMultiplier: number; locationQuality?: number; random?: number }): SocialActivityQuality { const score = input.attendanceRate * 45 + (input.averageEnergy ?? 55) * 0.12 - (input.averageStress ?? 35) * 0.1 + input.repetitionMultiplier * 18 + Math.min(10, (input.locationQuality ?? 50) / 10) - Math.max(0, input.groupSize - 6) * 2 + (input.random ?? 0); if (score < 30) return "awkward"; if (score < 45) return "uneventful"; if (score < 62) return "enjoyable"; if (score < 78) return "great"; return "memorable"; }
+export function calculateActivityQuality(input: { attendanceRate: number; averageEnergy?: number; averageStress?: number; groupSize: number; repetitionMultiplier: number; locationQuality?: number; random?: number }): SocialActivityQuality {
+  const context = input.attendanceRate * 45 + (input.averageEnergy ?? 55) * 0.12 - (input.averageStress ?? 35) * 0.1 + input.repetitionMultiplier * 18 + Math.min(10, (input.locationQuality ?? 50) / 10) - Math.max(0, input.groupSize - 6) * 2;
+  const score = context + (input.random ?? 0);
+  if (score < 30) return "awkward";
+  if (score < 45) return "uneventful";
+  if (score < 62) return "enjoyable";
+  // A lucky roll alone cannot qualify a preview for the top band.
+  if (score < 78 || context < 78) return "great";
+  return "memorable";
+}

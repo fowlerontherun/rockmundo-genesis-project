@@ -9,12 +9,18 @@ export async function createSocialActivity(input: CreateSocialActivityInput): Pr
   return data as SocialActivityRow;
 }
 export async function respondSocialActivity(activityId: string, response: "accepted" | "declined" | "cancelled") {
-  const { data, error } = await (supabase as any).rpc("respond_social_activity_invitation", { p_activity_id: activityId, p_response: response });
+  const { data, error } = await supabase.rpc("respond_social_activity_invitation", { p_activity_id: activityId, p_response: response });
   if (error) throw new Error(error.message || "Unable to respond to social activity");
+  if (data?.id !== activityId || data.status !== (response === "cancelled" ? "cancelled" : "scheduled")) {
+    throw new Error("Your response was not confirmed. Refresh the activity before trying again.");
+  }
   return data;
 }
 export async function completeSocialActivity(activityId: string) {
-  const { data, error } = await (supabase as any).rpc("complete_social_activity", { p_activity_id: activityId });
+  const { data, error } = await supabase.rpc("complete_social_activity", { p_activity_id: activityId });
   if (error) throw new Error(error.message || "Unable to complete social activity");
+  if (data?.id !== activityId || data.status !== "completed") {
+    throw new Error("Completion was not confirmed. Refresh the activity before trying again.");
+  }
   return data;
 }
