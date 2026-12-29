@@ -16,9 +16,11 @@ describe("crowd cue delivery", () => {
     let finish!: (started: boolean) => void;
     const start = vi.fn(() => new Promise<boolean>(resolve => { finish = resolve; }));
     const first = delivery.deliver("entrance", 0, start);
+    expect(delivery.hasPending()).toBe(true);
     expect(await delivery.deliver("entrance", 1500, start)).toBe(false);
     finish(true);
     expect(await first).toBe(true);
+    expect(delivery.hasPending()).toBe(false);
     expect(start).toHaveBeenCalledOnce();
   });
   it("invalidates late completions after pause and preserves previously delivered cues", async () => {

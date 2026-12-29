@@ -27,7 +27,7 @@ describe("five remaining open issue runtime corrections", () => {
     expect(hook).toContain("const [loaded, setLoaded] = useState(false)");
     expect(hook).toContain("setLoaded(true)");
     expect(hook).toContain("if (!loaded) return");
-    expect(hook.indexOf("if (!loaded) return")).toBeLessThan(hook.indexOf("if (cue?.id && cue.id !== lastCueRef.current)"));
+    expect(hook.indexOf("if (!loaded) return")).toBeLessThan(hook.indexOf("if (cue?.id && cue.id !== lastCueRef.current && pos - observedCueStartRef.current <= 3000)"));
     expect(hook).toContain("pos < lastPositionRef.current - 250");
     expect(hook).toContain("deliveryRef.current.reset()");
     expect(hook).toContain("lastCueRef.current = null");

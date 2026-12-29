@@ -94,6 +94,8 @@ export function useTotpAudienceAudio({
   const [volume] = useCrowdVolumePreference();
   const ownerRef = useRef(Symbol("totp-episode"));
   const deliveryRef = useRef(new CrowdCueDelivery());
+  const observedCueRef = useRef<string | null>(null);
+  const observedCueStartRef = useRef(0);
   const lastCueRef = useRef<string | null>(null);
   const lastPulseRef = useRef(-1);
   const lastPositionRef = useRef(-1);
@@ -124,6 +126,7 @@ export function useTotpAudienceAudio({
       if (!enabled) {
         deliveryRef.current.reset();
         lastCueRef.current = null;
+        observedCueRef.current = null;
         lastPulseRef.current = lastPositionRef.current = -1;
         historyRef.current = [];
       }
@@ -137,6 +140,7 @@ export function useTotpAudienceAudio({
       manager.stop();
       deliveryRef.current.reset();
       lastCueRef.current = null;
+      observedCueRef.current = null;
       lastPulseRef.current = -1;
       historyRef.current = [];
     }
@@ -144,6 +148,10 @@ export function useTotpAudienceAudio({
     if (!loaded) return;
     const intensity = Math.max(1, Math.min(5, Math.round((audienceReaction + 10) / 5) + 1));
     const key = cue?.id ?? playbackState.activePhase;
+    if (observedCueRef.current !== (cue?.id ?? null)) {
+      observedCueRef.current = cue?.id ?? null;
+      observedCueStartRef.current = pos;
+    }
     const pick = (category: CrowdCategory, suffix: string) =>
       chooseClip(curated, legacy, category, intensity, `${key}:${suffix}`, pos / 1000, historyRef.current);
     const bed = pick("ambient", "studio-bed");
@@ -160,18 +168,23 @@ export function useTotpAudienceAudio({
       });
     };
 
-    if (cue?.id && cue.id !== lastCueRef.current) {
-      const started = () => { lastCueRef.current = cue.id; };
+    if (cue?.id && cue.id !== lastCueRef.current && pos - observedCueStartRef.current <= 3000) {
+      const started = () => {
+        // Older asynchronous starts must not move this marker backwards.
+        if (observedCueRef.current === cue.id) lastCueRef.current = cue.id;
+      };
       if (cue.type === "presenter") react("cheer", "presenter-entrance", started);
       else if (cue.type === "performance") react("cheer", "act-entrance", started);
       else if (cue.type === "audience") react(audienceReaction >= 7 ? "finale" : "applause", "audience-reaction", started);
       else if (cue.type === "graphic" && /number.?one|number.?1|chart.?milestone/i.test(JSON.stringify(cue.graphic ?? {}))) {
         react("reaction", "chart-milestone", started);
       } else lastCueRef.current = cue.id;
-      // Never replace a pending entrance with a simultaneous pulse.
-      return;
+      // Do not let a missing or cooldown-blocked entrance suppress
+      // performance pulses for the rest of the cue. The first second
+      // belongs to the entrance; subsequent pulses require a free mixer.
+      if (deliveryRef.current.hasPending() || pos - observedCueStartRef.current < 1000) return;
     }
-    if (cue?.type === "performance" && pos - lastPulseRef.current >= 18000) {
+    if (cue?.type === "performance" && pos - lastPulseRef.current >= 18000 && !deliveryRef.current.hasPending()) {
       react("reaction", `performance-pulse-${Math.floor(pos / 18000)}`, () => { lastPulseRef.current = pos; });
     }
   }, [

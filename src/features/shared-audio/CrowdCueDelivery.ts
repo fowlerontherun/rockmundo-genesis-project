@@ -17,6 +17,10 @@ export class CrowdCueDelivery {
     this.lastAttempt.clear();
   }
 
+  hasPending(): boolean {
+    return this.pending.size > 0;
+  }
+
   async deliver(key: string, positionMs: number, start: () => Promise<boolean>): Promise<boolean> {
     if (!Number.isFinite(positionMs) || this.played.has(key) || this.pending.has(key)) return false;
     const previous = this.lastAttempt.get(key);
