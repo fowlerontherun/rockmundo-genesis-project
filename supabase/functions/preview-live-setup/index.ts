@@ -79,7 +79,8 @@ serve(async (req) => {
     if (crewRes.error) throw crewRes.error;
     if (assignmentsRes.error) throw assignmentsRes.error;
 
-    const bandEquipmentResolution = resolveGigStageEquipment(equipmentRes.data || [], loadoutRes.data || []);
+    const rawVenueCapacity = (gig.venues as { capacity?: number | null } | null)?.capacity ?? null;
+    const bandEquipmentResolution = resolveGigStageEquipment(equipmentRes.data || [], loadoutRes.data || [], rawVenueCapacity);
     const equipmentResolution = combineBandAndMemberEquipment(
       bandEquipmentResolution,
       memberInstrumentRes.data || [],
@@ -87,7 +88,7 @@ serve(async (req) => {
     const assignedCrew = scoreAssignedShowCrew(crewRes.data || [], assignmentsRes.data || []);
     const crewSkill = assignedCrew.score;
 
-    const venueCapacity = Number((gig.venues as { capacity?: number } | null)?.capacity || 0);
+    const venueCapacity = Number(rawVenueCapacity || 0);
     const result = calculateLiveSetup({
       equipmentQuality: bandEquipmentResolution.score,
       crewSkill,
@@ -103,6 +104,7 @@ serve(async (req) => {
         selectedEquipmentIds: equipmentResolution.selectedIds,
         bandEquipmentScore: equipmentResolution.bandEquipmentScore,
         equipmentDepartmentScores: bandEquipmentResolution.departmentScores,
+        equipmentPower: bandEquipmentResolution.power,
         coveredEquipmentDepartments: bandEquipmentResolution.coveredDepartments,
         memberInstrumentScore: equipmentResolution.memberInstrumentScore,
         memberInstrumentCount: equipmentResolution.memberInstrumentCount,
