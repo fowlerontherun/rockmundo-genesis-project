@@ -43,6 +43,20 @@ describe("stage cargo planning", () => {
     expect(result.loads.map(v => v.id)).toEqual(["usable"]);
     expect(result.fits).toBe(true);
   });
+  it("excludes malformed condition values and cannot confirm a rental without a valid clock", () => {
+    const result = planStageCargo([item("pa", 2)], [
+      van("negative", 10, { condition_percent: -1 }),
+      van("infinite", 10, { condition_percent: Infinity }),
+      van("overfull", 10, { condition_percent: 101 }),
+      van("unknown", 10, { condition_percent: NaN }),
+      van("rental", 10, { rental_end_date: "2026-12-30T12:00:00Z" }),
+      van("owned", 5, { condition_percent: 100 }),
+    ], NaN);
+    expect(result.unavailableVehicles.map(v => v.id)).toEqual(["negative","infinite","overfull","unknown","rental"]);
+    expect(result.loads.map(v => v.id)).toEqual(["owned"]);
+    expect(result.totalCapacity).toBe(5);
+    expect(result.fits).toBe(true);
+  });
   it("preserves a valid vehicle assignment where possible without mutating input", () => {
     const items = [item("pa", 4, true, "b"), item("mixer", 4, true, "b")];
     const result = planStageCargo(items, [van("a", 5), van("b", 5)], now);

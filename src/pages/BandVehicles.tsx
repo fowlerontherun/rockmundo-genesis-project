@@ -160,10 +160,10 @@ export default function BandVehicles() {
     queryKey: ["band-stage-cargo", band?.id],
     queryFn: async () => {
       if (!band?.id) return [];
+      // The deployed equipment table does not have vehicle_id. This is
+      // an unassigned packing estimate, not a saved vehicle manifest.
       const { data, error } = await supabase
         .from("band_stage_equipment")
-        // The deployed equipment table does not have vehicle_id. This is
-        // an unassigned packing estimate, not a saved vehicle manifest.
         .select("id,equipment_name,equipment_type,size_units,is_active,quality_rating,condition_rating")
         .eq("band_id", band.id);
       if (error) throw error;

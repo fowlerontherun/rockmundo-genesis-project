@@ -203,7 +203,8 @@
         "src/features/stagecraft/songInstrumentPreferences.test.ts",
         "src/hooks/useVipStatus.test.ts",
         "src/utils/__tests__/liveSetup.test.ts",
-        "src/utils/__tests__/personalGear.test.ts"
+        "src/utils/__tests__/personalGear.test.ts",
+        "src/utils/__tests__/stageCargoPlanning.test.ts"
       ]
     },
     {
