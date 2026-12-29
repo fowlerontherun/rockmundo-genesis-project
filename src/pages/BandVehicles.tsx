@@ -162,7 +162,9 @@ export default function BandVehicles() {
       if (!band?.id) return [];
       const { data, error } = await supabase
         .from("band_stage_equipment")
-        .select("id,equipment_name,equipment_type,size_units,vehicle_id,is_active,quality_rating,condition_rating")
+        // The deployed equipment table does not have vehicle_id. This is
+        // an unassigned packing estimate, not a saved vehicle manifest.
+        .select("id,equipment_name,equipment_type,size_units,is_active,quality_rating,condition_rating")
         .eq("band_id", band.id);
       if (error) throw error;
       return data ?? [];
@@ -252,7 +254,7 @@ export default function BandVehicles() {
           <CardTitle className="flex items-center gap-2">
             <Package className="h-5 w-5" /> Stage Equipment Cargo
           </CardTitle>
-          <CardDescription>Plan the current band stage rig across individual vehicles. This is a packing estimate, not a transport booking or arrival confirmation.</CardDescription>
+          <CardDescription>Plan the current band stage rig across individual vehicles. Saved vehicle assignments are unavailable; this is a packing estimate, not a transport booking or arrival confirmation.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {vehiclesLoading || equipmentLoading ? <p role="status">Checking equipment and vehicles…</p> : vehiclesError || equipmentError ? (
@@ -277,8 +279,7 @@ export default function BandVehicles() {
               {cargo.unavailableVehicles.length > 0 && <p className="text-sm text-muted-foreground">Excluded vehicles (expired rental, broken or unknown capacity): {cargo.unavailableVehicles.map(v => v.name).join(", ")}.</p>}
               {cargo.unknownSize.length > 0 && <Alert><AlertTitle>Equipment size missing</AlertTitle><AlertDescription>{cargo.unknownSize.map(item => item.equipment_name).join(", ")}. Their capacity requirements are unknown.</AlertDescription></Alert>}
               {cargo.unpacked.length > 0 && <Alert variant="destructive"><AlertTitle>Items did not fit in suggested packing</AlertTitle><AlertDescription>{cargo.unpacked.map(item => item.equipment_name).join(", ")}. Try a different loadout, rearrange the cargo or obtain suitable transport.</AlertDescription></Alert>}
-              {cargo.reassigned.length > 0 && <p className="text-sm text-muted-foreground">Suggested changes to recorded vehicle assignments: {cargo.reassigned.map(item => item.equipment_name).join(", ")}. No changes have been saved.</p>}
-              {cargo.fits && cargo.selectedCount > 0 && <p className="text-sm flex gap-2 items-center"><CheckCircle2 className="h-4 w-4" /> The selected rig fits in this suggested packing plan.</p>}
+               {cargo.fits && cargo.selectedCount > 0 && <p className="text-sm flex gap-2 items-center"><CheckCircle2 className="h-4 w-4" /> The selected rig fits in this suggested packing plan.</p>}
               {bandVehicles.length === 0 && <p className="text-sm text-muted-foreground">No band vehicles. Browse the catalogue below or use venue equipment.</p>}
             </>
           )}
