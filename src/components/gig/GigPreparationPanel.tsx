@@ -331,6 +331,35 @@ export function GigPreparationPanel({ gigId, bandId, status, scheduledDate, slot
                     </div>
                   </div>
                 </div>
+                {liveSetupQuery.data.equipmentPower && (
+                  <div className="space-y-2 rounded-md border p-3">
+                    <p className="text-sm font-medium">Venue power compatibility</p>
+                    <div className="flex justify-between text-sm">
+                      <span>Estimated equipment draw</span>
+                      <strong>{liveSetupQuery.data.equipmentPower.estimatedDrawKw} kW</strong>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Available band power</span>
+                      <strong>{liveSetupQuery.data.equipmentPower.budgetKw == null ? 'Unknown' : `${liveSetupQuery.data.equipmentPower.budgetKw} kW`}</strong>
+                    </div>
+                    {liveSetupQuery.data.equipmentPower.utilisationPercent != null && (
+                      <>
+                        <Progress value={Math.min(100, liveSetupQuery.data.equipmentPower.utilisationPercent)} className="h-2" />
+                        <p className="text-xs text-muted-foreground">{liveSetupQuery.data.equipmentPower.utilisationPercent}% of estimated power budget used</p>
+                      </>
+                    )}
+                    {liveSetupQuery.data.equipmentPower.overloaded && (
+                      <p role="alert" className="flex gap-2 text-sm text-destructive">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                        This loadout exceeds the venue power budget. Owned stage equipment operates at {Math.round(liveSetupQuery.data.equipmentPower.effectiveness * 100)}% effectiveness, reducing song scores. Select fewer items or a larger venue.
+                      </p>
+                    )}
+                    {liveSetupQuery.data.equipmentPower.unknownItemCount > 0 && (
+                      <p className="text-xs text-muted-foreground">{liveSetupQuery.data.equipmentPower.unknownItemCount} unclassified item(s) use a fallback estimate.</p>
+                    )}
+                    <p className="text-xs text-muted-foreground">Simulated power estimates depend on equipment type and venue size. House equipment is already accounted for separately.</p>
+                  </div>
+                )}
                 {liveSetupQuery.data.equipmentDepartmentScores && (
                   <div className="space-y-2 rounded-md border p-3">
                     <p className="text-sm font-medium">Stage equipment breakdown</p>
