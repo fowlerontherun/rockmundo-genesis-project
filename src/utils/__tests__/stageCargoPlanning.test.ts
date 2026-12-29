@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { planStageCargo, type CargoItem, type CargoVehicle } from "../stageCargoPlanning";
 
 const item = (id: string, size_units: number | null, is_active = true, vehicle_id?: string): CargoItem =>
@@ -8,6 +10,16 @@ const van = (id: string, capacity_units: number, other: Partial<CargoVehicle> = 
 const now = Date.parse("2026-12-29T12:00:00Z");
 
 describe("stage cargo planning", () => {
+  it("reads the deployed equipment columns without requiring saved vehicle assignments", () => {
+    const page = readFileSync(resolve(process.cwd(), "src/pages/BandVehicles.tsx"), "utf8");
+    const query = page.match(/\.from\("band_stage_equipment"\)\s*\.select\("([^"]+)"\)/);
+    expect(query?.[1].split(",")).toEqual(["id", "equipment_name", "equipment_type", "size_units", "is_active", "quality_rating", "condition_rating"]);
+    expect(page).toContain("Saved vehicle assignments are unavailable");
+    const plan = planStageCargo([item("pa", 4), item("mixer", 3)], [van("a", 8)], now);
+    expect(plan.fits).toBe(true);
+    expect(plan.loads[0].used).toBe(7);
+    expect(plan.reassigned).toEqual([]);
+  });
   it("packs only selected stage equipment, not every owned item", () => {
     const result = planStageCargo([item("pa", 8), item("unused", 100, false)], [van("v", 10)], now);
     expect(result.selectedCount).toBe(1);
