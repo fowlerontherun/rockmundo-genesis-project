@@ -21,6 +21,7 @@ export interface SocialActivityDetailRow {
   title: string;
   description: string | null;
   status: string;
+  quality?: string | null;
   start_at: string;
   end_at: string;
   duration_minutes: number;
@@ -32,7 +33,7 @@ export interface SocialActivityDetailRow {
 }
 
 const ACTIVITY_SELECT = `
-  id, activity_type, host_player_id, band_id, title, description, status,
+  id, activity_type, host_player_id, band_id, title, description, status, quality,
   start_at, end_at, duration_minutes, cost_payer, estimated_cost, visibility, completed_at,
   mine:social_activity_participants!inner(profile_id),
   social_activity_participants(activity_id, profile_id, response, attended)

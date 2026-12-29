@@ -61,6 +61,9 @@ export default function SocialActivityDetail() {
           </div>
         </CardHeader>}
         <CardContent className={uiV2Class ? "space-y-4 p-4 text-sm" : "space-y-4 text-sm"}>
+          {activity.status === "completed" && activity.quality && (
+            <p className="text-sm font-medium">Outcome · {activity.quality.replace(/_/g, " ")}</p>
+          )}
           {activity.description && <p className="text-muted-foreground">{activity.description}</p>}
 
           <div className="grid gap-2 sm:grid-cols-2">

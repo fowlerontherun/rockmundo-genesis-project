@@ -6,3 +6,9 @@ describe("social activity catalogue", () => {
   it("estimates participant costs by payment model", () => { const meal = getSocialActivityDefinition("meal")!; expect(estimatePersonalCost(meal, "split", 4)).toBe(20); expect(estimatePersonalCost(meal, "host", 4)).toBe(0); });
   it("calculates quality bands from attendance and context", () => { expect(calculateActivityQuality({ attendanceRate: 1, groupSize: 3, repetitionMultiplier: 1, averageEnergy: 80, averageStress: 10, random: 10 })).toBe("great"); expect(calculateActivityQuality({ attendanceRate: 0.25, groupSize: 9, repetitionMultiplier: 0.05, averageEnergy: 10, averageStress: 90, random: -5 })).toBe("awkward"); });
 });
+
+it("keeps memorable previews reachable with strong context and respects negative rolls", () => {
+  const context = { attendanceRate: 1, groupSize: 3, repetitionMultiplier: 1, averageEnergy: 100, averageStress: 0, locationQuality: 100 };
+  expect(calculateActivityQuality(context)).toBe("memorable");
+  expect(calculateActivityQuality({ ...context, random: -10 })).toBe("great");
+});
