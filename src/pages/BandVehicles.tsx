@@ -1,6 +1,7 @@
 import { SummaryTab, SummaryTabsList } from "@/components/hub/SummaryTabs";
 import { useSectionTab } from "@/hooks/useSectionTab";
 import { useState } from "react";
+import { planStageCargo } from "@/utils/stageCargoPlanning";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -78,6 +79,7 @@ interface BandVehicle {
   comfort_rating: number;
   total_km_traveled: number;
   breakdown_risk: number;
+  rental_end_date?: string | null;
 }
 
 const VEHICLE_ICONS: Record<string, typeof Car> = {
@@ -139,7 +141,7 @@ export default function BandVehicles() {
   });
 
   // Fetch band's vehicles
-  const { data: bandVehicles = [] } = useQuery({
+  const { data: bandVehicles = [], isLoading: vehiclesLoading, isError: vehiclesError, refetch: retryVehicles } = useQuery({
     queryKey: ["band-vehicles", band?.id],
     queryFn: async () => {
       if (!band?.id) return [];
@@ -153,17 +155,17 @@ export default function BandVehicles() {
     enabled: !!band?.id,
   });
 
-  // Fetch band's equipment total size
-  const { data: equipmentSize = 0 } = useQuery({
-    queryKey: ["band-equipment-size", band?.id],
+  // Fetch the physical items needed for the current stage rig, not just a total.
+  const { data: equipment = [], isLoading: equipmentLoading, isError: equipmentError, refetch: retryEquipment } = useQuery({
+    queryKey: ["band-stage-cargo", band?.id],
     queryFn: async () => {
-      if (!band?.id) return 0;
+      if (!band?.id) return [];
       const { data, error } = await supabase
         .from("band_stage_equipment")
-        .select("size_units")
+        .select("id,equipment_name,equipment_type,size_units,vehicle_id,is_active,quality_rating,condition_rating")
         .eq("band_id", band.id);
       if (error) throw error;
-      return data.reduce((sum, item) => sum + (item.size_units || 10), 0);
+      return data ?? [];
     },
     enabled: !!band?.id,
   });
@@ -203,8 +205,9 @@ export default function BandVehicles() {
     },
   });
 
-  const totalCapacity = bandVehicles.reduce((sum, v) => sum + v.capacity_units, 0);
-  const hasCapacityIssue = equipmentSize > totalCapacity && bandVehicles.length > 0;
+  const cargo = planStageCargo(equipment, bandVehicles, Date.now());
+  const cargoReady = !vehiclesLoading && !equipmentLoading && !vehiclesError && !equipmentError;
+  const hasCapacityIssue = cargoReady && !cargo.fits;
 
   const getVehicleIcon = (type: string) => {
     const Icon = VEHICLE_ICONS[type] || Car;
@@ -243,41 +246,41 @@ export default function BandVehicles() {
       backTo="/hub/band"
     >
 
-      {/* Capacity Overview */}
+      {/* Cargo planning uses the same live rig selection as Stage Equipment. */}
       <Card className={hasCapacityIssue ? "border-destructive" : ""}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5" />
-            Equipment Capacity
+            <Package className="h-5 w-5" /> Stage Equipment Cargo
           </CardTitle>
+          <CardDescription>Plan the current band stage rig across individual vehicles. This is a packing estimate, not a transport booking or arrival confirmation.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex justify-between text-sm">
-            <span>Equipment Size: {equipmentSize} units</span>
-            <span>Vehicle Capacity: {totalCapacity} units</span>
-          </div>
-          <Progress
-            value={totalCapacity > 0 ? Math.min(100, (equipmentSize / totalCapacity) * 100) : 0}
-            className={hasCapacityIssue ? "bg-destructive/20" : ""}
-          />
-          {hasCapacityIssue && (
+          {vehiclesLoading || equipmentLoading ? <p role="status">Checking equipment and vehicles…</p> : vehiclesError || equipmentError ? (
             <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Capacity Exceeded</AlertTitle>
-              <AlertDescription>
-                Your equipment ({equipmentSize} units) exceeds your vehicle capacity ({totalCapacity}{" "}
-                units). You need to rent or buy additional vehicles for tours.
-              </AlertDescription>
+              <AlertTitle>Unable to calculate cargo</AlertTitle>
+              <AlertDescription>Equipment or vehicle records could not be loaded. <Button variant="outline" size="sm" onClick={() => { void retryVehicles(); void retryEquipment(); }}>Retry</Button></AlertDescription>
             </Alert>
-          )}
-          {bandVehicles.length === 0 && (
-            <Alert>
-              <Truck className="h-4 w-4" />
-              <AlertTitle>No Vehicles</AlertTitle>
-              <AlertDescription>
-                You don't have any vehicles yet. Browse the catalog below to get started.
-              </AlertDescription>
-            </Alert>
+          ) : (
+            <>
+              <div className="flex flex-wrap justify-between gap-2 text-sm">
+                <span>Current rig: {cargo.selectedCount} items · {cargo.totalUnits} known units</span>
+                <span>Usable vehicle capacity: {cargo.totalCapacity} units</span>
+              </div>
+              <p className="text-xs text-muted-foreground">Selection: {cargo.selectionMode === "selected" ? "manual stage setup" : cargo.selectionMode === "automatic" ? "automatic best-per-type setup" : "house equipment only"}. Personal instruments, crew, merchandise, and other inventory are not included.</p>
+              {cargo.loads.map(vehicle => (
+                <div key={vehicle.id} className="space-y-1 rounded-md border p-3">
+                  <div className="flex justify-between gap-2 text-sm"><strong>{vehicle.name}</strong><span>{vehicle.used}/{vehicle.capacity} units</span></div>
+                  <Progress value={vehicle.capacity > 0 ? Math.min(100, vehicle.used / vehicle.capacity * 100) : 0} />
+                  <p className="text-xs text-muted-foreground">{vehicle.items.length ? vehicle.items.map(item => item.equipment_name).join(", ") : "No stage equipment allocated in this estimate."}</p>
+                </div>
+              ))}
+              {cargo.unavailableVehicles.length > 0 && <p className="text-sm text-muted-foreground">Excluded vehicles (expired rental, broken or unknown capacity): {cargo.unavailableVehicles.map(v => v.name).join(", ")}.</p>}
+              {cargo.unknownSize.length > 0 && <Alert><AlertTitle>Equipment size missing</AlertTitle><AlertDescription>{cargo.unknownSize.map(item => item.equipment_name).join(", ")}. Their capacity requirements are unknown.</AlertDescription></Alert>}
+              {cargo.unpacked.length > 0 && <Alert variant="destructive"><AlertTitle>Items did not fit in suggested packing</AlertTitle><AlertDescription>{cargo.unpacked.map(item => item.equipment_name).join(", ")}. Try a different loadout, rearrange the cargo or obtain suitable transport.</AlertDescription></Alert>}
+              {cargo.reassigned.length > 0 && <p className="text-sm text-muted-foreground">Suggested changes to recorded vehicle assignments: {cargo.reassigned.map(item => item.equipment_name).join(", ")}. No changes have been saved.</p>}
+              {cargo.fits && cargo.selectedCount > 0 && <p className="text-sm flex gap-2 items-center"><CheckCircle2 className="h-4 w-4" /> The selected rig fits in this suggested packing plan.</p>}
+              {bandVehicles.length === 0 && <p className="text-sm text-muted-foreground">No band vehicles. Browse the catalogue below or use venue equipment.</p>}
+            </>
           )}
         </CardContent>
       </Card>
