@@ -16,13 +16,15 @@ const sponsor = (id: string, relationshipLabel: string): FestivalPublicSponsor =
 describe("remaining five-issue hardening regressions", () => {
   it("#2002 loads crowd clips into state and pauses playback on visibility and navigation", () => {
     const mixer = source("src/features/gig-experience/viewer/audio/useCrowdAmbience.ts");
-    expect(mixer).toContain("setLibrary(sounds)");
-    expect(mixer).toContain("const sounds = library;");
-    expect(mixer).toContain("isDocumentHidden || typeof Audio");
-    expect(mixer).toContain('window.addEventListener("pagehide", pageHide)');
-    expect(mixer).toContain('window.addEventListener("pageshow", visibility)');
-    expect(mixer).toContain('audio.removeAttribute("src")');
+    expect(mixer).toContain("setCurated(newSounds)");
+    expect(mixer).toContain("setLegacy(oldSounds)");
+    expect(mixer).toContain("setLibraryLoaded(true)");
+    expect(mixer).toContain("if (!enabled || muted || !isPlaying || hidden || crowdPreference === 0)");
+    expect(mixer).toContain('window.addEventListener("pagehide", hide)');
+    expect(mixer).toContain('window.addEventListener("pageshow", sync)');
+    expect(mixer).toContain("engine.releaseOwner(ownerRef.current)");
     expect(mixer).not.toContain("libraryRef.current = sounds");
+    expect(source("src/features/shared-audio/CrowdAudioManager.ts")).toContain('slot.audio.removeAttribute("src")');
   });
 
   it("#4064 ignores MP3 audit results from older audit pages", () => {

@@ -31,11 +31,14 @@ describe("five unresolved operational issue regression contracts", () => {
 
   it("#2002 keeps first crowd entrance and applause pending until sound catalogue loads", () => {
     const crowd = read("src/features/gig-experience/viewer/audio/useCrowdAmbience.ts");
-    expect(crowd).toContain("lastSongIdRef.current && sounds.length > 0");
-    expect(crowd).toContain("lastReactionRef.current && sounds.length > 0");
-    expect(crowd).toContain("lastPhaseRef.current && sounds.length > 0");
+    const ready = crowd.indexOf("if (!libraryLoaded) return");
+    expect(ready).toBeGreaterThan(0);
+    for (const marker of ["lastSongRef.current = songId", "lastReactionRef.current = reaction", "lastPhaseRef.current = phase"]) {
+      expect(crowd.indexOf(marker)).toBeGreaterThan(ready);
+    }
     expect(crowd).toContain("lastPhaseRef.current = null");
-    expect(crowd).toContain("reactionCooldownRef.current.reset()");
+    expect(crowd).toContain("engine.stop()");
+    expect(read("src/features/shared-audio/CrowdAudioManager.ts")).toContain("this.cooldown.reset()");
   });
 
   it("#2182 gives staff a logo-gap queue and actual light/dark asset previews", () => {

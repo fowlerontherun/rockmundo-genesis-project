@@ -83,7 +83,14 @@
       "tests": [
         "src/features/gig-experience/__tests__/GigExperienceService.test.ts",
         "src/utils/__tests__/gigPostConsequences.test.ts",
-        "src/features/top-of-the-pops/programmeContinuity.test.ts"
+        "src/features/top-of-the-pops/programmeContinuity.test.ts",
+        "src/features/shared-audio/CrowdCueDelivery.test.ts",
+        "src/features/shared-audio/CrowdAudioManager.test.ts",
+        "src/pages/__tests__/fiveOpenIssueRuntimeCorrections.test.ts",
+        "src/pages/__tests__/fiveRemainingIssues.contract.test.ts",
+        "src/pages/__tests__/fiveRemainingOperationalFixes.contract.test.ts",
+        "src/pages/__tests__/fiveRemainingVerifiedHardening.test.ts",
+        "src/pages/__tests__/remainingFiveRuntimeIntegrity.test.ts"
       ]
     },
     {

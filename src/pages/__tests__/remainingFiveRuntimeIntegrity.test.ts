@@ -11,11 +11,15 @@ describe("next five open issue fixes", () => {
     const source = read("src/features/top-of-the-pops/useTotpAudienceAudio.ts");
     expect(source).toContain('window.addEventListener("pagehide", hide)');
     expect(source).toContain('window.addEventListener("pageshow", sync)');
-    expect(source).toContain("if (!enabled || !playbackState.isPlaying || !pageVisible");
-    expect(source).toContain("if (!active || !pageVisible || typeof Audio");
-    expect(source).toContain("if (pendingReaction !== null) window.clearTimeout(pendingReaction)");
-    expect(source).toContain('audio.removeAttribute("src")');
-    expect(source).toContain("setLibrary(sounds)");
+    expect(source).toContain("if (!enabled || !visible || !playbackState.isPlaying || volume === 0)");
+    expect(source).toContain("if (!active || !visible || volume === 0)");
+    expect(source).toContain("deliveryRef.current.invalidate()");
+    expect(source).toContain("manager.releaseOwner(owner)");
+    expect(source).toContain("setLegacy(oldSounds)");
+    const manager = read("src/features/shared-audio/CrowdAudioManager.ts");
+    expect(manager).toContain("for (const timer of this.timers) clearTimeout(timer)");
+    expect(manager).toContain("for (const slot of this.slots) this.release(slot)");
+    expect(manager).toContain('slot.audio.removeAttribute("src")');
   });
 
   it("#4064 aborts page-switched MP3 downloads rather than exporting stale results", () => {
