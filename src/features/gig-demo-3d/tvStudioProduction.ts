@@ -39,21 +39,34 @@ function monitorTexture(primary: string, secondary: string, mode: string) {
   return texture;
 }
 
-export function updateTvStudioMonitors(root: T.Object3D, primary: string, secondary: string, mode: string) {
+export function updateTvStudioMonitors(
+  root: T.Object3D, primary: string, secondary: string, mode: string,
+  createTexture: (primary: string, secondary: string, mode: string) => T.Texture = monitorTexture,
+) {
+  const title = primary || 'TOP OF THE POPS';
+  const subtitle = secondary || 'LIVE FROM LONDON';
+  const displayMode = mode || 'performance';
+  const contentKey = JSON.stringify([title, subtitle, displayMode]);
+  const materials = new Set<T.MeshStandardMaterial>();
   root.traverse((object) => {
     if (!(object instanceof T.Mesh) || object.name !== 'totp-studio-monitor-screen') return;
-    const material = object.material;
-    if (!(material instanceof T.MeshStandardMaterial)) return;
-    const texture = monitorTexture(primary || 'TOP OF THE POPS', secondary || 'LIVE FROM LONDON', mode || 'performance');
-    material.map?.dispose();
-    material.emissiveMap?.dispose();
+    if (object.material instanceof T.MeshStandardMaterial) materials.add(object.material);
+  });
+  // Screens within this studio share a dedicated material. Repeated
+  // playback frames must not regenerate identical canvas/GPU resources.
+  for (const material of materials) {
+    if (material.userData.totpMonitorContentKey === contentKey && material.map && material.map === material.emissiveMap) continue;
+    const texture = createTexture(title, subtitle, displayMode);
+    const previous = new Set([material.map, material.emissiveMap]);
     material.map = texture;
     material.emissiveMap = texture;
     material.emissive.set('#ffffff');
     material.emissiveIntensity = .62;
     material.color.set('#ffffff');
+    material.userData.totpMonitorContentKey = contentKey;
     material.needsUpdate = true;
-  });
+    for (const old of previous) if (old && old !== texture) old.dispose();
+  }
 }
 
 function namedMat(name: string, color: string) {
@@ -917,12 +930,16 @@ export function buildTvStudioProduction(root: T.Group, p: VenueProfile) {
   buildAdditionalCameraDepartment(root, p);
   buildAdditionalStudioCrew(root);
 
+  // Do not reuse the presenter backdrop material: monitor content changes
+  // must not recolour or apply a broadcast texture to the scenery.
+  const monitorMaterial = accent.clone();
+  monitorMaterial.name = 'totp-dynamic-monitor-material';
   for (const x of [-p.stageWidth * .46, 0, p.stageWidth * .46]) {
     const tower = new T.Group();
     tower.name = 'totp-studio-monitor';
     tower.position.set(x, p.stageHeight + 2.4, .65 - p.stageDepth - .18);
     box(tower, [2.0, 1.15, .14], [0, 0, 0], dark);
-    const screen = box(tower, [1.8, .95, .04], [0, 0, .09], accent);
+    const screen = box(tower, [1.8, .95, .04], [0, 0, .09], monitorMaterial);
     screen.name = 'totp-studio-monitor-screen';
     root.add(tower);
   }
