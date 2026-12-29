@@ -154,7 +154,67 @@ const STAGE_DEPARTMENTS: Record<StageDepartment, readonly string[]> = {
 };
 const HOUSE_EQUIPMENT_SCORE = 40;
 
+// Simulated kW estimates, not manufacturer electrical ratings.
+// Keep separate from venues.electrical_capacity (legacy abstract score).
+export const STAGE_POWER_DRAW_KW: Readonly<Record<string, number>> = Object.freeze({
+  pa: 2.5, pa_system: 2.5, pa_speaker: 2.5, speaker: 2.5,
+  line_array: 6, subwoofer: 2, mixer: 0.3, mixing: 0.3,
+  mixing_console: 0.3, mixing_table: 0.3, monitor: 0.6, stage_monitor: 0.6,
+  iem: 0.1, in_ear_monitor: 0.1, lights: 1, lighting: 1,
+  moving_head: 1.2, par_light: 0.4, strobe: 0.8, fog: 1.5, hazer: 0.7,
+  effects: 0.5, wireless_mic: 0.1, wireless_guitar: 0.1, di_box: 0, cable: 0,
+});
+
+export function getVenueStagePowerBudgetKw(capacity?: number | null): number | null {
+  if (capacity == null || !Number.isFinite(capacity) || capacity <= 0) return null;
+  if (capacity <= 150) return 5;
+  if (capacity <= 500) return 15;
+  if (capacity <= 1500) return 35;
+  if (capacity <= 5000) return 60;
+  if (capacity <= 20000) return 150;
+  if (capacity <= 60000) return 350;
+  return 500;
+}
+
+export interface StagePowerCompatibility {
+  estimatedDrawKw: number;
+  budgetKw: number | null;
+  utilisationPercent: number | null;
+  effectiveness: number;
+  overloaded: boolean;
+  unknownItemCount: number;
+}
+
+function getStagePowerCompatibility(
+  selected: BandStageEquipmentLike[],
+  venueCapacity?: number | null,
+): StagePowerCompatibility {
+  let unknownItemCount = 0;
+  let estimatedDrawKw = 0;
+  for (const item of selected) {
+    const type = String(item.equipment_type ?? '').trim().toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(STAGE_POWER_DRAW_KW, type)) {
+      unknownItemCount++;
+      estimatedDrawKw += 0.25;
+    } else {
+      estimatedDrawKw += STAGE_POWER_DRAW_KW[type];
+    }
+  }
+  estimatedDrawKw = Math.round(estimatedDrawKw * 100) / 100;
+  const budgetKw = getVenueStagePowerBudgetKw(venueCapacity);
+  const overloaded = budgetKw != null && estimatedDrawKw > budgetKw;
+  return {
+    estimatedDrawKw,
+    budgetKw,
+    utilisationPercent: budgetKw == null ? null : Math.round(estimatedDrawKw / budgetKw * 100),
+    effectiveness: overloaded ? budgetKw! / estimatedDrawKw : 1,
+    overloaded,
+    unknownItemCount,
+  };
+}
+
 export interface GigStageEquipmentResolution extends BandEquipmentResolution {
+  power: StagePowerCompatibility;
   departmentScores: Record<StageDepartment, number>;
   coveredDepartments: number;
 }
@@ -173,6 +233,7 @@ function getUsableStageQuality(item: BandStageEquipmentLike): number {
 export function resolveGigStageEquipment(
   rows: BandStageEquipmentLike[] | null | undefined,
   loadout: GigStageLoadoutRow[] | null | undefined,
+  venueCapacity?: number | null,
 ): GigStageEquipmentResolution {
   const equipment = rows ?? [];
   const ids = new Set((loadout ?? [])
@@ -192,6 +253,7 @@ export function resolveGigStageEquipment(
   // without IDs is intentionally limited to rows selected by the old rule.
   const selected = recorded.length ? recorded : equipment.filter(item =>
     item.id != null && selection.selectedIds.includes(item.id));
+  const power = getStagePowerCompatibility(selected, venueCapacity);
   const departmentScores = {} as Record<StageDepartment, number>;
   let coveredDepartments = 0;
   let weighted = 0;
@@ -200,12 +262,12 @@ export function resolveGigStageEquipment(
       String(item.equipment_type ?? '').trim().toLowerCase()));
     if (matching.length) coveredDepartments++;
     const score = matching.length
-      ? Math.max(...matching.map(getUsableStageQuality))
+      ? Math.round(Math.max(...matching.map(getUsableStageQuality)) * power.effectiveness)
       : HOUSE_EQUIPMENT_SCORE;
     departmentScores[department] = score;
     weighted += score * STAGE_DEPARTMENT_WEIGHTS[department];
   }
-  return { ...selection, score: Math.round(weighted), departmentScores, coveredDepartments };
+  return { ...selection, score: Math.round(weighted), departmentScores, coveredDepartments, power };
 }
 
 export function getMemberInstrumentEffectiveScore(item: MemberInstrumentLike): number {
