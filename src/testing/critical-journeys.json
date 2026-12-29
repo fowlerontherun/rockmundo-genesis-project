@@ -289,7 +289,10 @@
         "src/hooks/__tests__/messagingNotificationBatch.contract.test.ts",
         "src/components/fm/chat/__tests__/ChatRoomDelivery.test.tsx",
         "src/components/fm/chat/__tests__/chatDockLayout.contract.test.ts",
-        "src/components/chat/__tests__/chatRoomRefresh.test.ts"
+        "src/components/chat/__tests__/chatRoomRefresh.test.ts",
+        "src/features/direct-messages/__tests__/directMessageLifecycle.contract.test.ts",
+        "src/features/direct-messages/__tests__/directMessagesFiveIssueBatch.contract.test.ts",
+        "src/features/relationships/components/resolveDirectMessagePeer.test.ts"
       ]
     }
   ]

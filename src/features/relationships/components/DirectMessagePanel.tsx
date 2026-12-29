@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { resolveDirectMessagePeer } from "./resolveDirectMessagePeer";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,18 +17,35 @@ interface DirectMessagePanelProps {
   otherDisplayName: string;
 }
 
-export function DirectMessagePanel({ channel, currentUserId, otherDisplayName }: DirectMessagePanelProps) {
+export function DirectMessagePanel(props: DirectMessagePanelProps) {
+  const { userId, profileId } = useActiveProfile();
+  const otherProfileId = resolveDirectMessagePeer(props.channel, profileId, !!userId && userId === props.currentUserId);
+  if (!profileId || !otherProfileId) {
+    return <p role="alert" className="text-sm text-muted-foreground">This conversation is not available for the active character. Reopen it to continue.</p>;
+  }
+  return <ScopedDirectMessagePanel key={JSON.stringify([userId, profileId, props.channel])} profileId={profileId} otherProfileId={otherProfileId} otherDisplayName={props.otherDisplayName} />;
+}
+
+function ScopedDirectMessagePanel({ profileId, otherProfileId, otherDisplayName }: { profileId: string; otherProfileId: string; otherDisplayName: string }) {
   const { toast } = useToast();
-  const { profileId } = useActiveProfile();
-  const otherProfileId = useMemo(() => {
-    if (!profileId || !channel.startsWith("dm:")) return null;
-    const participants = channel.slice(3).split(":").filter(Boolean);
-    return participants.find((id) => id !== profileId) ?? null;
-  }, [channel, profileId]);
   const { messages, isLoading: loading, sendMessage, markRead, hasOlderMessages, loadOlderMessages, isLoadingOlderMessages, isError, retry, error } = useDirectMessages(profileId, otherProfileId);
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { setDraft(""); }, [profileId, otherProfileId]);
+  const sendInFlight = useRef(false);
+  const mounted = useRef(false);
+  const [awaitingSend, setAwaitingSend] = useState(false);
+  const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine !== false);
+  useEffect(() => {
+    mounted.current = true;
+    const refresh = () => setOnline(navigator.onLine !== false);
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", refresh);
+    return () => {
+      mounted.current = false;
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("offline", refresh);
+    };
+  }, []);
 
   useEffect(() => {
     if (!scrollRef.current) return;
@@ -39,16 +57,24 @@ export function DirectMessagePanel({ channel, currentUserId, otherDisplayName }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length]);
 
-  const handleSend = () => {
-    if (!draft.trim() || sendMessage.isPending || loading || !otherProfileId) return;
-    sendMessage.mutate(draft, {
-      onSuccess: () => setDraft(""),
-      onError: (error: unknown) => toast({
+  const handleSend = async () => {
+    if (!draft.trim() || sendInFlight.current || sendMessage.isPending || loading || !online || !otherProfileId) return;
+    const body = draft;
+    sendInFlight.current = true;
+    setAwaitingSend(true);
+    try {
+      await sendMessage.mutateAsync(body);
+      if (mounted.current) setDraft(current => current === body ? "" : current);
+    } catch (error: unknown) {
+      if (mounted.current) toast({
         title: "Unable to send message",
         description: error instanceof Error ? error.message : "Something went wrong while sending your DM.",
         variant: "destructive",
-      }),
-    });
+      });
+    } finally {
+      sendInFlight.current = false;
+      if (mounted.current) setAwaitingSend(false);
+    }
   };
 
   return (
@@ -101,14 +127,18 @@ export function DirectMessagePanel({ channel, currentUserId, otherDisplayName }:
         </ScrollArea>
       </CardContent>
       <CardFooter className="flex flex-col gap-2">
+        {!online && <p role="status" className="text-xs text-muted-foreground">Offline · your draft is kept until you reconnect.</p>}
         <Textarea
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder={`Message ${otherDisplayName}`}
+          aria-label={`Message ${otherDisplayName}`}
+          maxLength={2000}
+          disabled={awaitingSend || sendMessage.isPending}
           className="min-h-[80px]"
         />
         <div className="flex w-full justify-end">
-          <Button onClick={handleSend} disabled={sendMessage.isPending || loading || !draft.trim() || !otherProfileId}>
+          <Button onClick={() => void handleSend()} disabled={awaitingSend || sendMessage.isPending || loading || !online || !draft.trim() || !otherProfileId}>
             {sendMessage.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             <SendHorizontal className="mr-1 h-4 w-4" /> Send
           </Button>
