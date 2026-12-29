@@ -23,8 +23,13 @@ describe("merged direct-message lifecycle checks", () => {
     expect(hook).toContain("if (directOtherProfileId && !conversationId && !conversationQuery.isError)");
     expect(hook).toContain("Conversation is still opening.");
     expect(hook).toContain("if (directOtherProfileId && conversationQuery.isError)");
-    expect(social).toContain("disabled={sendMessage.isPending || isLoading || !draft.trim()}");
-    expect(relation).toContain("disabled={sendMessage.isPending || loading || !draft.trim()");
+    expect(social).toContain("disabled={awaitingSend || sendMessage.isPending || isLoading || !online || !isCurrentCharacter || !draft.trim()}");
+    expect(social).toContain("if (!draft.trim() || sendInFlight.current || sendMessage.isPending || isLoading || !online || !isCurrentCharacter) return;");
+    expect(relation).toContain("disabled={awaitingSend || sendMessage.isPending || loading || !online || !draft.trim() || !otherProfileId}");
+    expect(relation).toContain("resolveDirectMessagePeer(props.channel, profileId, !!userId && userId === props.currentUserId)");
+    expect(relation).toContain("if (!profileId || !otherProfileId)");
+    expect(relation).toContain("if (mounted.current) setDraft(current => current === body ? \"\" : current)");
+    expect(relation).toContain("if (!draft.trim() || sendInFlight.current || sendMessage.isPending || loading || !online || !otherProfileId) return;");
   });
   it("confirms each retry identity independently", () => {
     expect(hook).toContain("retryIdentities.current.getOrCreate(identity, () => crypto.randomUUID())");

@@ -25,8 +25,9 @@ describe("character-safe direct messaging five issue patch", () => {
     expect(hook).toContain("if (directOtherProfileId && !conversationId && !conversationQuery.isError)");
     expect(hook).toContain("Conversation is still opening.");
     expect(hook).toContain("if (directOtherProfileId && conversationQuery.isError)");
-    expect(socialThread).toContain("sendMessage.isPending || isLoading || !draft.trim()");
-    expect(relationThread).toContain("sendMessage.isPending || loading || !draft.trim()");
+    expect(socialThread).toContain("disabled={awaitingSend || sendMessage.isPending || isLoading || !online || !isCurrentCharacter || !draft.trim()}");
+    expect(relationThread).toContain("disabled={awaitingSend || sendMessage.isPending || loading || !online || !draft.trim() || !otherProfileId}");
+    expect(relationThread).toContain("if (!draft.trim() || sendInFlight.current || sendMessage.isPending || loading || !online || !otherProfileId) return;");
   });
 
   it("#4054 refuses to load, send, read or expose messages for a stale character", () => {
