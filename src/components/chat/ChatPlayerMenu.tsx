@@ -1,3 +1,4 @@
+import { ChatArtistPreview } from "./ChatArtistPreview";
 import { useState, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -73,6 +74,7 @@ function PlayerActions({ player, viewer, close, onMessage, onMention }: {
       : connection.isLoading || permission.isLoading ? <p role="status" className="text-xs text-muted-foreground">Checking player permissions…</p>
       : !allowed ? <p className="text-xs text-muted-foreground">Interactions are unavailable for this player.</p>
       : <>
+        {permission.data?.can_view_profile && !permission.isFetching && !connection.isFetching && <ChatArtistPreview viewer={viewer} target={player.profileId} onNavigate={close} />}
         {permission.data?.can_view_profile && <Button asChild variant="ghost" size="sm" className={actionClass}><Link to={`/player/${player.profileId}`} onClick={close}><User className="h-4 w-4" /> View player profile</Link></Button>}
         {state === "friends" && permission.data?.can_message && onMessage && <Button type="button" variant="ghost" size="sm" className={actionClass} onClick={() => {close(); onMessage(player);}}><MessageSquare className="h-4 w-4" /> Private message</Button>}
         {onMention && <Button type="button" variant="ghost" size="sm" className={actionClass} onClick={() => {close(); onMention();}}><AtSign className="h-4 w-4" /> Mention in chat</Button>}
