@@ -79,6 +79,7 @@ interface BandVehicle {
   comfort_rating: number;
   total_km_traveled: number;
   breakdown_risk: number;
+  rental_end_date?: string | null;
 }
 
 const VEHICLE_ICONS: Record<string, typeof Car> = {
