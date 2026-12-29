@@ -101,6 +101,7 @@ function AnnualPlanEditor({
     branding: FestivalBranding;
   } | null>(null);
   const [step, setStep] = useState(0);
+  const reviewRef = useRef<HTMLDivElement>(null);
   const retry = useRef<{ hash: string; key: string } | null>(null);
 
   const save = useMutation({
@@ -257,7 +258,7 @@ function AnnualPlanEditor({
                       <span>{blocker.message}</span>
                     </div>
                     {action.kind === "section" ? (
-                      <Button type="button" size="sm" variant="outline" disabled={!data.editable || !data.canWrite} onClick={() => openPlanningSection(action.section)}>
+                      <Button type="button" size="sm" variant="outline" disabled={!canEdit} onClick={() => openPlanningSection(action.section)}>
                         {action.label}
                       </Button>
                     ) : action.kind === "licence" ? (
@@ -265,7 +266,7 @@ function AnnualPlanEditor({
                         <Link to={festivalRoutes.upgrades(festivalCompanyId)}>{action.label}</Link>
                       </Button>
                     ) : (
-                      <Button type="button" size="sm" variant="outline" onClick={() => openPlanningSection("festival")}>{action.label}</Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => reviewRef.current?.focus()}>{action.label}</Button>
                     )}
                   </li>
                 );
@@ -394,7 +395,7 @@ function AnnualPlanEditor({
           <Button asChild variant="outline"><Link to={festivalRoutes.sponsorship(festivalCompanyId, editionId)}>Full ticket budget & sponsorship</Link></Button>
         </>}
       </div>}
-      {step === 4 && <div className="grid gap-5 lg:grid-cols-[1fr_240px]">
+      {step === 4 && <div ref={reviewRef} role="region" aria-label="Festival choices summary" tabIndex={-1} className="grid gap-5 lg:grid-cols-[1fr_240px]">
       <div className="space-y-4">
       <h4 className="font-semibold">Edition summary</h4>
       <div className="grid gap-4 sm:grid-cols-2">

@@ -157,3 +157,13 @@ describe("annual Festival readiness checklist", () => {
     } finally { client.clear(); }
   });
 });
+
+it("focuses the edition summary for an unfamiliar blocker", async () => {
+  const { client } = renderPlan({ blockers: [{ code: "future_validation_rule", message: "Review choices" }] });
+  try {
+    await screen.findByRole("button", { name: /Forest Folk/ });
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review the plan" }));
+    expect(screen.getByRole("region", { name: "Festival choices summary" })).toHaveFocus();
+  } finally { client.clear(); }
+});

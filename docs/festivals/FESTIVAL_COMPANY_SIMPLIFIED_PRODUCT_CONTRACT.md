@@ -121,7 +121,7 @@ The owner or an authorised company manager sees only:
 
 Licence fees are charged from the Festival company's normal financial account. Applications are approved immediately when the authoritative requirements and funds are satisfied. Renewals become available during the final 30 days of the active term, and a successful licence change refreshes readiness for every editable annual Festival.
 
-The licence action does not expose permits, insurance documents, regulator correspondence or approval queues. Those remain automatic simulation details represented through the single company licence and concise launch blockers.
+The licence action does not expose permits, insurance documents, regulator correspondence or approval queues. Permit requirements remain automatic simulation details represented through the single company licence and concise launch blockers.
 
 ## Company management authority
 
