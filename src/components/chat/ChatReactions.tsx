@@ -86,17 +86,17 @@ export function ChatReactions({ messageId, state }: { messageId: string; state: 
   const [expanded, setExpanded] = useState(false);
   if (!state.profileId) return null;
   const rows = state.rowsByMessage.get(messageId) ?? [];
-  return <div className="flex flex-wrap items-center gap-1 pt-1">
+  return <div className="flex flex-wrap items-center gap-1">
     {EMOJIS.filter(emoji => expanded || rows.some(r => r.emoji === emoji)).map(emoji => {
       const count = rows.filter(r => r.emoji === emoji).length;
       const mine = rows.some(r => r.emoji === emoji && r.profile_id === state.profileId);
       return <button key={emoji} type="button" aria-label={`${emoji} reaction, ${count} total`} aria-pressed={mine}
         disabled={state.busy !== null} onClick={() => void state.toggle(messageId, emoji)}
-        className={cn("rounded-md border px-2 py-1 text-xs hover:bg-muted focus-visible:ring-2", mine ? "border-primary bg-primary/10" : "border-border")}>
+        className={cn("inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-[11px] tabular-nums hover:bg-muted focus-visible:ring-2", mine ? "border-primary bg-primary/10 text-primary" : "border-border bg-background/50")}>
         {emoji}{count > 0 ? ` ${count}` : ""}
       </button>;
     })}
     <button type="button" aria-label="Choose reaction" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}
-      className="rounded-md p-1 text-muted-foreground hover:bg-muted focus-visible:ring-2"><SmilePlus className="h-4 w-4" /></button>
+      className="inline-flex h-7 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted focus-visible:ring-2"><SmilePlus className="h-4 w-4" /></button>
   </div>;
 }
