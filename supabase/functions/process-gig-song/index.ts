@@ -2,7 +2,7 @@ import { gigPositionIsDue } from "../_shared/gig-execution-timing.ts";
 import { authorizeGigRequest } from "../_shared/authorize-gig-request.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { resolveBandEquipment } from "../_shared/live-setup.ts";
+import { resolveGigStageEquipment } from "../_shared/live-setup.ts";
 import { scoreAssignedShowCrew } from "../_shared/crew-score.ts";
 
 const corsHeaders = {
@@ -987,8 +987,9 @@ serve(async (req) => {
     if (!song) throw new Error('Song not found');
 
     // Fetch performance factors in parallel
-    const [equipmentRes, crewRes, assignmentsRes, rehearsalsRes, liveSkillAvg, stageSkillAvg] = await Promise.all([
+    const [equipmentRes, loadoutRes, crewRes, assignmentsRes, rehearsalsRes, liveSkillAvg, stageSkillAvg] = await Promise.all([
       supabaseClient.from('band_stage_equipment').select('*').eq('band_id', bandId),
+      supabaseClient.from('gig_equipment_loadouts').select('band_stage_equipment_id,is_primary,is_spare').eq('gig_id', gigId),
       supabaseClient.from('band_crew_members').select('id,skill_level,cohesion_rating').eq('band_id', bandId),
       supabaseClient.from('gig_crew_assignments').select('band_crew_member_id,crew_role,assignment_status').eq('gig_id', gigId),
       supabaseClient.from('song_rehearsals').select('*').eq('band_id', bandId).eq('song_id', songId),
@@ -996,6 +997,8 @@ serve(async (req) => {
       fetchStageSkillAverage(supabaseClient, members || [])
     ]);
 
+    if (equipmentRes.error) throw equipmentRes.error;
+    if (loadoutRes.error) throw loadoutRes.error;
     const equipment = equipmentRes.data || [];
     if (crewRes.error) throw crewRes.error;
     if (assignmentsRes.error) throw assignmentsRes.error;
@@ -1004,7 +1007,7 @@ serve(async (req) => {
 
     // Shared band equipment remains the 12% equipment contribution. Personal gear
     // is already role-matched inside fetchLiveMemberSkillAverage and is not double-counted here.
-    const equipmentResolution = resolveBandEquipment(equipment);
+    const equipmentResolution = resolveGigStageEquipment(equipment, loadoutRes.data || []);
     const equipmentQuality = equipmentResolution.score;
 
     // Only named and accepted crew for THIS gig contribute to the 8% show-crew score.
@@ -1029,6 +1032,8 @@ serve(async (req) => {
       equipmentSelectionMode: equipmentResolution.selectionMode,
       selectedEquipmentCount: equipmentResolution.selectedCount,
       ownedEquipmentCount: equipmentResolution.ownedCount,
+      equipmentDepartmentScores: equipmentResolution.departmentScores,
+      coveredEquipmentDepartments: equipmentResolution.coveredDepartments,
       crewSkillLevel,
       liveSetupScore,
       showCrewCount: crewResult.filledRoles,

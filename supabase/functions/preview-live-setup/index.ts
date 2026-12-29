@@ -1,6 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { calculateLiveSetup, combineBandAndMemberEquipment, resolveBandEquipment } from '../_shared/live-setup.ts';
+import { calculateLiveSetup, combineBandAndMemberEquipment, resolveGigStageEquipment } from '../_shared/live-setup.ts';
 import { scoreAssignedShowCrew } from '../_shared/crew-score.ts';
 
 const corsHeaders = {
@@ -48,11 +48,15 @@ serve(async (req) => {
     if (membershipError) throw membershipError;
     if (!membership) throw new Error('You are not a member of this band');
 
-    const [equipmentRes, memberInstrumentRes, crewRes, assignmentsRes] = await Promise.all([
+    const [equipmentRes, loadoutRes, memberInstrumentRes, crewRes, assignmentsRes] = await Promise.all([
       supabase
         .from('band_stage_equipment')
         .select('id,equipment_type,quality_rating,condition_rating,is_active')
         .eq('band_id', gig.band_id),
+      supabase
+        .from('gig_equipment_loadouts')
+        .select('band_stage_equipment_id,is_primary,is_spare')
+        .eq('gig_id', gigId),
       supabase
         .from('gig_equipment_loadouts')
         .select('quality_score,condition_score,reliability_score,is_primary,is_spare')
@@ -70,11 +74,12 @@ serve(async (req) => {
     ]);
 
     if (equipmentRes.error) throw equipmentRes.error;
+    if (loadoutRes.error) throw loadoutRes.error;
     if (memberInstrumentRes.error) throw memberInstrumentRes.error;
     if (crewRes.error) throw crewRes.error;
     if (assignmentsRes.error) throw assignmentsRes.error;
 
-    const bandEquipmentResolution = resolveBandEquipment(equipmentRes.data || []);
+    const bandEquipmentResolution = resolveGigStageEquipment(equipmentRes.data || [], loadoutRes.data || []);
     const equipmentResolution = combineBandAndMemberEquipment(
       bandEquipmentResolution,
       memberInstrumentRes.data || [],
@@ -84,7 +89,7 @@ serve(async (req) => {
 
     const venueCapacity = Number((gig.venues as { capacity?: number } | null)?.capacity || 0);
     const result = calculateLiveSetup({
-      equipmentQuality: equipmentResolution.score,
+      equipmentQuality: bandEquipmentResolution.score,
       crewSkill,
       venueCapacity,
     });
@@ -97,6 +102,8 @@ serve(async (req) => {
         equipmentSelectionMode: equipmentResolution.selectionMode,
         selectedEquipmentIds: equipmentResolution.selectedIds,
         bandEquipmentScore: equipmentResolution.bandEquipmentScore,
+        equipmentDepartmentScores: bandEquipmentResolution.departmentScores,
+        coveredEquipmentDepartments: bandEquipmentResolution.coveredDepartments,
         memberInstrumentScore: equipmentResolution.memberInstrumentScore,
         memberInstrumentCount: equipmentResolution.memberInstrumentCount,
         showCrewCount: assignedCrew.filledRoles,

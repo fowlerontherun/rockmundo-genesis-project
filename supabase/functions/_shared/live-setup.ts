@@ -22,7 +22,7 @@ const PERFORMANCE_CREW_ROLE_ALIASES = new Set([
 ]);
 
 export type LiveSetupStatus = 'ready' | 'warning' | 'critical';
-export type EquipmentSelectionMode = 'selected' | 'automatic' | 'baseline';
+export type EquipmentSelectionMode = 'selected' | 'automatic' | 'baseline' | 'recorded_loadout';
 
 export interface LiveSetupInput {
   equipmentQuality: number;
@@ -128,6 +128,84 @@ export function resolveBandEquipment(rows: BandStageEquipmentLike[] | null | und
     ownedCount: equipment.length,
     selectedIds: chosen.map((item) => item.id).filter((id): id is string => Boolean(id)),
   };
+}
+
+export interface GigStageLoadoutRow {
+  band_stage_equipment_id?: string | null;
+  is_primary?: boolean | null;
+  is_spare?: boolean | null;
+}
+
+/** The catalogue's production departments. Missing gear uses house equipment,
+ * not an automatic cancellation or a perfect score. Extras cannot substitute
+ * for front-of-house sound, mixing or performer monitoring. */
+export const STAGE_DEPARTMENT_WEIGHTS = {
+  audienceSound: 0.35,
+  mixing: 0.25,
+  monitoring: 0.25,
+  lighting: 0.15,
+} as const;
+type StageDepartment = keyof typeof STAGE_DEPARTMENT_WEIGHTS;
+const STAGE_DEPARTMENTS: Record<StageDepartment, readonly string[]> = {
+  audienceSound: ['pa', 'pa_system', 'pa_speaker', 'speaker', 'line_array', 'subwoofer'],
+  mixing: ['mixer', 'mixing', 'mixing_console', 'mixing_table'],
+  monitoring: ['monitor', 'stage_monitor', 'iem', 'in_ear_monitor'],
+  lighting: ['lights', 'lighting', 'moving_head', 'par_light', 'strobe'],
+};
+const HOUSE_EQUIPMENT_SCORE = 40;
+
+export interface GigStageEquipmentResolution extends BandEquipmentResolution {
+  departmentScores: Record<StageDepartment, number>;
+  coveredDepartments: number;
+}
+
+/** A broken item cannot retain most of its purchase quality. Keep the
+ * historic condition blend above 40, taper below 40, and score zero at 0. */
+function getUsableStageQuality(item: BandStageEquipmentLike): number {
+  const condition = clamp(Number(item.condition_rating ?? 70));
+  return Math.round(getEquipmentEffectiveQuality(item) * Math.min(1, condition / 40));
+}
+
+/** Match the completion wear receipt's recorded > active > automatic order.
+ * Only IDs present in this band's server-fetched inventory are eligible.
+ * Personal-only, rental-only and spare-only loadouts keep the legacy fallback.
+ * No personal instrument score is added to this 12% contribution. */
+export function resolveGigStageEquipment(
+  rows: BandStageEquipmentLike[] | null | undefined,
+  loadout: GigStageLoadoutRow[] | null | undefined,
+): GigStageEquipmentResolution {
+  const equipment = rows ?? [];
+  const ids = new Set((loadout ?? [])
+    .filter(row => row.is_primary === true && row.is_spare !== true)
+    .map(row => row.band_stage_equipment_id)
+    .filter((id): id is string => Boolean(id)));
+  const recorded = equipment.filter(item => item.id != null && ids.has(item.id));
+  const fallback = resolveBandEquipment(equipment);
+  const selection = recorded.length ? {
+    score: 0,
+    selectionMode: 'recorded_loadout' as const,
+    selectedCount: recorded.length,
+    ownedCount: equipment.length,
+    selectedIds: recorded.map(item => item.id).filter((id): id is string => Boolean(id)),
+  } : fallback;
+  // Persisted inventory always has IDs; the fallback for legacy pure callers
+  // without IDs is intentionally limited to rows selected by the old rule.
+  const selected = recorded.length ? recorded : equipment.filter(item =>
+    item.id != null && selection.selectedIds.includes(item.id));
+  const departmentScores = {} as Record<StageDepartment, number>;
+  let coveredDepartments = 0;
+  let weighted = 0;
+  for (const department of Object.keys(STAGE_DEPARTMENT_WEIGHTS) as StageDepartment[]) {
+    const matching = selected.filter(item => STAGE_DEPARTMENTS[department].includes(
+      String(item.equipment_type ?? '').trim().toLowerCase()));
+    if (matching.length) coveredDepartments++;
+    const score = matching.length
+      ? Math.max(...matching.map(getUsableStageQuality))
+      : HOUSE_EQUIPMENT_SCORE;
+    departmentScores[department] = score;
+    weighted += score * STAGE_DEPARTMENT_WEIGHTS[department];
+  }
+  return { ...selection, score: Math.round(weighted), departmentScores, coveredDepartments };
 }
 
 export function getMemberInstrumentEffectiveScore(item: MemberInstrumentLike): number {

@@ -291,7 +291,7 @@ export function GigPreparationPanel({ gigId, bandId, status, scheduledDate, slot
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base"><Wrench className="h-4 w-4" />Live Setup</CardTitle>
-            <CardDescription>Shared stage equipment, assigned player-crafted instruments and show crew readiness.</CardDescription>
+            <CardDescription>Shared stage equipment and show crew affect song scores; assigned player-crafted instruments are shown separately.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {liveSetupQuery.isLoading ? (
@@ -300,7 +300,7 @@ export function GigPreparationPanel({ gigId, bandId, status, scheduledDate, slot
               <p className="text-sm text-destructive">Live Setup could not be calculated.</p>
             ) : liveSetupQuery.data ? (
               <>
-                <div className="flex items-center justify-between"><span className="text-sm">Overall readiness</span><strong>{liveSetupQuery.data.score}/100</strong></div>
+                <div className="flex items-center justify-between"><span className="text-sm">Live setup readiness</span><strong>{liveSetupQuery.data.score}/100</strong></div>
                 <Progress value={liveSetupQuery.data.score} className="h-2" />
                 <div className="grid gap-2 sm:grid-cols-3">
                   <div className="rounded-md border p-3">
@@ -308,6 +308,12 @@ export function GigPreparationPanel({ gigId, bandId, status, scheduledDate, slot
                       <span className="flex items-center gap-2 text-sm font-medium"><Volume2 className="h-4 w-4" />Band Equipment</span>
                       <span className="font-semibold">{liveSetupQuery.data.bandEquipmentScore ?? liveSetupQuery.data.equipmentScore}/100</span>
                     </div>
+                    {liveSetupQuery.data.equipmentDepartmentScores && (
+                      <p className="mt-1 text-xs text-muted-foreground">{liveSetupQuery.data.coveredEquipmentDepartments}/4 owned-equipment departments covered</p>
+                    )}
+                    {liveSetupQuery.data.equipmentSelectionMode === 'recorded_loadout' && (
+                      <p className="mt-1 text-xs text-muted-foreground">Using this gig's assigned equipment</p>
+                    )}
                   </div>
                   <div className="rounded-md border p-3">
                     <div className="flex items-center justify-between">
@@ -325,6 +331,26 @@ export function GigPreparationPanel({ gigId, bandId, status, scheduledDate, slot
                     </div>
                   </div>
                 </div>
+                {liveSetupQuery.data.equipmentDepartmentScores && (
+                  <div className="space-y-2 rounded-md border p-3">
+                    <p className="text-sm font-medium">Stage equipment breakdown</p>
+                    <p className="text-xs text-muted-foreground">Uncovered departments use basic house equipment (40/100). Worn or broken items can reduce your score. Shared equipment makes up 12% of song scoring.</p>
+                    {([
+                      ['audienceSound', 'Audience sound'],
+                      ['mixing', 'Mixing'],
+                      ['monitoring', 'Performer monitoring'],
+                      ['lighting', 'Lighting'],
+                    ] as const).map(([key, label]) => (
+                      <div key={key} className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span>{label}</span>
+                          <span>{liveSetupQuery.data.equipmentDepartmentScores[key]}/100</span>
+                        </div>
+                        <Progress value={liveSetupQuery.data.equipmentDepartmentScores[key]} className="h-1.5" />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </>
             ) : null}
           </CardContent>
