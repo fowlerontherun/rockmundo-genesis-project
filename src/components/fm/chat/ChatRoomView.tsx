@@ -1,3 +1,5 @@
+import { ChatComposerEmoji } from "@/components/chat/ChatComposerEmoji";
+import { ChatMessageActions } from "@/components/chat/ChatMessageActions";
 import { findLoadedChatMessages } from "@/components/chat/chatHistoryWindow";
 import { useChatReadMarker } from "@/components/chat/useChatReadMarker";
 import { shouldNotifyChatMessage } from "@/components/chat/chatNotificationPreferences";
@@ -13,7 +15,7 @@ import { ChatReactions, useChatReactions } from "@/components/chat/ChatReactions
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
-import { ArrowDown, Check, Loader2, Send, Reply, X } from "lucide-react";
+import { ArrowDown, Check, Loader2, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -66,6 +68,7 @@ function ScopedChatRoomView({
   const releasePreviews = useChatReleasePreviews(messages.filter(msg => msg.channel === channelKey), profileId);
   const reactionState = useChatReactions(messages, profileId);
   const [draft, setDraft] = useState("");
+  const [actionMessageId, setActionMessageId] = useState<string | null>(null);
   const [commandsOpen, setCommandsOpen] = useState(false);
   const suggestions = onChatNavigate ? (commandsOpen && !draft.trim() ? CHAT_COMMANDS : suggestChatCommands(draft)) : [];
   const isLocalCommand = !!onChatNavigate && !!parseChatCommand(draft);
@@ -305,6 +308,7 @@ function ScopedChatRoomView({
                           {player ? <ChatPlayerMenu player={player} className="text-xs font-semibold text-fm-fg [overflow-wrap:anywhere]" onMessage={onMessagePlayer} onMention={mention}><span className="min-w-0">{msg.displayName}</span></ChatPlayerMenu> : msg.profile_id ? (
                             <Link to={`/player/${msg.profile_id}`} className="break-words text-xs font-semibold text-fm-accent hover:underline focus-visible:underline">{msg.displayName}</Link>
                           ) : <span className="break-words text-xs font-semibold text-fm-fg">{msg.displayName}</span>}
+                          {mine && <span className="rounded bg-fm-accent/10 px-1 text-[10px] font-medium text-fm-accent">You</span>}
                           {appearance.timestamps && <time dateTime={msg.created_at} className="text-[10px] text-fm-fg-muted">{date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>}
                         </div>
                       )}
@@ -321,22 +325,18 @@ function ScopedChatRoomView({
                       <ChatRecruitmentCards text={msg.message} adverts={recruitmentPreviews.data ?? []} />
                       <div className="flex flex-wrap items-center gap-1">
                         <ChatReactions messageId={msg.id} state={reactionState} />
-                        <button type="button" aria-label="Reply to message" title="Reply" className="rounded p-1.5 text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2" disabled={sending} onClick={() => {setReply(msg);composerRef.current?.focus();}}><Reply className="h-3.5 w-3.5" /></button>
-                      {!mine && (
-                        <details className="relative">
-                          <summary className="cursor-pointer list-none rounded px-2 py-1 text-xs text-fm-fg-muted hover:text-fm-fg focus-visible:ring-2" aria-label={`More actions for ${msg.displayName}'s message`}>•••</summary>
-                          <div className="flex flex-wrap items-center rounded border border-fm-border bg-fm-panel-2 p-1">
-                          <ChatPlayerSafety targetProfileId={msg.profile_id} displayName={msg.displayName} onChanged={()=>void refetch()} />
-                          <ReportSocialTargetDialog
-                            reportedProfileId={msg.profile_id}
-                            targetType="chat_message"
-                            targetId={msg.id}
-                            triggerLabel={fmChatText(language, "reportMessage")}
-                            context={{ surface: "fm_room_chat", channel: msg.channel }}
-                          />
-                          </div>
-                        </details>
-                      )}
+                        <ChatMessageActions sender={msg.displayName} body={displayChatMentions(msg.message)} open={actionMessageId === msg.id} onToggle={() => setActionMessageId(current => current === msg.id ? null : msg.id)} onReply={sending ? undefined : () => {setReply(msg);setActionMessageId(null);composerRef.current?.focus();}}>
+                          {!mine && <>
+                            <ChatPlayerSafety targetProfileId={msg.profile_id} displayName={msg.displayName} onChanged={()=>void refetch()} />
+                            <ReportSocialTargetDialog
+                              reportedProfileId={msg.profile_id}
+                              targetType="chat_message"
+                              targetId={msg.id}
+                              triggerLabel={fmChatText(language, "reportMessage")}
+                              context={{ surface: "fm_room_chat", channel: msg.channel }}
+                            />
+                          </>}
+                        </ChatMessageActions>
                       </div>
                     </div>
                   </div>
@@ -384,6 +384,7 @@ function ScopedChatRoomView({
         {suggestions.length > 0 && <div className="mb-2 max-h-36 overflow-y-auto rounded border border-fm-border bg-fm-panel p-1" aria-label="Available chat commands" role="group">
           {suggestions.map(item => <button key={item.command} type="button" className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-fm-panel-2 focus-visible:ring-2" onClick={() => {setDraft(item.command); setCommandsOpen(false); composerRef.current?.focus();}}><span className="font-mono font-semibold text-fm-accent">{item.command}</span><span className="text-fm-fg-muted">{item.description}</span></button>)}
         </div>}
+        <ChatComposerEmoji draft={draft} onChange={setDraft} inputRef={composerRef} limit={500} disabled={sending} />
         <div className="flex items-end gap-2">
         <Textarea
           ref={composerRef}
