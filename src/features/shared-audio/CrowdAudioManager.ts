@@ -233,6 +233,10 @@ export class CrowdAudioManager {
         return false;
       }
       this.pendingReactionId = null;
+      if (slot.audio.paused) {
+        this.release(slot);
+        return false;
+      }
       const previous = this.reaction;
       this.reaction = slot;
       this.fadeIn(slot);

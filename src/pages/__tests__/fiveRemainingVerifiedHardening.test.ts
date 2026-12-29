@@ -27,13 +27,16 @@ describe("five still-open issue regression checks", () => {
 
   it("#2002 only consumes crowd reaction cooldown after playback really starts", () => {
     const crowd = source("src/features/gig-experience/viewer/audio/useCrowdAmbience.ts");
-    expect(crowd).toContain("await audio.play()");
-    expect(crowd).toContain("ref.current === audio && !audio.paused");
-    expect(crowd).toContain("if (started) reactionCooldownRef.current.record");
-    expect(crowd).toContain("pendingReactionRef.current = sound.id");
-    expect(crowd).toContain("pendingReactionRef.current = null");
-    expect(crowd).toContain('audio.removeAttribute("src")');
-    expect(crowd).not.toContain("if (playClip(reactionRef, sound, level))");
+    const manager = source("src/features/shared-audio/CrowdAudioManager.ts");
+    const reaction = manager.slice(manager.indexOf("async playReaction("), manager.indexOf("  stop(): void"));
+    expect(reaction.indexOf("await slot.audio.play()")).toBeGreaterThan(0);
+    expect(reaction.indexOf("generation !== this.generation")).toBeGreaterThan(reaction.indexOf("await slot.audio.play()"));
+    expect(reaction.indexOf("if (slot.audio.paused)")).toBeGreaterThan(reaction.indexOf("await slot.audio.play()"));
+    expect(reaction.indexOf("this.cooldown.record(")).toBeGreaterThan(reaction.indexOf("if (slot.audio.paused)"));
+    expect(reaction).toContain("this.pendingReactionId = clip.id");
+    expect(reaction).toContain("this.pendingReactionId = null");
+    expect(manager).toContain('slot.audio.removeAttribute("src")');
+    expect(crowd).toContain("engine.playReaction(clip, elapsedMs)");
   });
 
   it("#2183 filters historical unsafe logo and share-artwork URLs", () => {

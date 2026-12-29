@@ -24,13 +24,16 @@ describe("five remaining open issue runtime corrections", () => {
 
   it("#2002 preserves initial TOTP cues until approval catalogue loads and replays after rewind", () => {
     const hook = source("src/features/top-of-the-pops/useTotpAudienceAudio.ts");
-    expect(hook).toContain("const [libraryLoaded, setLibraryLoaded] = useState(false)");
-    expect(hook).toContain("setLibraryLoaded(true)");
-    expect(hook).toContain("if (!libraryLoaded) return");
-    expect(hook.indexOf("if (!libraryLoaded) return")).toBeLessThan(hook.indexOf("if (cueId && cueId !== lastCueRef.current)"));
-    expect(hook).toContain("playbackState.positionMs < lastPositionRef.current - 250");
+    expect(hook).toContain("const [loaded, setLoaded] = useState(false)");
+    expect(hook).toContain("setLoaded(true)");
+    expect(hook).toContain("if (!loaded) return");
+    expect(hook.indexOf("if (!loaded) return")).toBeLessThan(hook.indexOf("if (cue?.id && cue.id !== lastCueRef.current)"));
+    expect(hook).toContain("pos < lastPositionRef.current - 250");
+    expect(hook).toContain("deliveryRef.current.reset()");
     expect(hook).toContain("lastCueRef.current = null");
-    expect(hook).toContain('previous.removeAttribute("src")');
+    expect(hook).toContain("deliveryRef.current.deliver");
+    expect(hook).toContain("if (!played) return;");
+    expect(source("src/features/shared-audio/CrowdAudioManager.ts")).toContain('slot.audio.removeAttribute("src")');
   });
 
   it("#4064 distinguishes indeterminate duration from short and verified audio", () => {

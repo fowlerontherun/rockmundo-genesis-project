@@ -37,6 +37,7 @@ class FakeContext {
 class FakeAudio {
   static created: FakeAudio[] = [];
   static rejectPlay = false;
+  static remainPaused = false;
   static playGate: Promise<void> | null = null;
   paused = true;
   crossOrigin = "";
@@ -51,7 +52,7 @@ class FakeAudio {
   play = vi.fn(async () => {
     if (FakeAudio.rejectPlay) throw Error("autoplay blocked");
     if (FakeAudio.playGate) await FakeAudio.playGate;
-    this.paused = false;
+    if (!FakeAudio.remainPaused) this.paused = false;
   });
   pause = vi.fn(() => { this.paused = true; });
   load = vi.fn();
@@ -66,6 +67,7 @@ beforeEach(() => {
   FakeContext.created = [];
   FakeAudio.created = [];
   FakeAudio.rejectPlay = false;
+  FakeAudio.remainPaused = false;
   FakeAudio.playGate = null;
   vi.stubGlobal("Audio", FakeAudio);
   vi.stubGlobal("AudioContext", FakeContext);
@@ -187,6 +189,14 @@ describe("shared crowd Web Audio mixer", () => {
     expect(await manager.playReaction(failed, 100)).toBe(false);
     FakeAudio.rejectPlay = false;
     expect(await manager.playReaction(failed, 100)).toBe(true);
+  });
+
+  it("does not consume cooldown if a resolved playback remains paused", async () => {
+    FakeAudio.remainPaused = true;
+    expect(await manager.playReaction(clip("paused"), 1000)).toBe(false);
+    expect(FakeAudio.created[0].src).toBe("");
+    FakeAudio.remainPaused = false;
+    expect(await manager.playReaction(clip("paused"), 1000)).toBe(true);
   });
 
   it("isolates routes with distinct owner tokens", async () => {

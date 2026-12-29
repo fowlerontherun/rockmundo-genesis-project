@@ -59,6 +59,7 @@ export function useCrowdAmbience({
 }: CrowdAmbienceOptions) {
   const [curated, setCurated] = useState<CuratedCrowdAsset[]>([]);
   const [legacy, setLegacy] = useState<GigCrowdSound[]>([]);
+  const [libraryLoaded, setLibraryLoaded] = useState(false);
   const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.visibilityState === "hidden");
   const [crowdPreference] = useCrowdVolumePreference();
   const ownerRef = useRef(Symbol("gig-crowd"));
@@ -72,8 +73,16 @@ export function useCrowdAmbience({
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    void loadCuratedCrowdAssets().then((value) => { if (!cancelled) setCurated(value); }).catch(() => undefined);
-    void loadGigCrowdSounds().then((value) => { if (!cancelled) setLegacy(value); }).catch(() => undefined);
+    setLibraryLoaded(false);
+    void Promise.all([
+      loadCuratedCrowdAssets().catch(() => [] as CuratedCrowdAsset[]),
+      loadGigCrowdSounds().catch(() => [] as GigCrowdSound[]),
+    ]).then(([newSounds, oldSounds]) => {
+      if (cancelled) return;
+      setCurated(newSounds);
+      setLegacy(oldSounds);
+      setLibraryLoaded(true);
+    });
     return () => { cancelled = true; };
   }, [enabled]);
 
@@ -121,6 +130,7 @@ export function useCrowdAmbience({
     engine.setCrowdVolume(clamp(volume) * crowdPreference);
     engine.setDialogueActive(/banter|talk|dialogue|speech/.test(phase ?? ""));
 
+    if (!libraryLoaded) return;
     const choose = (category: CrowdCategory, cueSeed: string, isBed: boolean): CrowdPlaybackClip | null => {
       const request = {
         category, crowdSize, environment, intensity, seed: cueSeed,
@@ -167,7 +177,7 @@ export function useCrowdAmbience({
       play("reaction", `${seed}:${songId}:pulse:${Math.floor(elapsedMs / 18000)}`);
     }
   }, [
-    enabled, muted, volume, isPlaying, hidden, crowdPreference, curated, legacy, stageType, attendance, capacity,
+    enabled, muted, volume, isPlaying, hidden, crowdPreference, libraryLoaded, curated, legacy, stageType, attendance, capacity,
     replaySeed, snapshot?.crowdEnergy, snapshot?.reaction,
     snapshot?.song?.id, snapshot?.song?.elapsedMs, showFrame?.phase,
   ]);

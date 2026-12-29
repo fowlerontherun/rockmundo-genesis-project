@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CrowdCueDelivery } from "@/features/shared-audio/CrowdCueDelivery";
 import type { DerivedPlaybackState } from "@/features/gig-experience/viewer/engine/PlaybackController";
 import { sharedCrowdAudioManager, type CrowdPlaybackClip } from "@/features/shared-audio/CrowdAudioManager";
 import { useCrowdVolumePreference } from "@/features/shared-audio/CrowdVolumeControl";
@@ -92,6 +93,7 @@ export function useTotpAudienceAudio({
   const visible = useBroadcastPageVisible();
   const [volume] = useCrowdVolumePreference();
   const ownerRef = useRef(Symbol("totp-episode"));
+  const deliveryRef = useRef(new CrowdCueDelivery());
   const lastCueRef = useRef<string | null>(null);
   const lastPulseRef = useRef(-1);
   const lastPositionRef = useRef(-1);
@@ -118,7 +120,9 @@ export function useTotpAudienceAudio({
     const owner = ownerRef.current;
     if (!enabled || !visible || !playbackState.isPlaying || volume === 0) {
       manager.releaseOwner(owner);
+      deliveryRef.current.invalidate();
       if (!enabled) {
+        deliveryRef.current.reset();
         lastCueRef.current = null;
         lastPulseRef.current = lastPositionRef.current = -1;
         historyRef.current = [];
@@ -131,6 +135,7 @@ export function useTotpAudienceAudio({
     const pos = Math.max(0, playbackState.positionMs);
     if (lastPositionRef.current >= 0 && pos < lastPositionRef.current - 250) {
       manager.stop();
+      deliveryRef.current.reset();
       lastCueRef.current = null;
       lastPulseRef.current = -1;
       historyRef.current = [];
@@ -144,34 +149,40 @@ export function useTotpAudienceAudio({
     const bed = pick("ambient", "studio-bed");
     void manager.setAmbience(bed);
 
-    const react = (category: CrowdCategory, suffix: string) => {
+    const react = (category: CrowdCategory, suffix: string, onStarted?: () => void) => {
       const clip = pick(category, suffix);
       if (!clip) return;
-      void manager.playReaction(clip, pos).then((played) => {
-        if (played) historyRef.current.push({ assetId: clip.id, atSeconds: pos / 1000 });
+      void deliveryRef.current.deliver(JSON.stringify([key, suffix]), pos, () => manager.playReaction(clip, pos)).then((played) => {
+        if (!played) return;
+        historyRef.current.push({ assetId: clip.id, atSeconds: pos / 1000 });
         historyRef.current = historyRef.current.filter((hit) => pos / 1000 - hit.atSeconds < 120).slice(-20);
+        onStarted?.();
       });
     };
 
     if (cue?.id && cue.id !== lastCueRef.current) {
-      lastCueRef.current = cue.id;
-      if (cue.type === "presenter") react("cheer", "presenter-entrance");
-      if (cue.type === "performance") react("cheer", "act-entrance");
-      if (cue.type === "audience") react(audienceReaction >= 7 ? "finale" : "applause", "audience-reaction");
-      if (cue.type === "graphic" && /number.?one|number.?1|chart.?milestone/i.test(JSON.stringify(cue.graphic ?? {}))) {
-        react("reaction", "chart-milestone");
-      }
+      const started = () => { lastCueRef.current = cue.id; };
+      if (cue.type === "presenter") react("cheer", "presenter-entrance", started);
+      else if (cue.type === "performance") react("cheer", "act-entrance", started);
+      else if (cue.type === "audience") react(audienceReaction >= 7 ? "finale" : "applause", "audience-reaction", started);
+      else if (cue.type === "graphic" && /number.?one|number.?1|chart.?milestone/i.test(JSON.stringify(cue.graphic ?? {}))) {
+        react("reaction", "chart-milestone", started);
+      } else lastCueRef.current = cue.id;
+      // Never replace a pending entrance with a simultaneous pulse.
+      return;
     }
     if (cue?.type === "performance" && pos - lastPulseRef.current >= 18000) {
-      lastPulseRef.current = pos;
-      react("reaction", `performance-pulse-${Math.floor(pos / 18000)}`);
+      react("reaction", `performance-pulse-${Math.floor(pos / 18000)}`, () => { lastPulseRef.current = pos; });
     }
   }, [
     enabled, visible, volume, loaded, curated, legacy, audienceReaction,
     cue?.id, cue?.type, cue?.graphic, playbackState.positionMs,
     playbackState.isPlaying, playbackState.activePhase,
   ]);
-  useEffect(() => () => { sharedCrowdAudioManager.releaseOwner(ownerRef.current); }, []);
+  useEffect(() => () => {
+    deliveryRef.current.invalidate();
+    sharedCrowdAudioManager.releaseOwner(ownerRef.current);
+  }, []);
 }
 
 /** Presenter interstitials, chart rundowns and credits share the same crowd graph. */
