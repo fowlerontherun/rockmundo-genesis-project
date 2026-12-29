@@ -1007,7 +1007,7 @@ serve(async (req) => {
 
     // Shared band equipment remains the 12% equipment contribution. Personal gear
     // is already role-matched inside fetchLiveMemberSkillAverage and is not double-counted here.
-    const equipmentResolution = resolveGigStageEquipment(equipment, loadoutRes.data || []);
+    const equipmentResolution = resolveGigStageEquipment(equipment, loadoutRes.data || [], gig.venues?.capacity ?? null);
     const equipmentQuality = equipmentResolution.score;
 
     // Only named and accepted crew for THIS gig contribute to the 8% show-crew score.
@@ -1033,6 +1033,7 @@ serve(async (req) => {
       selectedEquipmentCount: equipmentResolution.selectedCount,
       ownedEquipmentCount: equipmentResolution.ownedCount,
       equipmentDepartmentScores: equipmentResolution.departmentScores,
+      equipmentPower: equipmentResolution.power,
       coveredEquipmentDepartments: equipmentResolution.coveredDepartments,
       crewSkillLevel,
       liveSetupScore,
