@@ -1,3 +1,5 @@
+import { ChatComposerEmoji } from "@/components/chat/ChatComposerEmoji";
+import { ChatMessageActions } from "@/components/chat/ChatMessageActions";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useVisibleChatPresence } from "@/components/chat/ChatOnlinePlayers";
 import { privateConversationPresence } from "@/components/chat/chatConversationPresence";
@@ -50,6 +52,8 @@ function ScopedDirectMessageThread({
   const presence = useVisibleChatPresence(myProfileId, canShowPresence);
   const reactionState = useChatReactions(messages.filter(m => isGroupConversation ? !!conversationId && m.conversation_id === conversationId : m.recipient_profile_id && (m.sender_profile_id === myProfileId || m.recipient_profile_id === myProfileId)), myProfileId, "direct_message_reactions", isGroupConversation ? conversationId : null);
   const [draft, setDraft] = useState("");
+  const [actionMessageId, setActionMessageId] = useState<string | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine !== false);
   const presenceLabel = privateConversationPresence({ rows: presence.data, viewerId: myProfileId, activeProfileId, targetId: otherProfileId, group: isGroupConversation, ready: online && canShowPresence && presence.isSuccess && presence.fetchStatus === "idle" && !presence.isPlaceholderData });
   const sendInFlight = useRef(false);
@@ -221,19 +225,18 @@ function ScopedDirectMessageThread({
                   <div className={cn("flex",isSelf?"justify-end":"justify-start",grouped?"-mt-1":dense?"mt-1":"mt-2")}>
                     {appearance.avatars && !isSelf && <div className="mr-1.5 w-6 shrink-0">{!grouped && <Avatar className="h-6 w-6"><AvatarImage src={senderAvatar ?? undefined}/><AvatarFallback className="text-[9px]">{senderName.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>}</div>}
                     <div
-                      className={cn("max-w-[78%] min-w-0 rounded-lg shadow-sm", dense ? "px-2 py-1" : "px-3 py-2", textClass, isSelf ? "bg-primary text-primary-foreground" : "bg-muted")}
+                      className={cn("max-w-[85%] min-w-0 rounded-2xl border shadow-sm", dense ? "px-2 py-1" : "px-3 py-2", textClass, isSelf ? "border-primary/30 bg-primary/10 text-foreground rounded-br-md" : "border-border bg-muted/70 rounded-bl-md", grouped && "shadow-none")}
                     >
                       {isGroupConversation && !grouped && !isSelf && <p className="mb-1 break-words text-xs font-semibold">{senderName}</p>}
                       {m.reply_to_message_id && <div className="mb-1 border-l-2 border-current pl-2 text-xs opacity-80"><span className="block font-semibold">{quoted ? quoted.sender_profile_id === myProfileId ? "You" : quoted.sender_display_name || (otherProfileId.startsWith("group-") ? "Participant" : otherDisplayName) : "Earlier message"}</span><span className="line-clamp-2 break-words">{quoted?.body ?? "Original message not loaded"}</span></div>}
                       <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.body}</p>
                       {(m.recipient_profile_id || (isGroupConversation && conversationId && m.conversation_id === conversationId)) && <ChatReactions messageId={m.id} state={reactionState} />}
-                      {conversationId && m.conversation_id === conversationId && <button type="button" disabled={sendMessage.isPending} className="mt-1 text-xs underline opacity-80" onClick={()=>setReply(m)}>Reply</button>}
                       <div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-80">
                         {appearance.timestamps && <time dateTime={m.created_at}>{format(date, "HH:mm")}</time>}
                         {isSelf && (!isGroupConversation && m.recipient_profile_id && m.read_at ? <span className="inline-flex items-center gap-1" aria-label="Read" title="Marked read by recipient"><CheckCheck className="h-3 w-3" aria-hidden="true"/>Read</span> : <span className="inline-flex items-center gap-1" aria-label="Sent" title="Saved to conversation"><Check className="h-3 w-3" aria-hidden="true"/>Sent</span>)}
                       </div>
-                      {!isSelf && (
-                        <div className="mt-1 flex justify-end">
+                      <ChatMessageActions sender={senderName} body={m.body} open={actionMessageId === m.id} onToggle={() => setActionMessageId(current => current === m.id ? null : m.id)} onReply={conversationId && m.conversation_id === conversationId && !sendMessage.isPending && !awaitingSend ? () => {setReply(m);setActionMessageId(null);composerRef.current?.focus();} : undefined}>
+                        {!isSelf && <>
                           <ChatPlayerSafety targetProfileId={m.sender_profile_id} displayName={senderName}/>
                           <ReportSocialTargetDialog
                             reportedProfileId={m.sender_profile_id}
@@ -242,8 +245,8 @@ function ScopedDirectMessageThread({
                             triggerLabel="Report message"
                             context={{ surface: "direct_message_thread" }}
                           />
-                        </div>
-                      )}
+                        </>}
+                      </ChatMessageActions>
                     </div>
                   </div>
                   </div>
@@ -257,7 +260,9 @@ function ScopedDirectMessageThread({
         {selectedReply && <div className="flex w-full items-center gap-2 rounded border p-2 text-xs"><div className="min-w-0 flex-1"><span className="font-semibold">Replying to {selectedReply.sender_profile_id === myProfileId ? "your message" : selectedReply.sender_display_name || (isGroupConversation ? "participant" : otherDisplayName)}</span><p className="truncate">{selectedReply.body}</p></div><button type="button" aria-label="Cancel reply" disabled={sendMessage.isPending} onClick={()=>setReply(null)}><X className="h-4 w-4"/></button></div>}
         {!online && <p role="status" className="w-full text-xs text-muted-foreground">Offline · your draft is kept until you reconnect.</p>}
         {awaitingSend && <p role="status" className="w-full text-xs text-muted-foreground">Sending message…</p>}
+        <div className="w-full"><ChatComposerEmoji draft={draft} onChange={setDraft} inputRef={composerRef} limit={2000} disabled={awaitingSend || sendMessage.isPending || !isCurrentCharacter} /></div>
         <Textarea
+          ref={composerRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={`Message ${otherDisplayName}`}
