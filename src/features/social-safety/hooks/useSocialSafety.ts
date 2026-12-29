@@ -31,7 +31,7 @@ export function useSocialSafety(viewerProfileId: string | null, targetProfileId:
   const invalidate = async () => {
     if (viewerProfileId) window.dispatchEvent(new CustomEvent("rockmundo:chat-safety-changed", { detail: { profileId: viewerProfileId } }));
     await Promise.all([
-    ["social-safety-status"], ["friendships"], ["friend-suggestions"], ["player-connection"], ["player-connections"], ["friend-request-counts"], ["players-browser"], ["direct-messages", viewerProfileId], ["mobile-conversations", viewerProfileId], ["dm-unread", viewerProfileId], ["chat-visible-presence", viewerProfileId]
+    ["social-safety-status"], ["friendships"], ["friend-suggestions"], ["player-connection"], ["player-connections"], ["friend-request-counts"], ["players-browser"], ["direct-messages", viewerProfileId], ["mobile-conversations", viewerProfileId], ["dm-unread", viewerProfileId], ["chat-visible-presence", viewerProfileId], ["chat-artist-preview"]
   ].map(queryKey => queryClient.invalidateQueries({ queryKey })));
   };
 
