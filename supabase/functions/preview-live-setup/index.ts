@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { calculateLiveSetup, combineBandAndMemberEquipment, resolveGigStageEquipment } from '../_shared/live-setup.ts';
 import { scoreAssignedShowCrew } from '../_shared/crew-score.ts';
+import { assessStageTourArrival } from '../_shared/stage-tour-arrival.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -31,7 +32,7 @@ serve(async (req) => {
 
     const { data: gig, error: gigError } = await supabase
       .from('gigs')
-      .select('id,band_id,venues!gigs_venue_id_fkey(capacity)')
+      .select('id,band_id,tour_id,venues!gigs_venue_id_fkey(capacity,city_id)')
       .eq('id', gigId)
       .maybeSingle();
 
@@ -51,7 +52,7 @@ serve(async (req) => {
     const [equipmentRes, loadoutRes, memberInstrumentRes, crewRes, assignmentsRes] = await Promise.all([
       supabase
         .from('band_stage_equipment')
-        .select('id,equipment_type,quality_rating,condition_rating,is_active')
+        .select('id,equipment_name,equipment_type,quality_rating,condition_rating,is_active')
         .eq('band_id', gig.band_id),
       supabase
         .from('gig_equipment_loadouts')
@@ -81,6 +82,31 @@ serve(async (req) => {
 
     const rawVenueCapacity = (gig.venues as { capacity?: number | null } | null)?.capacity ?? null;
     const bandEquipmentResolution = resolveGigStageEquipment(equipmentRes.data || [], loadoutRes.data || [], rawVenueCapacity);
+    // Advisory only: the manager-editable manifest is not a delivery receipt.
+    // Scope the linked tour to the authenticated gig's band before reading it.
+    let equipmentTransport: ReturnType<typeof assessStageTourArrival> | null = null;
+    let equipmentTransportUnavailable = false;
+    if (gig.tour_id) {
+      const tour = await supabase.from('tours').select('id')
+        .eq('id', gig.tour_id).eq('band_id', gig.band_id).maybeSingle();
+      if (tour.error || !tour.data) {
+        equipmentTransportUnavailable = true;
+      } else {
+        const manifest = await supabase.from('tour_equipment_manifest')
+          .select('equipment_id,equipment_source,is_spare,in_transit,current_city_id')
+          .eq('tour_id', tour.data.id);
+        if (manifest.error) {
+          equipmentTransportUnavailable = true;
+        } else {
+          const selectedIds = new Set(bandEquipmentResolution.selectedIds);
+          equipmentTransport = assessStageTourArrival(
+            (equipmentRes.data || []).filter(item => selectedIds.has(item.id)),
+            manifest.data || [],
+            (gig.venues as { city_id?: string | null } | null)?.city_id,
+          );
+        }
+      }
+    }
     const equipmentResolution = combineBandAndMemberEquipment(
       bandEquipmentResolution,
       memberInstrumentRes.data || [],
@@ -105,6 +131,8 @@ serve(async (req) => {
         bandEquipmentScore: equipmentResolution.bandEquipmentScore,
         equipmentDepartmentScores: bandEquipmentResolution.departmentScores,
         equipmentPower: bandEquipmentResolution.power,
+        equipmentTransport,
+        equipmentTransportUnavailable,
         coveredEquipmentDepartments: bandEquipmentResolution.coveredDepartments,
         memberInstrumentScore: equipmentResolution.memberInstrumentScore,
         memberInstrumentCount: equipmentResolution.memberInstrumentCount,

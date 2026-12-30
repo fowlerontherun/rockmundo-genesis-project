@@ -331,6 +331,35 @@ export function GigPreparationPanel({ gigId, bandId, status, scheduledDate, slot
                     </div>
                   </div>
                 </div>
+                {liveSetupQuery.data.equipmentTransportUnavailable && (
+                  <p className="text-sm text-muted-foreground">Tour equipment transport plan could not be checked. Retry the readiness check before travelling.</p>
+                )}
+                {liveSetupQuery.data.equipmentTransport && (
+                  <div className="space-y-2 rounded-md border p-3">
+                    <p className="text-sm font-medium">Tour equipment arrival planning</p>
+                    <p className="text-xs text-muted-foreground">These are editable Tour HQ plan entries, not verified deliveries. They do not change gig scoring yet.</p>
+                    <p className="text-sm">{liveSetupQuery.data.equipmentTransport.reportedInCityCount} reported in the venue city · {liveSetupQuery.data.equipmentTransport.requiresReviewCount} need review</p>
+                    {liveSetupQuery.data.equipmentTransport.items.length === 0 && (
+                      <p className="text-xs text-muted-foreground">No shared band equipment selected. House equipment remains available.</p>
+                    )}
+                    {liveSetupQuery.data.equipmentTransport.items.map((item: { id: string; name: string; status: string }) => {
+                      const labels: Record<string, string> = {
+                        unplanned: 'Not in tour manifest',
+                        ambiguous: 'Duplicate manifest entries',
+                        in_transit: 'Reported in transit',
+                        other_city: 'Reported in another city',
+                        reported_in_city: 'Reported in venue city — unverified',
+                        location_unknown: 'Location unknown',
+                      };
+                      return (
+                        <div key={item.id} className="flex flex-wrap justify-between gap-2 text-xs">
+                          <span>{item.name}</span>
+                          <Badge variant={item.status === 'reported_in_city' ? 'outline' : 'secondary'}>{labels[item.status] ?? 'Needs review'}</Badge>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
                 {liveSetupQuery.data.equipmentPower && (
                   <div className="space-y-2 rounded-md border p-3">
                     <p className="text-sm font-medium">Venue power compatibility</p>
