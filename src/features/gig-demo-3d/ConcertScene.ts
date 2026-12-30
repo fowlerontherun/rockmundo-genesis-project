@@ -1,3 +1,4 @@
+import { bindTvCrew } from './tvCrew';
 import { soloSupportCue } from './soloSupport';
 import { songBridgeLighting } from './songLightingTransition';
 import { fabricReflection } from './garmentPerformance';
@@ -1301,112 +1302,17 @@ export class ConcertScene {
     }
   }
 
+  private animateCrew?: ReturnType<typeof bindTvCrew>;
   private updateTelevisionCrew(t: number) {
     if (!this.options?.television || this.venueProfile?.kind !== 'tv_studio') return;
-    const reduced = this.settings.reducedMotion;
-    const stageKey = this.options.television.stageKey ?? 'main_stage';
-    const [targetX, targetY, targetZ] = totpStudioStageCenter(stageKey, this.venueProfile);
-    const target = new T.Vector3(targetX, targetY, targetZ);
-
-    const panHead = (cameraName: string, phase: number) => {
-      const camera = this.scene.getObjectByName(cameraName);
-      if (!camera) return;
-      const head = camera.children.find(child => child.name.includes('camera-head'));
-      if (!head) return;
-      const world = camera.getWorldPosition(new T.Vector3());
-      const dx = target.x - world.x;
-      const dz = target.z - world.z;
-      const desired = Math.atan2(-dx, -dz) - camera.rotation.y;
-      head.rotation.y = desired + (reduced ? 0 : Math.sin(t * .22 + phase) * .025);
-      head.rotation.x = reduced ? 0 : Math.sin(t * .18 + phase) * .012;
-    };
-
-    panHead('totp-camera-pedestal-left', 0);
-    panHead('totp-camera-pedestal-right', 1.8);
-    panHead('totp-camera-handheld', 3.3);
-    panHead('totp-camera-shoulder-left', 4.6);
-    panHead('totp-camera-stage-b', 5.7);
-
-    const handheld = this.scene.getObjectByName('totp-camera-handheld');
-    if (handheld) {
-      const baseX = this.venueProfile.stageWidth * .24;
-      handheld.position.x = baseX + (reduced ? 0 : Math.sin(t * .34) * .12);
-      handheld.position.z = 2.4 + (reduced ? 0 : Math.cos(t * .27) * .08);
+    if (!this.animateCrew) {
+      const studio = this.scene.getObjectByName('totp-production');
+      if (!studio) return;
+      this.animateCrew = bindTvCrew(studio);
     }
-
-    const jibHead = this.scene.getObjectByName('totp-camera-jib-head');
-    if (jibHead) {
-      jibHead.rotation.y = reduced ? 0 : Math.sin(t * .2) * .18;
-      jibHead.rotation.x = reduced ? 0 : -.08 + Math.sin(t * .16 + .8) * .05;
-      const jibBaseY = Number(jibHead.userData.baseY ?? jibHead.position.y);
-      jibHead.userData.baseY = jibBaseY;
-      jibHead.position.y = jibBaseY + (!reduced && (this.settings.camera === 'tv_crane' || this.settings.camera === 'front') ? Math.sin(t * .24) * .025 : 0);
-    }
-
-    const operators = [
-      this.scene.getObjectByName('totp-operator-left'),
-      this.scene.getObjectByName('totp-operator-right'),
-      this.scene.getObjectByName('totp-operator-handheld'),
-      this.scene.getObjectByName('totp-operator-shoulder-left'),
-      this.scene.getObjectByName('totp-operator-stage-b'),
-      this.scene.getObjectByName('totp-operator-jib'),
-    ].filter(Boolean) as T.Object3D[];
-
-    operators.forEach((operator, index) => {
-      const world = operator.getWorldPosition(new T.Vector3());
-      const dx = target.x - world.x;
-      const dz = target.z - world.z;
-      const desired = Math.atan2(dx, dz);
-      operator.rotation.y = desired + (reduced ? 0 : Math.sin(t * .19 + index) * .025);
-      operator.rotation.z = reduced ? 0 : Math.sin(t * .65 + index * 1.7) * .01;
-    });
-
-    const idleCrewNames = [
-      'totp-camera-assistant-left',
-      'totp-camera-assistant-right',
-      'totp-floor-manager',
-      'totp-floor-assistant',
-      'totp-boom-operator',
-      'totp-producer',
-      'totp-lighting-tech',
-      'totp-sound-tech',
-      'totp-runner',
-      'totp-stagehand',
-    ];
-    this.scene.traverse(crew => {
-      if (!crew.userData.crew) return;
-      const index = idleCrewNames.indexOf(crew.name);
-      if (index < 0) return;
-      const baseYaw = Number(crew.userData.baseYaw ?? crew.rotation.y);
-      crew.rotation.y = baseYaw + (reduced ? 0 : Math.sin(t * (.16 + index * .004) + index * .74) * .055);
-      crew.rotation.z = reduced ? 0 : Math.sin(t * .52 + index * 1.13) * .008;
-      crew.position.y = reduced ? 0 : Math.max(0, Math.sin(t * .9 + index * .66)) * .006;
-      const head = crew.getObjectByName('totp-camera-operator-head');
-      if (head) {
-        head.rotation.y = reduced ? 0 : Math.sin(t * .24 + index * .81) * .06;
-        head.rotation.x = reduced ? 0 : Math.sin(t * .31 + index * .47) * .018;
-      }
-    });
-
-    const boomRig = this.scene.getObjectByName('totp-boom-rig');
-    if (boomRig) {
-      const baseYaw = Number(boomRig.userData.baseYaw ?? 0);
-      boomRig.rotation.y = baseYaw + (reduced ? 0 : Math.sin(t * .18) * .025);
-      boomRig.rotation.z = reduced ? 0 : Math.sin(t * .23 + .7) * .008;
-    }
-
-    const controlArea = this.scene.getObjectByName('totp-production-control-area');
-    if (controlArea) {
-      let screenIndex = 0;
-      controlArea.traverse(object => {
-        if (!(object instanceof T.Mesh) || object.name !== 'totp-control-monitor-screen') return;
-        const material = object.material;
-        if (material instanceof T.MeshStandardMaterial) {
-          material.emissiveIntensity = reduced ? .72 : .62 + (Math.sin(t * .7 + screenIndex * 1.4) * .5 + .5) * .28;
-        }
-        screenIndex += 1;
-      });
-    }
+    const [x, , z] = totpStudioStageCenter(this.options.television.stageKey ?? 'main_stage', this.venueProfile);
+    this.animateCrew(t, this.settings.reducedMotion, this.venueProfile.stageWidth, x, z,
+      this.settings.camera === 'tv_crane' || this.settings.camera === 'front');
   }
 
   private updateEffects() {
@@ -1441,6 +1347,7 @@ export class ConcertScene {
       if (object instanceof T.SpotLight) object.shadow.dispose();
     });
     geometries.forEach(g => g.dispose()); textures.forEach(t => t.dispose()); materials.forEach(m => m.dispose()); this.scene.clear();
+    this.animateCrew = undefined;
   }
   destroy() {
     if (this.disposed) return;
