@@ -2,6 +2,19 @@
 
 Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inventory](routes.csv) covers 497 entries and 340 distinct source paths. A static match does not certify a player action.
 
+## TV crew tracking and live performance
+
+| Revision | Legacy passed / failed | V2 passed / failed |
+| --- | --- | --- |
+| [Main ec0d595](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52707717899) | 7,557 / 9 | 7,557 / 9 |
+| [#5689 cca6a96](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52707987714) | 7,558 / 9 | 7,558 / 9 |
+
+The same nine cases failed across all four runs. Stage cargo now passes on main after #5684. The remaining failures are the TV studio mesh budget and eight migration contracts listed in the [previous comparison](gameplay-failures-29a3705.csv). Both revisions passed typecheck, lint, production builds and five Chromium entry checks per mode, plus synthetic replay. Route inventory matched 497 entries and 340 source paths.
+
+#5689 aims the handheld rig from its current position and binds crew references once per venue. A 120-frame regression checks aim, target switching, reduced motion and zero repeated studio traversals or name searches from the bound updater. No frame-rate improvement was measured. Locally, 23 focused checks and the expanded 839-test journey gate passed per flag across the existing gameplay groups. The manifest addition followed the CI run.
+
+Release remains blocked. Verify rendered tracking across stages on desktop and mobile, the authenticated journeys below and DB-C01 banking replay. Isolated staging credentials were unavailable.
+
 ## Progression, social outcomes and festival readiness
 
 | Revision | Legacy passed / failed | V2 passed / failed |

@@ -185,6 +185,7 @@
       "tests": [
         "src/features/gig-demo-3d/instruments.test.ts",
         "src/features/gig-demo-3d/tvStudioProduction.test.ts",
+        "src/features/gig-demo-3d/tvCrew.test.ts",
         "src/features/gig-experience/events/__tests__/schema.test.ts",
         "src/features/stagecraft/SetlistArrangementPlanner.test.tsx",
         "src/features/stagecraft/SetlistEquipmentManifest.test.tsx",
