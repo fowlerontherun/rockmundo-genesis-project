@@ -1,3 +1,4 @@
+import { venueEquipmentMaterial } from './venuePbr';
 import { buildVenueBackstage } from "./venueBackstage";
 import * as T from 'three';
 import { box, rod, matte, metal, batchStaticMeshes } from './stage';
@@ -140,7 +141,7 @@ export function buildVenueProduction(scene: T.Scene, p: VenueProfile, wood: T.Ma
     scene.add(root);
     const layout = productionLayout(p), equipment = productionEquipmentSpec(layout.tier), half = p.stageWidth / 2, back = .65 - p.stageDepth, y = p.stageHeight;
     root.userData.equipment = equipment;
-    const black = matte('#11151d'), steel = metal('#58636e'), chrome = metal('#a4adb7'), trim = matte(p.accent);
+    const black = venueEquipmentMaterial('venue-production-coated-cabinet','#11151d',.86,0,'cabinet'), steel = venueEquipmentMaterial('venue-production-steel','#58636e',.52,.78,'steel'), chrome = metal('#a4adb7'), trim = matte(p.accent);
     // One map/material per audio cabinet role for the whole stage and every
     // audience delay tower; backline amps retain the existing grille material.
     const paGrille = layout.arrayBoxes ? createVenueSpeakerGrille(equipment, 'line-array') : grille;
@@ -269,7 +270,9 @@ export function buildVenueProduction(scene: T.Scene, p: VenueProfile, wood: T.Ma
         for (let i = 0; i < v.count; i++)
             v.setZ(i, Math.sin(v.getX(i) * 9) * .12);
         g.computeVertexNormals();
-        const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: p.kind === 'jazz_lounge' ? '#253b49' : '#64233a', roughness: .96, side: T.DoubleSide }));
+        const cloth=venueEquipmentMaterial('venue-curtain-fabric',p.kind === 'jazz_lounge' ? '#253b49' : '#64233a',.96,0,'fabric');
+        cloth.side=T.DoubleSide;cloth.normalScale.set(.5,.5);
+        const m = new T.Mesh(g,cloth);
         m.position.set(0, (p.rigHeight + y) / 2, back + .1);
         m.name = 'venue-curtain';
         root.add(m);
