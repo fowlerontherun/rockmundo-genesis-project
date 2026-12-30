@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as T from 'three';
-import { buildTvStudioProduction } from './tvStudioProduction';
+import { buildTvStudioProduction, updateTvStudioMonitors } from './tvStudioProduction';
 import { resolveVenueProfile } from './venueProfile';
 import { resolveTotpStudioStageGeometry } from './totpStudioGeometry';
 
@@ -191,4 +191,56 @@ it('shares rigid crew geometry within one studio while preserving independent an
   left.getObjectByName('totp-camera-operator-head')!.rotation.x = .2;
   expect(right.getObjectByName('totp-camera-operator-head')!.rotation.x).toBe(original);
   expect(left.getObjectByName('totp-crew-body')).not.toBe(right.getObjectByName('totp-crew-body'));
+});
+
+describe('TV studio monitor resource lifetime', () => {
+  it('updates one studio material once per distinct content and never modifies the backdrop', () => {
+    const root = new T.Group();
+    buildTvStudioProduction(root, resolveVenueProfile({ type: 'tv_studio' }));
+    const screens = root.children.filter(child => child.name === 'totp-studio-monitor')
+      .map(child => child.getObjectByName('totp-studio-monitor-screen') as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>);
+    expect(screens).toHaveLength(3);
+    const material = screens[0].material;
+    expect(screens.every(screen => screen.material === material)).toBe(true);
+    const backdrop = (root.getObjectByName('totp-presenter-backdrop') as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material;
+    expect(backdrop).not.toBe(material);
+    const backdropColour = backdrop.color.getHex();
+    const initial = new T.Texture(), replacement = new T.Texture();
+    const disposed = vi.spyOn(initial, 'dispose');
+    const create = vi.fn().mockReturnValueOnce(initial).mockReturnValueOnce(replacement);
+    updateTvStudioMonitors(root, 'Artist', 'Track', 'performance', create);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(material.map).toBe(initial);
+    expect(material.emissiveMap).toBe(initial);
+    for (let i = 0; i < 20; i++) updateTvStudioMonitors(root, 'Artist', 'Track', 'performance', create);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(disposed).not.toHaveBeenCalled();
+    updateTvStudioMonitors(root, 'Artist', 'Track', 'chart', create);
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(disposed).toHaveBeenCalledTimes(1);
+    expect(material.map).toBe(replacement);
+    expect(material.emissiveMap).toBe(replacement);
+    expect(backdrop.color.getHex()).toBe(backdropColour);
+    expect(backdrop.map).toBeNull();
+    expect(backdrop.emissiveMap).toBeNull();
+  });
+
+  it('keeps separate studios independent and normalizes blank display content', () => {
+    const first = new T.Group(), second = new T.Group();
+    const profile = resolveVenueProfile({ type: 'tv_studio' });
+    buildTvStudioProduction(first, profile);
+    buildTvStudioProduction(second, profile);
+    const getMaterial = (root: T.Group) => (root.getObjectByName('totp-studio-monitor-screen') as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material;
+    const texture = new T.Texture();
+    const create = vi.fn().mockReturnValue(texture);
+    updateTvStudioMonitors(first, '', '', '', create);
+    updateTvStudioMonitors(first, 'TOP OF THE POPS', 'LIVE FROM LONDON', 'performance', create);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith('TOP OF THE POPS', 'LIVE FROM LONDON', 'performance');
+    expect(getMaterial(first)).not.toBe(getMaterial(second));
+    expect(getMaterial(first).map).toBe(texture);
+    expect(getMaterial(second).map).toBeNull();
+    updateTvStudioMonitors(new T.Group(), 'Artist', 'Track', 'performance', create);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
 });
