@@ -1,3 +1,4 @@
+import { venueEquipmentMaterial } from './venuePbr';
 import { buildTvStudioProduction } from './tvStudioProduction';
 import { venueArchitecture } from './venueArchitecture';
 import * as T from 'three';
@@ -18,7 +19,7 @@ export function buildVenueEnvironment(scene: T.Scene, p: VenueProfile, seed: num
   const random = seededRandom(seed), half = p.roomWidth / 2, back = .65 - p.stageDepth - 1.4;
   const surfaces = buildVenueSurfaceMaterials(p, wood, brick);
   const dark = matte('#141b24'), stone = surfaces.stone, concrete = surfaces.concrete, grass = surfaces.grass;
-  const accent = matte(p.accent), steel = metal('#64717c'), brass = metal('#a88b54'), pale = matte('#c6c1b2'), glass = new T.MeshStandardMaterial({ color: '#83a5ba', metalness: .45, roughness: .24 });
+  const accent = matte(p.accent), steel = venueEquipmentMaterial('venue-architecture-steel','#64717c',.5,.78,'steel'), brass = metal('#a88b54'), pale = matte('#c6c1b2'), glass = new T.MeshStandardMaterial({ color: '#83a5ba', metalness: 0, roughness: .24 });
   const glow = new T.MeshStandardMaterial({ color: '#ffd9a4', emissive: '#ffd09b', emissiveIntensity: 1.8 });
   const led = new T.MeshStandardMaterial({ color: p.accent, emissive: p.accent, emissiveIntensity: .7 });
   box(root, [p.roomWidth + 12, .15, p.roomDepth + p.stageDepth + 8], [0, -.12, (p.roomDepth + back) / 2], surfaces.floor);
@@ -123,7 +124,7 @@ export function buildVenueEnvironment(scene: T.Scene, p: VenueProfile, seed: num
     for(const side of [-1,1]) for(const z of [.5,.9-p.stageDepth]) rod(root,[side*p.stageWidth*.49,0,z],[side*p.stageWidth*.49,p.rigHeight,z],.09,pale);
   }
   if (['park_bandstand','beach_stage','amphitheatre','festival_stage'].includes(p.kind)) for(const side of [-1,1]) for(let i=0;i<5;i++) tree(side*(half+2+random()*3),5+i*p.roomDepth/5,p.kind==='beach_stage');
-  if (p.kind === 'beach_stage') box(root,[150,.08,40],[0,-.04,p.roomDepth+24],new T.MeshStandardMaterial({color:'#365e72',metalness:.55,roughness:.18}));
+  if (p.kind === 'beach_stage') box(root,[150,.08,40],[0,-.04,p.roomDepth+24],new T.MeshStandardMaterial({color:'#365e72',metalness:0,roughness:.18}));
   if (['street_corner','city_square','rooftop_terrace'].includes(p.kind)) {
     for(const side of [-1,1]) for(let i=0;i<7;i++) { const h=p.kind==='rooftop_terrace'?7+random()*20:5+random()*6, x=side*(half+4+random()*3),z=back+i*7; box(root,[5,h,5],[x,h/2- (p.kind==='rooftop_terrace'?6:0),z],concrete); for(let y=1;y<h;y+=2) for(const dx of [-1.3,1.3]) box(root,[.65,.9,.04],[x+dx,y-(p.kind==='rooftop_terrace'?6:0),z+2.53],random()>.3?glow:glass); }
     for(const side of [-1,1]) for(let z=3;z<p.roomDepth;z+=7) lamp(side*(half-1),z);
