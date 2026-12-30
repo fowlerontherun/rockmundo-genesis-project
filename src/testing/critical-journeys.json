@@ -227,7 +227,9 @@
         "src/features/festivals/admin/__tests__/commerceInputs.test.tsx",
         "src/features/festivals/projections/__tests__/editionFinance.test.ts",
         "src/features/festival-company/ui/SimplifiedFestivalLineupJourney.test.tsx",
-        "src/features/festivals/annual-plan/FestivalAnnualPlan.test.tsx"
+        "src/features/festivals/annual-plan/FestivalAnnualPlan.test.tsx",
+        "src/features/festivals/annual-plan/readinessActions.test.ts",
+        "src/lib/api/__tests__/cityFestivalPermitUi.test.ts"
       ]
     },
     {
@@ -245,7 +247,9 @@
         "src/lib/timeAwayWellness.test.ts",
         "src/utils/__tests__/skillCatalogue.test.ts",
         "src/utils/__tests__/skillMaintenance.test.ts",
-        "src/utils/teachingOutcomeCalculator.test.ts"
+        "src/utils/teachingOutcomeCalculator.test.ts",
+        "src/balance/__tests__/progressionThresholds.test.ts",
+        "src/balance/__tests__/balance.test.ts"
       ]
     },
     {
@@ -300,7 +304,8 @@
         "src/components/chat/__tests__/chatRoomRefresh.test.ts",
         "src/features/direct-messages/__tests__/directMessageLifecycle.contract.test.ts",
         "src/features/direct-messages/__tests__/directMessagesFiveIssueBatch.contract.test.ts",
-        "src/features/relationships/components/resolveDirectMessagePeer.test.ts"
+        "src/features/relationships/components/resolveDirectMessagePeer.test.ts",
+        "src/features/social-activities/catalog.test.ts"
       ]
     }
   ]

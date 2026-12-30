@@ -2,6 +2,26 @@
 
 Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inventory](routes.csv) covers 497 entries and 340 distinct source paths. A static match does not certify a player action.
 
+## Progression, social outcomes and festival readiness
+
+| Revision | Legacy passed / failed | V2 passed / failed |
+| --- | --- | --- |
+| [Main dea5626](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52640903150) | 7,537 / 13 | 7,537 / 13 |
+| [Combined 29a3705](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52641610575) | 7,547 / 10 | 7,547 / 10 |
+
+[Case comparison](gameplay-failures-29a3705.csv) shows three cleared failures and no new failures. Each configuration passed typecheck, CI lint, route checks, production build and five Playwright entry checks on both revisions. Both synthetic replay runs passed. The expanded candidate gate passed 827 tests in 118 files per flag across 19 journey groups.
+
+| Area | Automated evidence and changes | Open player verification |
+| --- | --- | --- |
+| Progression and education | #5683 checks every default XP boundary, invalid level caps and proposed practice limits while preserving teaching income in simulation. | Compare actual skill awards and employment payouts after daily reset. |
+| Relationships and social | #5685 loads saved quality for completed activities and checks response IDs and states. The preview requires a context score of 78 before luck can yield memorable. Server scoring is unchanged. | Compare two players' memories, notifications, feed updates and chat after reconnect. |
+| Festival owners | #5687 focuses the summary for unfamiliar blockers and locks editing during conflicts or saves. The cleared permit test concerns contract wording. | Reopen a locked edition, resolve blockers and verify launch permissions. |
+| Registration through performance | Auth recovery, character creation, songwriting, recording, release, gigs, Stagecraft and tour tests passed in the journey gate. Stage cargo still fails in the full suite. | Register and onboard, rehearse a multi-role arrangement, release commercially, stream and perform with the selected equipment on tour. |
+| Economy and ownership | Work, inventory and crafting gates passed. Synthetic replay cannot certify settlement. | Reconcile banking, tax, royalties and company balances. Check pets, equipment, VIP subscriptions, permissions and character switching. |
+| Scheduling and devices | Recovery, inbox and mobile dashboard tests passed. | Interrupt background activities across time zones and compare desktop, tablet, companion and desktop mode with signed-in accounts. |
+
+Release remains blocked by eight migration contracts, stage cargo (#5684 pending separately), TV studio geometry above budget, the separate DB-C01 bank account replay conflict and missing authenticated staging evidence. No isolated account credentials were available. Merge #5683, #5685 and #5687 before enabling this expanded test selection on main.
+
 ## Festival scheduling and commerce
 
 | Revision | Legacy passed / failed | V2 passed / failed |
