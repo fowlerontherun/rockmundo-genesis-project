@@ -1,3 +1,4 @@
+import { createVenuePbrMaps, applyVenuePbr } from './venuePbr';
 import * as T from 'three';
 import woodFloorUrl from '@/assets/textures/floors/stage-floor-wood.png';
 import metalFloorUrl from '@/assets/textures/floors/stage-floor-metal.png';
@@ -148,6 +149,14 @@ export function createStageDeckMaterial(p: VenueProfile, _fallbackWood: T.Materi
     roughness: wood ? (p.kind === 'concert_hall' ? .53 : .69) : isMetal ? .62 : .83,
     metalness: isMetal ? .32 : 0,
   });
+  // Keep the authored floor texture and height detail. A small independent
+  // micro-wear map modulates the existing scalar material response.
+  const repeat:[number,number]=[Math.max(1,p.stageWidth/2.4),Math.max(1,p.stageDepth/2.4)];
+  applyVenuePbr(surface,createVenuePbrMaps(surface.name,64,repeat,(x,y)=>{
+    const grain=((x*17+y*29+x*y*3)%31)/31;
+    return .45+.25*grain;
+  },0,isMetal,false));
+  surface.aoMapIntensity=.35;
   surface.userData.venueSurfaceRole = 'stage-deck';
   surface.userData.venueKind = p.kind;
   surface.userData.venueFloorTreatment = surfaceKind;
