@@ -20,8 +20,9 @@ export function planStageCargo(items: CargoItem[], vehicles: CargoVehicle[], asO
   const selectedIds = new Set(selected.selectedIds);
   const rig = items.filter(item => selectedIds.has(item.id));
   const unavailableVehicles = vehicles.filter(v =>
-    !validUnits(v.capacity_units) || v.condition_percent === 0 ||
-    (v.rental_end_date != null && (!Number.isFinite(Date.parse(v.rental_end_date)) || Date.parse(v.rental_end_date) <= asOf)));
+    !validUnits(v.capacity_units) ||
+    (v.condition_percent != null && (!Number.isFinite(v.condition_percent) || v.condition_percent <= 0 || v.condition_percent > 100)) ||
+    (v.rental_end_date != null && (!Number.isFinite(asOf) || !Number.isFinite(Date.parse(v.rental_end_date)) || Date.parse(v.rental_end_date) <= asOf)));
   const excluded = new Set(unavailableVehicles.map(v => v.id));
   const loads = vehicles.filter(v => !excluded.has(v.id)).map(v => ({
     id: v.id, name: v.name, capacity: v.capacity_units as number, used: 0,
