@@ -1,3 +1,4 @@
+import { migrationSql } from "@/test/migrationSql";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -18,9 +19,9 @@ const reconciliationMigration = fs.readFileSync(
 
 describe("label schema compatibility migration", () => {
   it("extends the canonical label schema instead of recreating it", () => {
-    expect(historicalMigration).not.toMatch(/CREATE\s+TABLE/i);
-    expect(historicalMigration).not.toMatch(/CREATE\s+POLICY/i);
-    expect(historicalMigration).not.toMatch(/CREATE\s+TRIGGER/i);
+    expect(migrationSql(historicalMigration)).not.toMatch(/CREATE\s+TABLE/i);
+    expect(migrationSql(historicalMigration)).not.toMatch(/CREATE\s+POLICY/i);
+    expect(migrationSql(historicalMigration)).not.toMatch(/CREATE\s+TRIGGER/i);
     expect(historicalMigration).toContain(
       "ALTER TABLE public.label_deal_types",
     );

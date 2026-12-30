@@ -1,3 +1,4 @@
+import { migrationSql } from "@/test/migrationSql";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -46,7 +47,7 @@ describe("auth signup trigger migration authority", () => {
       expect(duplicateMigration).not.toContain("CREATE TRIGGER on_auth_user_created");
       expect(duplicateMigration).not.toContain("INSERT INTO public.achievements");
       expect(duplicateMigration).not.toContain("INSERT INTO public.equipment_items");
-      expect(duplicateMigration).not.toContain("ON CONFLICT (name)");
+      expect(migrationSql(duplicateMigration)).not.toMatch(/on\s+conflict\s*\(\s*"?name"?\s*\)/i);
     }
   });
 
