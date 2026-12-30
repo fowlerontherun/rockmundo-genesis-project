@@ -1,3 +1,4 @@
+import { createVenuePbrMaps, applyVenuePbr } from './venuePbr';
 import * as T from 'three';
 import type { VenueKind, VenueProfile } from './venueProfile';
 
@@ -213,14 +214,19 @@ function materialFor(
     material.normalMap = cloneMappedTexture(material.normalMap, specValue.repeat);
     material.roughnessMap = cloneMappedTexture(material.roughnessMap, specValue.repeat);
     material.aoMap = cloneMappedTexture(material.aoMap, specValue.repeat);
+    material.metalnessMap = cloneMappedTexture(material.metalnessMap, specValue.repeat);
     material.bumpMap = cloneMappedTexture(material.bumpMap, specValue.repeat);
   }
 
   if (!material.map) material.map = proceduralTexture(specValue, name, false, textureSize);
-  if (!material.normalMap && !material.bumpMap) {
-    material.bumpMap = proceduralTexture(specValue, name, true, textureSize);
-    material.bumpScale = specValue.bumpScale ?? .04;
-  }
+  const needNormal=!material.normalMap&&!material.bumpMap;
+  if(needNormal || !material.aoMap || !material.roughnessMap || (material.metalness>0&&!material.metalnessMap)){
+    const pbr=createVenuePbrMaps(name,textureSize,specValue.repeat,
+      (x,y)=>1-samplePattern(specValue.pattern,x,y),
+      Math.min(1.8,(specValue.bumpScale??.04)*25),material.metalness>0,needNormal);
+    if(!material.aoMap)material.aoMapIntensity=.65;
+    applyVenuePbr(material,pbr);
+  } else material.userData.venuePbr=true;
   // Three.js Texture.image is typed as unknown; guard HTMLImageElement and
   // DataTexture image payloads without assuming the browser has loaded an image.
   const image = material.map?.image;
