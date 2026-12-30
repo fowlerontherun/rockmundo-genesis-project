@@ -111,12 +111,21 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Get caller's profile
-    const { data: callerProfile } = await supabase
+    // Match getActiveProfile, including deterministic selection on older accounts.
+    const { data: callerProfile, error: profileError } = await supabase
       .from('profiles')
       .select('id')
       .eq('user_id', user.id)
-      .single();
+      .eq('is_active', true)
+      .is('died_at', null)
+      .is('deleted_at', null)
+      .order('updated_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false, nullsFirst: false })
+      .order('id', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (profileError) throw profileError;
 
     if (!callerProfile) {
       return new Response(JSON.stringify({ error: 'Profile not found' }), {
@@ -454,7 +463,7 @@ Deno.serve(async (req) => {
     outcomes.splice(0, outcomes.length, ...(persistedOutcomes || []));
 
     // Update session status
-    const { error: completionError } = await supabase
+    const { data: completed, error: completionError } = await supabase
       .from('jam_sessions')
       .update({
         status: 'completed',
@@ -468,9 +477,15 @@ Deno.serve(async (req) => {
         npc_buff_type: npcMentor?.buff_type || null,
         npc_buff_value: npcMentor ? Number(npcMentor.buff_value) : 0,
       })
-      .eq('id', session_id);
+      .eq('id', session_id)
+      .eq('host_id', callerProfile.id)
+      .eq('status', 'active')
+      .select('id')
+      .single();
 
-    if (completionError) throw completionError;
+    if (completionError || completed?.id !== session_id) {
+      throw new Error('Unable to confirm session completion. Check your history.');
+    }
     console.log(`Session ${session_id} completed. Total XP awarded: ${totalXpAwarded}`);
 
     return new Response(JSON.stringify({

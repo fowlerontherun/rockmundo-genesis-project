@@ -23,14 +23,24 @@ import { FMPageScaffold } from "@/components/fm/FMPageScaffold";
 import { SectionTabs, SectionTabsList, SectionTab } from "@/components/hub/SectionTabs";
 
 export const JamSessionsEnhanced = () => {
-  const { profileId } = useActiveProfile();
+  const { profileId, isLoading } = useActiveProfile();
+  if (!profileId) return <p role="status">{isLoading ? "Loading character…" : "Select an active character to join a jam."}</p>;
+  return <CharacterJamLobby key={profileId} />;
+};
+
+const CharacterJamLobby = () => {
   const { toast } = useToast();
   const {
     sessions,
     activeSessions,
     completedSessions,
     myOutcomes,
+    historyError,
+    historyLoading,
+    retryHistory,
     isLoading,
+    isError,
+    refetch,
     startSession,
     completeSession,
     cancelSession,
@@ -45,25 +55,13 @@ export const JamSessionsEnhanced = () => {
   const { challenges } = useJamSessionChallenges();
 
   const [isBookingOpen, setIsBookingOpen] = useState(false);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [showResultsDialog, setShowResultsDialog] = useState(false);
   const [joiningSessionId, setJoiningSessionId] = useState<string | null>(null);
 
-  // Find user's active session for chat/commentary
-  useEffect(() => {
-    if (!profileId || !profile?.id) return;
-    
-    const myActiveSession = activeSessions.find(s => 
-      s.status === 'active' && 
-      (s.host_id === profile.id || s.participant_ids?.includes(profile.id))
-    );
-    
-    if (myActiveSession) {
-      setActiveSessionId(myActiveSession.id);
-    } else {
-      setActiveSessionId(null);
-    }
-  }, [activeSessions, profileId, profile?.id]);
+  const activeSessionId = profile?.id && activeSessions.find(session =>
+    session.status === "active" &&
+    (session.host_id === profile.id || session.participant_ids?.includes(profile.id))
+  )?.id;
 
   // Show results dialog when session completes
   useEffect(() => {
@@ -116,7 +114,7 @@ export const JamSessionsEnhanced = () => {
           <CardContent className="p-4 flex items-center gap-3">
             <Play className="h-8 w-8 text-green-500" />
             <div>
-              <p className="text-2xl font-bold">{activeSessions.length}</p>
+              <p className="text-2xl font-bold">{isLoading || isError ? "—" : activeSessions.length}</p>
               <p className="text-sm text-muted-foreground">Active Sessions</p>
             </div>
           </CardContent>
@@ -125,7 +123,7 @@ export const JamSessionsEnhanced = () => {
           <CardContent className="p-4 flex items-center gap-3">
             <Users className="h-8 w-8 text-blue-500" />
             <div>
-              <p className="text-2xl font-bold">{sessionsCompleted}</p>
+              <p className="text-2xl font-bold">{historyLoading || historyError ? "—" : sessionsCompleted}</p>
               <p className="text-sm text-muted-foreground">Sessions Completed</p>
             </div>
           </CardContent>
@@ -134,7 +132,7 @@ export const JamSessionsEnhanced = () => {
           <CardContent className="p-4 flex items-center gap-3">
             <Zap className="h-8 w-8 text-yellow-500" />
             <div>
-              <p className="text-2xl font-bold">{totalXpEarned}</p>
+              <p className="text-2xl font-bold">{historyLoading || historyError ? "—" : totalXpEarned}</p>
               <p className="text-sm text-muted-foreground">Total XP Earned</p>
             </div>
           </CardContent>
@@ -231,6 +229,11 @@ export const JamSessionsEnhanced = () => {
             <div className="flex justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin" />
             </div>
+          ) : isError ? (
+            <div role="alert">
+              Could not load jam sessions.
+              <Button onClick={() => void refetch()}>Retry</Button>
+            </div>
           ) : activeSessions.length === 0 ? (
             <Card>
               <CardContent className="p-12 text-center">
@@ -323,7 +326,12 @@ export const JamSessionsEnhanced = () => {
         </TabsContent>
 
         <TabsContent value="history">
-          <JamSessionHistory outcomes={myOutcomes} />
+          {historyError ? (
+            <div role="alert">
+              Could not load session history.
+              <Button onClick={() => void retryHistory()}>Retry</Button>
+            </div>
+          ) : historyLoading ? <p role="status">Loading history…</p> : <JamSessionHistory outcomes={myOutcomes} />}
         </TabsContent>
       </SectionTabs>
 

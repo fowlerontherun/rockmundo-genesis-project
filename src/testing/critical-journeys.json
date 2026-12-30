@@ -101,6 +101,8 @@
         "private band permissions"
       ],
       "tests": [
+        "src/hooks/__tests__/jamJourney.test.tsx",
+        "src/hooks/__tests__/jamHost.test.ts",
         "src/components/band/BandCreationForm.test.tsx",
         "src/lib/__tests__/band-permissions.test.ts"
       ]
