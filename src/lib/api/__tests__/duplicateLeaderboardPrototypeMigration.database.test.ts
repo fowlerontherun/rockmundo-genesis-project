@@ -1,3 +1,4 @@
+import { migrationSql } from "@/test/migrationSql";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -32,15 +33,16 @@ describe("duplicate leaderboard prototype migration", () => {
   });
 
   it("does not recreate tables, policies, indexes or triggers", () => {
-    expect(duplicateMigration).not.toMatch(/CREATE\s+TABLE/i);
-    expect(duplicateMigration).not.toMatch(/CREATE\s+POLICY/i);
-    expect(duplicateMigration).not.toMatch(/CREATE\s+INDEX/i);
-    expect(duplicateMigration).not.toMatch(/CREATE\s+TRIGGER/i);
+    expect(migrationSql(duplicateMigration)).not.toMatch(/CREATE\s+TABLE/i);
+    expect(migrationSql(duplicateMigration)).not.toMatch(/CREATE\s+POLICY/i);
+    expect(migrationSql(duplicateMigration)).not.toMatch(/CREATE\s+INDEX/i);
+    expect(migrationSql(duplicateMigration)).not.toMatch(/CREATE\s+TRIGGER/i);
   });
 
   it("does not introduce the incompatible is_active leaderboard contract", () => {
-    expect(duplicateMigration).not.toMatch(/ADD\s+COLUMN[^;]*is_active/i);
-    expect(duplicateMigration).not.toMatch(/INDEX[^;]*is_active/i);
+    expect(migrationSql(duplicateMigration)).not.toMatch(/ADD\s+COLUMN[^;]*is_active/i);
+    expect(migrationSql(duplicateMigration)).not.toMatch(/is_active/i);
+    expect(migrationSql(duplicateMigration)).not.toMatch(/INDEX[^;]*is_active/i);
     expect(duplicateMigration).toContain(
       "Skipping duplicate leaderboard prototype",
     );

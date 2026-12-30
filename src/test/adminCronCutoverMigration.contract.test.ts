@@ -1,3 +1,4 @@
+import { migrationSql } from "@/test/migrationSql";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -12,7 +13,7 @@ describe("admin cron monitor historical model cutover", () => {
     expect(cutover).toContain("ALTER TABLE public.admin_cron_job_runs RENAME TO admin_cron_job_runs_legacy");
     expect(cutover).toContain("DROP VIEW IF EXISTS public.admin_cron_job_summary");
     expect(cutover).not.toContain("DROP TABLE public.admin_cron_job_runs");
-    expect(cutover).not.toContain("CASCADE");
+    expect(migrationSql(cutover)).not.toMatch(/\bcascade\b/i);
   });
   it("replaces the legacy admin RPC return types before creating canonical views", () => {
     expect(cutover).toContain("DROP FUNCTION IF EXISTS public.admin_get_cron_job_runs(integer)");

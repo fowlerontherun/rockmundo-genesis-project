@@ -1,3 +1,4 @@
+import { invalidSongOwner, migrationSql } from "@/test/migrationSql";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -50,8 +51,7 @@ describe("20250916153000 migration authority", () => {
     expect(ownerMigration).toContain(
       "player_skills.user_id = songs.artist_id",
     );
-    expect(ownerMigration).not.toContain("songs.user_id");
-    expect(ownerMigration).not.toContain("s.user_id");
+    expect(migrationSql(ownerMigration)).not.toMatch(invalidSongOwner);
   });
 
   it("uses distinct dollar-quote delimiters for the cron statement", () => {
