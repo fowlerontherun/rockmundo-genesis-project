@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 export interface JamSession {
   id: string;
@@ -81,8 +81,17 @@ export const useJamSessions = () => {
   const queryClient = useQueryClient();
   const [lastResults, setLastResults] = useState<JamSessionResults | null>(null);
 
-  const { data: sessions, isLoading } = useQuery({
-    queryKey: ["jam-sessions"],
+  // The lobby remounts for each character. Late writes still refresh the cache,
+  // but must never open a previous character's report or toast in the new lobby.
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const { data: sessions, isLoading, isError, refetch } = useQuery({
+    queryKey: ["jam-sessions", profileId],
+    enabled: !!profileId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("jam_sessions")
@@ -97,7 +106,7 @@ export const useJamSessions = () => {
     },
   });
 
-  const { data: myOutcomes = [] } = useQuery({
+  const { data: myOutcomes = [], isError: historyError, isLoading: historyLoading, refetch: retryHistory } = useQuery({
     queryKey: ["jam-session-outcomes", profileId],
     queryFn: async () => {
       if (!profileId) return [];
@@ -116,24 +125,35 @@ export const useJamSessions = () => {
 
   const startSessionMutation = useMutation({
     mutationFn: async (sessionId: string) => {
-      const { error } = await supabase
+      if (!profileId) throw new Error("Select a character first.");
+      const { data, error } = await supabase
         .from("jam_sessions")
         .update({ 
           status: "active",
           started_at: new Date().toISOString(),
         })
-        .eq("id", sessionId);
+        .eq("id", sessionId)
+        .eq("host_id", profileId)
+        .in("status", ["waiting"])
+        .select("id, status")
+        .single();
 
       if (error) throw error;
+      if (data?.id !== sessionId || data.status !== "active") {
+        throw new Error("Session change was not confirmed. Refresh the lobby.");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["jam-sessions"] });
+      if (!mounted.current) return;
       toast({
         title: "Session started!",
         description: "The jam session is now in progress.",
       });
     },
     onError: (error: any) => {
+      queryClient.invalidateQueries({ queryKey: ["jam-sessions"] });
+      if (!mounted.current) return;
       toast({
         title: "Failed to start session",
         description: error.message,
@@ -144,25 +164,36 @@ export const useJamSessions = () => {
 
   const cancelSessionMutation = useMutation({
     mutationFn: async (sessionId: string) => {
-      const { error } = await supabase
+      if (!profileId) throw new Error("Select a character first.");
+      const { data, error } = await supabase
         .from("jam_sessions")
         .update({
           status: "completed",
           completed_at: new Date().toISOString(),
           total_xp_awarded: 0,
         })
-        .eq("id", sessionId);
+        .eq("id", sessionId)
+        .eq("host_id", profileId)
+        .in("status", ["waiting", "active"])
+        .select("id, status")
+        .single();
 
       if (error) throw error;
+      if (data?.id !== sessionId || data.status !== "completed") {
+        throw new Error("Session change was not confirmed. Refresh the lobby.");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["jam-sessions"] });
+      if (!mounted.current) return;
       toast({
         title: "Session cancelled",
         description: "The jam session has been cancelled.",
       });
     },
     onError: (error: any) => {
+      queryClient.invalidateQueries({ queryKey: ["jam-sessions"] });
+      if (!mounted.current) return;
       toast({
         title: "Failed to cancel session",
         description: error.message,
@@ -180,18 +211,30 @@ export const useJamSessions = () => {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       
+      if (data?.success !== true || data.session_id !== sessionId ||
+          !Number.isFinite(data.total_xp_awarded) || data.total_xp_awarded < 0 ||
+          !Array.isArray(data.outcomes) || !data.outcomes.some((row: JamSessionOutcome) => row?.participant_id === profileId) ||
+          new Set(data.outcomes.map((row: JamSessionOutcome) => row?.participant_id)).size !== data.outcomes.length ||
+          data.outcomes.some((row: JamSessionOutcome) => !row?.participant_id || !Number.isFinite(row.xp_earned) || row.xp_earned < 0) ||
+          data.outcomes.reduce((sum: number, row: JamSessionOutcome) => sum + row.xp_earned, 0) !== data.total_xp_awarded) {
+        throw new Error("Session rewards could not be confirmed. Check your history.");
+      }
       return data as JamSessionResults;
     },
     onSuccess: (data) => {
-      setLastResults(data);
       queryClient.invalidateQueries({ queryKey: ["jam-sessions"] });
       queryClient.invalidateQueries({ queryKey: ["jam-session-outcomes"] });
+      if (!mounted.current) return;
+      setLastResults(data);
       toast({
         title: "Session complete!",
-        description: `${data.total_xp_awarded} XP awarded to all participants!`,
+        description: `${data.total_xp_awarded} XP awarded across the group.`,
       });
     },
     onError: (error: any) => {
+      queryClient.invalidateQueries({ queryKey: ["jam-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["jam-session-outcomes"] });
+      if (!mounted.current) return;
       toast({
         title: "Failed to complete session",
         description: error.message,
@@ -208,7 +251,12 @@ export const useJamSessions = () => {
     activeSessions,
     completedSessions,
     myOutcomes,
+    historyError,
+    historyLoading,
+    retryHistory,
     isLoading,
+    isError,
+    refetch,
     startSession: startSessionMutation.mutate,
     completeSession: completeSessionMutation.mutate,
     cancelSession: cancelSessionMutation.mutate,

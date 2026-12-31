@@ -2,6 +2,19 @@
 
 Track #5464, #5444 and Stagecraft #5550. Keep production on legacy. [Route inventory](routes.csv) covers 497 entries and 340 distinct source paths. A static match does not certify a player action.
 
+## Jam session hosting, character switches and XP reconciliation
+
+| Revision | Legacy passed / failed | V2 passed / failed |
+| --- | --- | --- |
+| [Main e2b9a38](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52851726578) | 7,558 / 9 | 7,558 / 9 |
+| [Combined 3f9be01](https://github.com/fowlerontherun/rockmundo-genesis-project/actions/runs/52852375826) | 7,584 / 1 | 7,584 / 1 |
+
+The [case comparison](gameplay-failures-3f9be01.csv) shows eight corrected migration checks and no new failures. #5691 distinguishes explanatory comments, complete SQL identifiers and the profile activity trigger from invalid jam triggers. All 38 focused checks passed per flag. Historical SQL is unchanged. This does not certify deployed schema compatibility.
+
+#5692 resolves the active living host on multi-character accounts, checks state changes and reward receipts, resets the lobby on character changes and exposes retry after failed reads. All 13 focused checks passed per flag, including mocked host authorization, stale results and group XP. The expanded local critical journey gate passed 852 tests in 122 files per mode. Both revisions passed typecheck, CI lint, production builds, five Chromium entry checks per mode and synthetic replay. Routes matched 497 entries and 340 source paths.
+
+Hold rollout. TV studio geometry still exceeds the mesh budget. DB-C01 and signed-in journeys remain open. No isolated staging credentials were available. On staging, switch between two characters while a jam is active, retry after disconnect, overlap cancellation and completion, and reconcile each participant's saved XP against history. Reward writes precede the final status update and are not atomic. Neither PR is deployed by this validation.
+
 ## TV crew tracking and live performance
 
 | Revision | Legacy passed / failed | V2 passed / failed |
