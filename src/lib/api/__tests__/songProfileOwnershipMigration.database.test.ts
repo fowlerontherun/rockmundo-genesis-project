@@ -1,3 +1,4 @@
+import { invalidSongOwner, migrationSql } from "@/test/migrationSql";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -21,8 +22,7 @@ describe("song profile ownership migration", () => {
     expect(historicalMigration).toContain(
       "WHERE s.artist_id = p.user_id",
     );
-    expect(historicalMigration).not.toContain("s.user_id");
-    expect(historicalMigration).not.toContain("songs.user_id");
+    expect(migrationSql(historicalMigration)).not.toMatch(invalidSongOwner);
   });
 
   it("adds the profile reference without replacing artist ownership", () => {

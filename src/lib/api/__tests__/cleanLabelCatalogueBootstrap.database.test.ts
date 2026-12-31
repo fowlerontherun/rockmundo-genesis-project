@@ -1,3 +1,4 @@
+import { migrationSql } from "@/test/migrationSql";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -22,6 +23,6 @@ describe("legacy label catalogue clean bootstrap", () => {
   });
 
   it("does not rely on an authenticated migration session", () => {
-    expect(migration).not.toContain("auth.uid()");
+    expect(migrationSql(migration)).not.toMatch(/"?auth"?\s*\.\s*"?uid"?\s*\(/i);
   });
 });

@@ -1,3 +1,4 @@
+import { migrationSql } from "@/test/migrationSql";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -42,9 +43,11 @@ describe("jam and activity compatibility migration", () => {
     expect(migration).not.toContain(
       "CREATE TRIGGER update_jam_sessions_updated_at",
     );
-    expect(migration).not.toContain(
-      "EXECUTE FUNCTION public.update_updated_at_column();\n\n-- The 20250916153000 bundle owns",
-    );
+    const sql = migrationSql(migration);
+    // The sole trigger belongs to activity statuses, regardless of nearby comments.
+    expect(sql.match(/CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\b/gi)).toHaveLength(1);
+    expect(sql).toMatch(/CREATE\s+TRIGGER\s+update_profile_activity_statuses_updated_at\s+BEFORE\s+UPDATE\s+ON\s+public\.profile_activity_statuses\s+FOR\s+EACH\s+ROW\s+EXECUTE\s+FUNCTION\s+public\.update_updated_at_column\(\);/i);
+    expect(sql.match(/EXECUTE\s+(?:FUNCTION|PROCEDURE)\b/gi)).toHaveLength(1);
   });
 
   it("adds only the missing jam status field", () => {
