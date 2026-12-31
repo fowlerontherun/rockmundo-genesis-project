@@ -19,6 +19,10 @@ describe('venue surface materials', () => {
       expect(material.userData.venueSurfacePattern).toBeTruthy();
       expect(material.map).toBeDefined();
       expect(material.normalMap || material.bumpMap).toBeTruthy();
+      expect(material.roughnessMap).toBeTruthy();
+      expect(material.aoMap).toBeTruthy();
+      expect(material.userData.venuePbr).toBe(true);
+      if(material.metalness>0)expect(material.metalnessMap).toBeTruthy();
     }
   });
 
@@ -79,7 +83,9 @@ describe('venue surface materials', () => {
     expect((intimate.floor.map?.image as { width: number }).width).toBe(64);
     expect((club.floor.map?.image as { width: number }).width).toBe(128);
     expect((stadium.floor.map?.image as { width: number }).width).toBe(256);
-    expect((stadium.floor.bumpMap?.image as { width: number }).width).toBe(256);
+    expect((stadium.floor.normalMap?.image as { width: number }).width).toBe(256);
+    expect(stadium.floor.roughnessMap).toBe(stadium.floor.aoMap);
+    expect(stadium.floor.roughnessMap?.colorSpace).toBe(T.NoColorSpace);
     expect(stadium.floor.map?.repeat.toArray()).toEqual([7, 7]);
   });
 
