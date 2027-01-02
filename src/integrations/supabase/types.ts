@@ -88687,6 +88687,15 @@ export type Database = {
         Args: { p_equipment_id: string; p_profile_id: string }
         Returns: Json
       }
+      save_claimed_gig_outcome: {
+        Args: {
+          p_claimed_at: string
+          p_gig_id: string
+          p_outcome: Json
+          p_outcome_id: string
+        }
+        Returns: string
+      }
       save_festival_artist_programme: {
         Args: {
           p_application_windows: Json
