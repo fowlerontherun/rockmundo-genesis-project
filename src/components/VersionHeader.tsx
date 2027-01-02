@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Radio } from "lucide-react";
 
-export const version = "1.1.835";
+export const version = "1.1.836";
 export const releaseLabel = `Live V${version}`;
 
 export function VersionHeader() {

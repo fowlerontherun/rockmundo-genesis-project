@@ -17,6 +17,11 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.836", date: "2027-01-02", changes: [
+      { type: "fix", description: "Starting a songwriting session no longer fails with \"You already have an activity in progress\" because of an old gig, lesson, reading or travel entry that was never marked as finished. Only an activity that is still running right now blocks a new session." },
+    ],
+  },
+  {
     version: "1.1.835", date: "2027-01-02", changes: [
       { type: "fix", description: "Removed the extra Share something menus from both chat layouts. Normal messages, replies and shared festival, gig, release, achievement and recruitment previews remain available." },
     ],
