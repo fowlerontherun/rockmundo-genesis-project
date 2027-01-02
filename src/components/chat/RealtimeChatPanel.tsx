@@ -7,7 +7,7 @@ import { CHAT_IDENTITY_TTL, getChatIdentity, pruneChatIdentities, type ChatIdent
 import { chatErrorMessage } from "@/components/chat/chatErrorMessage";
 import { ChatRecruitmentCards, useChatRecruitmentPreviews } from "@/components/chat/ChatRecruitmentShare";
 import { ChatAchievementCards, useChatAchievementPreviews } from "@/components/chat/ChatAchievementShare";
-import { ChatFestivalCards, ChatShareMenu } from "@/components/chat/ChatFestivalShare";
+import { ChatFestivalCards } from "@/components/chat/ChatFestivalShare";
 import { ChatGigCards, useChatGigPreviews } from "@/components/chat/ChatGigShare";
 import { ChatReleaseCards, useChatReleasePreviews } from "@/components/chat/ChatReleaseShare";
 import { ChatMentionSuggestions, displayChatMentions } from "@/components/chat/ChatMentionSuggestions";
@@ -377,7 +377,6 @@ const ScopedRealtimeChatPanel: React.FC<RealtimeChatPanelProps> = ({
           </div>
         )}
         {selectedReply && <div className="flex items-center gap-2 border-t px-2 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {displayChatMentions(selectedReply.message)}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
-        <ChatShareMenu key={JSON.stringify([channelKey, profileId])} draft={message} onChange={setMessage} profileId={profileId} />
       <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={message} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setMessage} />
         <div className="flex items-center gap-2">
           <Input

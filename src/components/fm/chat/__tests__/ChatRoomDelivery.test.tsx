@@ -19,7 +19,7 @@ vi.mock("@/components/chat/ChatRecruitmentShare", () => ({ ChatRecruitmentCards:
 vi.mock("@/components/chat/ChatAchievementShare", () => ({ ChatAchievementCards: () => null, useChatAchievementPreviews: () => ({}) }));
 vi.mock("@/components/chat/ChatGigShare", () => ({ ChatGigCards: () => null, useChatGigPreviews: () => ({}) }));
 vi.mock("@/components/chat/ChatReleaseShare", () => ({ ChatReleaseCards: () => null, useChatReleasePreviews: () => ({}) }));
-vi.mock("@/components/chat/ChatFestivalShare", () => ({ ChatFestivalCards: () => null, ChatShareMenu: () => null }));
+vi.mock("@/components/chat/ChatFestivalShare", () => ({ ChatFestivalCards: () => null }));
 vi.mock("@/components/chat/ChatMentionSuggestions", () => ({ ChatMentionSuggestions: () => null, displayChatMentions: String }));
 vi.mock("@/components/chat/ChatReactions", () => ({ ChatReactions: () => null, useChatReactions: () => ({}) }));
 

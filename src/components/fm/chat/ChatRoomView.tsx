@@ -7,7 +7,7 @@ import { useChatFollowBottom } from "@/components/chat/chatHistory";
 import { ChatPlayerSafety } from "@/components/chat/ChatPlayerSafety";
 import { ChatRecruitmentCards, useChatRecruitmentPreviews } from "@/components/chat/ChatRecruitmentShare";
 import { ChatAchievementCards, useChatAchievementPreviews } from "@/components/chat/ChatAchievementShare";
-import { ChatFestivalCards, ChatShareMenu } from "@/components/chat/ChatFestivalShare";
+import { ChatFestivalCards } from "@/components/chat/ChatFestivalShare";
 import { ChatGigCards, useChatGigPreviews } from "@/components/chat/ChatGigShare";
 import { ChatReleaseCards, useChatReleasePreviews } from "@/components/chat/ChatReleaseShare";
 import { ChatMentionSuggestions, displayChatMentions, mentionToken } from "@/components/chat/ChatMentionSuggestions";
@@ -378,7 +378,6 @@ function ScopedChatRoomView({
       )}
       <fieldset disabled={sending} className="min-w-0 shrink-0 border-0 p-0">
       {selectedReply && <div className="flex items-center gap-2 border-t border-fm-border px-3 py-2 text-xs"><div className="min-w-0 flex-1 truncate">Replying to {selectedReply.displayName}: {displayChatMentions(selectedReply.message)}</div><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X className="h-4 w-4" /></button></div>}
-      <ChatShareMenu key={JSON.stringify([channelKey, profileId])} draft={draft} onChange={setDraft} profileId={profileId} />
       <ChatMentionSuggestions key={JSON.stringify([channelKey, profileId])} draft={draft} messages={messages.filter(msg => msg.channel === channelKey)} profileId={profileId} onChange={setDraft} />
       <div className={cn("border-t border-fm-border bg-fm-panel-2", compact ? "p-1.5" : "p-3")}>
         {suggestions.length > 0 && <div className="mb-2 max-h-36 overflow-y-auto rounded border border-fm-border bg-fm-panel p-1" aria-label="Available chat commands" role="group">

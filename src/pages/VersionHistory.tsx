@@ -17,6 +17,11 @@ interface VersionEntry {
 
 const versionHistory: VersionEntry[] = [
   {
+    version: "1.1.835", date: "2027-01-02", changes: [
+      { type: "fix", description: "Removed the extra Share something menus from both chat layouts. Normal messages, replies and shared festival, gig, release, achievement and recruitment previews remain available." },
+    ],
+  },
+  {
     version: "1.1.834", date: "2026-12-19", changes: [
       { type: "feature", description: "Festival owners see one clear next step on their company home, with a countdown to the event and a button straight to the right screen. It only points at the plan while the other sections are still locked." },
       { type: "feature", description: "Bands and solo acts get an at-a-glance panel on Festival opportunities: offers, invitations and applications waiting for a reply (with jump links) and their next confirmed Festival dates with stage, set time and days to go." },
